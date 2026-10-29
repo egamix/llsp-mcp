@@ -48,6 +48,9 @@ guidance, with citations, so it stops inventing APIs. No network at serve time.
   tools already cover them.
 - **A separate network-enabled image for decks** (8.4) and the formal docling feature (9.1–9.3).
   Replaced by step 1 above if you agree.
+- **Decompiled SDK classes as debugging evidence.** An idea, not planned. Needs a pilot, a new
+  record class kept apart from supported-API knowledge, and a licence check. Details in
+  `_bmad-output/implementation-artifacts/deferred-work.md`.
 
 ## Decoding the old numbering
 
