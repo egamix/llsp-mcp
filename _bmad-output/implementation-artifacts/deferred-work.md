@@ -1,5 +1,21 @@
 # Deferred Work
 
+## Future idea: decompiled implementation evidence (2026-10-29)
+
+- **Status:** Idea only, from a separate assessment. Not approved, no commitment, no story. Recorded so it is not lost.
+- **Purpose:** Secondary evidence for debugging and explaining behavior the documentation leaves unclear, such as why a documented method throws, delegation and object lifecycle, or tracing a stack trace through library internals. Not for choosing which APIs an application should call.
+- **Boundary:** Understand internals, generate code against supported APIs only. The agent must never recommend an internal helper it found in decompiled code as an application dependency.
+- **Rules if built:**
+  - Store as a separate record class, "decompiled implementation evidence", with the exact JAR hash, library version, class and method identity, and decompiler provenance.
+  - Retrieve only for debugging and deeper explanation. Routine code generation starts from documentation and approved examples.
+  - Validate recommended calls against the documented API catalog. A Java-public method is not automatically a supported API.
+  - Keep "the documentation guarantees this" separate from "this implementation appears to do this", and show conflicts.
+  - Citations link to the retained decompiled artifact, labelled as generated. Its line numbers refer to that artifact.
+- **Import path:** Decompile outside the application with a deterministic tool and import the output plus a manifest that carries the original JAR identity. The agent does not decompile.
+- **Limits:** Obfuscation and optimization may remove names, debug information and structure, so the benefit depends on what survives in the real JARs (not examined). Static inspection cannot establish thread-safety or performance guarantees.
+- **Open before any work:** (1) a new contract, because the knowledge model records provenance and version scope but does not distinguish implementation evidence from supported usage; (2) AD-10 forbids class-file and JAR inspection today, so it needs a deliberate amendment; (3) check that the Luciad licence allows decompiling the SDK JARs (reading signatures with `javap` or ASM is a lesser step).
+- **First step:** A small pilot. Take several real questions the documentation failed to answer, inspect the relevant classes, and measure whether the extra evidence improves the answer without introducing internal API calls. Do not put decompiled classes into ordinary search.
+
 ## Future feature: retained source documentation and clickable citations (2026-10-22)
 
 - **Status:** Backlog only; explicitly deferred by the product owner. No implementation or current-sprint commitment.
