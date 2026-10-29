@@ -8,6 +8,8 @@ inputDocuments:
 
 # LuciadLightspeed Knowledge MCP - Epic Breakdown
 
+Current status in plain language: [docs/roadmap.md](../../docs/roadmap.md). This file holds the full epic and story text.
+
 ## Overview
 
 Coordinated planning amendment applied 2026-10-02 under the [approved proposal](../initiative-luciad-mcp/change-evidence-backed-first-proof/change-evidence-backed-first-proof.md) and its P01–P07/A01–A20/E01–E17/T01–T04 edits. No source implementation is applied. Completed stories and current Story 2.5 history/status remain intact; active delivery still awaits its review gate. Planning approval is distinct from contract sign-off, implemented proof and production release acceptance.

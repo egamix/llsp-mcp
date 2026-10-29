@@ -1,5 +1,7 @@
 # Deferred Work
 
+Summary of what is parked and the main known gaps: [docs/roadmap.md](../../docs/roadmap.md). This file is the detailed log.
+
 ## Future idea: decompiled implementation evidence (2026-10-29)
 
 - **Status:** Idea only, from a separate assessment. Not approved, no commitment, no story. Recorded so it is not lost.

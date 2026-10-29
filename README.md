@@ -247,6 +247,6 @@ No. It supplies evidence and API checks; your compiler, tests, and review valida
 
 ---
 
-[Development guide](docs/development-guide.md) · [Documentation map](docs/index.md)
+[Development guide](docs/development-guide.md) · [Roadmap](docs/roadmap.md)
 
 **Less documentation hunting. Fewer plausible guesses. Better evidence behind the code.**
