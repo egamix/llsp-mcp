@@ -1,5 +1,9 @@
 # Contract changes
 
+## 2026-10-29 — Relationship node summaries
+
+Additive: `get_relationships` responses gain `data.nodeSummaries`, one entry per `data.nodes` key in the same order. Each entry carries `key`, `recordId`, `recordType`, `kind` (catalog element kind; null for examples), `signature` (stored Javadoc signature, or the example display name), `summary` (first sentence of the stored description, or the example `summary` block) and the record's citation `locator`. Signature and summary are length-capped (512 and 300 characters); full documentation bodies stay in `get_record`. Values come only from the pinned build's stored catalog rows, knowledge records and first documentation section; a node with no stored record keeps a summary whose record fields are null, and a record with no stored sections has null signature and summary. `data.nodes`, edges, the request schema, traversal limits, paging and cursor binding are unchanged; each summary lookup charges request work. Store schema/3 is unchanged and existing builds stay valid. Clients that reject unknown response properties must accept `nodeSummaries`. Recorded in sign-offs.json as an additive exemption, pending owner review, rather than a read-tools version bump.
+
 ## 2026-10-28 — Example links (Story 3.2)
 
 `USES_TYPE`, `CONSTRUCTS` and `CALLS` edges are now produced, with an `EXAMPLE` record as source and a catalog symbol as target. The edge `evidence` column carries `L<line> <token>` and is part of the edge identity, as the column was reserved for. Validation accepts an example source only for these three types and only with non-empty evidence. In `get_relationships`, example nodes and edge `sourceId`s are example record IDs, and a `seed` may be an example record ID. Request and response schemas and store schema/3 are unchanged; existing builds remain valid.

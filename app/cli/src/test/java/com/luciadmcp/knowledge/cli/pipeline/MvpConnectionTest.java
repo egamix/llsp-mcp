@@ -43,6 +43,14 @@ class MvpConnectionTest {
         assertTrue(Wire.bytes(result).length<=1048576);
         Wire.validate(name+".response",body);assertNull(body.get("error"),body.toString());return body;
     }
+    /** The data.nodeSummaries entries, asserted to pair one-to-one and in order with data.nodes. */
+    static List<Map<String,Object>> summaries(Map<String,Object> body) {
+        var data=(Map<?,?>)body.get("data");var summaries=(List<Map<String,Object>>)data.get("nodeSummaries");
+        assertEquals(data.get("nodes"),summaries.stream().map(s->s.get("key")).toList(),body.toString());return summaries;
+    }
+    static Map<String,Object> summary(Map<String,Object> body,String key) {
+        return summaries(body).stream().filter(s->s.get("key").equals(key)).findFirst().orElseThrow(()->new AssertionError(key+" not reached: "+body));
+    }
     @Test void publishedImportSurvivesDeletionAndRealSdkConnection() throws Exception {
         var result=ingest(temp.resolve("input"));int port;try(var socket=new java.net.ServerSocket(0)) { port=socket.getLocalPort(); }
         var config=new ApplicationConfig(temp.resolve("index"),"synthetic",port,false);var repo=new BundleRepository(config);
@@ -71,10 +79,24 @@ class MvpConnectionTest {
                 assertEquals("EXACT",supertypes.get("proof"));
                 var edges=(List<Map<String,Object>>)((Map<?,?>)supertypes.get("data")).get("edges");
                 assertTrue(edges.stream().anyMatch(e->e.get("sourceId").equals("p.U") && e.get("targetId").equals("p.T") && e.get("type").equals("EXTENDS_CLASS")),edges.toString());
+                var type=summary(supertypes,"p.T");
+                assertNotNull(type.get("recordId"));assertEquals("API",type.get("recordType"));assertEquals("TYPE",type.get("kind"));assertEquals("public class T",type.get("signature"));
+                assertEquals("First Local External Escape Empty.",type.get("summary"));
+                assertEquals("p/T.html",((Map<?,?>)type.get("locator")).get("relativePath"));
+                var typeRecord=call(client,"get_record",request("recordIds",List.of(type.get("recordId"))));
+                assertEquals("FOUND",((List<Map<String,Object>>)((Map<?,?>)typeRecord.get("data")).get("records")).getFirst().get("status"));
+                // A work budget that runs out after traversal keeps the graph and marks the summaries incomplete.
+                var starved=call(client,"get_relationships",request("seed","p.U","types",List.of("EXTENDS_CLASS"),"limits",map("work",1)));
+                assertEquals("EXACT",starved.get("proof"));assertEquals(true,starved.get("truncated"));
+                assertFalse(((List<?>)((Map<?,?>)starved.get("data")).get("edges")).isEmpty(),starved.toString());
+                for(var s:summaries(starved))for(String field:List.of("recordId","recordType","kind","signature","summary","locator"))assertNull(s.get(field),starved.toString());
                 var subtypes=call(client,"get_relationships",request("seed","p.T","direction","IN"));
                 assertTrue(((List<Map<String,Object>>)((Map<?,?>)subtypes.get("data")).get("edges")).stream().anyMatch(e->e.get("sourceId").equals("p.U")),subtypes.toString());
+                assertEquals("public class U extends T",summary(subtypes,"p.U").get("signature"));
+                var noEdges=call(client,"get_relationships",request("seed","p.U","types",List.of("THROWS_TYPE")));
+                assertEquals(List.of(),((Map<?,?>)noEdges.get("data")).get("nodes"));assertEquals(List.of(),summaries(noEdges));
                 var unknownSeed=call(client,"get_relationships",request("seed","q.Missing"));
-                assertEquals("UNKNOWN_IN_SCOPE",unknownSeed.get("proof"));
+                assertEquals("UNKNOWN_IN_SCOPE",unknownSeed.get("proof"));assertEquals(List.of(),summaries(unknownSeed));
                 var checked=call(client,"check_symbols",request("symbols",List.of("p.T","p.T#run()","p.Missing")));
                 var verdicts=(List<Map<String,Object>>)((Map<?,?>)checked.get("data")).get("verdicts");
                 assertEquals(List.of("EXACT","EXACT","UNKNOWN_IN_SCOPE"),verdicts.stream().map(v->v.get("proof")).toList());
@@ -94,13 +116,44 @@ class MvpConnectionTest {
                 var usedBy=call(client,"get_relationships",request("seed","p.T","direction","IN","types",List.of("CALLS","USES_TYPE")));
                 var usage=(List<Map<String,Object>>)((Map<?,?>)usedBy.get("data")).get("edges");
                 assertTrue(usage.stream().anyMatch(e->e.get("sourceId").equals(method.get("recordId")) && e.get("type").equals("USES_TYPE") && e.get("targetId").equals("p.T")),usage.toString());
+                var sample=summary(usedBy,(String)method.get("recordId"));
+                assertEquals(method.get("recordId"),sample.get("recordId"));assertEquals("EXAMPLE",sample.get("recordType"));assertNull(sample.get("kind"));
+                assertEquals("demo.Spinner#spinWidget(T)",sample.get("signature"));assertNull(sample.get("summary"));
+                assertEquals("demo/Spinner.java",((Map<?,?>)sample.get("locator")).get("relativePath"));assertNotNull(((Map<?,?>)sample.get("locator")).get("lines"));
                 var calls=call(client,"get_relationships",request("seed",method.get("recordId"),"types",List.of("CALLS")));
                 assertEquals(List.of("p.T#run()"),((List<Map<String,Object>>)((Map<?,?>)calls.get("data")).get("edges")).stream().map(e->e.get("targetId")).toList());
+                var member=summary(calls,"p.T#run()");
+                assertEquals("API",member.get("recordType"));assertEquals("METHOD",member.get("kind"));assertEquals("void run()",member.get("signature"));assertEquals("Run first.",member.get("summary"));
+                assertEquals("run-real",((Map<?,?>)member.get("locator")).get("anchor"));
                 var invalid=client.callTool(new McpSchema.CallToolRequest("search_knowledge",request("query","cache","sourceSdkVersion","missing")));
                 var body=Wire.JSON.valueToTree(invalid.structuredContent());assertEquals("UNKNOWN_SDK",body.path("error").path("code").asText());Wire.validate("search_knowledge.response",body);
             }
             var http=HttpClient.newHttpClient();
             var hostile=http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+"/mcp")).header("Origin","https://foreign.invalid").GET().build(),HttpResponse.BodyHandlers.ofString());assertEquals(403,hostile.statusCode());
+        }
+    }
+    /** A reached node whose record has no stored sections keeps its record fields; signature and summary are null, not guessed. */
+    @Test void nodeWithoutStoredSectionsKeepsRecordFields() throws Exception {
+        var result=ingest(temp.resolve("input"));var context=result.buildContext();byte[] key=new byte[32];
+        try(var source=new com.luciadmcp.knowledge.catalog.sqlite.SqliteSymbolSource(context.catalogDbPath());
+            var index=new com.luciadmcp.knowledge.search.lucene.LuceneLexicalIndex(context.lexicalIndexPath(),com.luciadmcp.knowledge.domain.LexicalIndex.Binding.of(source));
+            var graph=new com.luciadmcp.knowledge.catalog.sqlite.SqliteRelationshipStore(context.catalogDbPath(),result.manifest().buildId(),new com.luciadmcp.knowledge.domain.RelationshipScope("1"),key)) {
+            var undocumented=new com.luciadmcp.knowledge.domain.DocumentationSource() {
+                public com.luciadmcp.knowledge.domain.SymbolSourceBinding binding() { return source.binding(); }
+                public String runtimeFingerprint() { return source.runtimeFingerprint(); }
+                public List<String> documentationIdsAfter(String after,int limit) { return source.documentationIdsAfter(after,limit); }
+                public Optional<com.luciadmcp.knowledge.domain.KnowledgeRecord> knowledgeRecord(String id) { return source.knowledgeRecord(id); }
+                public List<com.luciadmcp.knowledge.domain.DocumentationPayload.Section> sections(String id,int offset,int limit) { return List.of(); }
+                public Optional<com.luciadmcp.knowledge.domain.DocumentationStore.SectionPage> sectionPage(String id,int offset,int limit) { return Optional.empty(); }
+                public void close() { }
+            };
+            var tools=new ReadTools(undocumented,source,index,graph,null,key,false,"Synthetic missing-documentation specimen");
+            var body=tools.call("get_relationships",request("seed","p.U","types",List.of("EXTENDS_CLASS")));
+            assertNull(body.get("error"),body.toString());Wire.validate("get_relationships.response",body);
+            var type=summary(body,"p.T");
+            assertNotNull(type.get("recordId"));assertEquals("API",type.get("recordType"));assertEquals("TYPE",type.get("kind"));
+            assertEquals("p/T.html",((Map<?,?>)type.get("locator")).get("relativePath"));
+            assertNull(type.get("signature"));assertNull(type.get("summary"));
         }
     }
 }

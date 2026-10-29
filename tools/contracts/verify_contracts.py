@@ -20,6 +20,9 @@ def semantic(response):
     for notice in response["versionNotices"]:
         assert response["targetSdkVersion"] is not None and response["targetSdkVersion"] in notice["relevantTargets"]
         assert notice["citation"]["locator"]["kind"] == "SOURCE"
+    # Relationship node summaries pair one-to-one, in order, with the reached node keys.
+    if response["tool"]=="get_relationships" and response["data"] is not None:
+        assert [s["key"] for s in response["data"]["nodeSummaries"]]==response["data"]["nodes"]
     def visit(value,depth=0):
         assert depth<=64
         if isinstance(value,list):
@@ -156,6 +159,24 @@ def main():
         if mutation=="unverified":bad["versionNotices"][0]["kind"]="UNVERIFIED"
         if mutation=="absent-locator":bad["versionNotices"][0]["citation"]["locator"].update(kind="ABSENT",relativePath="",reason="missing",section=None)
         rejected=bool(list(validator("search_knowledge","response").iter_errors(bad)))
+        if not rejected:
+            try:semantic(bad)
+            except AssertionError:rejected=True
+        assert rejected,mutation;checked+=1
+    summaries=json.loads((DIRECTORY/"get_relationships.summaries.example.json").read_text(encoding="utf-8"))
+    validator("get_relationships","request").validate(summaries["request"])
+    validator("get_relationships","response").validate(summaries["response"]);semantic(summaries["response"]);checked+=2
+    kinds={s["recordType"] for s in summaries["response"]["data"]["nodeSummaries"]}
+    assert {"API","EXAMPLE",None}<=kinds;checked+=1
+    for mutation in ("missing","guessed","example-kind","reordered","extra-field","full-locator"):
+        bad=copy.deepcopy(summaries["response"]);items=bad["data"]["nodeSummaries"]
+        if mutation=="missing":bad["data"].pop("nodeSummaries")
+        if mutation=="guessed":items[3]["signature"]="public class Undocumented"
+        if mutation=="example-kind":items[2]["kind"]="METHOD"
+        if mutation=="reordered":items.reverse()
+        if mutation=="extra-field":items[0]["description"]="Full documentation body"
+        if mutation=="full-locator":items[0]["locator"]["relativePath"]="../escape.html"
+        rejected=bool(list(validator("get_relationships","response").iter_errors(bad)))
         if not rejected:
             try:semantic(bad)
             except AssertionError:rejected=True

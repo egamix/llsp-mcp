@@ -12,6 +12,7 @@
     "proof": "INCOMPLETE_EVIDENCE",
     "data": {
       "nodes": [],
+      "nodeSummaries": [],
       "edges": []
     },
     "error": null,

@@ -51,6 +51,161 @@
               },
               "maxItems": 50
             },
+            "nodeSummaries": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "description": "Stored-record summary of the node at the same position in nodes. Null fields mean the pinned build stores no such value; nothing is guessed.",
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2048,
+                    "description": "Equals the node key at the same index."
+                  },
+                  "recordId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2048
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "recordType": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "API",
+                          "NARRATIVE",
+                          "RECIPE",
+                          "PRACTICE",
+                          "EXAMPLE"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "kind": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "TYPE",
+                          "METHOD",
+                          "CONSTRUCTOR",
+                          "FIELD",
+                          "ENUM_CONSTANT"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "signature": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2048,
+                        "description": "Stored Javadoc signature, or the example display name; length-capped."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "summary": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2048,
+                        "description": "First sentence of the stored description, or the example summary block; length-capped."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "locator": {
+                    "anyOf": [
+                      {
+                        "$ref": "common.schema.json#/$defs/locator"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "key",
+                  "recordId",
+                  "recordType",
+                  "kind",
+                  "signature",
+                  "summary",
+                  "locator"
+                ],
+                "additionalProperties": false,
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "recordId": {
+                          "type": "null"
+                        }
+                      }
+                    },
+                    "then": {
+                      "properties": {
+                        "recordType": {
+                          "type": "null"
+                        },
+                        "kind": {
+                          "type": "null"
+                        },
+                        "signature": {
+                          "type": "null"
+                        },
+                        "summary": {
+                          "type": "null"
+                        },
+                        "locator": {
+                          "type": "null"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "if": {
+                      "properties": {
+                        "recordType": {
+                          "const": "EXAMPLE"
+                        }
+                      },
+                      "required": [
+                        "recordType"
+                      ]
+                    },
+                    "then": {
+                      "properties": {
+                        "kind": {
+                          "type": "null"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              "maxItems": 50
+            },
             "edges": {
               "type": "array",
               "items": {
@@ -207,6 +362,7 @@
           },
           "required": [
             "nodes",
+            "nodeSummaries",
             "edges"
           ],
           "additionalProperties": false
