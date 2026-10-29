@@ -2,6 +2,8 @@
 
 **Start with the [project README](../README.md)** for the user-facing introduction and installing the agent plugin. This page explains the other documents so you can read only what you need.
 
+**Where the project stands:** [Roadmap](roadmap.md), the plain version of the sprint tracker and epics.
+
 ## Using it
 
 | Document | Purpose |
