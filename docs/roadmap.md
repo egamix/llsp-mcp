@@ -29,8 +29,11 @@ guidance, with citations, so it stops inventing APIs. No network at serve time.
 2. **Approved practices and workflows** (3.3, 3.4, 3.6). "How we do it here" notes, written as
    markdown in git, approved by a person, then ingested with a quality label. Agents never
    write into the live index.
-3. **Finish the server basics**: roll back to the previous build and keep old ones (6.3),
-   backups (6.4), a citation on every result (7.2).
+3. **Finish the server basics**, in this order: close out build checking (6.1, 6.2, 6.5: a
+   build that breaks a rule must never report success or go live, including after an
+   interrupted ingest), then roll back to the previous build and keep old ones (6.3), backups
+   (6.4), and a citation on every result (7.2). 6.3 and 6.4 depend on 6.1 and 6.2. If the
+   server goes onto the shared team host soon, move this step first.
 4. **Package it to ship**: one image, a bundle you can carry to an offline machine, a CLI
    with proper exit codes (Feature 8).
 5. **Check it on real tasks** (Feature 10): run the same coding tasks with and without the
@@ -55,7 +58,7 @@ guidance, with citations, so it stops inventing APIs. No network at serve time.
 | 3 | Samples, guides, workflows, practices | Samples done; rest is step 1 and 2 above |
 | 4 | Search (exact + keyword) | Done; vector part parked |
 | 5 | The MCP tools | Six tools work; some Work Items are still open for polish |
-| 6 | Builds and activation | Core works; rollback and backup left |
+| 6 | Builds and activation | Minimum slice works; build checking (6.1, 6.2, 6.5) not fully closed; rollback and backup (6.3, 6.4) left |
 | 7 | Agent skill and citations | Skill and plugin shipped; citation guarantee left |
 | 8 | Packaging for release | Not started |
 | 9 | Training decks | Parked; folded into step 1 |
