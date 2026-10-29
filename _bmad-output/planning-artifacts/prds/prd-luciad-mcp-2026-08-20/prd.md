@@ -313,6 +313,7 @@ Retain ingest, validate-index, serve and stats with documented flags and exit co
 - A resolvable name in a converted section links to its catalog record.
 - An unresolvable or OCR-damaged name is recorded as unresolved, never guessed.
 - The ingestion report counts resolved and unresolved names per source file.
+- Every `Guide` record carries a source kind (`guide`, `pdf` or `slide-deck`) set from its input file type, shown in results and usable as a search filter.
 
 ### F11. Evidence contracts, governance and evaluation
 

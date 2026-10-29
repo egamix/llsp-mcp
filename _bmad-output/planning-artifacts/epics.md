@@ -114,6 +114,7 @@ The same pinned model, tokenizer, preprocessing, normalization, dimensions, and 
 - A resolvable name in a converted section links to its catalog record.
 - An unresolvable or OCR-damaged name is recorded as unresolved, never guessed.
 - The ingestion report counts resolved and unresolved names per source file.
+- Every `Guide` record carries a source kind (`guide`, `pdf` or `slide-deck`) set from its input file type, shown in results and usable as a search filter.
 - **FR-44 — Structured SDK identity and frozen portable contracts:** Structured SDK identity and frozen portable contracts. Versioned known-answer symbol/record/edge/build recipes; stable IDs unchanged by output-root relocation; unknown SDK version cannot activate.
 - **FR-45 — Governed compiled knowledge:** Governed compiled knowledge. Four knowledge kinds; schema-validated deterministic authoring; candidates outside active builds; practices require approval; required recipe dependencies resolve compatibly; inapplicable recipes are not recommended.
 - **FR-46 — Shared build validation:** Shared build validation. All startup/load/activation/reload/restore routes use one validation policy and return equivalent rejection reasons for the same invalid artifacts.
@@ -1073,6 +1074,7 @@ So that the agent finds that content with the existing six tools and can follow 
 **And** its citation gives the source file and page or slide range from the header (FR-31 deck/slide locator), never a fabricated anchor
 **And** Luciad names in prose and code blocks are resolved against the catalog; resolved names link to their catalog records and unresolved names stay explicit unresolved references (FR-10)
 **And** the ingestion report lists, per source file, the sections ingested and the names resolved and unresolved, so OCR damage is visible
+**And** each `Guide` record carries a source kind set from its input file type (`guide` for written guides, `pdf`, `slide-deck`); every result shows it and `search_knowledge` can filter on it
 **And** `search_knowledge`, `get_record` and `get_relationships` return these records with no new tool or record type
 
 **Dependencies / gates:** 3.5; 9.1.
