@@ -48,7 +48,9 @@ for examples and narratives), `proof`, `matchedBy` (`COORDINATE`, `ALIAS`, `LEXI
 {"contractVersion":"read-tools/2","symbol":"TLspShapeLayerBuilder#newBuilder()"}
 ```
 - Accepts a fully qualified name (`com.luciad.shape.ILcdShape`), a simple type name
-  (`ILcdShape`), or `Type#member(paramTypes)` / `Type.member`. Parameter types may be simple names.
+  (`ILcdShape`), or `Type#member(paramTypes)` / `Type.member`. Nested types work as Java source writes
+  them (`TLspIconStyle.Builder`, or `TLspIconStyle$Builder`). Parameter types may be simple or fully
+  qualified; the index stores them as simple names, so a parameter's package is not checked.
 - `includeAliases` (default true): allow simple names.
 - `data.matches[]`: one match = `EXACT`; several = `AMBIGUOUS` (e.g. overloads). A method
   name without `(...)` is `INCOMPLETE_EVIDENCE` even with one candidate: add the parameter list.
