@@ -149,3 +149,12 @@ Execution statuses remain backlog; `sprint-status.yaml` uses additive `deferred_
 - Qualified parameter types still resolve by simple name (pass one mints erased simple names). Fix with Story 2.6.
 - External-link See Also entries become recoverable unresolved failures (noise); filter in Story 2.6.
 - First link in a member signature is taken as the return/field type href; an annotation link would misdirect it.
+
+## Deferred from: spec-fix-nested-type-symbol-lookup (2026-10-29)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-fix-nested-type-symbol-lookup.md`
+  summary: `SymbolCoordinate.from` sets a nested type's namespace to its outer type (`com.luciad.view.lightspeed.style.TLspIconStyle` for `TLspIconStyle.Builder`) instead of the package.
+  evidence: It takes the owner up to the last dot. The real 2024.0 build has nested owners such as `com.luciad.view.lightspeed.style.TLspIconStyle.Builder` on page `com/luciad/view/lightspeed/style/TLspIconStyle.Builder.html`. Changing it touches the `symbol:1:` wire identity, so it needs a contract decision.
+- source_spec: `_bmad-output/implementation-artifacts/spec-fix-nested-type-symbol-lookup.md`
+  summary: A qualified parameter type with the wrong package (`icon(com.luciad.wrong.ILcdIcon)`) resolves EXACT against a stored short type (`icon(ILcdIcon)`).
+  evidence: Catalog keys store parameter types as Javadoc shows them, without packages, so there is nothing to compare the qualifier against. The owner accepted this on 2026-10-29 and it is documented in `plugins/luciad/skills/luciad-sdk/references/tools.md`. The real fix is minting qualified parameter types at ingest (see the Story 2.5 item "Qualified parameter types still resolve by simple name").
