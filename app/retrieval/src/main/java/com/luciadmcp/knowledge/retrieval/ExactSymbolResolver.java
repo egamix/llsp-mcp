@@ -91,34 +91,66 @@ public final class ExactSymbolResolver {
     }
     private static boolean callable(CatalogRecord r) { return r.kind().equals("METHOD")||r.kind().equals("CONSTRUCTOR"); }
     private static boolean alias(String query,CatalogRecord r) {
-        String key=normalize(r.canonicalKey()),q=normalize(query);
+        String key=normalize(r.canonicalKey()),q=aliasForm(query);
         if(q==null || key==null)return false;
         int hash=key.indexOf('#');
-        if(hash<0)return r.kind().equals("TYPE") && q.indexOf('.')<0 && q.equals(r.simpleName());
-        String owner=key.substring(0,hash),member=key.substring(hash+1);
+        String owner=hash<0?key:key.substring(0,hash);
+        // Qualified owners stay qualified. A missing owner never searches unrelated members.
+        var owners=ownerNames(owner,r.relativePath());
+        if(hash<0)return r.kind().equals("TYPE") && owners.contains(q);
+        String member=key.substring(hash+1);
         int open=member.indexOf('(');String name=r.simpleName();
         member=name+(open<0?"":member.substring(open));
-        // Qualified owners stay qualified. A missing owner never searches unrelated members.
-        String simpleOwner=owner.substring(owner.lastIndexOf('.')+1);
-        for(String prefix:List.of(owner+"#",owner+".",simpleOwner+"#",simpleOwner+".")) {
+        for(String ownerName:owners)for(String prefix:List.of(ownerName+"#",ownerName+".")) {
             if(q.equals(prefix+member))return true;
             if(callable(r) && q.equals(prefix+name))return true;
-            if(q.startsWith(prefix+name+"(") && callable(r)) {
-                String params=q.substring((prefix+name).length());
-                if(params.equals(simpleParameters(member.substring(open))))return true;
-            }
+            if(q.startsWith(prefix+name+"(") && callable(r) && open>=0
+                    && sameParameters(q.substring((prefix+name).length()),member.substring(name.length())))return true;
         }
         return false;
     }
-    private static String simpleNameOf(String query) {
+    /** Query as written in Java source: generics erased, and '$' binary names read as nested-type dots. */
+    private static String aliasForm(String query) {
         String q=normalize(query);
+        return q==null?null:q.replace('$','.');
+    }
+    /**
+     * Names a type can be written as: its qualified name, and every dotted suffix that starts at a type
+     * boundary ({@code Builder}, {@code TLspIconStyle.Builder}). The package comes from the record's
+     * Javadoc page path; when that does not prefix the name, only the last segment is a short name.
+     */
+    private static Set<String> ownerNames(String owner,String relativePath) {
+        var names=new LinkedHashSet<String>();names.add(owner);
+        int slash=relativePath.lastIndexOf('/');
+        String pkg=slash<0?"":relativePath.substring(0,slash).replace('/','.');
+        String local=!pkg.isEmpty() && owner.startsWith(pkg+".")?owner.substring(pkg.length()+1):owner.substring(owner.lastIndexOf('.')+1);
+        for(String rest=local;;rest=rest.substring(rest.indexOf('.')+1)) {
+            names.add(rest);
+            if(rest.indexOf('.')<0)break;
+        }
+        return names;
+    }
+    /** Positional parameter match; a type may be more or less qualified, but only at a segment boundary. */
+    private static boolean sameParameters(String query,String stored) {
+        if(!query.startsWith("(") || !query.endsWith(")"))return false;
+        String[] q=query.substring(1,query.length()-1).split(",",-1),s=stored.substring(1,stored.length()-1).split(",",-1);
+        if(q.length!=s.length)return false;
+        for(int i=0;i<q.length;i++)
+            if(!(q[i].equals(s[i]) || qualifies(q[i],s[i]) || qualifies(s[i],q[i])))return false;
+        return true;
+    }
+    private static final java.util.regex.Pattern QUALIFIER=java.util.regex.Pattern.compile("\\p{javaJavaIdentifierStart}\\p{javaJavaIdentifierPart}*(?:\\.\\p{javaJavaIdentifierStart}\\p{javaJavaIdentifierPart}*)*");
+    /** {@code longer} is {@code shorter} with a well-formed qualifier in front, such as {@code a.b.X} for {@code X}. */
+    private static boolean qualifies(String longer,String shorter) {
+        int cut=longer.length()-shorter.length()-1;
+        return !shorter.isEmpty() && cut>0 && longer.endsWith("."+shorter) && QUALIFIER.matcher(longer.substring(0,cut)).matches();
+    }
+    private static String simpleNameOf(String query) {
+        String q=aliasForm(query);
         if(q==null)return null;
         int open=q.indexOf('(');if(open>=0)q=q.substring(0,open);
         int hash=q.lastIndexOf('#');String name=hash>=0?q.substring(hash+1):q.substring(q.lastIndexOf('.')+1);
         return name.isEmpty()?null:name;
-    }
-    private static String simpleParameters(String signature) {
-        return signature.replaceAll("(?:[\\p{javaJavaIdentifierPart}$]+\\.)+","");
     }
     /** Erase generic arguments and normalize Java varargs without changing case or owner scope. */
     private static String normalize(String value) {

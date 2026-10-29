@@ -81,6 +81,7 @@ class ExactSymbolResolverTest {
         try(var catalog=new SqliteCatalogStore(path)) {
             put(catalog,constructor,"CONSTRUCTOR","alpha.Collision","Collision","constructor-int");
             put(catalog,method,"METHOD","alpha.Collision","Collision","method-int");
+            put(catalog,"alpha.Collision#method:Collision(java.lang.String)","METHOD","alpha.Collision","Collision","method-string");
             for(String key:List.of(constructor,method))ids.put(key,catalog.findByKey(SDK,key).orElseThrow().recordId());
         }
         assertNotEquals(ids.get(constructor),ids.get(method));
@@ -97,6 +98,62 @@ class ExactSymbolResolverTest {
                 assertEquals(AMBIGUOUS,limited.proof(),alias);assertEquals(2,limited.candidatesMatched());
                 assertEquals(1,limited.matches().size());assertTrue(limited.truncated());
             }
+            // Parameter slicing must use the member name, not the offset of the prefixed key ("method:").
+            var string=resolver.resolve(page("Collision.Collision(String)",10));
+            assertEquals(EXACT,string.proof());assertEquals("method-string",string.matches().getFirst().locator().anchor().orElseThrow());
+            assertEquals(UNKNOWN_IN_SCOPE,resolver.resolve(page("Collision.Collision(long)",10)).proof());
+        }
+    }
+    @Test void nestedTypesAndQualifiedParametersResolveAsJavaSourceWritesThem() {
+        Path path=catalog();
+        // Shapes taken from real Javadoc keys: nested owners, pages named Outer.Inner.html, short stored parameter types.
+        try(var store=new SqliteCatalogStore(path)) {
+            for(var r:List.of(
+                    new String[]{"p.Outer","TYPE","p.Outer","Outer","p/Outer.html"},
+                    new String[]{"p.Outer.Builder","TYPE","p.Outer.Builder","Builder","p/Outer.Builder.html"},
+                    new String[]{"p.Outer.Builder#size(double)","METHOD","p.Outer.Builder","size","p/Outer.Builder.html"},
+                    new String[]{"p.Outer.Builder#icon(Icon)","METHOD","p.Outer.Builder","icon","p/Outer.Builder.html"},
+                    new String[]{"p.Outer.Builder#mode(Outer.Mode)","METHOD","p.Outer.Builder","mode","p/Outer.Builder.html"},
+                    new String[]{"p.Outer.Builder#build()","METHOD","p.Outer.Builder","build","p/Outer.Builder.html"},
+                    new String[]{"p.Outer.Builder#sizes(double[])","METHOD","p.Outer.Builder","sizes","p/Outer.Builder.html"},
+                    new String[]{"p.Outer.Builder#icons(Icon[])","METHOD","p.Outer.Builder","icons","p/Outer.Builder.html"},
+                    new String[]{"p.Outer.Mode","TYPE","p.Outer.Mode","Mode","p/Outer.Mode.html"},
+                    new String[]{"p.Outer.Mode#WORLD","ENUM_CONSTANT","p.Outer.Mode","WORLD","p/Outer.Mode.html"},
+                    new String[]{"p.Other.Builder","TYPE","p.Other.Builder","Builder","p/Other.Builder.html"},
+                    new String[]{"p.Other.Builder#size(double)","METHOD","p.Other.Builder","size","p/Other.Builder.html"},
+                    new String[]{"q.Gadget#take(a.X)","METHOD","q.Gadget","take","q/Gadget.html"},
+                    new String[]{"q.Gadget#take(b.X)","METHOD","q.Gadget","take","q/Gadget.html"}))
+                store.put(new CatalogRecord(SDK,r[0],r[1],r[2],r[3],r[4],""));
+        }
+        Map<String,String> ids=new HashMap<>();
+        try(var store=new SqliteCatalogStore(path)) { for(var r:store.allRecords())ids.put(r.record().canonicalKey(),r.recordId()); }
+        try(var source=new SqliteSymbolSource(path)) {
+            var resolver=new ExactSymbolResolver(source);
+            Map<String,String> expected=new LinkedHashMap<>();
+            for(String q:List.of("Outer.Builder","Outer$Builder","p.Outer$Builder"))expected.put(q,"p.Outer.Builder");
+            expected.put("Outer.Mode","p.Outer.Mode");
+            for(String q:List.of("Outer.Builder#size(double)","Outer.Builder.size(double)","Outer$Builder#size(double)","p.Outer$Builder#size(double)"))expected.put(q,"p.Outer.Builder#size(double)");
+            for(String q:List.of("Outer.Builder#icon(Icon)","p.Outer.Builder#icon(q.Icon)","Outer.Builder#icon(com.example.Icon)"))expected.put(q,"p.Outer.Builder#icon(Icon)");
+            for(String q:List.of("Outer.Builder#mode(Mode)","Outer.Builder#mode(Outer.Mode)","p.Outer.Builder#mode(p.Outer.Mode)","Outer.Builder#mode(p.Outer$Mode)"))expected.put(q,"p.Outer.Builder#mode(Outer.Mode)");
+            for(String q:List.of("Outer.Mode#WORLD","Outer.Mode.WORLD","Outer$Mode#WORLD"))expected.put(q,"p.Outer.Mode#WORLD");
+            expected.put("Outer.Builder#build()","p.Outer.Builder#build()");
+            for(String q:List.of("Outer.Builder#sizes(double...)","Outer.Builder#sizes(double[])"))expected.put(q,"p.Outer.Builder#sizes(double[])");
+            for(String q:List.of("Outer.Builder#icons(Icon...)","Outer.Builder#icons(com.example.Icon[])"))expected.put(q,"p.Outer.Builder#icons(Icon[])");
+            expected.put("Gadget#take(a.X)","q.Gadget#take(a.X)");
+            expected.put("q.Gadget#take(b.X)","q.Gadget#take(b.X)");
+            for(var e:expected.entrySet()) {
+                var result=resolver.resolve(page(e.getKey(),10));
+                assertEquals(EXACT,result.proof(),e.getKey());
+                assertEquals(ids.get(e.getValue()),result.matches().getFirst().recordId(),e.getKey());
+            }
+            var nested=resolver.resolve(page("Outer$Builder#size(double)",10)).matches().getFirst();
+            assertEquals("alias",nested.matchedBy());assertEquals("p/Outer.Builder.html",nested.locator().relativePath());
+            assertEquals(UNKNOWN_IN_SCOPE,resolver.resolve(query("Outer$Builder",false,10,1000,5000,Optional.empty(),Optional.empty(),Optional.empty())).proof());
+            for(String q:List.of("Builder","Builder#size(double)","Builder.size","Gadget#take(X)","Gadget#take"))
+                assertEquals(AMBIGUOUS,resolver.resolve(page(q,10)).proof(),q);
+            for(String q:List.of("outer.Builder","uter.Builder","Inner.Builder","p.Builder","p.Builder#size(double)",
+                    "Outer.Builder#build(x.)","Outer.Builder#build(.)","Outer.Builder#size(.double)","Outer.Builder#size(x..double)","Outer.Builder#size(1x.double)","Outer.Builder#size(int)","Outer.Builder#size(double,double)","Gadget#take(c.X)","Gadget#take(ab.X)"))
+                assertEquals(UNKNOWN_IN_SCOPE,resolver.resolve(page(q,10)).proof(),q);
         }
     }
     @Test void targetContextAndExplicitSourceFiltersAreIndependent() {
