@@ -1,6 +1,6 @@
 # Plain-language status for people: docs/roadmap.md. This file is the machine record for the BMAD tooling.
 # generated: 2026-08-24
-# last_updated: 2026-10-28 (Story 3.2 done; Story 7.1 plugin shipped; tracker synced with code)
+# last_updated: 2026-10-29 (Epic 9 replaced by PDF/PPTX conversion into guides; content before hardening)
 # project: luciad-mcp
 # project_key: NOKEY
 # tracking_system: file-system
@@ -42,7 +42,7 @@
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
 generated: 2026-08-24
-last_updated: 2026-10-28  # Synced: 3.2 done, 7.1 plugin shipped, Epic 1 closed, six-tool MVP recorded (prior: 2026-10-23 usable-first course correction)
+last_updated: 2026-10-29  # Epic 9 replaced by PDF/PPTX conversion into guides; 5.3c retired; 8.4 superseded by 9.3 (prior: 2026-10-28 synced: 3.2 done, 7.1 plugin shipped, Epic 1 closed, six-tool MVP recorded)
 project: luciad-mcp
 project_key: NOKEY
 tracking_system: file-system
@@ -104,6 +104,7 @@ development_status:
   # Rescoped: bounded get_record for all eligible content.
   5-3-example-and-workflow-tools: in-progress
   5-3b-guide-tools: backlog
+  # Retired 2026-10-29: converted content is served as Guide records by the six tools.
   5-3c-training-tools: backlog
   5-3d-concept-technique-search-tool: backlog
   5-4-validation-and-status-tools: done
@@ -139,14 +140,15 @@ development_status:
   8-1-single-serving-image-and-compose-layout: backlog
   8-2-air-gap-transfer-bundle: backlog
   8-3-headless-cli-with-documented-exit-codes: backlog
+  # Superseded 2026-10-29 by 9.3 (docling conversion worker).
   8-4-separate-ingest-time-only-image-for-training-material-ingestion: backlog
   epic-8-retrospective: optional
 
-  # Epic 9: Training Material Knowledge [DEFERRED]
+  # Epic 9: PDF and Slide-Deck Conversion into Guides (replaced 2026-10-29; training-record design retired)
   epic-9: backlog
-  9-1-ingest-training-decks-via-docling: backlog
-  9-2-link-training-references-to-the-catalog: backlog
-  9-3-apply-governance-supplied-technique-tags-to-training-records: backlog
+  9-1-convert-pdf-and-pptx-files-to-guide-markdown-with-docling: backlog
+  9-2-ingest-converted-documents-as-cited-linked-guide-records: backlog
+  9-3-package-the-conversion-step-and-its-models-for-the-offline-host: backlog
   epic-9-retrospective: optional
 
   # Epic 10: Agent Outcome Evaluation
@@ -179,8 +181,8 @@ action_items:
     owner: "dev"
     status: open
 
-# Scheduling MUST exclude deferred_scope keys (and all Epic 9 children, including
-# its retrospective) until explicit owner-approved reactivation. Backlog is not done.
+# Scheduling MUST exclude deferred_scope keys until explicit owner-approved reactivation.
+# Backlog is not done. Epic 9 left this list on 2026-10-29 (owner decision).
 # Existing keys/status vocabulary stay intact; ticket-tree migration is not applied.
 deferred_scope:
   4-3-local-onnx-vector-search-with-explicit-failure-semantics:
@@ -200,7 +202,7 @@ deferred_scope:
     reactivation_gate: "Diagnosed task gap; controlled benefit; preserved safety; owner approval. Training also requires provenance, governance and version decisions."
     replacement_capability_owners: "5.1/5.3 selected-guide search/fetch"
   5-3c-training-tools:
-    reason: "Training corpus and specialized tools deferred; no placeholder tools."
+    reason: "Retired 2026-10-29: converted PDF/PPTX content is served as Guide records by the six tools."
     reactivation_gate: "Diagnosed task gap; controlled benefit; preserved safety; owner approval. Training also requires provenance, governance and version decisions."
     replacement_capability_owners: "none for training; common tools for currently eligible records"
   5-3d-concept-technique-search-tool:
@@ -208,25 +210,9 @@ deferred_scope:
     reactivation_gate: "Diagnosed task gap; controlled benefit; preserved safety; owner approval. Training also requires provenance, governance and version decisions."
     replacement_capability_owners: "4.2/4.6/5.1/5.3 symbol-less knowledge discovery"
   8-4-separate-ingest-time-only-image-for-training-material-ingestion:
-    reason: "Training image deferred; lexical serving needs neither model nor Docling."
+    reason: "Superseded 2026-10-29 by 9.3: the separate image is the docling conversion worker."
     reactivation_gate: "Diagnosed task gap; controlled benefit; preserved safety; owner approval. Training also requires provenance, governance and version decisions."
     replacement_capability_owners: "8.1/8.2 lexical profile packaging"
-  9-1-ingest-training-decks-via-docling:
-    reason: "Training ingestion deferred pending benefit, provenance/governance/version decisions."
-    reactivation_gate: "Diagnosed task gap; controlled benefit; preserved safety; owner approval. Training also requires provenance, governance and version decisions."
-    replacement_capability_owners: "3.5/3.6 task-relevant guides/practices; no training replacement"
-  9-2-link-training-references-to-the-catalog:
-    reason: "Training links deferred with corpus."
-    reactivation_gate: "Diagnosed task gap; controlled benefit; preserved safety; owner approval. Training also requires provenance, governance and version decisions."
-    replacement_capability_owners: "none until training approved"
-  9-3-apply-governance-supplied-technique-tags-to-training-records:
-    reason: "Broad training tags deferred with corpus/vocabulary."
-    reactivation_gate: "Diagnosed task gap; controlled benefit; preserved safety; owner approval. Training also requires provenance, governance and version decisions."
-    replacement_capability_owners: "3.3 quality/approval metadata; broad tags remain deferred"
-  epic-9:
-    reason: "Entire training epic excluded until its evaluation/provenance/governance/version gates clear."
-    reactivation_gate: "Diagnosed task gap; controlled benefit; preserved safety; owner approval. Training also requires provenance, governance and version decisions."
-    replacement_capability_owners: "No training work scheduled; see 10.3 and deferred-work register."
 
 planning_application:
   approved_at: 2026-10-02

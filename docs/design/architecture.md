@@ -23,13 +23,15 @@ two **modes**, because most nodes are shared between them.
 | Mode | Image | Purpose | Network |
 |---|---|---|---|
 | **serve** | serving image | Air-gapped runtime + all offline ingest (docs, samples, guides). Runs `cli ingest`, `cli validate-index`, `cli serve`. | None — zero egress (AD-9), hardened container (AD-27) |
-| **train** | training-ingest image | Ingest of training decks only. Runs docling (Python) to parse PPTX/PDF. | The one exception (AD-28) |
+| **convert** | docling conversion worker | Converts PDF/PPTX to markdown in the guides input folder, before ingest. Runs docling (Python). | None after a one-time model download (AD-28) |
 
-The training-ingest module is the **only** module permitted network access (to fetch
-docling's vision-layout models) and the **only** one allowed to shell out to a non-Java
-process. That is a deliberately scoped exception to the otherwise strict parse-only
-(AD-10) and zero-egress (AD-9) rules. Everything downstream of parsing — cataloging,
-linking, embedding, indexing, serving — is identical to the offline path.
+The conversion worker is not part of ingest. It writes markdown into the guides input
+folder, and the guides ingester reads it like any other guide, so ingest and serve keep the
+parse-only (AD-10) and zero-egress (AD-9) rules with no exception. Docling's models are
+downloaded once on a machine with internet and carried to the offline host.
+
+The interactive diagram still shows the retired **train** mode (docling inside ingest, with
+network access). Changed by owner decision 2026-10-29; the diagram has not been redrawn.
 
 ---
 
@@ -41,10 +43,10 @@ linking, embedding, indexing, serving — is identical to the offline path.
 |---|---|---|---|
 | Coding agent | (external) | client | Calls tools over loopback Streamable HTTP (AD-2) |
 | Local corpus | (files) | source | Javadoc, examples, guide HTML, governance sidecars — read from disk only |
-| Training decks | (files) | source | PPTX/PDF training material — train mode only |
+| PDF and slide decks | (files) | source | PDF/PPTX material — input to the conversion worker |
 | cli | `cli` | orchestration | Sole build coordinator; mints the single buildId (AD-17); sole writer of the active pointer (AD-23) |
 | Offline ingest | `ingest.javadoc`, `ingest.examples`, `ingest.guides` | job | Parse-only (AD-10); two-pass (AD-4) |
-| Training ingest | `ingest.trainings` | job | docling + Python + network; the AD-28 exception |
+| Conversion worker | (outside the Gradle build) | job | docling + Python; writes markdown for `ingest.guides` (AD-28) |
 | mcp | `mcp` | orchestration | MCP server; binds version, paginates (AD-19 step 5) |
 | retrieval | `retrieval` | orchestration | Fixed retrieval pipeline, steps 1–4 (AD-19) |
 | Embeddings (ONNX) | `embeddings.onnx` | compute | ONNX session pool ≥4 concurrent (AD-13); one fingerprint at index and query time (AD-8, AD-21) |
@@ -144,36 +146,32 @@ citation filter (AD-24).
 
 ### 5 · Concept Search (`search_concepts`) — serve mode
 
-Federates by curated technique tag — a secondary join key across four record types (AD-29).
+Federates by curated technique tag — a secondary join key across three record types (AD-29).
 
 1. **agent → mcp** — `search_concepts(tag)`. Unrecognized tags are rejected, never coerced
    to the nearest known value (AD-29).
 2. **mcp → retrieval** — Tag is a secondary join key, used in addition to, never instead
    of, the canonical-symbol primary join (AD-29, AD-18).
 3. **retrieval → catalog** — Group by technique tag. Stored as an attribute on the owning
-   record row (no new ERD entity). Only Example, Workflow, Guide, Training may carry them.
+   record row (no new ERD entity). Only Example, Workflow and Guide may carry them.
 4. **retrieval → Lucene** — Tag is an exact-match filterable field, alongside quality
    filter (AD-29, FR-17).
-5. **retrieval → mcp** — Fuse matches across all four taggable record types into one
-   citation-complete list. Symbol-less Guides and Trainings become discoverable here.
-6. **mcp → agent** — Primary-result payload federating the four record types, each cited
+5. **retrieval → mcp** — Fuse matches across all three taggable record types into one
+   citation-complete list. Symbol-less Guides become discoverable here.
+6. **mcp → agent** — Primary-result payload federating the three record types, each cited
    (AD-15, AD-24).
 
-### 6 · Training-Deck Ingest (`cli ingest --trainings`) — train mode only
+### 6 · PDF and Slide-Deck Conversion — before ingest
 
-Runs only in the separate ingest-time image. The one module with network + non-Java exec
-(AD-28).
+Runs in the separate conversion worker, never in ingest or serve (AD-28).
 
-1. **decks → training ingest** — Read PPTX/PDF from the local training-materials
-   directory; run docling (Python, vision models, network) to extract section titles,
-   ordered blocks, tables — the scoped AD-28 exception.
-2. **training ingest → catalog** — Freeze docling output as source-of-record; submit
-   through the same CatalogStore + two-pass discipline as every other record type
-   (AD-28, AD-4, AD-22). Only how the input is *read* differs.
-3. **training ingest → ONNX** — Embed training passages with the same offline model and
-   fingerprint as all other content (AD-8, AD-21).
-4. **ONNX → Lucene** — Index content with BM25 + KNN plus sidecar-supplied technique tags
-   (AD-29), making decks discoverable via `search_trainings` and `search_concepts`.
+1. **files → conversion worker** — Read PDF/PPTX from a local folder; docling extracts
+   section titles, ordered text, tables and code (OCR on) using models already on disk.
+2. **conversion worker → guides input folder** — Write one markdown file per source file,
+   with the source file, SHA-256, docling version and page/slide range per section. This
+   markdown is the frozen source of record (AD-22).
+3. **guides ingester → catalog** — Ingest reads the markdown as `Guide` records and links
+   Luciad names to the catalog; unresolved names stay explicit (AD-4, FR-10).
 
 ---
 
@@ -202,13 +200,13 @@ Suggested walk-throughs when presenting the diagram:
    Activate. Emphasize one buildId, two passes, immutable output, atomic swap.
 2. **"How does a query become a cited answer?"** — Play Hybrid API Search. Stop on step 6
    (fuse → cite-filter → rank) to explain why exact-first and citation-completeness matter.
-3. **"Why are there two images?"** — Toggle serve ↔ train (press `O`). Point out that
-   catalog, Lucene, ONNX, and cli are shared; only the ingest source and the network
-   exception differ (AD-28).
+3. **"Why is conversion separate?"** — The diagram's train mode (press `O`) still shows the
+   retired design. Explain instead that docling runs before ingest and only hands markdown to
+   the guides ingester, so ingest and serve stay offline (AD-28).
 4. **"What's the difference between a content tool and a verdict tool?"** — Compare Hybrid
    Search (cited results) against Symbol Validation (valid/unknown, no citation) (AD-24).
 5. **"How are symbol-less docs found?"** — Play Concept Search to show technique-tag
-   federation across Guides, Trainings, Examples, and Workflows (AD-29).
+   federation across Guides, Examples, and Workflows (AD-29).
 
 ---
 

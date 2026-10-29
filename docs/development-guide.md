@@ -56,8 +56,8 @@ GRADLE_OPTS="-Djavax.net.ssl.trustStoreType=Windows-ROOT" ./gradlew check
   `retrieval`, or `mcp`.
 - **Zero egress at serve/offline-ingest time (AD-9).** No HTTP/DNS/socket calls, no crawlers,
   no model downloaders on the serving classpath. The `cli` egress-guard tests enforce this.
-  The single network exception is training-deck ingest (AD-28), which lives only in the
-  separate training-ingest image.
+  There is no network exception. PDF and PPTX files are converted to markdown by a separate
+  docling worker before ingest (AD-28); ingest only reads the markdown.
 - **Version pins live in the catalog** ([libs.versions.toml](../app/gradle/libs.versions.toml)),
   not scattered in module build files.
 - **Tests are JUnit 5.** `useJUnitPlatform()` is wired globally; a module opts in by declaring
@@ -71,5 +71,6 @@ the PRD, architecture spine, epics and sprint tracker.
 ## Deployment
 
 The appliance is intended to ship as two container images — a zero-egress **serving image**
-and a **training-ingest image** (the AD-28 exception). Packaging is Epic 8 and is not in the
+and a separate **docling conversion worker** that turns PDF/PPTX into guide markdown before
+ingest (AD-28). Packaging is Epic 8 and is not in the
 repository yet.
