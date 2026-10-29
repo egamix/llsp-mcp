@@ -173,6 +173,42 @@ class IngestPipelineRunnerTest {
                 "the invalidating failure must be reported");
     }
 
+    /** The CLI entry point must never report success for an invalidated build, under either policy. */
+    @Test
+    void runThrowsOnBuildInvalidatingFailureSoTheCliCannotExitZero(@TempDir Path tmp) throws Exception {
+        for (FailurePolicy policy : FailurePolicy.values()) {
+            IngestArguments args = PipelineTestSupport.argsIn(tmp.resolve(policy.name()));
+            List<Stage> stages = PipelineTestSupport.recordingStages(new ArrayList<>());
+            PipelineTestSupport.injectFailure(
+                    stages,
+                    PipelineStage.VALIDATION,
+                    StageFailure.of(PipelineStage.VALIDATION, FailureSeverity.BUILD_INVALIDATING, "final validation failed"));
+
+            IllegalStateException thrown = assertThrows(IllegalStateException.class,
+                    () -> new IngestPipelineRunner(stages, policy).run(args), policy.name());
+            assertTrue(thrown.getMessage().startsWith("BUILD_INVALID: "), thrown.getMessage());
+            assertTrue(thrown.getMessage().contains("final validation failed"), thrown.getMessage());
+        }
+    }
+
+    /** A fail-fast abort is not success either; a recoverable failure under collect-and-continue is. */
+    @Test
+    void runThrowsOnFailFastAbortButNotOnCollectedRecoverableFailure(@TempDir Path tmp) throws Exception {
+        StageFailure recoverable =
+                StageFailure.of(PipelineStage.EXAMPLES_WORKFLOWS, FailureSeverity.RECOVERABLE, "bad example");
+
+        List<Stage> failFast = PipelineTestSupport.recordingStages(new ArrayList<>());
+        PipelineTestSupport.injectFailure(failFast, PipelineStage.EXAMPLES_WORKFLOWS, recoverable);
+        IngestArguments failFastArgs = PipelineTestSupport.argsIn(tmp.resolve("fail-fast"));
+        assertThrows(IllegalStateException.class,
+                () -> new IngestPipelineRunner(failFast, FailurePolicy.FAIL_FAST).run(failFastArgs));
+
+        List<Stage> collect = PipelineTestSupport.recordingStages(new ArrayList<>());
+        PipelineTestSupport.injectFailure(collect, PipelineStage.EXAMPLES_WORKFLOWS, recoverable);
+        IngestArguments collectArgs = PipelineTestSupport.argsIn(tmp.resolve("collect"));
+        new IngestPipelineRunner(collect, FailurePolicy.COLLECT_AND_CONTINUE).run(collectArgs);
+    }
+
     /** AC 7 / NFR-13: an interrupted-then-resumed run reproduces a clean run's stage set and manifest. */
     @Test
     void restartReproducesCleanRunStagesAndManifest(@TempDir Path tmp) throws Exception {

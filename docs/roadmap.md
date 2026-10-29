@@ -72,7 +72,6 @@ Details for the last two: `_bmad-output/implementation-artifacts/deferred-work.m
 
 Recorded in code reviews and not rechecked since, so some may be fixed.
 
-- An ingest that hits a build-breaking error can still exit as success.
 - Checkpoint files can be torn by a crash, and two simultaneous ingests are not guarded.
 - Member anchors are rebuilt from names, not read from the Javadoc `id=`. Citations can point to
   the wrong spot, and it has never been tested against real Luciad pages.
