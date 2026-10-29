@@ -37,6 +37,13 @@
       "approver": null,
       "status": "PENDING_OWNER_REVIEW",
       "reason": "Applied under the owner's 2026-10-23 usable-first direction; additive response enum value, no request or storage schema change"
+    },
+    {
+      "date": "2026-10-29",
+      "change": "Additive get_relationships data.nodeSummaries: per-node stored record summary (record ID, type, kind, capped signature and first sentence, citation locator)",
+      "approver": null,
+      "status": "PENDING_OWNER_REVIEW",
+      "reason": "Owner decision 2026-10-29 (spec-relationship-node-summaries): additive response field next to unchanged data.nodes; no request, edge, cursor or storage schema change"
     }
   ],
   "sdkGuidancePolicyApproval": {

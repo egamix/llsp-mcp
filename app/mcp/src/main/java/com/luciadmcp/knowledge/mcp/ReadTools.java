@@ -169,7 +169,7 @@ public final class ReadTools {
     private Map<String,Object> relationships(Map<String,Object> q,int page,int candidates,int bytes,Budget budget) {
         String seed=text(q,"seed","");
         if(text(q,"family","SDK").equals("KNOWLEDGE_DEPENDENCY")) {
-            var r=envelope("get_relationships",q,"NOT_APPLICABLE",map("nodes",List.of(),"edges",List.of()));
+            var r=envelope("get_relationships",q,"NOT_APPLICABLE",map("nodes",List.of(),"nodeSummaries",List.of(),"edges",List.of()));
             finish(r,0,"EXACT",0,0,false,"","NOT_APPLICABLE",List.of());return trace(r,seed);
         }
         if(relationships==null || relationships.servingBinding().isEmpty() || !relationships.servingBinding().get().equals(symbols.binding()))throw new Limit("BUILD_UNAVAILABLE");
@@ -186,7 +186,7 @@ public final class ReadTools {
                 key=symbols.byRecordId(p.matches().getFirst().recordId()).map(s->s.record().canonicalKey()).orElse(null);
             matched="ALIAS";
             if(key==null) {
-                var r=envelope("get_relationships",q,p.proof().name(),map("nodes",List.of(),"edges",List.of()));
+                var r=envelope("get_relationships",q,p.proof().name(),map("nodes",List.of(),"nodeSummaries",List.of(),"edges",List.of()));
                 finish(r,0,"EXACT",budget.used,p.candidatesMatched(),false,"",p.proof()==ExactSymbolResult.Proof.AMBIGUOUS?"NO_MATCH":p.proof().name(),List.of());return trace(r,seed);
             }
         }
@@ -209,13 +209,62 @@ public final class ReadTools {
             if(edges.size()<50)edges.add(map("edgeId",item.edge().edgeId(),"sourceId",e.sourceSymbol(),"targetId",e.targetSymbol(),"type",e.type().name(),
                 "family","SDK","proof","EXACT","originalToken",e.targetSymbol(),"candidates",List.of(),"reason",""));
         }
+        var summaries=new ArrayList<Map<String,Object>>();
+        for(String node:nodes)summaries.add(nodeSummary(node,budget));
         boolean more=!t.continuation().isEmpty() || t.cutoff()!=TraversalResult.Cutoff.NONE;
-        var r=envelope("get_relationships",q,"EXACT",map("nodes",nodes,"edges",edges));
+        var r=envelope("get_relationships",q,"EXACT",map("nodes",nodes,"nodeSummaries",summaries,"edges",edges));
         finish(r,edges.size(),more?"LOWER_BOUND":"EXACT",budget.used+t.scannedRows(),t.visitedNodes(),more,t.continuation(),
             edges.isEmpty()?"NO_MATCH":null,List.of(matched));
         ((Map<String,Object>)r.get("trace")).put("workCharged",Math.min(50000,budget.used+t.scannedRows()));
         ((Map<String,Object>)r.get("trace")).put("candidatesExamined",Math.min(10000,t.visitedNodes()));
         return trace(r,key);
+    }
+    static final int SUMMARY_SIGNATURE_CAP=512,SUMMARY_TEXT_CAP=300;
+    /**
+     * What a reached node is, from the pinned build's stored records only: catalog row (record ID, kind), knowledge record
+     * (type, citation locator) and the first stored section (signature/description, or example title/summary). Absent
+     * storage yields nulls, never a guess. Each store lookup charges one unit of request work.
+     */
+    private Map<String,Object> nodeSummary(String key,Budget budget) {
+        String recordId=null,kind=null;
+        budget.charge();var catalog=symbols.canonical(key);
+        if(catalog.isPresent()) { recordId=catalog.get().recordId();kind=catalog.get().record().kind(); }
+        budget.charge();var record=content.knowledgeRecord(recordId==null?key:recordId);
+        if(recordId==null)record=record.filter(r->r.recordType()==KnowledgeRecord.RecordType.EXAMPLE);
+        if(recordId==null && record.isPresent())recordId=record.get().id();
+        String signature=null,summary=null;
+        if(record.isPresent() && record.get().governance().approval()==KnowledgeRecord.Approval.APPROVED
+                && record.get().knowledgeKind()!=KnowledgeRecord.KnowledgeKind.CANDIDATE_LEARNING) {
+            budget.charge();var page=content.sectionPage(record.get().id(),0,1);
+            if(page.isPresent() && !page.get().sections().isEmpty()) {
+                var section=page.get().sections().getFirst();
+                if(record.get().recordType()==KnowledgeRecord.RecordType.EXAMPLE) {
+                    String title=section.title().startsWith("Example ")?section.title().substring("Example ".length()):section.title();
+                    signature=cap(title,SUMMARY_SIGNATURE_CAP);summary=cap(firstSentence(block(section,"summary")),SUMMARY_TEXT_CAP);
+                } else {
+                    signature=cap(block(section,"signature"),SUMMARY_SIGNATURE_CAP);summary=cap(firstSentence(block(section,"description")),SUMMARY_TEXT_CAP);
+                }
+            }
+        }
+        boolean example=record.isPresent() && record.get().recordType()==KnowledgeRecord.RecordType.EXAMPLE;
+        return map("key",key,"recordId",recordId,"recordType",record.map(r->r.recordType().name()).orElse(null),"kind",example?null:kind,
+            "signature",signature,"summary",summary,"locator",record.map(r->locator(r.locator())).orElse(null));
+    }
+    /** Text of the first nonblank block with this label, whitespace collapsed; null when absent. */
+    private static String block(DocumentationPayload.Section section,String label) {
+        for(var b:section.blocks())if(b.label().equals(label) && !b.text().isBlank())return b.text().strip().replaceAll("\\s+"," ");
+        return null;
+    }
+    /** Javadoc's own rule: the first sentence ends at the first period followed by whitespace or the end of the text. */
+    static String firstSentence(String text) {
+        if(text==null)return null;
+        for(int i=0;i<text.length();i++)if(text.charAt(i)=='.' && (i+1==text.length() || Character.isWhitespace(text.charAt(i+1))))return text.substring(0,i+1);
+        return text;
+    }
+    static String cap(String text,int codePoints) {
+        if(text==null || text.isEmpty())return null;
+        if(text.codePointCount(0,text.length())<=codePoints)return text;
+        return text.substring(0,text.offsetByCodePoints(0,codePoints-1)).stripTrailing()+"…";
     }
     private static String signature(ExactSymbolResult.Match m) {
         var c=m.symbol();String owner=c.owner().substring(c.owner().lastIndexOf('.')+1);

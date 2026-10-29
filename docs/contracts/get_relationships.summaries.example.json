@@ -1,0 +1,158 @@
+{
+  "request": {
+    "contractVersion": "read-tools/2",
+    "seed": "com.example.Widget",
+    "direction": "BOTH",
+    "types": [
+      "EXTENDS_CLASS",
+      "RETURN_TYPE",
+      "USES_TYPE"
+    ]
+  },
+  "response": {
+    "contractVersion": "read-tools/2",
+    "tool": "get_relationships",
+    "sdkVersion": "2024.0",
+    "buildId": "synthetic-build",
+    "proof": "EXACT",
+    "data": {
+      "nodes": [
+        "com.example.Base",
+        "com.example.Base#make()",
+        "synthetic-example-record",
+        "com.example.Undocumented"
+      ],
+      "nodeSummaries": [
+        {
+          "key": "com.example.Base",
+          "recordId": "synthetic-record-base",
+          "recordType": "API",
+          "kind": "TYPE",
+          "signature": "public abstract class Base",
+          "summary": "Synthetic base type.",
+          "locator": {
+            "kind": "SOURCE",
+            "relativePath": "com/example/Base.html",
+            "anchor": null,
+            "reason": "",
+            "lines": null,
+            "section": null
+          }
+        },
+        {
+          "key": "com.example.Base#make()",
+          "recordId": "synthetic-record-make",
+          "recordType": "API",
+          "kind": "METHOD",
+          "signature": "Widget make()",
+          "summary": null,
+          "locator": {
+            "kind": "SOURCE",
+            "relativePath": "com/example/Base.html",
+            "anchor": "make()",
+            "reason": "",
+            "lines": null,
+            "section": null
+          }
+        },
+        {
+          "key": "synthetic-example-record",
+          "recordId": "synthetic-example-record",
+          "recordType": "EXAMPLE",
+          "kind": null,
+          "signature": "demo.Spinner#spin(Widget)",
+          "summary": "Spins a widget.",
+          "locator": {
+            "kind": "SOURCE",
+            "relativePath": "demo/Spinner.java",
+            "anchor": null,
+            "reason": "",
+            "lines": {
+              "first": 5,
+              "last": 9
+            },
+            "section": null
+          }
+        },
+        {
+          "key": "com.example.Undocumented",
+          "recordId": null,
+          "recordType": null,
+          "kind": null,
+          "signature": null,
+          "summary": null,
+          "locator": null
+        }
+      ],
+      "edges": [
+        {
+          "edgeId": "synthetic-edge-1",
+          "sourceId": "com.example.Widget",
+          "targetId": "com.example.Base",
+          "type": "EXTENDS_CLASS",
+          "family": "SDK",
+          "proof": "EXACT",
+          "originalToken": "com.example.Base",
+          "candidates": [],
+          "reason": ""
+        },
+        {
+          "edgeId": "synthetic-edge-2",
+          "sourceId": "com.example.Base#make()",
+          "targetId": "com.example.Widget",
+          "type": "RETURN_TYPE",
+          "family": "SDK",
+          "proof": "EXACT",
+          "originalToken": "com.example.Widget",
+          "candidates": [],
+          "reason": ""
+        },
+        {
+          "edgeId": "synthetic-edge-3",
+          "sourceId": "synthetic-example-record",
+          "targetId": "com.example.Widget",
+          "type": "USES_TYPE",
+          "family": "SDK",
+          "proof": "EXACT",
+          "originalToken": "com.example.Widget",
+          "candidates": [],
+          "reason": ""
+        },
+        {
+          "edgeId": "synthetic-edge-4",
+          "sourceId": "com.example.Widget",
+          "targetId": "com.example.Undocumented",
+          "type": "RETURN_TYPE",
+          "family": "SDK",
+          "proof": "EXACT",
+          "originalToken": "com.example.Undocumented",
+          "candidates": [],
+          "reason": ""
+        }
+      ]
+    },
+    "error": null,
+    "counts": {
+      "value": 4,
+      "relation": "EXACT"
+    },
+    "coverage": {
+      "complete": false,
+      "reason": "Synthetic contract specimen; no corpus acceptance claim"
+    },
+    "emptyReason": null,
+    "truncated": false,
+    "continuation": null,
+    "trace": {
+      "normalizedQuery": "com.example.Widget",
+      "matchedBy": [
+        "COORDINATE"
+      ],
+      "candidatesExamined": 4,
+      "workCharged": 16,
+      "capabilityFingerprint": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "targetSdkVersion": "2024.0",
+    "versionNotices": []
+  }
+}
