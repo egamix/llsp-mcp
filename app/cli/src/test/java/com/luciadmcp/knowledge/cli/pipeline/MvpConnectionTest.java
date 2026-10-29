@@ -85,6 +85,11 @@ class MvpConnectionTest {
                 assertEquals("p/T.html",((Map<?,?>)type.get("locator")).get("relativePath"));
                 var typeRecord=call(client,"get_record",request("recordIds",List.of(type.get("recordId"))));
                 assertEquals("FOUND",((List<Map<String,Object>>)((Map<?,?>)typeRecord.get("data")).get("records")).getFirst().get("status"));
+                // A work budget that runs out after traversal keeps the graph and marks the summaries incomplete.
+                var starved=call(client,"get_relationships",request("seed","p.U","types",List.of("EXTENDS_CLASS"),"limits",map("work",1)));
+                assertEquals("EXACT",starved.get("proof"));assertEquals(true,starved.get("truncated"));
+                assertFalse(((List<?>)((Map<?,?>)starved.get("data")).get("edges")).isEmpty(),starved.toString());
+                for(var s:summaries(starved))for(String field:List.of("recordId","recordType","kind","signature","summary","locator"))assertNull(s.get(field),starved.toString());
                 var subtypes=call(client,"get_relationships",request("seed","p.T","direction","IN"));
                 assertTrue(((List<Map<String,Object>>)((Map<?,?>)subtypes.get("data")).get("edges")).stream().anyMatch(e->e.get("sourceId").equals("p.U")),subtypes.toString());
                 assertEquals("public class U extends T",summary(subtypes,"p.U").get("signature"));

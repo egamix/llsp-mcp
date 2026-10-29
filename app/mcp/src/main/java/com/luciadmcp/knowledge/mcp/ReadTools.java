@@ -209,14 +209,19 @@ public final class ReadTools {
             if(edges.size()<50)edges.add(map("edgeId",item.edge().edgeId(),"sourceId",e.sourceSymbol(),"targetId",e.targetSymbol(),"type",e.type().name(),
                 "family","SDK","proof","EXACT","originalToken",e.targetSymbol(),"candidates",List.of(),"reason",""));
         }
-        var summaries=new ArrayList<Map<String,Object>>();
-        for(String node:nodes)summaries.add(nodeSummary(node,budget));
+        // Summaries are best effort after a finished traversal: once the budget runs out, the rest carry only their key.
+        var summaries=new ArrayList<Map<String,Object>>();boolean partial=false;
+        for(String node:nodes) {
+            if(!partial)try { summaries.add(nodeSummary(node,budget));continue; }catch(Limit e) { partial=true; }
+            summaries.add(map("key",node,"recordId",null,"recordType",null,"kind",null,"signature",null,"summary",null,"locator",null));
+        }
         boolean more=!t.continuation().isEmpty() || t.cutoff()!=TraversalResult.Cutoff.NONE;
         var r=envelope("get_relationships",q,"EXACT",map("nodes",nodes,"nodeSummaries",summaries,"edges",edges));
         finish(r,edges.size(),more?"LOWER_BOUND":"EXACT",budget.used+t.scannedRows(),t.visitedNodes(),more,t.continuation(),
             edges.isEmpty()?"NO_MATCH":null,List.of(matched));
         ((Map<String,Object>)r.get("trace")).put("workCharged",Math.min(50000,budget.used+t.scannedRows()));
         ((Map<String,Object>)r.get("trace")).put("candidatesExamined",Math.min(10000,t.visitedNodes()));
+        if(partial)r.put("truncated",true);
         return trace(r,key);
     }
     static final int SUMMARY_SIGNATURE_CAP=512,SUMMARY_TEXT_CAP=300;

@@ -95,6 +95,8 @@ for examples and narratives), `proof`, `matchedBy` (`COORDINATE`, `ALIAS`, `LEXI
   Use it to pick which nodes to fetch; pass `recordId` to `get_record` for the full documentation
   and cite `locator`. Null fields mean the build stores nothing there (no record, or no
   documentation); do not fill them in.
+  When the response is `truncated`, null summary fields may only mean the work budget ran out;
+  fetch those nodes with `get_record` instead.
 - Each new node also counts toward `pageSize`, so a page of 10 holds about 5 edges. Follow
   `continuation` for more.
 - Sample links exist only where the code proves the target: explicit import, fully qualified
