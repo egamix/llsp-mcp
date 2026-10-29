@@ -40,7 +40,7 @@ graph TD
   config --> domain
   sqlite --> domain
   lucene --> domain
-  cli -. deferred wiring .-> deferred[ONNX / training adapters]
+  cli -. deferred wiring .-> deferred[ONNX adapters]
   deferred --> domain
 ```
 
@@ -94,9 +94,11 @@ Solid arrows are compile-time dependencies; CLI/bootstrap constructs and injects
 
 **Rule (approved planning amendment, 2026-10-02):** Every active first-proof ingest and serve path makes zero DNS/HTTP/telemetry/model-download/update-check calls. Inputs and dependencies are local/offline. AD-28 is a deferred historical design, not an active network exception. Shared inbound internal-host access never authorizes outbound access.
 
+**Amendment (2026-10-29):** The docling conversion step (AD-28, Epic 9) is not an ingest or serve path. It runs before ingest with networking disabled, from models downloaded once on a machine with internet access. Ingest reads only its markdown output.
+
 ### AD-10 — Parse-only knowledge service; external compile/test
 
-**Rule (approved planning amendment, 2026-10-02):** JSoup and JavaParser inspect HTML/source statically without SDK JAR/class-file symbol solving. Do not compile samples/generated applications, invoke their Maven/Gradle build or execute them. External evaluation/agent environments own compile/test. AD-28 cannot activate a Python/network exception in this proof.
+**Rule (approved planning amendment, 2026-10-02):** JSoup and JavaParser inspect HTML/source statically without SDK JAR/class-file symbol solving. Do not compile samples/generated applications, invoke their Maven/Gradle build or execute them. External evaluation/agent environments own compile/test. AD-28 cannot activate a Python/network exception in this proof. *(2026-10-29: Python/docling runs only in the separate conversion step, never inside ingest or serve.)*
 
 ### AD-11 — Bound requests, internal work and responses
 
@@ -112,7 +114,7 @@ Solid arrows are compile-time dependencies; CLI/bootstrap constructs and injects
 
 ### AD-14 — Governance is explicit input
 
-**Rule (approved planning amendment, 2026-10-02):** Quality/provenance comes from governed inputs, never filenames/parser inference. Practices require approval state, owner and SDK applicability; candidates and invalid approvals cannot activate. Vendor guide facts may be cited without an invented quality label, while guide-derived practices need separate approval. Recipes validate required dependencies/applicability. Training governance and broad tag vocabulary remain deferred.
+**Rule (approved planning amendment, 2026-10-02):** Quality/provenance comes from governed inputs, never filenames/parser inference. Practices require approval state, owner and SDK applicability; candidates and invalid approvals cannot activate. Vendor guide facts may be cited without an invented quality label, while guide-derived practices need separate approval. Recipes validate required dependencies/applicability. Broad tag vocabulary remains deferred; converted PDF/PPTX content follows the guide rules above.
 
 ### AD-15 — Typed citations on all primary content
 
@@ -172,14 +174,15 @@ Solid arrows are compile-time dependencies; CLI/bootstrap constructs and injects
 - **Prevents:** the operational/security envelope (NFR-12, FR-32) being left to each deployment's discretion instead of being fixed in the shipped artifact.
 - **Rule:** The shipped container runs as a non-root user, mounts the root filesystem read-only where practical, drops Linux capabilities, sets `no-new-privileges:true`, and mounts proprietary corpus/model inputs read-only. These are standard container-hygiene defaults for an internal deployment, not a hardened public-facing appliance. Ingestion and serving remain separable one-shot vs. long-running invocations of the same image (brief §14) — never fused into one always-mutable process.
 - **Amendment (2026-08-21, Sprint Change Proposal):** This image is the *serving image*. It runs `ingest` (for the four offline record types: Javadoc, examples, workflows, guides), `validate-index`, and `serve`. It never contains docling, Python, or any network-capable tooling. Historical training-material design (AD-28), now deferred, would ship and run from a distinct, ingest-time-only image that is never deployed as, or alongside, the serving image.
+- **Amendment (2026-10-29):** The separate image is the docling conversion worker (AD-28, Story 9.3). It never runs `cli ingest` and is never deployed as, or alongside, the serving image.
 - **Amendment (2026-08-24):** v1 serves a small trusted internal team from a shared internal host — the "hardened appliance" framing and the loopback bind are dropped; the container-hygiene defaults above are retained. True hardening (authentication, TLS, tenant isolation) belongs to a future deployment profile, not v1.
 
-### AD-28 — Training-material ingestion is a scoped, explicit exception to AD-9/AD-10 `[DEFERRED]`
+### AD-28 — Document conversion runs as a separate step before ingest `[ADOPTED 2026-10-29]`
 
-**Disposition:** Deferred design retained for provenance and future review. It is not an active first-proof capability or exception; reactivation needs measured benefit and owner approval.
-- **Binds:** cli, ingest.trainings
-- **Prevents:** the docling-based training-deck exception being read as a general relaxation of the zero-egress (AD-9) or parse-only (AD-10) invariants for any other module, input type, or the serving appliance.
-- **Rule:** `ingest.trainings` is the sole module permitted network access (to fetch/run docling's vision-layout models) and the sole module permitted to shell out to non-Java tooling (Python/docling), and only when invoked via `cli ingest` against the local training-materials directory (FR-1's sixth permitted path). This exception is confined to `ingest.trainings`; every other module remains bound by AD-9 and AD-10 unchanged. `ingest.trainings` is built, packaged, and shipped as a separate, ingest-time-only container image (AD-27 amendment) — it is never present in, or reachable from, the hardened serving image that runs `cli serve`. The served MCP appliance (Epic 8, NFR-11) remains fully air-gapped and zero-egress; only the offline `cli ingest` step for training decks gains network access, and only inside that separate image. Docling's parsed output (section titles, ordered text blocks, extracted tables/figures) is submitted to `catalog.sqlite` through the same `CatalogStore`/two-pass discipline as every other record type (AD-4, AD-22) — the exception is scoped to *how the input is read*, never to *how it is cataloged, linked, or served*. Docling's extracted output is frozen as the source-of-record ingestion input; downstream record IDs and content hashes are computed deterministically from that frozen output (NFR-13, AD-22), never by re-running docling's network-fetched, unpinned vision model.
+**Disposition:** Owner decision 2026-10-29 replaces the deferred training-ingest exception. The prior design (docling inside `ingest.trainings`, a network-enabled ingest image, a `Training` record type) is retired.
+- **Binds:** conversion worker (outside the Gradle build), ingest.guides, packaging
+- **Prevents:** Python, docling, models or network access entering any ingest or serve path; a second record type and tool set for content that is structurally a guide.
+- **Rule:** A docling worker converts local PDF and PPTX files to markdown and writes them into the guides input folder. It is not part of `cli ingest`; ingest reads only the markdown, through the guides ingester, as `Guide` records under the same CatalogStore/two-pass discipline as every other record type (AD-4, AD-22). Each markdown file records the source file, its SHA-256, the docling version and model identifiers, and a page or slide range per section; these feed the citation locator (FR-31). The markdown is the frozen source of record: IDs and hashes are computed from it, never by re-running docling. Docling models are downloaded once on a machine with internet access and carried to the offline host as a checksummed bundle; the worker runs with networking disabled. The worker ships separately from the serving image and is never composed with `serve`.
 
 ### AD-29 — Technique vocabulary is deferred metadata
 
@@ -257,7 +260,7 @@ Solid arrows are compile-time dependencies; CLI/bootstrap constructs and injects
 | JavaParser | 3.28.2 |
 | Embedding model, deferred | BAAI/bge-small-en-v1.5, 384-dim — **CANDIDATE only**, subject to selection gate (Deferred) |
 | Python (offline model prep/eval only — never in production path) | 3.x tooling, out-of-band |
-| docling (DEFERRED training-deck ingestion, `ingest.trainings` only — network-enabled, AD-28 exception, ships only in the separate ingest-time image) | `[NEEDS APPROVAL]` — version pin deferred; distinct from, and never mixed with, the offline-eval-only Python row above |
+| docling (PDF/PPTX conversion worker, AD-28 — runs before ingest, offline after one model download, separate from the serving image) | `[NEEDS APPROVAL]` — version pin set in Story 9.1; distinct from, and never mixed with, the offline-eval-only Python row above |
 
 ## Structural Seed
 
@@ -281,7 +284,7 @@ app/                              # Gradle build root — rootProject.name = luc
     ingest/javadoc/               # JSoup + JavaParser, parse-only
     ingest/examples/              # sample & workflow extraction + governance sidecar
     ingest/guides/                # JSoup guide/tutorial HTML parsing + catalog linking, parse-only
-    ingest/trainings/             # deferred training scaffold; no active AD-28 exception
+    ingest/trainings/             # unused scaffold; conversion is the separate docling worker (AD-28)
     catalog/sqlite/               # CatalogStore adapter (symbols + adjacency, recursive CTE)
     search/lucene/                # active LexicalIndex (BM25); deferred VectorIndex (KNN)
     embeddings/onnx/              # deferred Embedder adapter; no first-proof model
@@ -314,7 +317,7 @@ graph LR
   external --> candidate[Candidate findings outside active builds]
   candidate --> review[Human review / replay / regression gate]
   review --> curated
-  deferred[Deferred vectors / full guides / Docling training]
+  deferred[Deferred vectors / full guides]
 ```
 
 Startup, reload, rollback and restore also pass through the shared validator. The candidate path cannot autonomously activate or promote knowledge; external tests are not performed by MCP.
@@ -387,7 +390,8 @@ Candidate learning is quarantined outside the active BUILD. Dependencies use a s
 | FR-26–29 | cli / shared validator / immutable handles | AD-5/6/12/17/22/23/25/33; 6.1–6.4 / 5.6 |
 | FR-30/31 | guidance / content assembly | AD-15/24/35/36; 5.8/7.1/7.2 |
 | FR-32–34 | packaging / cli / config | AD-2/9/16/27/36; 6.5/8.1–8.3, 8.4 deferred |
-| FR-39–43 | deferred training / broad tags / aliases | AD-28/29; 9.x, 5.3c/d; FR-37 reserved |
+| FR-39–40 | PDF/PPTX conversion into guides | AD-28; 9.1–9.3, 3.5 |
+| FR-41–43 | retired training tools / deferred broad tags / aliases | AD-29; 5.3c/d; FR-37 reserved |
 | FR-44 | identity/contracts | AD-3/12/17/18/22/32; 2.8 |
 | FR-45 | governed knowledge | AD-14/31; 2.8/3.3/3.4/3.6/6.1 |
 | FR-46 | one BuildValidator | AD-5/6/23/33; 2.8/5.6/6.1–6.5 |
@@ -401,8 +405,8 @@ Candidate learning is quarantined outside the active BUILD. Dependencies use a s
 - **Story 2.8 approval gate, not deferred implementation latitude:** SQLite/identity/symbol/relationship/lexical Lucene/MCP contracts, finite limits, report/manifest/checkpoint schemas, recipe cycles and lock/recovery/retention semantics require technical sign-off before dependent work. Version contract changes or record reviewed exemptions. No scaffold auto-approves them.
 - **B1:** product/technical owners supply reference hardware/corpus before NFR evidence/release. **B2/B6:** 10.1 predeclares retrieval diagnostics, outcome thresholds, held-out controls and trial budgets before curation/evaluation.
 - **B3:** corpus/license/distribution approval remains required. **B4:** product owner names governance owners. **B5:** retain Java 21 direction, formal pin approval remains open despite completed scaffolding.
-- Vectors/fusion/model/KNN/tokenizer/licensing/concurrency selection remain deferred (4.3–4.5). Broad guide corpus, training/Docling/image/tools (8.4/9.x/5.3c), broad vocabulary/concept tool (5.3d) and guide aliases (5.3b) are excluded from scheduling; selected guide facts and approved practices/recipes remain in scope.
-- Training additionally requires provenance/governance, model/version pin and bounded frozen-output decisions before reactivation. AD-28 grants no active network/Python exception. Vendor guide facts need no invented quality label; guide-derived practices require approval (AD-14/31).
+- Vectors/fusion/model/KNN/tokenizer/licensing/concurrency selection remain deferred (4.3–4.5). Broad guide corpus, retired training tools (5.3c), broad vocabulary/concept tool (5.3d) and guide aliases (5.3b) are excluded from scheduling; selected guide facts and approved practices/recipes remain in scope.
+- PDF/PPTX conversion (Epic 9) is scheduled by owner decision 2026-10-29. The docling pin and model bundle are set in 9.1/9.3; ingest and serve gain no network or Python exception (AD-28). Vendor guide facts need no invented quality label; guide-derived practices require approval (AD-14/31).
 - Specialized aliases/migration tools, multi-SDK/plugin framework, external-agent installer, conversation mining, autonomous promotion/self-repair and extra databases/graph/runtimes/semantic-web infrastructure require a diagnosed task gap, controlled benefit, preserved safety and owner approval.
 - Authenticated/TLS multi-tenancy, public/private overlays and corpus acquisition remain outside v1; internal-host baseline hygiene/zero egress remains binding.
 - Reader-safe lifecycle contracts freeze in 2.8 and implement in 6.x; final packaging/rollback/backup/NFR/corpus/release gates are not passed by first-proof acceptance. The deferred-work register retains all historical implementation findings without claiming fixes.

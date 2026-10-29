@@ -52,7 +52,8 @@ The only "UI" is the MCP tool surface consumed by an agent; journeys are tool se
 - **Manifest:** versioned profile, assets, schema, SDK/build identities, recipe/runtime fingerprints and coverage. Absent capabilities are explicit.
 - **Documented SDK universe:** indexed SDK symbols; traversal reports scope and bounds.
 - **Quality label:** governance-supplied official, validated, best-practice, illustrative or legacy; independent of practice approval.
-- **Technique tag / Training:** deferred grouping metadata / deck-derived content; neither gates symbol-less discovery or the first proof.
+- **Technique tag:** deferred grouping metadata; does not gate symbol-less discovery or the first proof.
+- **Training:** retired record type (2026-10-29). PDF and slide-deck content is converted to markdown and stored as `Guide` records (FR-39/40).
 
 ## 4. Features
 
@@ -63,7 +64,7 @@ Provenance pointers cite the governing brief section. Each FR's *Consequences* a
 
 #### FR-1: File-only first-proof inputs
 
-Consume local Javadocs and approved development-task-relevant examples, workflow recipes, guide sections and curated practices. Lexical mode requires no model. Training import is unavailable and returns a clear unsupported-capability error. No crawler, login automation, model download or external egress occurs. Story 2.8/6.5 specifies the existing CLI flag transition explicitly; completed Story 1.2 history is unchanged.
+Consume local Javadocs and approved development-task-relevant examples, workflow recipes, guide sections and curated practices. Lexical mode requires no model. Training import is unavailable and returns a clear unsupported-capability error. PDF and PPTX content enters only as markdown written by the separate conversion step (FR-39). No crawler, login automation, model download or external egress occurs. Story 2.8/6.5 specifies the existing CLI flag transition explicitly; completed Story 1.2 history is unchanged.
 
 #### FR-2: Profile-aware resumable ingestion
 
@@ -227,7 +228,9 @@ Expose check_symbols and index_status. Bounded batches return exact-valid, ambig
 
 Selected guide search/fetch acceptance belongs to search_knowledge and get_record under 5.1/5.3. Return complete typed citations and bounded selected content, with not-found on unknown IDs. Dedicated search_guides/get_guide aliases (5.3b) are deferred, not exposed as placeholders.
 
-#### FR-41: Training tools [DEFERRED]
+#### FR-41: Training tools [RETIRED]
+
+**Retired (2026-10-29):** Converted PDF and slide-deck content is served as `Guide` records by the six tools. No training tools will be built.
 
 **Disposition (2026-10-02):** Historical intent below is retained for reactivation only, not first-proof acceptance. No placeholder capability is exposed. Reactivation requires a diagnosed task gap, controlled benefit, preserved safety metrics and owner approval; training also requires provenance/governance/version decisions.
 *(Added 2026-08-21, Sprint Change Proposal.)* Implement `search_trainings` (natural-language/keyword query over the training-deck corpus, filterable, citation-bearing per FR-31) and `get_training` (fetch a full training record by stable ID with citation), both following the same structured-response conventions as the other retrieval tools.
@@ -282,7 +285,7 @@ Require SDK scope, record type, stable record ID, source identity and truthful t
 
 #### FR-32: Internal-host serving image and offline deployment
 
-One serving image provides ingest/validate-index/serve; Compose separates ingestion and read-only serving, pull_policy: never, non-root, read-only root FS where practical, cap-drop ALL, no-new-privileges and read-only proprietary inputs. Bind the shared internal host for a trusted team of about five or fewer, never public internet. Retain zero egress; no new authentication/TLS/tenant scope. First-proof assets require no ONNX model or Docling/training image; 8.4 remains deferred.
+One serving image provides ingest/validate-index/serve; Compose separates ingestion and read-only serving, pull_policy: never, non-root, read-only root FS where practical, cap-drop ALL, no-new-privileges and read-only proprietary inputs. Bind the shared internal host for a trusted team of about five or fewer, never public internet. Retain zero egress; no new authentication/TLS/tenant scope. First-proof assets require no ONNX model or Docling/training image; 8.4 is superseded by 9.3 (separate docling conversion worker).
 
 #### FR-33: Capability-complete air-gap release bundle
 
@@ -292,25 +295,24 @@ Bundle serving image tar, SHA256SUMS, SBOM, install documentation, frozen index 
 
 Retain ingest, validate-index, serve and stats with documented flags and exit codes. CLI diagnostics use the same application query/proof services as MCP under operator-owned configuration and bounded output. Freeze diagnostic spelling/CLI transition in 2.8. Story 6.5 delivers non-success for build-invalidating ingest and report-write failure semantics early; 8.3 completes help/headless/release documentation.
 
-### F10. Training-material ingestion [DEFERRED; historical design]
-**Description:** A separate, ingest-time-only path that uses the Python `docling` library (vision/layout models) to convert PPTX/PDF training slide decks into structured content, linked to the catalog like every other record type. This is the sole ingest path permitted network access and non-Java tooling execution — an explicit, scoped exception to AD-9/AD-10, carved out only for this input type and never extended to serving. *(Added 2026-08-21, Sprint Change Proposal.)*
+### F10. PDF and slide-deck conversion into guides
+**Description:** A docling step, run before ingest, converts PDF and PPTX files into markdown that the guides ingester stores as `Guide` records linked to the catalog. Ingest and serve stay offline and contain no Python or docling; docling's models are downloaded once on a machine with internet access. *(Owner decision 2026-10-29; replaces the deferred training-material design from 2026-08-21.)*
 
-#### FR-39: Training-deck ingestion via docling [DEFERRED]
+#### FR-39: PDF and slide-deck conversion before ingest
 
-**Disposition (2026-10-02):** Historical intent below is retained for reactivation only, not first-proof acceptance. No placeholder capability is exposed. Reactivation requires a diagnosed task gap, controlled benefit, preserved safety metrics and owner approval; training also requires provenance/governance/version decisions.
-The ingester accepts a local training-materials dir (PPTX/PDF slide decks) as a sixth permitted input path. Training-deck ingestion is a single, explicitly-scoped exception to FR-1/AD-9 (zero egress) and AD-10 (parse-only): it invokes docling, which may reach the network to fetch/run vision-layout/table/OCR models, and executes non-Java tooling. This exception applies only within the separate training-ingest module/image (FR-32); no other ingest path or the `serve` path may perform network I/O or invoke non-Java tooling. Docling's structured output (slide/section title, ordered text blocks, tables, extracted figures/captions) is parsed into one `Training` record per logical deck section, mirroring FR-6's one-record-per-element discipline; malformed/unreadable decks degrade per the same `fail-fast | collect-and-continue` policy as FR-5.
+**Owner decision (2026-10-29):** Replaces the deferred training-deck design. A docling conversion step, run before ingest and outside the Java ingest and serve paths, converts local PDF and PPTX files into markdown in the guides input folder. Each file records the source file, its SHA-256, the docling version and model identifiers, and a page or slide range per section. That markdown is the frozen source of record. Conversion runs with networking disabled from models downloaded once on a machine with internet access; ingest and serve stay zero-egress (AD-9) and contain no Python or docling. Malformed files are reported and skipped; unchanged files are not converted again.
 **Consequences (testable):**
-- Training-deck ingestion is the only scenario in the ingestion test suite permitted to observe network egress; every other ingestion test (Javadoc, examples, workflows, guides) still asserts zero egress.
-- A malformed/unreadable slide-deck fixture is handled per the configured `fail-fast | collect-and-continue` policy, never crashing the run silently.
-- A `Training` record is retrievable with its section title, ordered text blocks, and any extracted tables/figures intact.
+- Conversion with networking disabled succeeds when the models are present and fails with a clear error when they are not.
+- Re-running on unchanged files leaves their markdown byte-identical.
+- Every ingestion test, including converted guides, still asserts zero egress.
 
-#### FR-40: Training reference extraction & catalog linking [DEFERRED]
+#### FR-40: Converted-document records and catalog linking
 
-**Disposition (2026-10-02):** Historical intent below is retained for reactivation only, not first-proof acceptance. No placeholder capability is exposed. Reactivation requires a diagnosed task gap, controlled benefit, preserved safety metrics and owner approval; training also requires provenance/governance/version decisions.
-Luciad symbol/API references appearing in training-deck text and tables are resolved against the catalog using FR-7's canonical/normalized keys, run only after Javadocs are indexed; unresolved references stay explicitly unresolved per FR-10.
+**Owner decision (2026-10-29):** Converted sections are stored as `Guide` records; there is no `Training` record type. Each cites its source file and page or slide range (FR-31). Luciad names in section text, tables and code blocks are resolved against the catalog using FR-7's keys after Javadocs are indexed; unresolved names stay explicit per FR-10.
 **Consequences (testable):**
-- A resolvable reference in a training deck's text or table links to its catalog record.
-- An unresolvable reference is recorded as unresolved, never fabricated.
+- A resolvable name in a converted section links to its catalog record.
+- An unresolvable or OCR-damaged name is recorded as unresolved, never guessed.
+- The ingestion report counts resolved and unresolved names per source file.
 
 ### F11. Evidence contracts, governance and evaluation
 
@@ -374,7 +376,7 @@ Complete lifecycle/rollback/backup, offline packaging, approved NFR evidence, co
 
 ### 6.3 Gated scope
 
-Vectors/fusion; full guide corpus; training/Docling/image/tools; broad technique vocabulary/concept tool; specialized aliases/migration tools; multi-SDK/plugin architecture; external-agent installer; conversation mining; autonomous promotion/self-repair; extra databases/runtimes/graph/semantic-web infrastructure. Reactivate only for a diagnosed gap, controlled benefit, preserved safeguards and owner approval. Task-relevant guide sections/practices/recipes remain in scope. Authenticated-TLS multi-tenancy and public/private overlays remain outside v1.
+Vectors/fusion; full guide corpus; training record type/tools (retired); broad technique vocabulary/concept tool; specialized aliases/migration tools; multi-SDK/plugin architecture; external-agent installer; conversation mining; autonomous promotion/self-repair; extra databases/runtimes/graph/semantic-web infrastructure. Reactivate only for a diagnosed gap, controlled benefit, preserved safeguards and owner approval. Task-relevant guide sections/practices/recipes and PDF/PPTX conversion into guides (F10) remain in scope. Authenticated-TLS multi-tenancy and public/private overlays remain outside v1.
 
 ## 7. Success Metrics
 
@@ -446,7 +448,7 @@ Do not drop verdicts because a citation is absent. Optional diagnostic provenanc
 - **B6 — Outcome decision protocol.** Product/technical/corpus owners approve 10.1 success rubric, improvement threshold, task partition/access controls, repeated-trial policy and budgets before trials or corpus tuning.
 - **Story 2.5 review.** Story is in-review while tracker is in-progress; reviewer reconciles through existing review process. Do not promote status or expand frozen intent.
 - **Story 2.8 contracts.** Exact serialization/schema/wire formats, finite budgets, recipe-cycle and lifecycle lock/recovery rules still need technical sign-offs before dependent work.
-- **Deferred capabilities.** ONNX concurrency/model/KNN settings, training provenance/governance/Docling pin and broad tag vocabulary require later reactivation decisions, not first-proof work.
+- **Deferred capabilities.** ONNX concurrency/model/KNN settings and broad tag vocabulary require later reactivation decisions, not first-proof work. The docling version pin is set in Story 9.1.
 
 ## 9. Assumptions Index
 

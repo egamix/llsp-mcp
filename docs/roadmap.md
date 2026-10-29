@@ -20,22 +20,27 @@ guidance, with citations, so it stops inventing APIs. No network at serve time.
   keeps the old build; a bad cold start fails clearly.
 - **Plugin** for Claude Code and Codex, with a skill that tells the agent how to use the tools.
 
-## Decisions waiting on the owner
+## Owner decisions
 
-1. **What comes first:** server hardening (6.1, 6.2, 6.5) or new content (guides, PDFs, decks).
-   Hardening first if the server goes on the shared team host soon; content first if it is
-   still one person.
-2. **Fold the old docling feature into the simple path** in step 1 below, or keep Feature 9 as
-   written.
-3. **What files go in as guides:** PDFs, PPTX or both, roughly how many, and whether docling may
-   download its models once on a machine with internet.
+Decided 2026-10-29:
+
+- New content comes before server hardening.
+- Feature 9 is rewritten: docling converts PDF and PPTX files to markdown before ingest, and the
+  result is stored as guides. The separate `Training` record type, training tools (5.3c) and the
+  network-enabled ingest image (8.4) are dropped.
+- All PDF and PPTX material goes in. Docling may download its models once on a machine with
+  internet.
+
+None open.
 
 ## Next, in this order
 
-1. **Guides, PDFs and slide decks** (3.5, and the old Feature 9 in a simpler form). Convert the
-   files to markdown with docling, drop the markdown in a folder, and the ingester reads it.
-   Section text gets linked to the API symbols it mentions, the way samples are. Not built: the
-   guides ingester is an empty stub.
+1. **Guides, PDFs and slide decks** (3.5 and Feature 9). A docling step converts PDF and PPTX
+   files to markdown before ingest, recording the source file and page or slide for citations
+   (9.1). The guides ingester (3.5) reads that markdown as guide records and links sections to
+   the API symbols they mention, the way samples are linked (9.2). Docling's models are
+   downloaded once; conversion then runs offline as its own worker, never in the serving image
+   (9.3). Not built: the guides ingester is an empty stub.
 2. **Approved practices and workflows** (3.3, 3.4, 3.6). "How we do it here" notes, written as
    markdown in git, approved by a person, then ingested with a quality label. Agents never write
    into the live index.
@@ -52,8 +57,8 @@ guidance, with citations, so it stops inventing APIs. No network at serve time.
 
 - **Vector / semantic search** (4.3–4.5). Exact match plus keyword search works. Revisit only if
   real tasks show it misses things.
-- **Extra tool names** for guides, training and concepts (5.3b, 5.3c, 5.3d). The six tools cover them.
-- **A separate network-enabled image for decks** (8.4) and the formal docling feature (9.1–9.3).
+- **Extra tool names** for guides and concepts (5.3b, 5.3d). The six tools cover them. Training
+  tools (5.3c) are retired.
 - **A broad tag vocabulary, cross-version migration tools, a multi-SDK plugin framework,
   conversation mining and automatic promotion of learnings.** Each needs a measured need first.
 - **Clickable citations** that open a retained copy of the original page and anchor.
@@ -98,7 +103,7 @@ Recorded in code reviews and not rechecked since, so some may be fixed.
 | 6 | Builds and activation | Minimum slice works; 6.1, 6.2, 6.5 not closed; 6.3, 6.4 left |
 | 7 | Agent skill and citations | Skill and plugin shipped; citation guarantee left |
 | 8 | Packaging for release | Not started |
-| 9 | Training decks | Parked; folded into step 1 |
+| 9 | PDF and slide-deck conversion | Not started; step 1 |
 | 10 | Measure it on real tasks | Not started |
 
 ## Where the detail lives
