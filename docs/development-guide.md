@@ -65,7 +65,7 @@ GRADLE_OPTS="-Djavax.net.ssl.trustStoreType=Windows-ROOT" ./gradlew check
 
 ## Project tracking (BMad)
 
-Work is planned and tracked under `_bmad-output/`; see the [documentation map](index.md) for
+Work is planned and tracked under `_bmad-output/`; see the [roadmap](roadmap.md) for status and links to
 the PRD, architecture spine, epics and sprint tracker.
 
 ## Deployment
