@@ -49,8 +49,8 @@ public final class ReadTools {
             Budget budget=new Budget(work,millis);
             if(name.equals("get_record")) {
                 if(strings(input,"recordIds").size()>candidates)return admittedError(name,input,"WORK_LIMIT",true);
-                var floor=envelope(name,input,"NOT_APPLICABLE",map("records",strings(input,"recordIds").stream().map(id->verdict(id,"PAYLOAD_TOO_LARGE","Response admission budget")).toList()));
-                if(wrappedBytes(floor)>bytes-8192)return admittedError(name,input,"PAYLOAD_TOO_LARGE",true);
+                // Admit only when fetch's own reservation leaves at least 8 KiB for content.
+                if(wrappedBytes(reservation(input,strings(input,"recordIds"),work))>bytes-8192)return admittedError(name,input,"PAYLOAD_TOO_LARGE",true);
             }
             result=switch(name) {
                 case "search_knowledge" -> search(input,page,work,candidates,millis,bytes);
@@ -119,10 +119,8 @@ public final class ReadTools {
         var records=new ArrayList<Map<String,Object>>();var continuing=new ArrayList<Map<String,Object>>();boolean truncated=false,contentBefore=false;
         // Admission uses the same wrapped measure as the final check in call: the response is sized as if every record
         // not yet fetched were its longest verdict and every cursor its longest form, so the final check never fires.
-        var longest=new LinkedHashMap<String,Integer>();for(String id:ids)longest.put(id,255);
-        String cursorPlaceholder=sectionCursor(q,longest);
-        var base=envelope("get_record",q,"NOT_APPLICABLE",map("records",ids.stream().map(ReadTools::placeholder).toList()));
-        finish(base,ids.size(),"EXACT",budget.max,ids.size(),true,cursorPlaceholder,null,List.of());
+        var base=reservation(q,ids,budget.max);
+        String cursorPlaceholder=(String)base.get("continuation");
         long used=wrappedBytes(base);
         for(String id:ids) {
             used-=elementBytes(placeholder(id));int before=records.size();
@@ -155,7 +153,7 @@ public final class ReadTools {
                     sections.removeLast();at=positions.removeLast();more=true;found=found(id,record,hash,sections,cursorPlaceholder);
                 }
                 // With no section admitted, a record pages from where it stands only when earlier records took the room;
-                // when it is the first to carry content, its next section cannot fit in any response.
+                // when it is the first to carry content, its next section cannot fit in a response for this request's record IDs.
                 boolean oversized=sections.isEmpty() && more && !contentBefore;
                 if(oversized || used+elementBytes(found)>bytes) {
                     records.add(verdict(id,"PAYLOAD_TOO_LARGE",oversized?"One section exceeds response budget":"Response budget taken by earlier records"));
@@ -179,6 +177,12 @@ public final class ReadTools {
         return map("inputRecordId",id,"status","FOUND","record",item(record,"NOT_APPLICABLE","NONE",null,sections.isEmpty()?null:sections.getFirst().id()),
             "documentContentHash",hash,"pageContentHash",ContentHashes.contentHash(DocumentationPayload.canonicalFields(sections)),
             "sections",sections.stream().map(ReadTools::section).toList(),"sectionContinuation",continuation);
+    }
+    /** The response fetch sizes against before reading anything: every record as its largest verdict, every cursor at its longest. */
+    private Map<String,Object> reservation(Map<String,Object> q,List<String> ids,int work) {
+        var longest=new LinkedHashMap<String,Integer>();for(String id:ids)longest.put(id,255);
+        var base=envelope("get_record",q,"NOT_APPLICABLE",map("records",ids.stream().map(ReadTools::placeholder).toList()));
+        finish(base,ids.size(),"EXACT",work,ids.size(),true,sectionCursor(q,longest),null,List.of());return base;
     }
     /** The largest verdict a record not yet fetched can end as; sizes the rest of the response before it is fetched. */
     private static Map<String,Object> placeholder(String id) { return verdict(id,"PAYLOAD_TOO_LARGE","Stored content is not representable under the current wire schema"); }

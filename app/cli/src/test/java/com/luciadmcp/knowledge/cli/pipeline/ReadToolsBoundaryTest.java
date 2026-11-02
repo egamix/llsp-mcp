@@ -113,6 +113,17 @@ class ReadToolsBoundaryTest {
    var tightRows=Wire.JSON.valueToTree(tight).path("data").path("records");
    assertEquals("PAYLOAD_TOO_LARGE",tightRows.get(0).path("status").asText());assertEquals("One section exceeds response budget",tightRows.get(0).path("reason").asText());
    assertEquals("FOUND",tightRows.get(1).path("status").asText());assertEquals(1,tightRows.get(1).path("sections").size());
+   // Many long record IDs with a budget near the admission floor: rejected up front, or the first record comes back FOUND.
+   var longIds=new ArrayList<String>(List.of(small));for(int i=1;i<50;i++)longIds.add(i+"-"+"k".repeat(1000));
+   boolean admitted=false;
+   for(int budget=65536;budget<=262144;budget+=1024) {
+    var r=Wire.JSON.valueToTree(tools.call("get_record",q("recordIds",longIds,"includeContent",true,"limits",map("responseBytes",budget))));
+    if(!r.path("error").isNull()) { assertEquals("PAYLOAD_TOO_LARGE",r.path("error").path("code").asText());assertFalse(admitted,"admission is monotone in the budget");continue; }
+    admitted=true;assertEquals("FOUND",r.path("data").path("records").get(0).path("status").asText(),"budget "+budget);
+   }
+   assertTrue(admitted);
+   var tooMany=new ArrayList<String>();for(int i=0;i<200;i++)tooMany.add("id"+i);
+   assertEquals("INVALID_REQUEST",Wire.JSON.valueToTree(tools.call("get_record",q("recordIds",tooMany,"includeContent",true))).path("error").path("code").asText());
   }
  }
 }
