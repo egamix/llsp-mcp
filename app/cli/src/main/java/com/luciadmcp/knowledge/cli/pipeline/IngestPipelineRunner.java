@@ -118,15 +118,17 @@ public final class IngestPipelineRunner implements IngestPipeline {
      */
     public static IngestPipelineRunner withCatalogStage(FailurePolicy policy, IngestArguments args) {
         JavadocCatalogSource source = new JavadocCatalogSource();
+        // The catalog and relationship stages are each the build file's only writer while their store is
+        // open, so they bulk-load through batched writers instead of one transaction per row.
         Stage catalog = new CatalogStage(
                 args.javadoc(),
                 source,
-                ctx -> openBuildCatalog(ctx));
+                ctx -> openBuildCatalog(ctx, SqliteCatalogStore.batchedWriter(ctx.catalogDbPath())));
         Stage relationships = new RelationshipsStage(
                 args.javadoc(),
                 source,
                 ctx -> openBuildCatalog(ctx),
-                ctx -> new SqliteRelationshipStore(ctx.catalogDbPath()));
+                ctx -> SqliteRelationshipStore.batchedWriter(ctx.catalogDbPath()));
         PipelineStage[] all = PipelineStage.values();
         List<Stage> stages = new ArrayList<>(all.length);
         for (PipelineStage stage : all) {
@@ -134,15 +136,16 @@ public final class IngestPipelineRunner implements IngestPipeline {
                 case CATALOG -> catalog;
                 case RELATIONSHIPS -> relationships;
                 case EXAMPLES_WORKFLOWS -> {
-                    // Stories 3.1/3.2 examples, then Story 3.5 guides: one stage, one checkpoint.
+                    // Stories 3.1/3.2 examples, then Story 3.5 guides: one stage, one checkpoint. Each stores its
+                    // records, then links them: one writer at a time, so both phases batch too.
                     Stage examples = new ExamplesStage(args.samples(),
-                            ctx -> new com.luciadmcp.knowledge.catalog.sqlite.SqliteDocumentationStore(ctx.catalogDbPath()),
+                            ctx -> com.luciadmcp.knowledge.catalog.sqlite.SqliteDocumentationStore.batchedWriter(ctx.catalogDbPath()),
                             ctx -> { try (var store = new SqliteCatalogStore(ctx.catalogDbPath())) { return store.allRecords(); } },
-                            ctx -> new SqliteRelationshipStore(ctx.catalogDbPath()));
+                            ctx -> SqliteRelationshipStore.batchedWriter(ctx.catalogDbPath()));
                     Stage guides = new GuidesStage(args.guides(),
-                            ctx -> new com.luciadmcp.knowledge.catalog.sqlite.SqliteDocumentationStore(ctx.catalogDbPath()),
+                            ctx -> com.luciadmcp.knowledge.catalog.sqlite.SqliteDocumentationStore.batchedWriter(ctx.catalogDbPath()),
                             ctx -> { try (var store = new SqliteCatalogStore(ctx.catalogDbPath())) { return store.allRecords(); } },
-                            ctx -> new SqliteRelationshipStore(ctx.catalogDbPath()));
+                            ctx -> SqliteRelationshipStore.batchedWriter(ctx.catalogDbPath()));
                     yield (ctx, failures) -> { examples.execute(ctx, failures); guides.execute(ctx, failures); };
                 }
                 case LEXICAL_INDEX -> new LexicalIndexStage();
@@ -156,7 +159,10 @@ public final class IngestPipelineRunner implements IngestPipeline {
     }
 
     private static SqliteCatalogStore openBuildCatalog(BuildContext context) {
-        var store = new SqliteCatalogStore(context.catalogDbPath());
+        return openBuildCatalog(context, new SqliteCatalogStore(context.catalogDbPath()));
+    }
+
+    private static SqliteCatalogStore openBuildCatalog(BuildContext context, SqliteCatalogStore store) {
         try { store.bindManifest(IndexManifest.withDocumentation(context.buildId(),context.sdkVersion(),com.luciadmcp.knowledge.domain.ContentHashes.runtimeFingerprint())); return store; }
         catch(RuntimeException e) { store.close(); throw e; }
     }

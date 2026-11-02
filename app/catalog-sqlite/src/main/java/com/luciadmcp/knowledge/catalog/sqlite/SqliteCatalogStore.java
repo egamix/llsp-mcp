@@ -77,7 +77,15 @@ public final class SqliteCatalogStore implements CatalogStore {
     private static final String SELECT_COLUMNS =
             "record_id, sdk_version, canonical_key, kind, type_fqn, simple_name, relative_path, anchor";
 
+    /**
+     * Documented records a batched writer commits together. A transaction per record costs a journal
+     * create/sync/delete each (~10 ms on Windows), which dominated full-SDK ingests.
+     */
+    static final int BATCH_RECORDS = 2_000;
+
     private final Connection connection;
+    private final boolean batched;
+    private int uncommitted;
 
     /**
      * Opens (creating if absent) the build-scoped catalog at {@code dbPath}, creating parent
@@ -86,6 +94,20 @@ public final class SqliteCatalogStore implements CatalogStore {
      * @param dbPath the build-scoped SQLite file path (coordinator-owned; AD-25)
      */
     public SqliteCatalogStore(Path dbPath) {
+        this(dbPath, false);
+    }
+
+    /**
+     * Opens a bulk-load writer: documented records commit every {@link #BATCH_RECORDS} records and on
+     * {@link #close()} instead of one transaction each; each record stays atomic through a savepoint.
+     * The caller must be the file's only writer until it closes the store.
+     */
+    public static SqliteCatalogStore batchedWriter(Path dbPath) {
+        return new SqliteCatalogStore(dbPath, true);
+    }
+
+    private SqliteCatalogStore(Path dbPath, boolean batched) {
+        this.batched = batched;
         if (dbPath == null) {
             throw new IllegalArgumentException("dbPath must not be null");
         }
@@ -103,6 +125,7 @@ public final class SqliteCatalogStore implements CatalogStore {
         try {
             opened = DriverManager.getConnection("jdbc:sqlite:" + absolute);
             SchemaCompatibility.initialize(opened, true);
+            if (batched) opened.setAutoCommit(false);
             this.connection = opened;
         } catch (SQLException e) {
             // If the connection opened but the DDL failed, close it so the half-constructed, now
@@ -113,6 +136,16 @@ public final class SqliteCatalogStore implements CatalogStore {
     }
 
     Connection connection() { return connection; }
+
+    boolean batched() { return batched; }
+
+    /** Counts one completed record write; a batched writer commits once its batch is full. */
+    void wrote() throws SQLException {
+        if (batched && ++uncommitted >= BATCH_RECORDS) {
+            connection.commit();
+            uncommitted = 0;
+        }
+    }
 
     @Override public PutResult putDocumented(CatalogRecord record,
             com.luciadmcp.knowledge.domain.KnowledgeRecord knowledge,
@@ -146,10 +179,11 @@ public final class SqliteCatalogStore implements CatalogStore {
     public com.luciadmcp.knowledge.domain.BuildValidator.Result validateBuild(com.luciadmcp.knowledge.domain.BuildValidator validator,
             com.luciadmcp.knowledge.domain.BuildValidator.Operation operation, String buildId, String sdkVersion) {
         try {
+            if (batched) { connection.commit(); uncommitted = 0; }
             connection.setAutoCommit(false);
             return validatePersisted(connection,validator,operation,buildId,sdkVersion);
         } catch(SQLException e) { throw new IllegalStateException("could not pin validation snapshot",e); }
-        finally { try { connection.rollback(); connection.setAutoCommit(true); } catch(SQLException e) { throw new IllegalStateException("could not release validation snapshot",e); } }
+        finally { try { connection.rollback(); connection.setAutoCommit(!batched); } catch(SQLException e) { throw new IllegalStateException("could not release validation snapshot",e); } }
     }
     /** Metadata-only admission pass before any TEXT payload is fetched. Must run in one pinned snapshot. */
     static java.util.List<com.luciadmcp.knowledge.domain.StoredCatalogRecord> validationRecords(Connection db,String sdk) throws SQLException {
@@ -360,8 +394,10 @@ public final class SqliteCatalogStore implements CatalogStore {
     @Override
     public void close() {
         try {
+            if (batched) connection.commit();
             connection.close();
         } catch (SQLException e) {
+            closeQuietly(connection);
             throw new IllegalStateException("could not close catalog store", e);
         }
     }
