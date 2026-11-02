@@ -38,7 +38,7 @@ Decided 2026-11-02:
 - Choose a paid coding agent or local/self-hosted LLM through configurable adapters, including LiteLLM/Ollama options.
 - Generated explanations are reviewed in a batch before publication. Their source evidence and derived status remain visible.
 - Preparation may use the selected provider. Deterministic compilation and serving stay offline and need no model/provider credentials.
-- No webpage work is included. Docling conversion (9.1) remains done.
+- The contextual-ingestion amendment excludes webpage work. The owner subsequently restored the webpage as a separate deferred feature (11), without changing pipeline delivery. Docling conversion (9.1) remains done.
 
 New technical contracts will be refined/reviewed in 3.7. Existing contract approvals remain valid.
 
@@ -66,6 +66,7 @@ New technical contracts will be refined/reviewed in 3.7. Existing contract appro
 
 ## Parked on purpose
 
+- **Feature 11 — Local ingestion console and knowledge viewer.** A personal webpage on the same computer as the source folders and database: select/save folders, inspect material types, trigger Docling conversion as a separate step, run ingestion and inspect progress/failures. Browse stored knowledge through a searchable list and a focused, expandable relationship graph sharing item details. It operates the existing pipeline; no visual pipeline designer. Recorded as a deferred epic envelope, to be refined and scheduled separately.
 - **Vector / semantic search** (4.3–4.5). Exact match plus keyword search works. Revisit only if
   real tasks show it misses things.
 - **Extra tool names** for guides and concepts (5.3b, 5.3d). The six tools cover them. Training
@@ -115,6 +116,7 @@ Recorded in code reviews and not rechecked since, so some may be fixed.
 | 8 | Packaging for release | Not started |
 | 9 | PDF and slide-deck conversion | 9.1 conversion worker done; 9.2 and 9.3 left |
 | 10 | Measure it on real tasks | Not started |
+| 11 | Local ingestion console and knowledge viewer | Separate deferred feature; refine before scheduling |
 
 ## Where the detail lives
 

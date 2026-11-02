@@ -129,6 +129,8 @@ The same pinned model, tokenizer, preprocessing, normalization, dimensions, and 
 - **FR-54 — Derived-knowledge lifecycle:** Retain analysis provenance, evidence associations, scope, review state, input/recipe/output digests and stage outcomes. Validate structural evidence independently of generated text. Candidate interpretations remain outside active stores until explicit approval under the adopted policy. The model cannot declare an API exact, approve a practice or activate a build. Resume/replay uses frozen artifacts and invalidates stale analysis when relevant inputs change.
 - **FR-55 — Stored retrieval:** Approved contextual knowledge and application/concept/evidence associations are stored in the existing canonical backend and indexed for existing `search_knowledge`, `get_record` and `get_relationships`. Bound multi-source evidence and traversal; expose derived provenance and honest coverage. Serving requires neither credentials nor the original model. Exact API lookup/checking behavior stays unchanged.
 
+- **FR-56 — Personal local operator webpage [DEFERRED]:** Folder/material selection, conversion/ingestion controls, progress/failures and list/graph knowledge browsing; Feature/Epic 11. Refine and schedule separately; no active interface contract is implied.
+
 ### NonFunctional Requirements
 
 From brief §14. All are *initial v1 targets*; changes require product- and technical-owner approval, not silent relaxation. **All latency/memory/throughput targets are unfalsifiable until B1 (reference hardware + representative corpus) is fixed** — see Open Questions.
@@ -273,6 +275,8 @@ None. The PRD (§2.2, §9 assumptions) confirms the only consumer interface is t
 
 Approved [proposal](sprint-change-proposal-2026-11-02.md); planning applied, implementation not applied. Existing sample directory/package structure supplies grouping; model analysis explains guides, sample applications and Docling-converted PDF/PPTX content. Javadoc remains exact API evidence. Providers are configurable paid coding agents or local/self-hosted endpoints. Generated explanations need corpus-owner batch approval before activation. Serving and deterministic Java compilation stay offline; provider access belongs only to preparation. No webpage, vectors, extra tool names or inferred practice approval.
 
+**Subsequent owner decision (2026-11-02):** The webpage is restored as separate deferred Feature/Epic 11 below. It remains outside the contextual-ingestion amendment and does not change that work's scope or delivery order. Current MCP-only interface statements describe active delivery; they do not prohibit refinement of this deferred operator interface.
+
 Completed 3.1/3.2/9.1 and all other completed history remain unchanged. Add 3.7–3.11 as backlog. Start 3.7 alongside 3.5/9.2 source work; proceed through providers → analysis → stored retrieval → complete resumable workflow. Existing minimum lifecycle correctness and content-before-remaining-hardening priority remain. New contextual contracts require fresh technical review; existing 2.8 contracts are already ratified. Synthetic construction can proceed; 10.1 precedes evaluation-material tuning and outcome claims.
 
 ## Owner decisions — 2026-10-29
@@ -338,6 +342,10 @@ Owner decision 2026-10-29: docling converts PDF/PPTX to markdown before ingest; 
 ### Epic 10: Agent Outcome Evaluation
 
 10.1 protocol before curation; 10.2 external controlled harness; 10.3 outcome decision; 10.4 human-governed corrections and permanent regressions.
+
+### Epic 11: Local Ingestion Console and Knowledge Viewer [DEFERRED]
+
+Personal local webpage for folder selection, material inventory, explicit conversion/ingestion controls, run status and list-plus-graph knowledge browsing. Separate from contextual-analysis work. Epic envelope only; refine into stories before scheduling.
 
 ## Epic 1: Foundation & Domain Contracts
 
@@ -1285,3 +1293,23 @@ Classify failures as KNOWLEDGE_GAP, RECIPE_DEFECT, RETRIEVAL_OR_ROUTING_DEFECT, 
 **Dependencies / gates:** 10.1 protocol; 10.2/10.3 findings; human/domain-owner approval and regression before activation.
 
 **Coverage:** FR-48/49/50; AD-34/36.
+
+## Epic 11: Local Ingestion Console and Knowledge Viewer
+
+**Owner decision:** 2026-11-02, “yes i want it as another feature.” **Disposition:** Deferred feature envelope; tracker status `backlog`, excluded from scheduling until refinement. No implementation or ready stories are claimed.
+
+**Outcome:** The owner can operate ingestion and inspect knowledge through a basic webpage instead of routine CLI use. It runs on the same computer as source folders and the knowledge database.
+
+**Scope:**
+
+- Select and save local source folders; show detected material types and distinguish supported, unsupported and planned formats. Separate files found from files converted or ingested.
+- Trigger existing Docling PDF/PPTX conversion as an explicit step; inspect its output/status, then run ingestion through the existing workflow. Show conversion, extraction, contextual analysis, review and compilation outcomes separately as those capabilities become available.
+- Show progress, completion, failures and partial/unsupported outcomes without hiding them behind one success badge.
+- Search/browse knowledge in a list; open content, source citations and related items in a shared detail panel.
+- Switch to a graph centered on the selected item, expand relationships outward and preserve selection between views. A whole-database graph is not required.
+
+**Boundaries:** Folder selection, not a drag-and-drop pipeline designer. Reuse pipeline/application/query services and their approval, validation and lifecycle rules. The operator interface is distinct from the six read-only agent tools; do not add administrative writes to MCP. No public hosting, team authentication, new database or runtime analysis requirement is implied.
+
+**Dependencies and refinement:** Reuse 9.1 conversion, 3.5/9.2 guide ingestion, Epic 3 analysis and existing backend/query/validation services as needed for each capability. Basic source viewing need not wait for enriched concepts; the page must accurately expose unavailable capabilities. Before implementation, decide folder-picker access, local operator process/routes and job control, bind/access boundary, supported build/read scope, and necessary architecture/UX contract amendments. Current no-human-UI and single-listener constraints are not silently waived. Split the envelope into stories and explicitly schedule it; Epic 11 is not a prerequisite of pipeline delivery.
+
+**Coverage:** Deferred FR-56. Source: earlier forge conversation and the owner's subsequent decision to retain the webpage as another feature.

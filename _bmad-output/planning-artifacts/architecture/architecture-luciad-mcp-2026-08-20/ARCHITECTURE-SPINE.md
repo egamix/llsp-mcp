@@ -444,6 +444,7 @@ Candidate learning is quarantined outside the active BUILD. Dependencies use a s
 
 ## Deferred
 
+- **Feature/Epic 11, deferred FR-56 (owner decision 2026-11-02):** Personal local ingestion console and knowledge viewer, separate from contextual pipeline work. Reuse existing services; refine folder access, operator job/routes, local bind/access and UX contracts before scheduling. Current single-listener/read-only-MCP boundaries are unchanged by this envelope; no webpage implementation is authorized by the earlier pipeline amendment.
 - **Story 2.8 approval gate, not deferred implementation latitude:** SQLite/identity/symbol/relationship/lexical Lucene/MCP contracts, finite limits, report/manifest/checkpoint schemas, recipe cycles and lock/recovery/retention semantics require technical sign-off before dependent work. Version contract changes or record reviewed exemptions. No scaffold auto-approves them.
 - **B1:** product/technical owners supply reference hardware/corpus before NFR evidence/release. **B2/B6:** 10.1 predeclares retrieval diagnostics, outcome thresholds, held-out controls and trial budgets before curation/evaluation.
 - **B3:** corpus/license/distribution approval remains required. **B4:** product owner names governance owners. **B5:** retain Java 21 direction, formal pin approval remains open despite completed scaffolding.

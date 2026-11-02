@@ -165,6 +165,10 @@ development_status:
   10-4-govern-corrections-and-retain-regressions: backlog
   epic-10-retrospective: optional
 
+  # Separate deferred operator webpage; envelope only, no refined implementation stories.
+  epic-11: backlog
+  epic-11-retrospective: optional
+
 action_items:
   - epic: 1
     action: "Write assertions adversarially up front (no vacuously-passing tests; pin known-answer values for deterministic recipes) as a dev self-check before review"
@@ -191,6 +195,10 @@ action_items:
 # Backlog is not done. Epic 9 left this list on 2026-10-29 (owner decision).
 # Existing keys/status vocabulary stay intact; ticket-tree migration is not applied.
 deferred_scope:
+  epic-11:
+    reason: "Owner retained the local ingestion console and knowledge viewer as a separate deferred feature on 2026-11-02."
+    reactivation_gate: "Refine into stories, define local operator access/job/UI boundaries and architecture amendments, then explicitly schedule."
+    replacement_capability_owners: "Existing CLI/pipeline and six read-only tools remain usable; Epic 11 operates those services."
   4-3-local-onnx-vector-search-with-explicit-failure-semantics:
     reason: "Vector benefit requires evaluation after lexical baseline."
     reactivation_gate: "Diagnosed task gap; controlled benefit; preserved safety; owner approval. Training also requires provenance, governance and version decisions."

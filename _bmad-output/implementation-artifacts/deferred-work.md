@@ -2,6 +2,14 @@
 
 Summary of what is parked and the main known gaps: [docs/roadmap.md](../../docs/roadmap.md). This file is the detailed log.
 
+## Future feature: local ingestion console and knowledge viewer (2026-11-02)
+
+- **Status:** Owner-approved separate deferred Feature/Epic 11, recorded in the existing epics/tracker. No implementation stories or scheduling commitment yet.
+- **Purpose:** Personal webpage on the same machine as source folders/database: folder selection and material inventory, explicit Docling conversion, ingestion controls and phase-specific progress/failures, plus searchable knowledge list and focused expandable graph with shared details.
+- **Boundary:** Operates existing pipeline/backend services; no visual pipeline designer, administrative writes through MCP, public hosting or new database. It is not a dependency of contextual ingestion (3.7–3.11).
+- **Before implementation:** Refine folder-picker access, local operator process/job routes, architecture/access/UX contracts, supported build scope and unavailable-capability reporting; split into stories and explicitly schedule.
+- **Canonical scope:** [Epic 11](../planning-artifacts/epics.md#epic-11-local-ingestion-console-and-knowledge-viewer) and deferred FR-56 in the PRD. The earlier “forget about the webpage” decision applied to the pipeline amendment; the owner subsequently retained the page as another feature.
+
 ## Future idea: decompiled implementation evidence (2026-10-29)
 
 - **Status:** Idea only, from a separate assessment. Not approved, no commitment, no story. Recorded so it is not lost.

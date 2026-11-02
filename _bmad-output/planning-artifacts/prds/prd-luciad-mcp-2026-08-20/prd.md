@@ -395,6 +395,14 @@ Approved contextual knowledge and application/concept/evidence associations are 
 
 **Delivery ownership:** 3.7 context/contracts → 3.8 providers → 3.9 analysis → 3.10 storage/retrieval → 3.11 complete workflow. Guide paths use 3.5/9.2 and existing 9.1 output.
 
+### F13. Local ingestion console and knowledge viewer [DEFERRED]
+
+#### FR-56: Personal local operator webpage
+
+**Owner decision (2026-11-02):** Retain the webpage as a separate future feature, outside the approved contextual-ingestion amendment. A personal webpage on the same machine as source folders/database selects and saves source folders, inventories material types, triggers existing Docling conversion as a separate step, operates ingestion with phase-specific progress/failures, and browses stored knowledge through a searchable list and focused expandable graph with shared details/selection. Reuse existing application/query/pipeline services; no pipeline designer or new backend is implied.
+
+**Disposition:** Feature/Epic 11 is a deferred envelope, not an implementation-ready story or a prerequisite of pipeline delivery. Refine folder access, local operator job/control routes, architecture/access/UX boundaries and capability reporting before explicitly scheduling it. Keep administrative controls separate from the six read-only agent tools. Current MCP-only and no-human-screen statements describe active delivery; no runtime listener or security contract is silently changed.
+
 ## 5. Non-Goals (Explicit)
 
 No compilation/execution of generated apps or ingested samples, SDK JAR lookup, sample Maven/Gradle execution, runtime answer generation, package hosting, external vector/graph database or semantic-web platform. Provider-backed analysis is permitted only in preparation, outside deterministic Java compilation and MCP serving. The evaluation harness compiles/tests externally with separately supplied SDK/build prerequisites.
