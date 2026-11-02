@@ -49,8 +49,8 @@ public final class ReadTools {
             Budget budget=new Budget(work,millis);
             if(name.equals("get_record")) {
                 if(strings(input,"recordIds").size()>candidates)return admittedError(name,input,"WORK_LIMIT",true);
-                var floor=envelope(name,input,"NOT_APPLICABLE",map("records",strings(input,"recordIds").stream().map(id->verdict(id,"PAYLOAD_TOO_LARGE","Response admission budget")).toList()));
-                if(wrappedBytes(floor)>bytes-8192)return admittedError(name,input,"PAYLOAD_TOO_LARGE",true);
+                // Admit only when fetch's reservation leaves at least 8 KiB for content; fetch repeats this once records are known.
+                if(wrappedBytes(reservation(input,strings(input,"recordIds"),work,ReadTools::placeholder))>bytes-8192)return admittedError(name,input,"PAYLOAD_TOO_LARGE",true);
             }
             result=switch(name) {
                 case "search_knowledge" -> search(input,page,work,candidates,millis,bytes);
@@ -116,44 +116,99 @@ public final class ReadTools {
     }
     private Map<String,Object> fetch(Map<String,Object> q,int page,int bytes,Budget budget) {
         var ids=strings(q,"recordIds");var selected=strings(q,"sectionIds");var offsets=sectionOffsets(q,ids);
-        var records=new ArrayList<Map<String,Object>>();var continuing=new ArrayList<Map<String,Object>>();boolean truncated=false;
+        var records=new ArrayList<Map<String,Object>>();var continuing=new ArrayList<Map<String,Object>>();boolean truncated=false,contentBefore=false;
+        // Admission uses the same wrapped measure as the final check in call: the response is sized as if every record
+        // not yet fetched were the larger of its longest verdict and its empty, continuing FOUND entry, and every cursor
+        // its longest form. So the final check never fires, and a later record can always page instead of being dropped.
+        var known=new HashMap<String,Optional<KnowledgeRecord>>();var limited=new HashMap<String,String>();
+        for(String id:ids)try { budget.charge();known.put(id,content.knowledgeRecord(id)); }catch(Limit e) { limited.put(id,e.code); }
+        String cursorPlaceholder=longestCursor(q,ids);
+        var slots=new HashMap<String,Map<String,Object>>();
         for(String id:ids) {
+            var slot=placeholder(id);var r=known.getOrDefault(id,Optional.empty());
+            if(r.isPresent() && r.get().governance().approval()==KnowledgeRecord.Approval.APPROVED && r.get().knowledgeKind()!=KnowledgeRecord.KnowledgeKind.CANDIDATE_LEARNING) {
+                var empty=found(id,r.get(),"0".repeat(64),List.of(),cursorPlaceholder);if(elementBytes(empty)>elementBytes(slot))slot=empty;
+            }
+            slots.put(id,slot);
+        }
+        var base=reservation(q,ids,budget.max,slots::get);
+        long used=wrappedBytes(base);
+        if(used>bytes-8192)throw new Limit("PAYLOAD_TOO_LARGE");
+        for(String id:ids) {
+            used-=elementBytes(slots.get(id));int before=records.size();
             try {
-                budget.charge();var maybe=content.knowledgeRecord(id);
+                if(limited.containsKey(id))throw new Limit(limited.get(id));
+                var maybe=known.get(id);
                 if(maybe.isEmpty()) { records.add(verdict(id,"NOT_FOUND","No saved record in this source"));offsets.put(id,-1);continue; }
                 var record=maybe.get();
                 if(record.governance().approval()!=KnowledgeRecord.Approval.APPROVED || record.knowledgeKind()==KnowledgeRecord.KnowledgeKind.CANDIDATE_LEARNING) {
                     records.add(verdict(id,"INAPPLICABLE","Governance excludes this record"));offsets.put(id,-1);continue;
                 }
-                var sections=new ArrayList<DocumentationPayload.Section>();String hash=null;int at=offsets.get(id);boolean done=at==-1,more=false;
+                var sections=new ArrayList<DocumentationPayload.Section>();var positions=new ArrayList<Integer>();String hash=null;int at=offsets.get(id);boolean done=at==-1,more=false;
                 if(done) { budget.charge();hash=content.sectionPage(id,0,1).orElseThrow().documentContentHash(); }
-                else do {
-                    budget.charge();var p=content.sectionPage(id,at,1).orElseThrow();hash=p.documentContentHash();
-                    var section=p.sections().getFirst();at++;
-                    if(selected.isEmpty() || selected.contains(section.id())) {
-                        if(!Boolean.TRUE.equals(q.get("includeContent")))section=new DocumentationPayload.Section(section.id(),section.title(),section.locator(),List.of());
-                        sections.add(section);
-                        if(Wire.bytes(sections.stream().map(ReadTools::section).toList()).length>bytes-20000) {
-                            sections.removeLast();at--;more=true;break;
+                else {
+                    // Estimate per section (each array element is additive in both serialized copies), then confirm exactly below.
+                    long estimate=used+elementBytes(found(id,record,"0".repeat(64),List.of(),cursorPlaceholder));
+                    do {
+                        budget.charge();var p=content.sectionPage(id,at,1).orElseThrow();hash=p.documentContentHash();
+                        var section=p.sections().getFirst();at++;
+                        if(selected.isEmpty() || selected.contains(section.id())) {
+                            if(!Boolean.TRUE.equals(q.get("includeContent")))section=new DocumentationPayload.Section(section.id(),section.title(),section.locator(),List.of());
+                            long cost=elementBytes(section(section));
+                            if(estimate+cost>bytes) { at--;more=true;break; }
+                            sections.add(section);positions.add(at-1);estimate+=cost;
                         }
-                    }
-                    more=p.continuation().isPresent();
-                } while(more && sections.size()<page);
-                if(sections.isEmpty() && more) { records.add(verdict(id,"PAYLOAD_TOO_LARGE","One section exceeds response budget"));offsets.put(id,-1);truncated=true;continue; }
+                        more=p.continuation().isPresent();
+                    } while(more && sections.size()<page);
+                }
+                var found=found(id,record,hash,sections,more?cursorPlaceholder:null);
+                while(!sections.isEmpty() && used+elementBytes(found)>bytes) {
+                    sections.removeLast();at=positions.removeLast();more=true;found=found(id,record,hash,sections,cursorPlaceholder);
+                }
+                // With no section admitted, a record pages from where it stands only when earlier records took the room;
+                // when it is the first to carry content, its next section cannot fit in a response for this request's record IDs.
+                boolean oversized=sections.isEmpty() && more && !contentBefore;
+                if(oversized || used+elementBytes(found)>bytes) {
+                    records.add(verdict(id,"PAYLOAD_TOO_LARGE",oversized?"One section exceeds response budget":"Response budget taken by earlier records"));
+                    offsets.put(id,-1);truncated=true;continue;
+                }
                 offsets.put(id,more?at:-1);
-                var found=map("inputRecordId",id,"status","FOUND","record",item(record,"NOT_APPLICABLE","NONE",null,sections.isEmpty()?null:sections.getFirst().id()),
-                    "documentContentHash",hash,"pageContentHash",ContentHashes.contentHash(DocumentationPayload.canonicalFields(sections)),
-                    "sections",sections.stream().map(ReadTools::section).toList(),"sectionContinuation",null);
                 var specimen=envelope("get_record",q,"NOT_APPLICABLE",map("records",List.of(found)));
                 try { Wire.validate("get_record.response",specimen); }
                 catch(IllegalArgumentException incompatible) { records.add(verdict(id,"INAPPLICABLE","Stored content is not representable under the current wire schema"));offsets.put(id,-1);truncated=true;continue; }
-                records.add(found);if(more) { continuing.add(found);truncated=true; }
+                records.add(found);contentBefore|=!sections.isEmpty();
+                if(more) { continuing.add(found);truncated=true; }
             } catch(Limit e) { records.add(verdict(id,"INAPPLICABLE",e.code));truncated=true; }
+            finally { if(records.size()>before)used+=elementBytes(records.getLast()); }
         }
         String next=offsets.values().stream().anyMatch(v->v>=0)?sectionCursor(q,offsets):"";
         for(var found:continuing)found.put("sectionContinuation",nullIfEmpty(next));
         var r=envelope("get_record",q,"NOT_APPLICABLE",map("records",records));
         finish(r,records.size(),"EXACT",budget.used,ids.size(),truncated,next,null,List.of());return r;
+    }
+    private Map<String,Object> found(String id,KnowledgeRecord record,String hash,List<DocumentationPayload.Section> sections,String continuation) {
+        return map("inputRecordId",id,"status","FOUND","record",item(record,"NOT_APPLICABLE","NONE",null,sections.isEmpty()?null:sections.getFirst().id()),
+            "documentContentHash",hash,"pageContentHash",ContentHashes.contentHash(DocumentationPayload.canonicalFields(sections)),
+            "sections",sections.stream().map(ReadTools::section).toList(),"sectionContinuation",continuation);
+    }
+    /** The response fetch sizes against before reading anything: every record as its largest verdict, every cursor at its longest. */
+    private Map<String,Object> reservation(Map<String,Object> q,List<String> ids,int work,java.util.function.Function<String,Map<String,Object>> slot) {
+        var base=envelope("get_record",q,"NOT_APPLICABLE",map("records",ids.stream().map(slot).toList()));
+        finish(base,ids.size(),"EXACT",work,ids.size(),true,longestCursor(q,ids),null,List.of());return base;
+    }
+    private String longestCursor(Map<String,Object> q,List<String> ids) {
+        var longest=new LinkedHashMap<String,Integer>();for(String id:ids)longest.put(id,255);return sectionCursor(q,longest);
+    }
+    /** The largest verdict a record not yet fetched can end as; sizes the rest of the response before it is fetched. */
+    private static Map<String,Object> placeholder(String id) { return verdict(id,"PAYLOAD_TOO_LARGE","Stored content is not representable under the current wire schema"); }
+    /**
+     * What one array element adds to {@link #wrappedBytes}: its JSON in structuredContent plus the same JSON escaped
+     * inside the text copy, each with a separating comma. Compact JSON makes this additive, so swapping one element
+     * for another changes the wrapped size by exactly the difference.
+     */
+    static long elementBytes(Object element) {
+        byte[] raw=Wire.bytes(element);
+        return raw.length+1L+Wire.bytes(new String(raw,StandardCharsets.UTF_8)).length-2+1;
     }
     private SymbolSource timed(Budget budget) {
         return new SymbolSource() {

@@ -4,16 +4,16 @@
 
 ## Goal
 
-Expose authoritative, cited knowledge and honest symbol verdicts through exactly six read-only MCP tools. A first Javadoc connection must serve durable documentation through shared retrieval and validated immutable builds, providing useful agent context without guessing APIs. It is an initial serving milestone within the broader supported-content epic, not completion of examples, guides, practices or production release.
+Expose authoritative, cited Luciad SDK knowledge and honest symbol verdicts to coding agents through exactly six read-only MCP tools, served from validated immutable builds through shared retrieval services, so agents get useful context without guessing APIs. A Javadoc vertical slice (the Javadoc parts of 5.1/5.3/5.5/5.6/5.8 plus 5.7) is already built and accepted as the delivery method; the remaining work finishes the six-tool surface (5.2, 5.4, and the rest of 5.1/5.3/5.6/5.7) so every supported record kind is served, before Java examples (3.1/3.2) and the serving image (8.1).
 
 ## Stories
 
 - Story 5.1: Knowledge search and symbol resolution
 - Story 5.2: Bounded typed relationship tool
 - Story 5.3: Bounded record fetch across supported content
-- Story 5.3b: Guide tools
-- Story 5.3c: Training tools
-- Story 5.3d: Concept/technique search tool
+- Story 5.3b: Guide tools (deferred)
+- Story 5.3c: Training tools (retired)
+- Story 5.3d: Concept/technique search tool (deferred)
 - Story 5.4: Symbol validation and index status
 - Story 5.5: Streamable HTTP transport
 - Story 5.6: Serve validated immutable build handles
@@ -22,32 +22,35 @@ Expose authoritative, cited knowledge and honest symbol verdicts through exactly
 
 ## Requirements & Constraints
 
-Expose only `search_knowledge`, `resolve_symbol`, `get_record`, `get_relationships`, `check_symbols` and `index_status`. Guide aliases, training tools and broad concept/technique search remain deferred, including Stories 5.3b/c/d. Selected guide and symbol-less approved content belong in common search/fetch; do not add placeholder tools. Lexical operation is healthy without a model. Active paths have zero external egress and never compile or execute code.
-
-Search supports scoped filters, deterministic browse, stable IDs and available sections. Resolution and batch checking preserve exact/ambiguous/unknown outcomes and overload ambiguity. Fetch uses bounded ID batches and sections with per-ID not-found/oversize outcomes; complete example source can be reached from a child hit within the same limits. Relationship traversal preserves typed evidence, implementation/subclass capability, source scope and finite cycle-safe budgets without claiming exhaustive documentation.
-
-Every primary content result needs source identity, actual SDK/build, record type, stable record ID and a truthful typed locator; symbols are optional for symbol-less/unresolved content and missing anchors remain absent. Verdict/status results must remain visible without content citations. Status reports schema/build/fingerprints, coverage, skips/errors, ingestion time and capabilities accurately.
-
-All six use the shared versioned envelope: proof/ambiguity, matchedBy, governance/applicability, IDs/kinds, SDK/build, coverage and exact/lower-bound/unknown counts, empty reason, truncation and continuation. Default page is 10, hard cap 50, serialized response at most 1 MiB. Finite input/query/batch/candidate/traversal/trace/time budgets require contract freeze and constrain intermediate work as well as output. Oversized content uses bounded sections/continuation or an explicit size error.
-
-Technical schema, identity, interface and limit approvals remain pending under 2.8; planning approval and implemented read-tools/2 policy/contracts do not approve downstream integration. Named governance owners and legal/corpus approval remain open. Performance targets require reference hardware/corpus before sign-off: exact p95 at most 250 ms, warm lexical search p95 at most 2 s, at least four concurrent requests with bounded queues, startup at most 30 s and serving RSS at most 8 GiB. First connection does not satisfy controlled proof evaluation or release approval.
+- Expose only `search_knowledge`, `resolve_symbol`, `get_record`, `get_relationships`, `check_symbols`, `index_status`. No placeholder or alias tools: guide aliases and concept/technique search stay deferred; training tools are retired. Guides, examples, workflows and other symbol-less approved content are served through the common search/fetch/relationship tools.
+- Search: scoped filters, deterministic filter-only browse, stable IDs and available sections for follow-up fetch. Resolve and batch check return exact / ambiguous-with-candidates / unknown for the bound SDK/build; never report unknown or ambiguous as valid, never silently pick an overload.
+- Fetch: bounded ID batches and optional sections, per-ID not-found/oversize outcomes; a method-sized example hit can reach its full parent source via sections/continuation within the response cap. Only eligible records from the pinned active build. Stored content (code, notes, citations) stays servable after the original input files are removed; serving never reparses HTML.
+- Relationships: typed/family/direction/depth and implementation/subclass filters within finite cycle-safe budgets; typed evidence and citations; distinguish SDK links from curated dependencies; never claim exhaustiveness beyond evidence or budget.
+- Status: active SDK/build/schema/fingerprint versions, counts/coverage, skips/errors, ingestion time, retrieval mode, capabilities. No-model lexical operation reports healthy. Neither checking nor status compiles code.
+- Citations: every primary content result carries stable record ID, record type, source identity, actual SDK/build scope and a truthful typed locator (HTML page/anchor, source range, document/section, or page/slide range for converted documents). Canonical symbol only when resolved; missing anchors stay absent, never fabricated. Verdict/status results are never dropped for lacking content citations.
+- Converted PDF/PPTX content is stored as `Guide` records with a source kind (`guide`, `pdf`, `slide-deck`) that is shown in results and usable as a search filter.
+- Shared envelope on all six: stable error codes, IDs/kinds, proof/ambiguity, matchedBy, governance/applicability, SDK/build, exact/lower-bound/unknown count relation, empty reason, truncation, continuation. Default page 10, hard cap 50, serialized response ≤1 MiB; finite input/query/batch/candidate/traversal/trace/time budgets apply to intermediate work, not just output. Oversized content uses sections/continuation or an explicit size error.
+- Agent input schemas accept no credentials, host paths, endpoints, model/device settings or activation controls. Zero external egress; never compile or execute code.
+- Each increment must run end to end against a real import; no standalone verification-only stories.
+- Performance targets (not yet signed off; need reference hardware/corpus): exact lookup p95 ≤250 ms, warm lexical search p95 ≤2 s, ≥4 concurrent requests with bounded queues, startup ≤30 s, serving RSS ≤8 GiB.
 
 ## Technical Decisions
 
-Use shared query/proof/validation services through domain ports, with embedded SQLite authoritative content and Lucene BM25 projections; CLI/bootstrap wires adapters. MCP transport is Streamable HTTP at `/mcp`, with optional stdio, on the trusted internal host. Agent schemas accept no credentials, host paths, endpoints, model/device settings or activation controls; operator configuration remains outside them. Logs redact source bodies by default.
-
-Select one configured usable source deterministically within finite budgets, respecting explicit source/build filters; pin its immutable build for the entire request. Optional target SDK is guidance context and never an implicit restrictive source filter. Target 2023.1 with source 2023.5 receives useful normal guidance with actual-source citations. Mismatch alone cannot cause UNKNOWN_SDK, INAPPLICABLE, automatic UNVERIFIED warnings or negative API-existence claims. Only concrete cited target-relevant change evidence supports a specific notice; exact source proof does not certify tested target compatibility. Preserve explicit GENERAL applicability, governance, source-specific IDs and same-source edges; combined-source engines remain deferred.
-
-Exact proof precedes lexical rank. Join and deduplicate by stable record ID, use deterministic tie-breaking and stable-ID browse order. Cursors bind build/source, query, optional target context, explicit filters and budgets; stale scope rejects or explicitly restarts. Validate new handles before publication; invalid replacement retains valid serving state and invalid cold start fails clearly.
+- Contracts identity/1, schema/3 and read-tools/2 are ratified; the dependent-story gate is open. Breaking schema/format changes need a version bump/changelog or a reviewed exemption.
+- Shared query/proof/validation services behind domain ports; CLI diagnostics and MCP produce equivalent logical results for the same build/query/scope. Embedded SQLite is the authoritative content store; Lucene BM25 is a projection. CLI/bootstrap wires adapters.
+- Transport: Streamable HTTP at `/mcp`, optional stdio, on a shared trusted internal host. Logs redact source bodies by default.
+- Source/build selection: pick one configured usable source deterministically within budget, respecting explicit source/build filters, and pin that immutable build for the whole request. Optional target SDK is guidance context only, never an implicit filter; a target/source mismatch alone never yields UNKNOWN_SDK, INAPPLICABLE, automatic UNVERIFIED warnings or negative existence claims. Only concrete cited target-relevant change evidence supports a specific notice.
+- Ordering: exact-proof tier first, then declared score, then stable record ID ascending; browse orders by stable ID; join/dedupe by stable record ID. Cursors bind build/source, query, target context, filters and budgets; stale cursors are rejected or explicitly restarted, never mixed.
+- Serving lifecycle: one shared BuildValidator on startup/reload; validate a new handle before publishing; invalid replacement keeps the current valid build serving, invalid cold start fails clearly. CLI alone mutates the active pointer.
 
 ## UX & Interaction Patterns
 
-Progressively disclose search IDs/sections, bounded fetch and relationship context, then batch symbol checks. Guidance uses retrieve → resolve → fetch → generate → batch-check → external compile/test → repair, retaining uncertainty and untested status. The service proves source evidence and catalog membership, not compilation or runtime behavior.
+Agent-facing only, no human UI. Progressive disclosure: search returns IDs/sections → bounded fetch and relationship context → batch symbol check. Guidance (5.8, completed by 7.1) uses only the six real tool names and the flow retrieve → resolve → fetch → generate → batch-check → external compile/test → repair, reporting unresolved/untested status honestly. The service proves source evidence and catalog membership, not compilation or runtime behavior.
 
 ## Cross-Story Dependencies
 
-2.8 freezes payloads, schemas, identities, envelopes, limits and lifecycle contracts before dependent acceptance. 5.7 precedes individual handlers. 5.1 consumes 4.1/4.2/4.6; 5.2 consumes 2.7; 5.3 consumes canonical record ports. The Javadoc path consumes 2.9–2.11 stored content and fidelity evidence, preserving structured code/notes and citations after original inputs are removed; production indexing does not reparse HTML. Later producer integrations remain necessary for full supported-content acceptance.
-
-Live serving requires 5.5/5.6 and minimum 6.1/6.2/6.5; fixture handlers or a fixed-pointer bypass cannot pass lifecycle proof. 5.8 feeds 7.1; citation enforcement continues in 7.2 and controlled outcomes in Epic 10. Rollback/backup completion and final release gates remain later obligations.
-
-App-managed source retention and clickable original-page citations are explicitly deferred. Before refining 5.5/5.6/5.7, consult the retained-source entry in deferred-work.md and assess ingestion/build/cleanup dependencies; refine and schedule a separate story before implementation. It supplies no current acceptance criterion, storage/endpoint contract or approval.
+- 5.7 envelope applies before individual handlers are accepted. 5.1 consumes exact/lexical retrieval (4.1/4.2/4.6); 5.2 consumes bounded traversal (2.7); 5.3 consumes canonical record ports and the stored Javadoc content/fidelity work (2.9–2.11); synthetic eligible records may precede each corpus producer.
+- 5.6 requires the shared validator and minimum 6.1/6.2/6.5; fixture handlers or a fixed-pointer bypass do not count as lifecycle proof.
+- Full supported-content acceptance needs later producers: examples (3.1/3.2), guides/recipes/practices (3.3–3.6), converted PDF/PPTX guides (Epic 9).
+- 5.8 feeds 7.1; citation enforcement continues in 7.2; controlled outcome evaluation is Epic 10 (10.1 precedes any further ranking/tuning work).
+- App-managed retention of source documentation with clickable original-page citations is deferred. Before refining 5.5/5.6/5.7, read the retained-source entry in `deferred-work.md` and assess ingestion/build dependencies; it needs its own story and adds no current acceptance criteria.
