@@ -2,7 +2,7 @@
 title: 'Ingest allowlisted guide sections as cited, linked GUIDE records'
 type: 'feature'
 created: '2026-11-02'
-status: 'in-review'
+status: 'done'
 baseline_commit: '56c0de0ef3665a7c90bebca0ff49aae8612c80c1'
 route: 'dispatch'
 review_loop_iteration: 0
