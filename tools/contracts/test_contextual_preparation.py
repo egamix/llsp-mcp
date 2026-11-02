@@ -1,0 +1,125 @@
+"""Offline schema and independently framed known-answer checks for preparation formats."""
+import copy
+import hashlib
+import json
+import unittest
+from pathlib import Path
+
+import jsonschema
+
+ROOT = Path(__file__).resolve().parents[2]
+CONTRACTS = ROOT / "docs/contracts"
+FIXTURES = CONTRACTS / "fixtures/contextual"
+CONTEXT_DIGEST = "ab095fc52f9767a86ed7910107734119510768e3984cad6aa568ead5e40473c1"
+OUTPUT_DIGEST = "44a64b9b467be067e1a412cf54c8a0ce8a790c8a875015db8a418cdab2d13377"
+
+
+def digest(domain, fields):
+    result = hashlib.sha256()
+    for value in [domain] + fields:
+        value = value.encode("utf-8")
+        result.update(str(len(value)).encode("ascii") + b":" + value)
+    return result.hexdigest()
+
+
+def frame(label, values):
+    return [label, str(len(values))] + values
+
+
+def descriptor_fields(descriptor):
+    return frame("hierarchy", descriptor["hierarchy"]) + [
+        "null" if descriptor["page"] is None else str(descriptor["page"]),
+        "null" if descriptor["slide"] is None else str(descriptor["slide"]),
+        descriptor["section"], str(descriptor["notes"]).lower()]
+
+
+def evidence_fields(evidence):
+    return [evidence["sourceId"], evidence["sourceHash"], str(evidence["first"]),
+            str(evidence["last"])] + descriptor_fields(evidence["descriptor"])
+
+
+def load(name):
+    return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
+
+
+class ContextualPreparationTest(unittest.TestCase):
+    def setUp(self):
+        self.context = load(f"{CONTEXT_DIGEST}/manifest.json")
+        self.analysis = load("analysis.example.json")
+        self.schemas = {name: json.loads((CONTRACTS / f"{name}.schema.json").read_text())
+                        for name in ("context", "analysis-package")}
+
+    def test_positive_schemas_and_separate_approval(self):
+        for schema in self.schemas.values():
+            jsonschema.Draft202012Validator.check_schema(schema)
+        jsonschema.validate(self.context, self.schemas["context"])
+        jsonschema.validate(self.analysis, self.schemas["analysis-package"])
+        approval = load("approval.example.json")
+        jsonschema.validate(approval, self.schemas["analysis-package"]["$defs"]["approval"])
+        self.assertEqual(approval["outputDigest"], OUTPUT_DIGEST)
+        self.assertEqual(approval["contextDigest"], CONTEXT_DIGEST)
+        self.assertNotIn("approved", self.analysis)
+
+    def test_independent_context_and_source_known_answers(self):
+        context = self.context
+        units = context["units"]
+        self.assertEqual(sorted(u["id"] for u in units), [u["id"] for u in units])
+        input_fields, unit_frames = [], []
+        for unit in units:
+            content = (FIXTURES / CONTEXT_DIGEST / "sources" / unit["sourceHash"]).read_bytes()
+            self.assertEqual(hashlib.sha256(content).hexdigest(), unit["sourceHash"])
+            self.assertEqual(len(content), unit["bytes"])
+            self.assertEqual(len(content.decode().split("\n")), unit["lines"])
+            self.assertEqual("s-" + digest("context-source/1", [context["sdkVersion"], unit["path"]]), unit["id"])
+            input_fields += [unit["id"], unit["path"], unit["sourceHash"], str(unit["bytes"])]
+            fields = [unit[k] for k in ("id", "path", "sourceHash")] + [str(unit["bytes"]), str(unit["lines"])]
+            fields += [unit[k] for k in ("kind", "packageName", "membership", "application")]
+            for label, key in (("imports", "imports"), ("records", "recordIds"), ("shared", "sharedSourceIds"), ("entries", "entryHints")):
+                fields += frame(label, unit[key])
+            unit_frames += frame("unit", fields + descriptor_fields(unit["descriptor"]))
+        self.assertEqual(digest("context-input/1", input_fields), context["inputDigest"])
+        fields = [context[k] for k in ("sdkVersion", "profile", "layoutDigest", "recipeDigest", "inputDigest")]
+        self.assertEqual(digest("context/1", fields + [str(len(units))] + unit_frames + frame("issues", context["issues"])), CONTEXT_DIGEST)
+
+    def test_independent_multisource_output_and_approval_hashes(self):
+        output = self.analysis
+        provider = output["provider"]
+        fields = [output["contextDigest"], provider["name"], provider["model"], provider["configurationDigest"], output["recipeDigest"], str(len(output["claims"]))]
+        all_evidence = []
+        for claim in output["claims"]:
+            self.assertGreaterEqual(len(claim["evidence"]), 2)
+            fields += [claim[k] for k in ("id", "classification", "concept", "explanation")] + [str(len(claim["evidence"]))]
+            for ref in claim["evidence"]:
+                fields += evidence_fields(ref)
+                all_evidence += evidence_fields(ref)
+        fields += [str(len(output["associations"]))]
+        for association in output["associations"]:
+            fields += [association[k] for k in ("type", "fromClaim", "targetSourceId")] + [str(len(association["evidence"]))]
+            for ref in association["evidence"]:
+                fields += evidence_fields(ref)
+                all_evidence += evidence_fields(ref)
+        self.assertEqual(digest("analysis-package/1", fields + frame("issues", output["issues"])), OUTPUT_DIGEST)
+        self.assertEqual(digest("analysis-evidence/1", all_evidence), load("approval.example.json")["evidenceDigest"])
+        # A stale but syntactically valid approval fails binding; syntax confers no authority.
+        stale = load("stale-approval.invalid.json")
+        jsonschema.validate(stale, self.schemas["analysis-package"]["$defs"]["approval"])
+        self.assertNotEqual(stale["outputDigest"], OUTPUT_DIGEST)
+
+    def test_adverse_schemas(self):
+        with self.assertRaises(jsonschema.ValidationError):
+            jsonschema.validate(load("embedded-approval.invalid.json"), self.schemas["analysis-package"])
+        for name, original in (("context", self.context), ("analysis-package", self.analysis)):
+            for key, value in (("version", "unknown/999"), ("approval", True), ("digest", "bad")):
+                bad = copy.deepcopy(original)
+                bad[key] = value
+                with self.assertRaises(jsonschema.ValidationError):
+                    jsonschema.validate(bad, self.schemas[name])
+        for field in ("page", "slide"):
+            bad = copy.deepcopy(self.context)
+            bad["units"][0]["descriptor"][field] = 0
+            with self.assertRaises(jsonschema.ValidationError):
+                jsonschema.validate(bad, self.schemas["context"])
+
+
+if __name__ == "__main__":
+    unittest.main()

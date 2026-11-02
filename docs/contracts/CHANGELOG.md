@@ -1,5 +1,9 @@
 # Contract changes
 
+## 2026-11-02 — Offline contextual preparation (technical review pending)
+
+Add `context/1` and `analysis-package/1`, self-contained hash-verified source bundles, bounded evidence reads, candidate contextual associations, and separate approval-binding validation. These formats require fresh technical review; existing ratification does not authorize them. [Contextual preparation](contextual-preparation.md) defines profiles, identities, limits, synthetic/adverse examples and replay/rebuild policy. Runtime identity/1, schema/3, read-tools/2, exact-proof rules and six MCP tools are unchanged. Publication and trusted operator approval remain later work.
+
 ## 2026-10-29 — Relationship node summaries
 
 Additive: `get_relationships` responses gain `data.nodeSummaries`, one entry per `data.nodes` key in the same order. Each entry carries `key`, `recordId`, `recordType`, `kind` (catalog element kind; null for examples), `signature` (stored Javadoc signature, or the example display name), `summary` (first sentence of the stored description, or the example `summary` block) and the record's citation `locator`. Signature and summary are length-capped (512 and 300 characters); full documentation bodies stay in `get_record`. Values come only from the pinned build's stored catalog rows, knowledge records and first documentation section; a node with no stored record keeps a summary whose record fields are null, and a record with no stored sections has null signature and summary. `data.nodes`, edges, the request schema, traversal limits, paging and cursor binding are unchanged; each summary lookup charges request work. Store schema/3 is unchanged and existing builds stay valid. Clients that reject unknown response properties must accept `nodeSummaries`. Recorded in sign-offs.json as an additive exemption, pending owner review, rather than a read-tools version bump.

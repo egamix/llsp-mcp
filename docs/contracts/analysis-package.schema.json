@@ -1,0 +1,323 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "analysis-package.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "contextDigest",
+    "provider",
+    "recipeDigest",
+    "claims",
+    "associations",
+    "issues",
+    "digest"
+  ],
+  "properties": {
+    "version": {
+      "const": "analysis-package/1"
+    },
+    "contextDigest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "provider": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "model",
+        "configurationDigest"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 4096,
+          "minLength": 1
+        },
+        "model": {
+          "type": "string",
+          "maxLength": 4096,
+          "minLength": 1
+        },
+        "configurationDigest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "recipeDigest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "claims": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "classification",
+          "concept",
+          "explanation",
+          "evidence"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 4096,
+            "minLength": 1
+          },
+          "classification": {
+            "enum": [
+              "CONCEPT_CANDIDATE",
+              "EXPLANATION_CANDIDATE"
+            ]
+          },
+          "concept": {
+            "type": "string",
+            "maxLength": 4096,
+            "minLength": 1
+          },
+          "explanation": {
+            "type": "string",
+            "maxLength": 4096,
+            "minLength": 1
+          },
+          "evidence": {
+            "type": "array",
+            "maxItems": 10000,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "sourceId",
+                "sourceHash",
+                "first",
+                "last",
+                "descriptor"
+              ],
+              "properties": {
+                "sourceId": {
+                  "type": "string",
+                  "pattern": "^s-[0-9a-f]{64}$"
+                },
+                "sourceHash": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "first": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "last": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "descriptor": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "hierarchy",
+                    "page",
+                    "slide",
+                    "section",
+                    "notes"
+                  ],
+                  "properties": {
+                    "hierarchy": {
+                      "type": "array",
+                      "maxItems": 10000,
+                      "items": {
+                        "type": "string",
+                        "maxLength": 4096
+                      }
+                    },
+                    "page": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 1
+                    },
+                    "slide": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 1
+                    },
+                    "section": {
+                      "type": "string",
+                      "maxLength": 4096
+                    },
+                    "notes": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            },
+            "minItems": 1
+          }
+        }
+      }
+    },
+    "associations": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "fromClaim",
+          "targetSourceId",
+          "evidence"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "EXPLAINS",
+              "APPLICATION_MEMBER",
+              "SHARED_IMPORT",
+              "USES_API_CANDIDATE"
+            ]
+          },
+          "fromClaim": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "targetSourceId": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "evidence": {
+            "type": "array",
+            "maxItems": 10000,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "sourceId",
+                "sourceHash",
+                "first",
+                "last",
+                "descriptor"
+              ],
+              "properties": {
+                "sourceId": {
+                  "type": "string",
+                  "pattern": "^s-[0-9a-f]{64}$"
+                },
+                "sourceHash": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "first": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "last": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "descriptor": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "hierarchy",
+                    "page",
+                    "slide",
+                    "section",
+                    "notes"
+                  ],
+                  "properties": {
+                    "hierarchy": {
+                      "type": "array",
+                      "maxItems": 10000,
+                      "items": {
+                        "type": "string",
+                        "maxLength": 4096
+                      }
+                    },
+                    "page": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 1
+                    },
+                    "slide": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 1
+                    },
+                    "section": {
+                      "type": "string",
+                      "maxLength": 4096
+                    },
+                    "notes": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            },
+            "minItems": 1
+          }
+        }
+      }
+    },
+    "issues": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "type": "string",
+        "maxLength": 4096
+      }
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "$defs": {
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "owner",
+        "outputDigest",
+        "contextDigest",
+        "evidenceDigest"
+      ],
+      "properties": {
+        "version": {
+          "const": "analysis-approval/1"
+        },
+        "owner": {
+          "type": "string",
+          "maxLength": 4096,
+          "minLength": 1
+        },
+        "outputDigest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "contextDigest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "evidenceDigest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "version": "context/1",
+  "sdkVersion": "fixture-1",
+  "profile": "fixture/1",
+  "layoutDigest": "695b4a74fba94e360ebc7212923dab3c4eebfa68d8f5814e31302e862b3970c5",
+  "recipeDigest": "5dc8bbd9028214242111d150d6e363eaf2d1723f4cd07f778bdec2219281a91e",
+  "inputDigest": "6df248d91482d268f61e91952d694e45dbc5a24b641b835887aa12dd595f2aa4",
+  "digest": "ab095fc52f9767a86ed7910107734119510768e3984cad6aa568ead5e40473c1",
+  "units": [
+    {
+      "id": "s-d0eccf3e3de5ed698252c0838470476a54a703aab5b5ea5f2acd714dc1b521d8",
+      "path": "app/Main.java",
+      "sourceHash": "bf95162acf0569b6d085b06a885b57a96d4873e72be29491ee8255a13babdd98",
+      "bytes": 46,
+      "lines": 4,
+      "kind": "JAVA",
+      "packageName": "",
+      "imports": [],
+      "recordIds": [
+        "fixture-record-java"
+      ],
+      "membership": "APPLICATION",
+      "application": "a-ba05ae37b485f2c57924bb4c47179613f7979b1d92999ab972697a6e92de3c2f",
+      "sharedSourceIds": [],
+      "entryHints": [],
+      "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+      }
+    },
+    {
+      "id": "s-eb70046ca9faba407a1fd7c4a37bf9d8f9f37091a3c0b8f8fc4ac839d88df701",
+      "path": "guide/notes.txt",
+      "sourceHash": "61f14ddf382e21d344857141eae4b96ec7622eaa858f8eabad03499aa59dbe08",
+      "bytes": 64,
+      "lines": 4,
+      "kind": "GUIDE",
+      "packageName": "",
+      "imports": [],
+      "recordIds": [
+        "fixture-record-guide"
+      ],
+      "membership": "UNASSIGNED",
+      "application": "",
+      "sharedSourceIds": [],
+      "entryHints": [],
+      "descriptor": {
+        "hierarchy": [
+          "guide",
+          "procedure"
+        ],
+        "page": 2,
+        "slide": 3,
+        "section": "prerequisites",
+        "notes": true
+      }
+    }
+  ],
+  "issues": [
+    "PARTIAL_GUIDE: synthetic descriptor only; extraction deferred"
+  ]
+}

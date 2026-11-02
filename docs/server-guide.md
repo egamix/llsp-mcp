@@ -1,5 +1,15 @@
 # Run the luciad server
 
+For offline sample-context preparation, run
+`cli prepare-context --samples <install>/samples --out <preparation-dir> --sdk-version <version>`
+after building the CLI. Add `--layout layout.json` for explicit application/shared roots.
+The output is a digest-named, self-contained manifest/source bundle; it does not activate a
+runtime build. The launch-index profile uses the enclosing `samples` directory so it can inspect
+`index.xml`; normal example ingest below still uses `samples/src`. See
+[contextual preparation](contracts/contextual-preparation.md) for bounds, reopening, partial
+grouping and the pending review of these new formats. Providers/publication/workflow integration
+remain 3.8/3.10/3.11.
+
 The luciad server loads your Luciad SDK's Javadoc and sample code and serves them to coding agents
 over MCP (Streamable HTTP, optionally stdio) at `http://127.0.0.1:8766/mcp`. Agents connect to it
 through the luciad plugin; see [Get started](../README.md#-get-started) for installing that.
