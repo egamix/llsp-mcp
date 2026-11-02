@@ -45,6 +45,7 @@ Give coding agents cited examples, guide content, governed practices and recipes
 
 - Preserve completed 3.1/3.2 and completed Docling conversion 9.1. Guide ingestion 3.5 and converted-guide integration 9.2 supply contextual inputs; 9.3 remains separate Docling packaging.
 - Begin 3.7 context/contracts alongside guide-source work. New approval metadata in 3.3 uses those contracts; 3.4/3.6 consume explicitly reviewed recipe/practice drafts rather than auto-promoted analysis.
+- Before 3.9: replace 3.7's folder-based sample grouping with import-based grouping (files reached by 2+ applications are shared); the folder rule leaves `lightspeed/common`, `gxy/common` etc. unassigned. See epics.md "Before starting Story 3.8".
 - Provider adapters 3.8 precede analysis 3.9, then stored retrieval 3.10 and complete workflow 3.11. Sample-only analysis can start before guide integration; full acceptance needs a representative multi-file sample and guide/converted-document path plus required provider options.
 - Before any work on 3.8: ask the owner whether to run a small 10.1 real-task round first; do not start 3.8 until answered. See epics.md "Before starting Story 3.8".
 - Reuse existing retrieval, tool-envelope and minimum lifecycle foundations. Content remains prioritized before remaining hardening, but invalid builds cannot bypass lifecycle checks.
