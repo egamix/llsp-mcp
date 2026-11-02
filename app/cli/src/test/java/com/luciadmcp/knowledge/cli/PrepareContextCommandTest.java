@@ -22,6 +22,14 @@ class PrepareContextCommandTest {
     private ContextSnapshotStore prepare(Path root,String name) {
         return (ContextSnapshotStore)new ContextPreparationService().prepare(root,"v1",null,ContextSnapshotStore.writer(temp.resolve(name),root));
     }
+    /** The shared contract fixtures at the repository root, found from whichever directory Gradle runs the test in. */
+    private static Path fixtures() {
+        for(Path dir=Path.of("").toAbsolutePath();dir!=null;dir=dir.getParent()) {
+            Path candidate=dir.resolve("docs/contracts/fixtures/contextual");
+            if(Files.isDirectory(candidate))return candidate;
+        }
+        throw new IllegalStateException("docs/contracts/fixtures/contextual not found above "+Path.of("").toAbsolutePath());
+    }
     private Evidence evidence(ContextStore store) { var u=store.context().units().getFirst();return new Evidence(u.id(),u.sourceHash(),1,u.lines(),u.descriptor()); }
     @Test void serviceCliEquivalentReopenWithoutOriginalsRelocateAndDeduplicate() throws Exception {
         Path root=samples();Files.write(root.resolve("two/Copy.java"),Files.readAllBytes(root.resolve("one/Main.java")));
@@ -99,8 +107,7 @@ class PrepareContextCommandTest {
         assertThrows(IllegalArgumentException.class,()->PreparationContext.create("v1","test/1","a".repeat(64),"b".repeat(64),tooMany,List.of()));
     }
     @Test void independentPythonFixtureRetainsGuideNotesAndKnownDigests() throws Exception {
-        Path fixture=Path.of("docs/contracts/fixtures/contextual");
-        if(!Files.exists(fixture))fixture=Path.of("../docs/contracts/fixtures/contextual");
+        Path fixture=fixtures();
         var store=ContextSnapshotStore.open(fixture.resolve("ab095fc52f9767a86ed7910107734119510768e3984cad6aa568ead5e40473c1"));
         var output=ContextSnapshotStore.readAnalysis(fixture.resolve("analysis.example.json"),store);
         assertEquals("44a64b9b467be067e1a412cf54c8a0ce8a790c8a875015db8a418cdab2d13377",output.digest());
@@ -113,8 +120,7 @@ class PrepareContextCommandTest {
         assertTrue(store.content(new Evidence(guide.id(),guide.sourceHash(),3,3,guide.descriptor()),1000).contains("Speaker note"));
     }
     @Test void numericClassificationRejectsThroughAnalysisReader() throws Exception {
-        Path fixture=Path.of("docs/contracts/fixtures/contextual");
-        if(!Files.exists(fixture))fixture=Path.of("../docs/contracts/fixtures/contextual");
+        Path fixture=fixtures();
         var store=ContextSnapshotStore.open(fixture.resolve("ab095fc52f9767a86ed7910107734119510768e3984cad6aa568ead5e40473c1"));
         Path valid=fixture.resolve("analysis.example.json");
         assertNotNull(ContextSnapshotStore.readAnalysis(valid,store));
@@ -124,8 +130,7 @@ class PrepareContextCommandTest {
         assertEquals("INVALID_PREPARATION_JSON",failure.getMessage());
     }
     @Test void stringScalarCoercionsRejectThroughAnalysisReader() throws Exception {
-        Path fixture=Path.of("docs/contracts/fixtures/contextual");
-        if(!Files.exists(fixture))fixture=Path.of("../docs/contracts/fixtures/contextual");
+        Path fixture=fixtures();
         var store=ContextSnapshotStore.open(fixture.resolve("ab095fc52f9767a86ed7910107734119510768e3984cad6aa568ead5e40473c1"));
         String valid=Files.readString(fixture.resolve("analysis.example.json"));
         for(String changed:List.of(valid.replace("\"notes\": false","\"notes\": \"false\""),valid.replace("\"first\": 1","\"first\": \"1\""))) {
