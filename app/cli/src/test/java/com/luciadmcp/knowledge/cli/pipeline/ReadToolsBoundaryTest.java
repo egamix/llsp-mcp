@@ -62,11 +62,12 @@ class ReadToolsBoundaryTest {
   }
  }
  /** Follows get_record continuations to the end; returns section ids read per record, and checks every page against the final budget. */
- static Map<String,List<String>> readAll(ReadTools tools,List<String> ids,int bytes) {
+ static Map<String,List<String>> readAll(ReadTools tools,List<String> ids,int bytes) { return readAll(tools,ids,bytes,10); }
+ static Map<String,List<String>> readAll(ReadTools tools,List<String> ids,int bytes,int pageSize) {
   var read=new LinkedHashMap<String,List<String>>();for(String id:ids)read.put(id,new ArrayList<>());
   Object cursor=null;int calls=0;
   do {
-   var input=q("recordIds",ids,"includeContent",true,"limits",map("responseBytes",bytes));if(cursor!=null)input.put("continuation",cursor);
+   var input=q("recordIds",ids,"includeContent",true,"pageSize",pageSize,"limits",map("responseBytes",bytes));if(cursor!=null)input.put("continuation",cursor);
    var r=tools.call("get_record",input);assertNull(r.get("error"));Wire.validate("get_record.response",r);
    assertTrue(ReadTools.wrappedBytes(r)<=bytes,"page within the wrapped budget");
    for(var row:Wire.JSON.valueToTree(r).path("data").path("records")) {
@@ -78,13 +79,13 @@ class ReadToolsBoundaryTest {
   return read;
  }
  @Test void fetchAdmitsSectionsByTheWrappedMeasureSoTheFinalCheckNeverDropsARecord() throws Exception {
-  Path db=temp.resolve("wrapped.sqlite"),lexical=temp.resolve("wrapped-lexical");String paged,first,second,small,many;
+  Path db=temp.resolve("wrapped.sqlite"),lexical=temp.resolve("wrapped-lexical");String paged,first,second,small,many,fine;
   try(var store=new SqliteCatalogStore(db);var graph=new SqliteRelationshipStore(db)) {
    store.bindManifest(IndexManifest.withDocumentation(BUILD,"1",ContentHashes.runtimeFingerprint()));
    // Three 200 KB sections fit the old unwrapped check (600 KB) but not the wrapped one (about 1.2 MB).
    paged=add(store,"w.Widget",3,"x".repeat(200000));
    first=add(store,"a.Widget",1,"y".repeat(300000));second=add(store,"b.Widget",1,"z".repeat(300000));small=add(store,"c.Widget",1,"small();");
-   many=add(store,"d.Widget",12,"m".repeat(40000));
+   many=add(store,"d.Widget",12,"m".repeat(40000));fine=add(store,"e.Widget",60,"f".repeat(2000));
   }
   try(var source=new SqliteSymbolSource(db)) { LuceneLexicalIndex.build(lexical,source); }
   try(var source=new SqliteSymbolSource(db);var index=new LuceneLexicalIndex(lexical,LexicalIndex.Binding.of(source))) {
@@ -108,6 +109,9 @@ class ReadToolsBoundaryTest {
    // A small client budget pages every record to completion without any record verdict.
    var expectedMany=new ArrayList<String>();for(int i=0;i<12;i++)expectedMany.add("s"+i);
    assertEquals(Map.of(many,expectedMany,small,List.of("s0")),readAll(tools,List.of(many,small),262144));
+   // Small sections fill a page to within a few bytes of the budget; the record after them still pages, never a verdict.
+   var expectedFine=new ArrayList<String>();for(int i=0;i<60;i++)expectedFine.add("s"+i);
+   for(int budget=65536;budget<=200000;budget+=997)assertEquals(Map.of(fine,expectedFine,small,List.of("s0")),readAll(tools,List.of(fine,small),budget,50),"budget "+budget);
    // A section larger than the whole client budget still gets the per-record verdict; other records are unaffected.
    var tight=tools.call("get_record",q("recordIds",List.of(paged,small),"includeContent",true,"limits",map("responseBytes",262144)));
    var tightRows=Wire.JSON.valueToTree(tight).path("data").path("records");

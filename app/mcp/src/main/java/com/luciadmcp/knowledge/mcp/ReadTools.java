@@ -49,8 +49,8 @@ public final class ReadTools {
             Budget budget=new Budget(work,millis);
             if(name.equals("get_record")) {
                 if(strings(input,"recordIds").size()>candidates)return admittedError(name,input,"WORK_LIMIT",true);
-                // Admit only when fetch's own reservation leaves at least 8 KiB for content.
-                if(wrappedBytes(reservation(input,strings(input,"recordIds"),work))>bytes-8192)return admittedError(name,input,"PAYLOAD_TOO_LARGE",true);
+                // Admit only when fetch's reservation leaves at least 8 KiB for content; fetch repeats this once records are known.
+                if(wrappedBytes(reservation(input,strings(input,"recordIds"),work,ReadTools::placeholder))>bytes-8192)return admittedError(name,input,"PAYLOAD_TOO_LARGE",true);
             }
             result=switch(name) {
                 case "search_knowledge" -> search(input,page,work,candidates,millis,bytes);
@@ -118,14 +118,27 @@ public final class ReadTools {
         var ids=strings(q,"recordIds");var selected=strings(q,"sectionIds");var offsets=sectionOffsets(q,ids);
         var records=new ArrayList<Map<String,Object>>();var continuing=new ArrayList<Map<String,Object>>();boolean truncated=false,contentBefore=false;
         // Admission uses the same wrapped measure as the final check in call: the response is sized as if every record
-        // not yet fetched were its longest verdict and every cursor its longest form, so the final check never fires.
-        var base=reservation(q,ids,budget.max);
-        String cursorPlaceholder=(String)base.get("continuation");
-        long used=wrappedBytes(base);
+        // not yet fetched were the larger of its longest verdict and its empty, continuing FOUND entry, and every cursor
+        // its longest form. So the final check never fires, and a later record can always page instead of being dropped.
+        var known=new HashMap<String,Optional<KnowledgeRecord>>();var limited=new HashMap<String,String>();
+        for(String id:ids)try { budget.charge();known.put(id,content.knowledgeRecord(id)); }catch(Limit e) { limited.put(id,e.code); }
+        String cursorPlaceholder=longestCursor(q,ids);
+        var slots=new HashMap<String,Map<String,Object>>();
         for(String id:ids) {
-            used-=elementBytes(placeholder(id));int before=records.size();
+            var slot=placeholder(id);var r=known.getOrDefault(id,Optional.empty());
+            if(r.isPresent() && r.get().governance().approval()==KnowledgeRecord.Approval.APPROVED && r.get().knowledgeKind()!=KnowledgeRecord.KnowledgeKind.CANDIDATE_LEARNING) {
+                var empty=found(id,r.get(),"0".repeat(64),List.of(),cursorPlaceholder);if(elementBytes(empty)>elementBytes(slot))slot=empty;
+            }
+            slots.put(id,slot);
+        }
+        var base=reservation(q,ids,budget.max,slots::get);
+        long used=wrappedBytes(base);
+        if(used>bytes-8192)throw new Limit("PAYLOAD_TOO_LARGE");
+        for(String id:ids) {
+            used-=elementBytes(slots.get(id));int before=records.size();
             try {
-                budget.charge();var maybe=content.knowledgeRecord(id);
+                if(limited.containsKey(id))throw new Limit(limited.get(id));
+                var maybe=known.get(id);
                 if(maybe.isEmpty()) { records.add(verdict(id,"NOT_FOUND","No saved record in this source"));offsets.put(id,-1);continue; }
                 var record=maybe.get();
                 if(record.governance().approval()!=KnowledgeRecord.Approval.APPROVED || record.knowledgeKind()==KnowledgeRecord.KnowledgeKind.CANDIDATE_LEARNING) {
@@ -179,10 +192,12 @@ public final class ReadTools {
             "sections",sections.stream().map(ReadTools::section).toList(),"sectionContinuation",continuation);
     }
     /** The response fetch sizes against before reading anything: every record as its largest verdict, every cursor at its longest. */
-    private Map<String,Object> reservation(Map<String,Object> q,List<String> ids,int work) {
-        var longest=new LinkedHashMap<String,Integer>();for(String id:ids)longest.put(id,255);
-        var base=envelope("get_record",q,"NOT_APPLICABLE",map("records",ids.stream().map(ReadTools::placeholder).toList()));
-        finish(base,ids.size(),"EXACT",work,ids.size(),true,sectionCursor(q,longest),null,List.of());return base;
+    private Map<String,Object> reservation(Map<String,Object> q,List<String> ids,int work,java.util.function.Function<String,Map<String,Object>> slot) {
+        var base=envelope("get_record",q,"NOT_APPLICABLE",map("records",ids.stream().map(slot).toList()));
+        finish(base,ids.size(),"EXACT",work,ids.size(),true,longestCursor(q,ids),null,List.of());return base;
+    }
+    private String longestCursor(Map<String,Object> q,List<String> ids) {
+        var longest=new LinkedHashMap<String,Integer>();for(String id:ids)longest.put(id,255);return sectionCursor(q,longest);
     }
     /** The largest verdict a record not yet fetched can end as; sizes the rest of the response before it is fetched. */
     private static Map<String,Object> placeholder(String id) { return verdict(id,"PAYLOAD_TOO_LARGE","Stored content is not representable under the current wire schema"); }
