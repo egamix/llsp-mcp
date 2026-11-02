@@ -2,7 +2,7 @@
 title: 'Ingest allowlisted guide sections as cited, linked GUIDE records'
 type: 'feature'
 created: '2026-11-02'
-status: 'in-progress'
+status: 'in-review'
 baseline_commit: '56c0de0ef3665a7c90bebca0ff49aae8612c80c1'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -61,14 +61,14 @@ context: ['{project-root}/_bmad-output/implementation-artifacts/epic-3-context.m
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `app/domain/.../KnowledgeRecord.java` -- GUIDE type and `guideId` -- identity.
-- [ ] `app/ingest-guides/...` -- allowlist matcher, HTML and markdown section extractors, name finder -- parsing.
-- [ ] `app/ingest-guides/src/test/...` -- every matrix row with small synthetic HTML/markdown fixtures, plus determinism (two runs, same IDs and hashes).
-- [ ] `app/cli/.../pipeline/GuidesStage.java` + `IngestPipelineRunner.java` -- store, resolve, link, report -- pipeline.
-- [ ] `app/catalog-sqlite/...` stores and `BoundedRelationshipTraversal`, `ReadTools` -- accept and serve GUIDE.
-- [ ] `docs/contracts/*` + `IngestionReport.java` -- additive schema and report changes.
-- [ ] `app/cli/src/test/.../GuidesRoundtripTest.java` -- ingest a fixture folder; `search_knowledge`, `get_record`, `get_relationships` return the GUIDE records with complete citations; empty allowlist build equals the no-guides build.
-- [ ] `plugins/luciad/skills/luciad-sdk/SKILL.md`, `references/tools.md` -- document GUIDE records.
+- [x] `app/domain/.../KnowledgeRecord.java` -- GUIDE type and `guideId` -- identity.
+- [x] `app/ingest-guides/...` -- allowlist matcher, HTML and markdown section extractors, name finder -- parsing.
+- [x] `app/ingest-guides/src/test/...` -- every matrix row with small synthetic HTML/markdown fixtures, plus determinism (two runs, same IDs and hashes).
+- [x] `app/cli/.../pipeline/GuidesStage.java` + `IngestPipelineRunner.java` -- store, resolve, link, report -- pipeline.
+- [x] `app/catalog-sqlite/...` stores and `BoundedRelationshipTraversal`, `ReadTools` -- accept and serve GUIDE.
+- [x] `docs/contracts/*` + `IngestionReport.java` -- additive schema and report changes.
+- [x] `app/cli/src/test/.../GuidesRoundtripTest.java` -- ingest a fixture folder; `search_knowledge`, `get_record`, `get_relationships` return the GUIDE records with complete citations; empty allowlist build equals the no-guides build.
+- [x] `plugins/luciad/skills/luciad-sdk/SKILL.md`, `references/tools.md` -- document GUIDE records.
 
 **Acceptance Criteria:**
 - Given the 2024.0 Javadoc and an allowlist naming 5 real articles (one FAQ, one guide, one how-to, one tutorial, one with a Javadoc-linked code sample), when `cli ingest` → `publish-staged` → `activate` run, then `search_knowledge` finds each article by its title and `get_record` returns its sections with path, anchor and section in the citation.
@@ -81,3 +81,12 @@ context: ['{project-root}/_bmad-output/implementation-artifacts/epic-3-context.m
 - `./app/gradlew -p app test` (with `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=D:/tmp/jdk`) -- expected: all green.
 - `python tools/contracts/verify_contracts.py` -- expected: pass.
 - Fresh ingest into a clean root under `D:/tmp/luciad-test/3-5` with the 5-article allowlist, serve on a spare port, probe the three tools -- expected: as in the acceptance criteria.
+
+## Review Triage Log
+
+| # | Finding | Verdict | Route | Evidence |
+|---|---------|---------|-------|----------|
+| 1 | `GuideLinker` indexes catalog member anchors with `normalizeAnchor(anchor, "")`, so JDK 8 legacy constructor anchors (`TLcdX-java.lang.Iterable-`) never become `<init>(…)` and guide links to them fall back to the type | low | patch | 2024.0 Javadoc uses `<init>(…)` ids (checked `TLcdModelDescriptor.html`), but the ingester supports JDK 8 pages; the index side must use the same type name the lookup side uses. |
+| 2 | `HtmlGuideExtractor.items()` / `definitions()` / admonitions flatten `listingblock` code inside `li`/`dd` into item text and drop lists nested more than one wrapper deep | medium | patch | 116 `<li>` elements with a `listingblock` across 48 real 2024.0 articles; code loses its CODE block, contradicting "code kept as blocks". |
+| 3 | Container branch of `HtmlGuideExtractor.block()` emits `ownText()` before inline children, reordering mixed inline text | low | reject | 0 `<blockquote>` with inline markup in the 2024.0 articles; Asciidoctor wraps prose in `.paragraph > p`, handled earlier. Fix adds branches for a path not met in practice. |
+| 4 | No tests for the new store guards (GUIDE source → SEE_ALSO only, non-empty evidence, GUIDE resolution validation) or for an allowlist file with no patterns | medium | patch | `GuidesRoundtripTest` only exercises the valid path and the missing-allowlist case. |
