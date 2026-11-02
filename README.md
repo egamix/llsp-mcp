@@ -73,6 +73,11 @@ The knowledge service supplies evidence and checks documented API references. Th
 
 More diagrams: the [module map](docs/diagrams/luciad-module-map.svg) (the submodules behind the experience) and the [interactive architecture diagram](docs/design/architecture.html) (open in a browser).
 
+Offline sample context can now be frozen with `cli prepare-context --samples <install>/samples --out <preparation-dir> --sdk-version <version>`.
+The resulting self-contained bundle keeps source evidence readable after the installation moves.
+Grouping may be partial. Provider analysis, publication and workflow integration remain later work;
+see [preparation formats and usage](docs/contracts/contextual-preparation.md).
+
 **An API existing is not proof that the whole program is correct.** Documentation, compilation, tests, and human review each have a role.
 
 ## 🚀 Get started

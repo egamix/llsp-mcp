@@ -42,7 +42,7 @@
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
 generated: 2026-08-24
-last_updated: 2026-11-02  # 3.5 done (guides ingester, verified on real 2024.0, review fixes applied); ingest writes batched (13.6 min full build); 9.1 done (conversion worker); Epic 9 replaced by PDF/PPTX conversion into guides; 5.3c retired; 8.4 superseded by 9.3 (prior: 2026-10-28 synced: 3.2 done, 7.1 plugin shipped, Epic 1 closed, six-tool MVP recorded)
+last_updated: 2026-11-02  # 3.7 review: implemented and independently reviewed; technical ratification/Gradle-host verification pending; 3.5 done (guides ingester, verified on real 2024.0, review fixes applied); ingest writes batched (13.6 min full build); 9.1 done (conversion worker); Epic 9 replaced by PDF/PPTX conversion into guides; 5.3c retired; 8.4 superseded by 9.3 (prior: 2026-10-28 synced: 3.2 done, 7.1 plugin shipped, Epic 1 closed, six-tool MVP recorded)
 project: luciad-mcp
 project_key: NOKEY
 tracking_system: file-system
@@ -83,6 +83,13 @@ development_status:
   # Rescoped: selected allowed local guide sections only.
   3-5-parse-and-link-guide-tutorial-articles: done
   3-6-compile-approved-engineering-practices: backlog
+  # Approved contextual-ingestion extension (2026-11-02); implementation not started.
+  3-7-preserve-application-context-and-freeze-contextual-contracts: review
+  # 3.7 independent code review complete; new format technical ratification and Gradle-host verification pending.
+  3-8-run-configurable-analysis-providers: backlog
+  3-9-produce-grounded-concept-and-implementation-knowledge: backlog
+  3-10-store-and-retrieve-contextual-knowledge: backlog
+  3-11-complete-resumable-contextual-ingestion: backlog
   epic-3-retrospective: optional
 
   # Epic 4: Exact and Lexical Retrieval; Gated Semantic Enhancement
@@ -159,6 +166,10 @@ development_status:
   10-4-govern-corrections-and-retain-regressions: backlog
   epic-10-retrospective: optional
 
+  # Separate deferred operator webpage; envelope only, no refined implementation stories.
+  epic-11: backlog
+  epic-11-retrospective: optional
+
 action_items:
   - epic: 1
     action: "Write assertions adversarially up front (no vacuously-passing tests; pin known-answer values for deterministic recipes) as a dev self-check before review"
@@ -185,6 +196,10 @@ action_items:
 # Backlog is not done. Epic 9 left this list on 2026-10-29 (owner decision).
 # Existing keys/status vocabulary stay intact; ticket-tree migration is not applied.
 deferred_scope:
+  epic-11:
+    reason: "Owner retained the local ingestion console and knowledge viewer as a separate deferred feature on 2026-11-02."
+    reactivation_gate: "Refine into stories, define local operator access/job/UI boundaries and architecture amendments, then explicitly schedule."
+    replacement_capability_owners: "Existing CLI/pipeline and six read-only tools remain usable; Epic 11 operates those services."
   4-3-local-onnx-vector-search-with-explicit-failure-semantics:
     reason: "Vector benefit requires evaluation after lexical baseline."
     reactivation_gate: "Diagnosed task gap; controlled benefit; preserved safety; owner approval. Training also requires provenance, governance and version decisions."
@@ -229,6 +244,11 @@ pre_start_checks:
     check: "Ask the owner whether to run a small first round of the real-task check (10.1) before 3.8. Do not start 3.8 until answered."
     reason: "3.8-3.11 are the expensive part; nobody has measured whether the already-ingested guides and samples help agents or where the real gap is."
     details: "epics.md 'Before starting Story 3.8'"
+  3-9-produce-grounded-concept-and-implementation-knowledge:
+    recorded: 2026-11-03
+    check: "Replace 3.7's folder-based sample grouping with import-based grouping (shared = reached by 2+ applications) and rerun on the real install before 3.9 analysis starts."
+    reason: "Folder rule leaves lightspeed/common, gxy/common and other shared code unassigned (295 of 1,141 Java files on 2024.1.10)."
+    details: "epics.md 'Before starting Story 3.8', bullet 'Before starting 3.9'"
 
 planning_application:
   approved_at: 2026-10-02
@@ -265,6 +285,51 @@ delivery_dependencies:
   5-3-example-and-workflow-tools:
     - 2-11-account-for-ingestion-coverage-and-fidelity
     - 5-7-structured-error-ambiguity-and-truncation-contract
+
+  3-7-preserve-application-context-and-freeze-contextual-contracts:
+    - 2-8-contract-and-verification-freeze
+    - 3-1-parse-java-examples-via-ast
+    - 3-2-link-examples-to-catalog-symbols
+  3-8-run-configurable-analysis-providers:
+    - 3-7-preserve-application-context-and-freeze-contextual-contracts
+  3-3-apply-governance-supplied-quality-labels-and-technique-tags:
+    - 2-8-contract-and-verification-freeze
+    - 3-7-preserve-application-context-and-freeze-contextual-contracts
+  3-5-parse-and-link-guide-tutorial-articles:
+    - 2-8-contract-and-verification-freeze
+    - 3-3-apply-governance-supplied-quality-labels-and-technique-tags
+  9-2-ingest-converted-documents-as-cited-linked-guide-records:
+    - 3-5-parse-and-link-guide-tutorial-articles
+    - 9-1-convert-pdf-and-pptx-files-to-guide-markdown-with-docling
+  3-9-produce-grounded-concept-and-implementation-knowledge:
+    - 3-7-preserve-application-context-and-freeze-contextual-contracts
+    - 3-8-run-configurable-analysis-providers
+    - 3-5-parse-and-link-guide-tutorial-articles
+    - 9-2-ingest-converted-documents-as-cited-linked-guide-records
+  3-10-store-and-retrieve-contextual-knowledge:
+    - 3-7-preserve-application-context-and-freeze-contextual-contracts
+    - 3-9-produce-grounded-concept-and-implementation-knowledge
+    - 3-3-apply-governance-supplied-quality-labels-and-technique-tags
+    - 4-6-assemble-bounded-cited-lexical-results
+    - 5-7-structured-error-ambiguity-and-truncation-contract
+  3-11-complete-resumable-contextual-ingestion:
+    - 3-8-run-configurable-analysis-providers
+    - 3-9-produce-grounded-concept-and-implementation-knowledge
+    - 3-10-store-and-retrieve-contextual-knowledge
+
+contextual_ingestion_planning:
+  approved_at: 2026-11-02
+  applied_at: 2026-11-02
+  proposal: "../planning-artifacts/sprint-change-proposal-2026-11-02.md"
+  scope: "Guides, sample applications and converted PDF/PPTX contextual knowledge; no webpage"
+  grouping: "Existing sample directory/package layout; manual overrides only for unclear cases"
+  providers: "Paid coding-agent or local/self-hosted LLM adapters; common frozen output contract"
+  publication: "Corpus-owner batch approval of derived explanations before activation"
+  technical_approval: "Existing contracts ratified; new contextual extensions need 3.7 technical review"
+  implementation: "Not applied; 3.7-3.11 backlog"
+  scheduling: "Sample-only 3.9 development may start early; guide/converted paths required for full acceptance"
+  network_boundary: "Configured provider preparation only; deterministic compiler/serve and Docling remain offline"
+  docling: "9.1 remains done; 9.2 and 9.3 remain backlog"
 
 product_quality_planning:
   authorized_at: 2026-10-21

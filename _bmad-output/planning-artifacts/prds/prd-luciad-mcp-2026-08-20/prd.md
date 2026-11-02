@@ -2,7 +2,7 @@
 title: LuciadLightspeed Knowledge MCP
 status: final
 created: 2026-08-20
-updated: 2026-10-02
+updated: 2026-11-02
 planning_application: applied
 implementation_application: not-applied
 ---
@@ -15,9 +15,15 @@ This is the current requirements reference. The [approved Evidence-Backed Luciad
 
 Planning reconciliation applied 2026-10-02; implementation is not applied by this document. Completed 1.1–1.4/2.1–2.4 and current Story 2.5 history remain intact. Story 2.5 review/status reconciliation still gates active delivery; this amendment does not close it. FR-37 remains reserved. Final wire/schema contracts and B1–B6 require their own sign-offs.
 
+## Approved contextual-ingestion amendment — 2026-11-02
+
+The owner approved [the contextual-ingestion proposal](../../sprint-change-proposal-2026-11-02.md), including batch review before publication. This amendment governs conflicting historical offline-ingestion/non-goal wording for preparation only. The existing deterministic Java compiler and serving runtime remain offline. Planning is applied; implementation and new technical contract ratification are not.
+
+Stories 3.1/3.2 and 9.1 are done and remain unchanged. Converted-guide ingestion (9.2) and Docling packaging (9.3) remain backlog. Existing identity/schema/interface contracts were ratified 2026-10-23; the dependent-story gate is open. Older pending-gate statements describe history, not the current baseline. Story 3.7 owns fresh contextual contract extensions.
+
 ## 1. Vision
 
-A Luciad-first offline knowledge layer gives a coding agent version-scoped SDK facts, cited examples, approved practices and recipes. The agent searches knowledge, resolves exact symbols, fetches records/relationships, generates code, batch-checks Luciad symbols, and compiles/tests in its own environment before repair. The service proves catalog membership and supplied evidence; it does not prove compilation, runtime behavior, rendering or non-Luciad dependencies. It must never report an unknown or ambiguous symbol as verified.
+A Luciad-first knowledge layer gives coding agents version-scoped SDK facts, cited examples, application context, source-grounded concept and implementation explanations, approved practices and recipes. Knowledge preparation may use an operator-selected paid coding agent or local/self-hosted LLM. Frozen inputs compile into immutable builds; serving remains offline and never invokes an analysis provider. The agent searches knowledge, resolves exact symbols, fetches records/relationships, generates code, batch-checks Luciad symbols, and compiles/tests in its own environment before repair. The service proves catalog membership and supplied evidence; it does not prove compilation, runtime behavior, rendering or non-Luciad dependencies. It must never report an unknown or ambiguous symbol as verified.
 
 ## 2. Target User
 
@@ -35,7 +41,7 @@ A Luciad-first offline knowledge layer gives a coding agent version-scoped SDK f
 The only "UI" is the MCP tool surface consumed by an agent; journeys are tool sequences, not screens.
 
 - **UJ-1. Agent builds a Luciad feature.** `search_knowledge` → `resolve_symbol` → `get_record` / `get_relationships` → generate → `check_symbols` → external compile/test → repair. Cite evidence, check applicability, and report unresolved or untested outcomes. `index_status` establishes build/version/coverage before relying on results.
-- **UJ-2. Operator activates a new index in the air gap.** Operator runs `ingest` on a supplied local corpus → `validate-index` → atomic activation of the immutable build → `serve` on the shared internal host. Value lands when the MCP endpoint answers against the frozen index with zero external network access. `→ brief §12, §14`
+- **UJ-2. Operator prepares and activates knowledge.** Convert PDF/PPTX with existing Docling where needed → extract source/application/document context → analyze with the configured provider → validate and review the frozen explanations → compile/index offline → validate and atomically activate → serve offline. This is one resumable guide/sample workflow; review waits and analysis failures are explicit. Javadoc-only ingestion remains model-free.
 
 ## 3. Glossary
 
@@ -59,20 +65,22 @@ The only "UI" is the MCP tool surface consumed by an agent; journeys are tool se
 
 Provenance pointers cite the governing brief section. Each FR's *Consequences* are the testable conditions downstream stories must satisfy.
 
-### F1. Offline, file-only corpus ingestion
-**Description:** Local Javadocs and approved task-relevant source/curated inputs only; zero egress, no required model, no active training exception.
+### F1. Context-aware preparation and offline corpus compilation
+**Description:** The normal guide/sample workflow includes provider-backed preparation, followed by deterministic offline compilation and offline serving. Preparation may contact only the explicitly configured paid-agent or local/self-hosted endpoint; there is no silent provider fallback. Docling keeps its existing offline conversion boundary. Provider settings and credentials are operator-owned, never MCP inputs. Javadoc-only ingestion and lexical serving need no model.
 
 #### FR-1: File-only first-proof inputs
 
-Consume local Javadocs and approved development-task-relevant examples, workflow recipes, guide sections and curated practices. Lexical mode requires no model. Training import is unavailable and returns a clear unsupported-capability error. PDF and PPTX content enters only as markdown written by the separate conversion step (FR-39). No crawler, login automation, model download or external egress occurs. Story 2.8/6.5 specifies the existing CLI flag transition explicitly; completed Story 1.2 history is unchanged.
+Consume local Javadocs, examples, guide sections, converted PDF/PPTX Markdown, workflow recipes and curated practices. The normal guide/sample workflow includes provider-backed preparation, followed by deterministic offline compilation and offline serving. Preparation may contact only the explicitly configured paid-agent or local/self-hosted endpoint; there is no silent provider fallback. Docling keeps its existing offline conversion boundary. Provider settings and credentials are operator-owned, never MCP inputs. Javadoc-only ingestion and lexical serving need no model. The Training import/type remains retired; Docling output enters as guides (FR-39/40). No crawler or login automation is added. Completed Story 1.2 history is unchanged; the provider boundary is forward work in 3.7–3.11.
 
 #### FR-2: Profile-aware resumable ingestion
 
-Preserve ordered catalog → relationships → selected examples/curated records → lexical index → validation → atomic activation and staging-only checkpoints. The exact/lexical manifest and report explicitly skip deferred embedding/vector stages. Resume verifies source/content and build-recipe hashes; changed inputs start a new build. Interrupted/resumed logical output agrees with uninterrupted output. Parsing queues and catalog/index batches are bounded and reported; release each AST after emitting records/evidence. Malformed sources follow fail-fast or collect-and-continue, but BUILD_INVALIDATING always blocks activation.
+The normal guide/sample workflow prepares source material, extracts catalog/content evidence, preserves application/document context, runs configured contextual analysis, validates/freezes and obtains batch approval for the output, then compiles records/links, indexes, validates and activates an immutable build. Each phase has explicit completion and resumable state. Extraction-only diagnostics never claim contextual-ingestion completion. Javadoc-only ingestion remains model-free. Deterministic compilation retains staging-only checkpoints. The exact/lexical manifest and report explicitly skip deferred embedding/vector stages. Resume verifies source/content and build-recipe hashes; changed inputs start a new build. Interrupted/resumed logical output agrees with uninterrupted output. Parsing queues and catalog/index batches are bounded and reported; release each AST after emitting records/evidence. Malformed sources follow fail-fast or collect-and-continue, but BUILD_INVALIDATING always blocks activation.
 
 #### FR-3: Portable identity, content hashes and versioned reports
 
 Freeze distinct purposes for stable record/edge identity, source/content hashes, build-recipe fingerprint and runtime-compatibility fingerprint in Story 2.8. Relevant logical content/recipe changes affect the appropriate digest; absolute source/output locations do not affect portable build identity. Version the report and include profile, coverage, skipped stages, severity/completion, throughput, errors, batch sizes and exact/ambiguous/unresolved resolution counts grouped by type/kind. Do not equate content hashes with identity fields or build recipe with runtime compatibility.
+
+Replaying identical frozen source, analysis and approval artifacts produces identical logical compiled output; fresh LLM generation is not promised byte-identical. Source, analysis-output, recipe and approval digests bind the final build. Changed relevant inputs invalidate cached analysis and approval; preparation outputs are frozen before final build identity is sealed.
 
 ### F2. Javadoc structural parsing & canonical symbols
 **Description:** Structure-aware parsing of thousands of Javadoc HTML files across modern and legacy doclet layouts, emitting one record per API element. `→ brief §7`
@@ -157,6 +165,8 @@ Story 3.5 consumes an explicit allowlist of approved local guide pages/sections 
 #### FR-36: Guide evidence and governance
 
 Resolve selected guide references against the version-bound catalog; retain exact/ambiguous/unresolved evidence and never guess. Vendor facts can be cited without invented quality labels; guide-derived engineering practices require separate human approval. Serve fully cited symbol-less sections through common tools.
+
+**Contextual handoff (2026-11-02):** FR-51–55 extend guide/sample ingestion with application context and source-grounded explanations. Original content, exact API linking and recipe/practice governance remain intact. Directory/package structure supplies application grouping, including nested packages and shared-helper distinctions; the model consumes that grouping. Guide analysis retains document context and procedural caveats; converted guides retain page/slide provenance and notes distinctions. Inferred concept associations use a separately versioned relationship family, not governed technique tags. Source coverage and analyzed/approved/rejected/failed coverage are reported separately.
 
 #### FR-37: (reserved — intentionally unassigned)
 No requirement carries this number. The gap is intentional; FR numbering jumps FR-36 → FR-38 across the PRD, architecture spine, and epics, with no lost requirement.
@@ -359,17 +369,53 @@ Shared application services. CLI diagnostics and MCP produce equivalent logical 
 
 **Coverage:** 2.8, 6.5, 7.1, 10.2; AD-1/36.
 
+### F12. Contextual guide and sample knowledge
+
+#### FR-51 — Application/document context
+
+Preserve sample directory/package hierarchy and derive application grouping and file membership from that existing structure by default, without model-generated regrouping. Retain relevant entry points/resources and document hierarchy in a bounded inventory. Do not treat every Java package as a separate application: preserve nested packages within their sample root and distinguish shared utilities. Permit owner overrides only where structure is unclear; report partial or ambiguous membership.
+
+#### FR-52 — Grounded contextual analysis
+
+Normal guide/sample ingestion produces concept descriptions and explanations of implementations/procedures across relevant sections/files and APIs. Each substantive claim links to evidence with stable source IDs, hashes and typed locators. Preserve original material separately; unsupported claims or insufficient context are explicit outcomes.
+
+#### FR-53 — Configurable providers
+
+Support a paid coding-agent execution adapter and local/self-hosted LLM endpoint adapters, including LiteLLM/Ollama configurations. All emit one versioned output contract. Operator settings own provider/model/endpoint, credential references, input scope and bounded concurrency/time/token/cost/retry controls where supported. No implicit provider substitution or runtime provider dependency.
+
+#### FR-54 — Derived-knowledge lifecycle
+
+Retain analysis provenance, evidence associations, scope, review state, input/recipe/output digests and stage outcomes. Validate structural evidence independently of generated text. Candidate interpretations remain outside active stores until explicit approval under the adopted policy. The model cannot declare an API exact, approve a practice or activate a build. Resume/replay uses frozen artifacts and invalidates stale analysis when relevant inputs change.
+
+#### FR-55 — Stored retrieval
+
+Approved contextual knowledge and application/concept/evidence associations are stored in the existing canonical backend and indexed for existing `search_knowledge`, `get_record` and `get_relationships`. Bound multi-source evidence and traversal; expose derived provenance and honest coverage. Serving requires neither credentials nor the original model. Exact API lookup/checking behavior stays unchanged.
+
+**Publication policy:** Generated explanations begin as candidate interpretations outside active stores. The corpus owner approves a frozen batch before publication, recording owner, evidence and output digest. Changed source or generated output invalidates that approval. Published explanations retain an explicit derived classification and multiple source-evidence references; model output is not authoritative API proof and cannot assign practice approval or activate builds.
+
+**Delivery ownership:** 3.7 context/contracts → 3.8 providers → 3.9 analysis → 3.10 storage/retrieval → 3.11 complete workflow. Guide paths use 3.5/9.2 and existing 9.1 output.
+
+### F13. Local ingestion console and knowledge viewer [DEFERRED]
+
+#### FR-56: Personal local operator webpage
+
+**Owner decision (2026-11-02):** Retain the webpage as a separate future feature, outside the approved contextual-ingestion amendment. A personal webpage on the same machine as source folders/database selects and saves source folders, inventories material types, triggers existing Docling conversion as a separate step, operates ingestion with phase-specific progress/failures, and browses stored knowledge through a searchable list and focused expandable graph with shared details/selection. Reuse existing application/query/pipeline services; no pipeline designer or new backend is implied.
+
+**Disposition:** Feature/Epic 11 is a deferred envelope, not an implementation-ready story or a prerequisite of pipeline delivery. Refine folder access, local operator job/control routes, architecture/access/UX boundaries and capability reporting before explicitly scheduling it. Keep administrative controls separate from the six read-only agent tools. Current MCP-only and no-human-screen statements describe active delivery; no runtime listener or security contract is silently changed.
+
 ## 5. Non-Goals (Explicit)
 
-No compilation/execution of generated apps or ingested samples, SDK JAR lookup, Maven/Gradle execution against samples, server-side generation, package hosting, separate LLM, external vector/graph database, new runtime or semantic-web platform. The evaluation harness compiles/tests externally with separately supplied SDK/build prerequisites.
+No compilation/execution of generated apps or ingested samples, SDK JAR lookup, sample Maven/Gradle execution, runtime answer generation, package hosting, external vector/graph database or semantic-web platform. Provider-backed analysis is permitted only in preparation, outside deterministic Java compilation and MCP serving. The evaluation harness compiles/tests externally with separately supplied SDK/build prerequisites.
 
-No public or authenticated multi-tenant deployment, no public-base/private-overlay layering, crawler, portal client, cloud embeddings, telemetry, update checks or runtime internet. No active Docling/Python/network ingestion exception. No inferred practice approval or autonomous knowledge promotion. Proprietary Luciad inputs are never committed; tests use synthetic fixtures.
+No public or authenticated multi-tenant deployment, no public-base/private-overlay layering, crawler, portal client, cloud embeddings, telemetry, update checks or runtime internet. No Docling/Python/provider access inside deterministic Java compilation or serving; provider preparation follows FR-53 and Docling follows FR-39. No inferred practice approval or autonomous knowledge promotion. Proprietary Luciad inputs are never committed; tests use synthetic fixtures.
 
 ## 6. MVP Scope
 
 ### 6.1 First product proof
 
 Contract freeze (2.8), source-bound exact/BM25 retrieval with optional target context, the six tools, selected approved task-relevant content, initial guidance, immutable validation/atomic activation and controlled evaluation. Freeze 10.1 protocol and reserve held-out tasks before curation. Finish 2.5 review, then 2.6/2.7 → 2.8 → 4.1/4.2/4.6 + 6.1/6.2/6.5 + 5.7 → tools/content/guidance → 10.2/10.3/10.4. Minimum lifecycle cannot be bypassed for proof acceptance.
+
+**Current forward scope/order (2026-11-02):** Preserve the delivered Javadoc/sample slice and completed-story history. Extend Epic 3 with contextual ingestion before remaining hardening, retaining minimum lifecycle correctness. Start 3.7 and the 3.5/9.2 source path, then 3.8–3.11. Guides/samples are not fully ingested until the required analysis, review and compilation outcomes are complete. Use synthetic fixtures first; 10.1 precedes evaluation-material tuning and outcome claims. Webpage, vectors and additional tool names are not included.
 
 ### 6.2 Production release
 
@@ -394,13 +440,15 @@ Derived from brief §15 key measures and §14 targets; each validates the noted 
 - **SM-6: Overload ambiguity always explicit.** Validates FR-6, FR-21. `→ brief §15`
 - **SM-7: Relationship integrity** — all resolvable synthetic links produce correct typed edges. Validates FR-9. `→ brief §15`
 - **SM-8: Deferred vector-benefit gate** — a future hybrid configuration must demonstrate benefit over the lexical baseline before activation of that scope. Validates FR-18, FR-19. `→ brief §15`
-- **SM-9: Offline operation** — zero external calls during ingest/serve tests. Validates NFR-11, FR-1, FR-32. `→ brief §15`
+- **SM-9: Offline operation** — zero external calls during deterministic Java compilation and serving, plus offline Docling conversion; provider preparation is separately labeled and measured. Local-only preparation makes no external calls. Validates NFR-11, FR-1/32/53.
 
 **Counter-metrics (do not optimize)**
 - **SM-C1: Do not raise SM-3 by weakening exact-symbol safeguards.** Counterbalances SM-3 against SM-1/SM-2 — if retrieval misses the diagnostic target, diagnose routing/content gaps and compare controlled treatments; never hide the miss by relaxing exact validation. `→ brief §15`
 
 - **SM-10: Agent outcomes.** Story 10.1 predeclares success rubric/improvement rule for 20–30 representative tasks, development/held-out separation, paired treatments, repeat policy and budgets. Report task completion, initial/final compile results, unknown/wrong-version/overload usage, citations/practice adherence, calls/tokens/time/repairs and build/indexing cost separately, including failures and uncertainty. Missing external SDK/build prerequisites are blocked/not-run, never passed.
 - **SM-11: Trust and portability.** Zero candidate/unapproved knowledge or invalid required dependencies in active builds; Windows/Linux logical known answers agree; selected critical mutations are detected; every corrupt/incompatible build entry path fails closed. No measured success is claimed by planning approval.
+
+**Contextual evaluation (2026-11-02):** Compare extraction-only and context-enriched builds with frozen source inventory, analysis recipe/provider/output and approval state. Measure cross-file grounding, grouping errors, unsupported claims, coverage, retrieval usefulness, downstream outcomes and preparation tokens/time/cost/retries separately from query costs. Keep held-out answers inaccessible to analysis; valid JSON alone is not evidence of semantic quality.
 
 ## Cross-Cutting NFRs
 
@@ -418,10 +466,12 @@ From brief §14. All are *initial v1 targets*; changes require product- and tech
 | NFR-8 | Index footprint | ≤ 4× source corpus bytes (exceptions need a recorded trade-off) | §14 |
 | NFR-9 | Appliance footprint | serving image + required profile assets ≤ 1.5 GiB (excl. corpus/indexes); lexical requires no model; training image deferred | Approved change P07 |
 | NFR-10 | Response bounds | default 10, cap 50 results; ≤ 1 MiB serialized with truncation/continuation metadata | §14 |
-| NFR-11 | Offline behavior | zero DNS/HTTP/telemetry/model-download/update-check for every active ingestion and serving path; no active training exception | Approved change P07 |
+| NFR-11 | Offline behavior | zero external egress during deterministic compilation/serving and Docling conversion; explicit configured provider preparation may be online or local-only, with no silent fallback | Approved 2026-11-02 amendment |
 | NFR-12 | Security posture | non-root, read-only root FS where practical, cap-drop, internal-host bind (no public exposure), no full-doc/source logging by default | §14 |
-| NFR-13 | Reproducibility | deterministic record IDs + content hashes for repeatable updates | §12 |
+| NFR-13 | Reproducibility | deterministic replay from frozen source/analysis/approval artifacts; fresh model generations may differ | Approved 2026-11-02 amendment |
 | NFR-14 | Compatibility enforcement | reject unknown/mismatched schema and capability-specific fingerprints; lexical explicitly has no model, deferred vector profiles validate all declared model/dims/tokenizer/preprocessing assets | Approved change P07 |
+
+**Preparation accounting:** NFR-6/7 remain deterministic-compilation targets. Record preparation/model-generation time, peak memory, retries and available cost separately and end-to-end; no eight-hour remote-agent guarantee is inferred. Missing provider usage/cost metrics are unknown, not zero.
 
 ## Constraints and Guardrails
 
@@ -447,8 +497,8 @@ Do not drop verdicts because a citation is absent. Optional diagnostic provenanc
 - **B4 — Named governance owners.** Product owner assigns people; all human sign-offs remain open until recorded.
 - **B5 — Java pin.** Retain Java 21 direction, but technical owner must explicitly resolve formal 21 vs organizational LTS approval; completed scaffolding does not close this gate.
 - **B6 — Outcome decision protocol.** Product/technical/corpus owners approve 10.1 success rubric, improvement threshold, task partition/access controls, repeated-trial policy and budgets before trials or corpus tuning.
-- **Story 2.5 review.** Story is in-review while tracker is in-progress; reviewer reconciles through existing review process. Do not promote status or expand frozen intent.
-- **Story 2.8 contracts.** Exact serialization/schema/wire formats, finite budgets, recipe-cycle and lifecycle lock/recovery rules still need technical sign-offs before dependent work.
+- **Completed foundations.** Current tracker records 2.5/2.8/3.1/3.2/9.1 done; preserve their historical intent. 9.2/9.3 remain backlog.
+- **Contextual contracts.** Existing identity/schema/interfaces are ratified in docs/contracts/sign-offs.json. Story 3.7 must version/review its new context/evidence/classification/provider-output extensions; this planning approval is not technical ratification.
 - **Deferred capabilities.** ONNX concurrency/model/KNN settings and broad tag vocabulary require later reactivation decisions, not first-proof work. The docling version pin is set in Story 9.1.
 
 ## 9. Assumptions Index
@@ -464,3 +514,5 @@ Do not drop verdicts because a citation is absent. Optional diagnostic provenanc
 ## Amendment provenance
 
 The August 21 guide/training/tag proposals, August 24 shared-host decision and August 25 structure-aware-example amendment remain historical provenance. This approved October 2 change retains shared hosting and structure-aware examples, narrows guides and defers training/tags/vectors. Original dated proposals and completed-story records are unchanged; the approved proposal and companion retain the OLD → NEW rationale. FR-37 remains intentionally unassigned.
+
+The owner approved the 2026-11-02 contextual-ingestion proposal and batch publication review in this chat (“alright lets go”). FR-51–55 and Epic 3.7–3.11 are forward planning; no implementation is claimed.

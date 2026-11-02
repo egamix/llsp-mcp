@@ -3,7 +3,7 @@
 Start here. This page replaces reading `sprint-status.yaml`, `epics.md`, the deferred-work log and
 the old proposals for status. Those files still exist because the BMAD tooling reads them; this
 page is the plain version. **Update it whenever a Work Item changes state.**
-Last checked against the code: 2026-10-29.
+Last planning update: 2026-11-02. Contextual analysis is approved backlog, not implemented. Existing code-status baseline: 2026-10-29 plus completed Docling 9.1.
 
 ## What it is
 
@@ -31,6 +31,18 @@ Decided 2026-10-29:
 - All PDF and PPTX material goes in. Docling may download its models once on a machine with
   internet.
 
+Decided 2026-11-02:
+
+- Ingestion should retain what guides teach and how sample applications implement concepts across files and APIs.
+- Existing sample folders/package layout supply grouping; the analysis model explains that structure.
+- Choose a paid coding agent or local/self-hosted LLM through configurable adapters, including LiteLLM/Ollama options.
+- Generated explanations are reviewed in a batch before publication. Their source evidence and derived status remain visible.
+- Preparation may use the selected provider. Deterministic compilation and serving stay offline and need no model/provider credentials.
+- The contextual-ingestion amendment excludes webpage work. The owner subsequently restored the webpage as a separate deferred feature (11), without changing pipeline delivery. Docling conversion (9.1) remains done.
+
+New technical contracts will be refined/reviewed in 3.7. Existing contract approvals remain valid.
+
+
 Noted 2026-11-02:
 
 - **Before starting 3.8** (contextual analysis with a model, on branch
@@ -46,22 +58,25 @@ Noted 2026-11-02:
    (9.1). The guides ingester (3.5) reads that markdown as guide records and links sections to
    the API symbols they mention, the way samples are linked (9.2). Docling's models are
    downloaded once; conversion then runs offline as its own worker, never in the serving image
-   (9.3). Built: the conversion worker (9.1, `tools/docling-convert/`). Not built: the guides
-   ingester is an empty stub.
-2. **Approved practices and workflows** (3.3, 3.4, 3.6). "How we do it here" notes, written as
+   (9.3). Built: the conversion worker (9.1, `tools/docling-convert/`) and the guides ingester
+   (3.5, allowlisted HTML and converted markdown). Not built: 9.2 (source kind, page/slide
+   citations) and 9.3. Approval metadata (3.3) can proceed alongside this source work.
+2. **Contextual understanding** (3.7–3.11). Preserve sample roots/nested package structure and guide context, analyze them using the configured provider, review the frozen output, then store concepts and cross-file implementation explanations with code/API/section citations. Search, record fetch and relationships use the existing six tools. Start 3.7 alongside guide source work; provider adapters, analysis, stored retrieval and the complete resumable workflow follow. Javadoc supplies API facts; the model does not invent verified APIs. This is normal guide/sample ingestion, not an optional detached utility. Partial/failing/review-waiting analysis is visible; Javadoc-only ingestion stays model-free.
+3. **Approved practices and workflows** (3.3, 3.4, 3.6). "How we do it here" notes, written as
    markdown in git, approved by a person, then ingested with a quality label. Agents never write
    into the live index.
-3. **Finish the server basics**, in this order: build checking (6.1, 6.2, 6.5: a build that
+4. **Finish the server basics**, in this order: build checking (6.1, 6.2, 6.5: a build that
    breaks a rule must never report success or go live, including after an interrupted ingest),
    then rollback and keeping old builds (6.3), backups (6.4), and a citation on every result
    (7.2). 6.3 and 6.4 depend on 6.1 and 6.2.
-4. **Package it to ship**: one image, a bundle you can carry to an offline machine, a CLI with
+5. **Package it to ship**: one image, a bundle you can carry to an offline machine, a CLI with
    proper exit codes (Feature 8).
-5. **Check it on real tasks** (Feature 10): run the same coding tasks with and without the
+6. **Check it on real tasks** (Feature 10): run the same coding tasks with and without the
    server and see what improves. It tells you what content to add next, so it can move earlier.
 
 ## Parked on purpose
 
+- **Feature 11 — Local ingestion console and knowledge viewer.** A personal webpage on the same computer as the source folders and database: select/save folders, inspect material types, trigger Docling conversion as a separate step, run ingestion and inspect progress/failures. Browse stored knowledge through a searchable list and a focused, expandable relationship graph sharing item details. It operates the existing pipeline; no visual pipeline designer. Recorded as a deferred epic envelope, to be refined and scheduled separately.
 - **Vector / semantic search** (4.3–4.5). Exact match plus keyword search works. Revisit only if
   real tasks show it misses things.
 - **Extra tool names** for guides and concepts (5.3b, 5.3d). The six tools cover them. Training
@@ -103,7 +118,7 @@ Recorded in code reviews and not rechecked since, so some may be fixed.
 |---|---|---|
 | 1 | Project skeleton, ingest command | Done |
 | 2 | Javadoc extraction and storage | Done |
-| 3 | Samples, guides, workflows, practices | Samples done; rest is steps 1 and 2 |
+| 3 | Samples, guides, contextual knowledge, workflows, practices | Samples and guides (3.5) done; 3.7 implemented and code-reviewed, awaiting technical ratification/Gradle-host verification; 3.8–3.11 remain backlog; next steps 1–3 |
 | 4 | Search (exact + keyword) | Done; vector part parked |
 | 5 | The MCP tools | Six tools work; some Work Items open for polish |
 | 6 | Builds and activation | Minimum slice works; 6.1, 6.2, 6.5 not closed; 6.3, 6.4 left |
@@ -111,6 +126,7 @@ Recorded in code reviews and not rechecked since, so some may be fixed.
 | 8 | Packaging for release | Not started |
 | 9 | PDF and slide-deck conversion | 9.1 conversion worker done; 9.2 and 9.3 left |
 | 10 | Measure it on real tasks | Not started |
+| 11 | Local ingestion console and knowledge viewer | Separate deferred feature; refine before scheduling |
 
 ## Where the detail lives
 
@@ -129,6 +145,7 @@ Recorded in code reviews and not rechecked since, so some may be fixed.
 | Deferred work and review findings | `_bmad-output/implementation-artifacts/deferred-work.md` |
 | Per-story evidence logs | `_bmad-output/implementation-artifacts/verification/` |
 | Original briefs | [implementation brief](luciad-knowledge-mcp-implementation-brief.md), `_bmad-output/planning-artifacts/briefs/` |
+| Contextual-ingestion decision | [Approved proposal](../_bmad-output/planning-artifacts/sprint-change-proposal-2026-11-02.md) |
 | Decision history | `_bmad-output/planning-artifacts/sprint-change-proposal-2026-10-02-…` (current), `archive/` (older) |
 
 The dated proposals and reports are history, not competing specifications. `_bmad/` and

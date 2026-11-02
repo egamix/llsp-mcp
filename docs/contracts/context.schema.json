@@ -1,0 +1,199 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "context.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "sdkVersion",
+    "profile",
+    "layoutDigest",
+    "recipeDigest",
+    "inputDigest",
+    "digest",
+    "units",
+    "issues"
+  ],
+  "properties": {
+    "version": {
+      "const": "context/1"
+    },
+    "sdkVersion": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]{0,127}$"
+    },
+    "profile": {
+      "type": "string",
+      "maxLength": 4096
+    },
+    "layoutDigest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "recipeDigest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "inputDigest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "units": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "path",
+          "sourceHash",
+          "bytes",
+          "lines",
+          "kind",
+          "packageName",
+          "imports",
+          "recordIds",
+          "membership",
+          "application",
+          "sharedSourceIds",
+          "entryHints",
+          "descriptor"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^s-[0-9a-f]{64}$"
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096,
+            "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.?(?:/|$))[^\\\\:]+$"
+          },
+          "sourceHash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 8388608
+          },
+          "lines": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "kind": {
+            "enum": [
+              "JAVA",
+              "GUIDE",
+              "METADATA"
+            ]
+          },
+          "packageName": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "imports": {
+            "type": "array",
+            "maxItems": 10000,
+            "items": {
+              "type": "string",
+              "maxLength": 4096
+            }
+          },
+          "recordIds": {
+            "type": "array",
+            "maxItems": 10000,
+            "items": {
+              "type": "string",
+              "maxLength": 4096
+            }
+          },
+          "membership": {
+            "enum": [
+              "APPLICATION",
+              "SHARED",
+              "UNASSIGNED"
+            ]
+          },
+          "application": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "sharedSourceIds": {
+            "type": "array",
+            "maxItems": 10000,
+            "items": {
+              "type": "string",
+              "maxLength": 4096
+            }
+          },
+          "entryHints": {
+            "type": "array",
+            "maxItems": 10000,
+            "items": {
+              "type": "string",
+              "maxLength": 4096
+            }
+          },
+          "descriptor": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "hierarchy",
+              "page",
+              "slide",
+              "section",
+              "notes"
+            ],
+            "properties": {
+              "hierarchy": {
+                "type": "array",
+                "maxItems": 10000,
+                "items": {
+                  "type": "string",
+                  "maxLength": 4096
+                }
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1
+              },
+              "slide": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1
+              },
+              "section": {
+                "type": "string",
+                "maxLength": 4096
+              },
+              "notes": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    "issues": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "type": "string",
+        "maxLength": 4096
+      }
+    }
+  }
+}
