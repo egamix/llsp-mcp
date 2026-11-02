@@ -1,0 +1,92 @@
+package com.luciadmcp.knowledge.cli;
+
+import com.luciadmcp.knowledge.cli.preparation.*;
+import com.luciadmcp.knowledge.domain.*;
+import com.luciadmcp.knowledge.ingest.examples.*;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.io.TempDir;
+import java.io.*;
+import java.nio.file.*;
+import java.util.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static com.luciadmcp.knowledge.domain.PreparationContext.*;
+
+class PrepareContextCommandTest {
+    @TempDir Path temp;
+    private Path samples() throws IOException {
+        Path root=Files.createDirectory(temp.resolve("samples"));
+        Files.createDirectories(root.resolve("one"));Files.createDirectories(root.resolve("two"));
+        Files.writeString(root.resolve("one/Main.java"),"public class Main {\n // retained\n}\n");
+        Files.writeString(root.resolve("two/Other.java"),"public class Other {\n // retained\n}\n");return root;
+    }
+    private ContextSnapshotStore prepare(Path root,String name) {
+        return (ContextSnapshotStore)new ContextPreparationService().prepare(root,"v1",null,ContextSnapshotStore.writer(temp.resolve(name),root));
+    }
+    private Evidence evidence(ContextStore store) { var u=store.context().units().getFirst();return new Evidence(u.id(),u.sourceHash(),1,u.lines(),u.descriptor()); }
+    @Test void serviceCliEquivalentReopenWithoutOriginalsRelocateAndDeduplicate() throws Exception {
+        Path root=samples();Files.write(root.resolve("two/Copy.java"),Files.readAllBytes(root.resolve("one/Main.java")));
+        var service=prepare(root,"service");var output=new ByteArrayOutputStream();
+        assertEquals(0,CliMain.run(new String[]{"prepare-context","--samples",root.toString(),"--out",temp.resolve("cli").toString(),"--sdk-version","v1"},new PrintStream(output),System.err));
+        var cli=ContextSnapshotStore.open(Path.of(output.toString().trim()));assertEquals(service.context(),cli.context());
+        try(var files=Files.list(cli.directory().resolve("sources"))) { assertEquals(2,files.count()); }
+        Files.move(root,temp.resolve("relocated-input"));var reopened=ContextSnapshotStore.open(cli.directory());
+        assertTrue(reopened.content(evidence(reopened),1024).contains("retained"));
+        assertEquals(service.context(),prepare(temp.resolve("relocated-input"),"replay").context());
+        var moved=Files.move(cli.directory(),temp.resolve(cli.context().digest()));assertEquals(cli.context(),ContextSnapshotStore.open(moved).context());
+        var page=reopened=ContextSnapshotStore.open(service.directory());
+        var first=page.units(null,1,1024*1024);assertNotNull(first.next());
+        assertNotEquals(first.units().getFirst().id(),page.units(first.next(),1,1024*1024).units().getFirst().id());
+        assertThrows(IllegalArgumentException.class,()->service.units(new ContextStore.Cursor("a".repeat(64),""),1,1000));
+        assertThrows(IllegalArgumentException.class,()->service.units(null,51,1000));
+        assertThrows(IllegalArgumentException.class,()->service.content(evidence(service),1));
+    }
+    @Test void absentAlteredForeignAndInvalidRangesRejectAtOpenAndAtRead() throws Exception {
+        var store=prepare(samples(),"out");var e=evidence(store);
+        assertThrows(IllegalArgumentException.class,()->store.content(new Evidence("foreign",e.sourceHash(),1,1,e.descriptor()),1000));
+        assertThrows(IllegalArgumentException.class,()->store.content(new Evidence(e.sourceId(),e.sourceHash(),1,999,e.descriptor()),1000));
+        Path blob=store.directory().resolve("sources").resolve(e.sourceHash());byte[] original=Files.readAllBytes(blob);
+        Files.writeString(blob,"changed");assertThrows(IllegalArgumentException.class,()->store.content(e,1000));
+        assertThrows(IllegalArgumentException.class,()->ContextSnapshotStore.open(store.directory()));
+        Files.write(blob,original);Files.delete(blob);assertThrows(IllegalArgumentException.class,()->ContextSnapshotStore.open(store.directory()));
+    }
+    @Test void multiSourceAnalysisAndCopiedApprovalRemainCandidatesAndStaleRejects() throws Exception {
+        var store=prepare(samples(),"out");var refs=store.context().units().stream().map(u->new Evidence(u.id(),u.sourceHash(),1,1,u.descriptor())).toList();
+        var result=AnalysisPackage.create(store.context().digest(),new AnalysisPackage.Provider("fixture","offline","a".repeat(64)),"b".repeat(64),
+                List.of(new AnalysisPackage.Claim("c1",AnalysisPackage.Classification.EXPLANATION_CANDIDATE,"concept","Explanation",refs)),
+                List.of(new AnalysisPackage.Association(AnalysisPackage.AssociationType.EXPLAINS,"c1",refs.getFirst().sourceId(),refs)),List.of("partial"));
+        Path artifact=ContextSnapshotStore.writeAnalysis(temp.resolve("analysis"),result,store);assertEquals(result,ContextSnapshotStore.readAnalysis(artifact,store));
+        var approval=new AnalysisPackage.Approval("analysis-approval/1","claimed-human",result.digest(),store.context().digest(),result.evidenceDigest());
+        Path file=temp.resolve("copied-approval.json");Files.write(file,ContextSnapshotStore.bytes(approval));
+        assertEquals(approval,ContextSnapshotStore.readApproval(file,result));
+        Files.writeString(file,new String(ContextSnapshotStore.bytes(approval)).replace(result.digest(),"c".repeat(64)));
+        assertThrows(IllegalArgumentException.class,()->ContextSnapshotStore.readApproval(file,result));
+        Files.writeString(file,new String(ContextSnapshotStore.bytes(result)).replaceFirst("\\{","{\"approval\":true,"));
+        assertThrows(IllegalArgumentException.class,()->ContextSnapshotStore.readAnalysis(file,store));
+        var foreign=AnalysisPackage.create(store.context().digest(),result.provider(),result.recipeDigest(),List.of(new AnalysisPackage.Claim("c1",AnalysisPackage.Classification.CONCEPT_CANDIDATE,"a","b",List.of(new Evidence("foreign",refs.getFirst().sourceHash(),1,1,Descriptor.file())))),List.of(),List.of());
+        assertThrows(IllegalArgumentException.class,()->foreign.validate(store));
+        Files.delete(store.directory().resolve("sources").resolve(refs.getFirst().sourceHash()));assertThrows(IllegalArgumentException.class,()->result.validate(store));
+    }
+    @Test void admissionBoundsUnknownVersionsAndOutputContainmentBeforeWriting() throws Exception {
+        Path root=samples();assertThrows(IllegalArgumentException.class,()->ContextSnapshotStore.writer(root.resolve("out"),root));
+        Path json=temp.resolve("bad.json");
+        Files.writeString(json,"[".repeat(33)+"0"+"]".repeat(33));assertThrows(IllegalArgumentException.class,()->ContextSnapshotStore.read(json,Object.class,MAX_BYTES));
+        try(var out=Files.newOutputStream(json)) { out.write(new byte[MAX_BYTES+1]); }
+        assertThrows(IllegalArgumentException.class,()->ContextSnapshotStore.read(json,Object.class,MAX_BYTES));
+        Files.writeString(json,"{\"version\":\"sample-layout/999\",\"roots\":[],\"shared\":[]}");
+        assertThrows(IllegalArgumentException.class,()->ContextSnapshotStore.read(json,SampleContextExtractor.Layout.class,MAX_BYTES));
+        var tooMany=Collections.nCopies(MAX_UNITS+1,new Unit(sourceId("v1","a.java"),"a.java","a".repeat(64),0,1,Kind.JAVA,"",List.of(),List.of(),Membership.UNASSIGNED,"",List.of(),List.of(),Descriptor.file()));
+        assertThrows(IllegalArgumentException.class,()->PreparationContext.create("v1","test/1","a".repeat(64),"b".repeat(64),tooMany,List.of()));
+    }
+    @Test void escapingLinkRejected() throws Exception {
+        Path root=samples(),outside=Files.writeString(temp.resolve("external.java"),"class External {}");
+        // Junctions exercise directory escapes on Windows accounts without symlink privilege.
+        try { Files.createSymbolicLink(root.resolve("escape.java"),outside); }
+        catch(FileSystemException e) {
+            Path externalDir=Files.createDirectory(temp.resolve("external-dir"));
+            Files.writeString(externalDir.resolve("Main.java"),"class Main {}");
+            assertEquals(0,new ProcessBuilder("cmd","/c","mklink","/J",root.resolve("escape-dir").toString(),externalDir.toString()).redirectErrorStream(true).start().waitFor());
+        }
+        try { assertThrows(RuntimeException.class,()->prepare(root,"out"));assertFalse(Files.exists(temp.resolve("out"))); }
+        finally { Files.deleteIfExists(root.resolve("escape.java"));Files.deleteIfExists(root.resolve("escape-dir")); }
+    }
+}

@@ -49,6 +49,17 @@ public final class SourceAdmission {
         return enumerate(root,MAX_FILES,MAX_TRAVERSAL_ENTRIES,MAX_TRAVERSAL_DEPTH,
                 path->Files.readAttributes(path,java.nio.file.attribute.BasicFileAttributes.class));
     }
+    /** Preparation admits no escaping links, including links to directories omitted by the walk. */
+    public static List<Path> enumerateContained(Path root) {
+        try {
+            Path base=root.toRealPath();
+            if(Files.isSymbolicLink(root) || !Files.isDirectory(base))throw new IOException("INVALID_SOURCE_ROOT");
+            return enumerate(base,MAX_FILES,MAX_TRAVERSAL_ENTRIES,MAX_TRAVERSAL_DEPTH,path->{
+                if(!path.toRealPath().startsWith(base))throw new IOException("SOURCE_ESCAPE");
+                return Files.readAttributes(path,java.nio.file.attribute.BasicFileAttributes.class);
+            });
+        }catch(IOException e) { throw new UncheckedIOException("SOURCE_ESCAPE_OR_UNAVAILABLE",e); }
+    }
     // Package-private limits and attribute seam exercise the production walk using small fixtures.
     static List<Path> enumerate(Path root,int maxFiles,int maxEntries,int maxDepth,AttributeReader attributes) {
         List<Path> files = new ArrayList<>();
