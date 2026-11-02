@@ -83,7 +83,8 @@
                           "NARRATIVE",
                           "RECIPE",
                           "PRACTICE",
-                          "EXAMPLE"
+                          "EXAMPLE",
+                          "GUIDE"
                         ]
                       },
                       {
@@ -187,7 +188,10 @@
                     "if": {
                       "properties": {
                         "recordType": {
-                          "const": "EXAMPLE"
+                          "enum": [
+                            "EXAMPLE",
+                            "GUIDE"
+                          ]
                         }
                       },
                       "required": [

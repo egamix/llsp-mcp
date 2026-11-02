@@ -229,8 +229,8 @@ public final class ReadTools {
         }
         if(relationships==null || relationships.servingBinding().isEmpty() || !relationships.servingBinding().get().equals(symbols.binding()))throw new Limit("BUILD_UNAVAILABLE");
         budget.charge();
-        // Example records are graph nodes keyed by their record id (Story 3.2).
-        String key=content.knowledgeRecord(seed).filter(r->r.recordType()==KnowledgeRecord.RecordType.EXAMPLE).map(KnowledgeRecord::id)
+        // Example (Story 3.2) and guide (Story 3.5) records are graph nodes keyed by their record id.
+        String key=content.knowledgeRecord(seed).filter(ReadTools::contentNode).map(KnowledgeRecord::id)
             .or(()->symbols.canonical(seed).or(()->symbols.byRecordId(seed)).map(s->s.record().canonicalKey())).orElse(null);
         String matched="COORDINATE";
         if(key==null) {
@@ -290,7 +290,7 @@ public final class ReadTools {
         budget.charge();var catalog=symbols.canonical(key);
         if(catalog.isPresent()) { recordId=catalog.get().recordId();kind=catalog.get().record().kind(); }
         budget.charge();var record=content.knowledgeRecord(recordId==null?key:recordId);
-        if(recordId==null)record=record.filter(r->r.recordType()==KnowledgeRecord.RecordType.EXAMPLE);
+        if(recordId==null)record=record.filter(ReadTools::contentNode);
         if(recordId==null && record.isPresent())recordId=record.get().id();
         String signature=null,summary=null;
         if(record.isPresent() && record.get().governance().approval()==KnowledgeRecord.Approval.APPROVED
@@ -301,14 +301,21 @@ public final class ReadTools {
                 if(record.get().recordType()==KnowledgeRecord.RecordType.EXAMPLE) {
                     String title=section.title().startsWith("Example ")?section.title().substring("Example ".length()):section.title();
                     signature=cap(title,SUMMARY_SIGNATURE_CAP);summary=cap(firstSentence(block(section,"summary")),SUMMARY_TEXT_CAP);
+                } else if(record.get().recordType()==KnowledgeRecord.RecordType.GUIDE) {
+                    // Guide sections: the section title, then the first sentence of its first prose paragraph.
+                    signature=cap(section.title(),SUMMARY_SIGNATURE_CAP);summary=cap(firstSentence(block(section,"text")),SUMMARY_TEXT_CAP);
                 } else {
                     signature=cap(block(section,"signature"),SUMMARY_SIGNATURE_CAP);summary=cap(firstSentence(block(section,"description")),SUMMARY_TEXT_CAP);
                 }
             }
         }
-        boolean example=record.isPresent() && record.get().recordType()==KnowledgeRecord.RecordType.EXAMPLE;
+        boolean example=record.isPresent() && contentNode(record.get());
         return map("key",key,"recordId",recordId,"recordType",record.map(r->r.recordType().name()).orElse(null),"kind",example?null:kind,
             "signature",signature,"summary",summary,"locator",record.map(r->locator(r.locator())).orElse(null));
+    }
+    /** Example and guide records have no catalog symbol; as graph nodes they are keyed by record id. */
+    private static boolean contentNode(KnowledgeRecord r) {
+        return r.recordType()==KnowledgeRecord.RecordType.EXAMPLE || r.recordType()==KnowledgeRecord.RecordType.GUIDE;
     }
     /** Text of the first nonblank block with this label, whitespace collapsed; null when absent. */
     private static String block(DocumentationPayload.Section section,String label) {

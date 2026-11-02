@@ -19,7 +19,7 @@ public final class SqliteDocumentationStore implements DocumentationStore {
     SqliteDocumentationStore(SqliteCatalogStore catalog) { this.catalog=catalog;db=catalog.connection();ownsCatalog=false; }
 
     @Override public WriteStatus putAtomically(KnowledgeRecord record, DocumentationPayload payload) {
-        if(record.recordType()==KnowledgeRecord.RecordType.NARRATIVE || record.recordType()==KnowledgeRecord.RecordType.EXAMPLE) return status(put(null,record,payload));
+        if(record.recordType()==KnowledgeRecord.RecordType.NARRATIVE || record.recordType()==KnowledgeRecord.RecordType.EXAMPLE || record.recordType()==KnowledgeRecord.RecordType.GUIDE) return status(put(null,record,payload));
         var symbol=record.symbol().orElseThrow(() -> new IllegalArgumentException("API symbol required"));
         String member=symbol.member();
         boolean callable=symbol.elementKind().equals("METHOD")||symbol.elementKind().equals("CONSTRUCTOR");
@@ -85,6 +85,9 @@ public final class SqliteDocumentationStore implements DocumentationStore {
             if(tuple!=null || record.symbol().isPresent() || record.narrativeKind().isEmpty() || !record.id().equals(KnowledgeRecord.narrativeId(record.sdkVersion(),record.locator().relativePath(),record.narrativeKind().orElseThrow().name())))throw new IllegalArgumentException("narrative identity mismatch");
         } else if(record.recordType()==KnowledgeRecord.RecordType.EXAMPLE) {
             if(tuple!=null || record.symbol().isPresent() || record.narrativeKind().isPresent())throw new IllegalArgumentException("example identity mismatch");
+        } else if(record.recordType()==KnowledgeRecord.RecordType.GUIDE) {
+            // Story 3.5: one cited section per guide record, no symbol and no catalog tuple.
+            if(tuple!=null || record.symbol().isPresent() || record.narrativeKind().isPresent() || payload.sections().size()!=1)throw new IllegalArgumentException("guide identity mismatch");
         } else if(record.recordType()!=KnowledgeRecord.RecordType.API || tuple==null || !IdentityFields.recordId(tuple).equals(record.id()) || !record.sdkVersion().equals(tuple.sdkVersion()) || !record.symbol().equals(Optional.of(SymbolCoordinate.from(tuple))) || !record.locator().relativePath().equals(tuple.relativePath()) || !record.locator().anchor().orElse("").equals(tuple.anchor()))throw new IllegalArgumentException("API association mismatch");
         for(var section:payload.sections())if(!section.locator().equals(record.locator()))throw new IllegalArgumentException("foreign section locator");
     }
@@ -162,7 +165,7 @@ public final class SqliteDocumentationStore implements DocumentationStore {
             while(r.next())if(++totalRows>com.luciadmcp.knowledge.domain.StandardBuildValidator.MAX_RECORDS || r.getLong(1)>DocumentationCodec.MAX_ENCODED_BYTES)throw new IllegalStateException("WORK_LIMIT: documentation validation");
         }
         try(var s=db.createStatement();var r=s.executeQuery("SELECT 1 FROM documentation_sections s LEFT JOIN documentation d USING(record_id) WHERE d.record_id IS NULL OR s.ordinal<0 OR s.ordinal>=d.section_count LIMIT 1")) { if(r.next())throw new IllegalStateException("ORPHAN_CONTENT"); }
-        try(var s=db.createStatement();var r=s.executeQuery("SELECT 1 FROM documentation d LEFT JOIN records r USING(record_id) LEFT JOIN knowledge_records k USING(record_id) WHERE k.record_id IS NULL OR (k.record_type='API' AND r.record_id IS NULL) OR (k.record_type IN ('NARRATIVE','EXAMPLE') AND r.record_id IS NOT NULL) LIMIT 1")) { if(r.next())throw new IllegalStateException("ORPHAN_CONTENT"); }
+        try(var s=db.createStatement();var r=s.executeQuery("SELECT 1 FROM documentation d LEFT JOIN records r USING(record_id) LEFT JOIN knowledge_records k USING(record_id) WHERE k.record_id IS NULL OR (k.record_type='API' AND r.record_id IS NULL) OR (k.record_type IN ('NARRATIVE','EXAMPLE','GUIDE') AND r.record_id IS NOT NULL) LIMIT 1")) { if(r.next())throw new IllegalStateException("ORPHAN_CONTENT"); }
         try(var s=db.createStatement();var r=s.executeQuery("SELECT 1 FROM knowledge_records k LEFT JOIN documentation d USING(record_id) WHERE d.record_id IS NULL LIMIT 1")) { if(r.next())throw new IllegalStateException("ORPHAN_METADATA"); }
         boolean required=false;
         try(var s=db.createStatement();var r=s.executeQuery("SELECT CASE WHEN octet_length(capabilities)=64 THEN capabilities END FROM build_metadata LIMIT 1")) {

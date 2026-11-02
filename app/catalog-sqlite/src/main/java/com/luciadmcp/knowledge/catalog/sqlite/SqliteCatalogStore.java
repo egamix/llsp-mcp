@@ -222,9 +222,10 @@ public final class SqliteCatalogStore implements CatalogStore {
         try (Statement statement=db.createStatement()) {
             java.util.Set<String> recordIds=records.stream().map(com.luciadmcp.knowledge.domain.StoredCatalogRecord::recordId).collect(java.util.stream.Collectors.toSet());
             // Story 3.2: example records may be the source of USES_TYPE/CONSTRUCTS/CALLS edges, and only of those.
-            java.util.Set<String> exampleIds=new java.util.HashSet<>();
-            try(ResultSet r=statement.executeQuery("SELECT record_id FROM knowledge_records WHERE record_type='EXAMPLE' LIMIT "+(com.luciadmcp.knowledge.domain.StandardBuildValidator.MAX_RECORDS+1))) {
-                while(r.next()) { if(exampleIds.size()>=com.luciadmcp.knowledge.domain.StandardBuildValidator.MAX_RECORDS) throw new IllegalStateException("WORK_LIMIT: example records");exampleIds.add(r.getString(1)); }
+            // Story 3.5: guide records may be the source of SEE_ALSO edges, and only of those.
+            java.util.Set<String> exampleIds=new java.util.HashSet<>(),guideIds=new java.util.HashSet<>();
+            try(ResultSet r=statement.executeQuery("SELECT record_id,record_type FROM knowledge_records WHERE record_type IN ('EXAMPLE','GUIDE') LIMIT "+(com.luciadmcp.knowledge.domain.StandardBuildValidator.MAX_RECORDS+1))) {
+                while(r.next()) { if(exampleIds.size()+guideIds.size()>=com.luciadmcp.knowledge.domain.StandardBuildValidator.MAX_RECORDS) throw new IllegalStateException("WORK_LIMIT: example records");("GUIDE".equals(r.getString(2))?guideIds:exampleIds).add(r.getString(1)); }
             }
             int count=0;long bytes=0;
             try(ResultSet r=statement.executeQuery("SELECT octet_length(edge_id),octet_length(sdk_version),octet_length(source_id),octet_length(type),octet_length(target_id),octet_length(evidence) FROM edges LIMIT "+(com.luciadmcp.knowledge.domain.StandardBuildValidator.MAX_DEPENDENCIES+1))) {
@@ -237,7 +238,9 @@ public final class SqliteCatalogStore implements CatalogStore {
                         var type=com.luciadmcp.knowledge.domain.RelationshipType.valueOf(r.getString(4));
                         String id=com.luciadmcp.knowledge.domain.ContentHashes.relationshipHash(r.getString(2),r.getString(3),type,r.getString(5),r.getString(6));
                         boolean exampleSource=exampleIds.contains(r.getString(3));
-                        boolean source=exampleSource ? com.luciadmcp.knowledge.domain.RelationshipStore.EXAMPLE_TYPES.contains(type) && !r.getString(6).isEmpty() : recordIds.contains(r.getString(3));
+                        boolean guideSource=guideIds.contains(r.getString(3));
+                        boolean source=exampleSource ? com.luciadmcp.knowledge.domain.RelationshipStore.EXAMPLE_TYPES.contains(type) && !r.getString(6).isEmpty()
+                                : guideSource ? com.luciadmcp.knowledge.domain.RelationshipStore.GUIDE_TYPES.contains(type) && !r.getString(6).isEmpty() : recordIds.contains(r.getString(3));
                         if(!id.equals(r.getString(1)) || !source || !recordIds.contains(r.getString(5))) reasons.add(com.luciadmcp.knowledge.domain.BuildValidator.Reason.INVALID_IDENTITY);
                     } catch(IllegalArgumentException e) { reasons.add(com.luciadmcp.knowledge.domain.BuildValidator.Reason.INVALID_IDENTITY); }
                 }

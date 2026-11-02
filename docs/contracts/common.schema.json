@@ -279,7 +279,8 @@
             "NARRATIVE",
             "RECIPE",
             "PRACTICE",
-            "EXAMPLE"
+            "EXAMPLE",
+            "GUIDE"
           ]
         },
         "knowledgeKind": {

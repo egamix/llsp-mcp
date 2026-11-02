@@ -58,20 +58,31 @@ public interface RelationshipStore extends AutoCloseable {
         return allEdges().stream().filter(e -> e.edge().sdkVersion().equals(scope.sdkVersion())).toList();
     }
 
-    /** Persist occurrence evidence atomically; identical retries are no-ops, conflicts are errors. */
     /** Relationship types an example record may be the source of (Story 3.2). */
     java.util.Set<RelationshipType> EXAMPLE_TYPES = java.util.Set.of(RelationshipType.USES_TYPE, RelationshipType.CONSTRUCTS, RelationshipType.CALLS);
 
-    /** Stores a link from an example record to the catalog symbol {@code targetKey}, keeping where it was seen. */
-    default PutResult putExampleLink(String sdkVersion, String exampleRecordId, RelationshipType type, String targetKey, String evidence) {
-        throw new UnsupportedOperationException("example links require a catalog-backed store");
+    /** Relationship types a guide record may be the source of (Story 3.5). */
+    java.util.Set<RelationshipType> GUIDE_TYPES = java.util.Set.of(RelationshipType.SEE_ALSO);
+
+    /**
+     * Stores a link from a stored content record (an {@code EXAMPLE} with {@link #EXAMPLE_TYPES}, or a {@code GUIDE}
+     * with {@link #GUIDE_TYPES}) to the catalog symbol {@code targetKey}, keeping where it was seen as {@code evidence}.
+     */
+    default PutResult putRecordLink(String sdkVersion, String sourceRecordId, RelationshipType type, String targetKey, String evidence) {
+        throw new UnsupportedOperationException("record links require a catalog-backed store");
     }
 
+    /** Persist occurrence evidence atomically; identical retries are no-ops, conflicts are errors. */
     default void putResolution(ReferenceResolution resolution) {
         throw new UnsupportedOperationException("reference evidence storage is required");
     }
 
     default List<ReferenceResolution> resolutions(RelationshipScope scope) {
+        throw new UnsupportedOperationException("reference evidence storage is required");
+    }
+
+    /** Reference evidence whose source is a stored {@code GUIDE} record (Story 3.5); catalog-sourced evidence is in {@link #resolutions}. */
+    default List<ReferenceResolution> guideResolutions(RelationshipScope scope) {
         throw new UnsupportedOperationException("reference evidence storage is required");
     }
 
