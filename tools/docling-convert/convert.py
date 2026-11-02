@@ -475,12 +475,12 @@ def convert_one(converter, source, baseline, rel, out_path, models, warnings):
         pdf, notes_text, text_in_box = pdf_tools(source)
         texts = {n: notes_text(n) for n in range(1, len(pdf) + 1)}
         blocks = drop_boilerplate(reread_code(blocks, text_in_box), boilerplate_keys(list(texts.values())))
-        if baseline:
+        warning = pair_warning(source, baseline)
+        if warning:
+            warnings.append(warning)
+        elif baseline:
             plain, plain_text, _ = pdf_tools(baseline)
-            if len(plain) == len(pdf):
-                tagged = split_notes(blocks, texts, {n: plain_text(n) for n in range(1, len(plain) + 1)}, text_in_box)
-            else:
-                warnings.append(f"notes not split: {len(pdf)} pages vs {len(plain)} in {baseline.name}")
+            tagged = split_notes(blocks, texts, {n: plain_text(n) for n in range(1, len(plain) + 1)}, text_in_box)
             plain.close()
         pdf.close()
     if tagged is None:
@@ -489,9 +489,47 @@ def convert_one(converter, source, baseline, rel, out_path, models, warnings):
               "notesBaseline": baseline.name if baseline else None,
               "notesBaselineSha256": sha256_file(baseline) if baseline else None,
               "converter": converter_id(), "worker": worker_id(), "models": models}
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_bytes(render(fields, MARKERS[kind], pages, tagged).encode("utf-8"))
+    write_atomically(out_path, render(fields, MARKERS[kind], pages, tagged).encode("utf-8"))
     return pages
+
+
+def pair_warning(source, baseline):
+    """The warning for a notes pair whose page counts differ (no notes split), or None."""
+    if not baseline or source.suffix.lower() != ".pdf":
+        return None
+    import pypdfium2 as pdfium
+    notes, plain = pdfium.PdfDocument(str(source)), pdfium.PdfDocument(str(baseline))
+    try:
+        if len(notes) != len(plain):
+            return f"notes not split: {len(notes)} pages vs {len(plain)} in {baseline.name}"
+        return None
+    finally:
+        notes.close(), plain.close()
+
+
+def write_atomically(path, data):
+    """Write to a temporary file beside ``path`` and rename it into place, so an interrupted write
+    never leaves a file whose header claims a finished conversion."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    try:
+        tmp.write_bytes(data)
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def stale_outputs(out_dir, planned):
+    """Markdown files this worker wrote earlier whose source is no longer planned (renamed,
+    deleted, or now only the plain half of a notes pair). They are reported, not deleted."""
+    if not out_dir.is_dir():
+        return []
+    stale = []
+    for md in sorted(out_dir.rglob("*.md"), key=lambda p: p.relative_to(out_dir).as_posix()):
+        rel = md.relative_to(out_dir).as_posix()
+        if rel.casefold() not in planned and str(read_header(md).get("worker", "")).startswith("convert.py@"):
+            stale.append(rel)
+    return stale
 
 
 def run(in_dir, out_dir, models_dir, converter_factory=make_converter):
@@ -504,6 +542,7 @@ def run(in_dir, out_dir, models_dir, converter_factory=make_converter):
     os.environ.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
     models = model_ids(models_dir)
     results = []
+    claimed = {}  # output path (case-folded) -> the source that writes it
     with network_blocked():
         converter = None
         for source, baseline in plan_inputs(in_dir):
@@ -512,12 +551,19 @@ def run(in_dir, out_dir, models_dir, converter_factory=make_converter):
             out_path = out_dir / out_rel
             result = Result(rel, "FAILED", output=out_rel, notesBaseline=baseline.name if baseline else None)
             try:
+                if out_rel.casefold() in claimed:
+                    raise ValueError(f"output {out_rel} is already written for {claimed[out_rel.casefold()]}; "
+                                     f"rename one of the two sources")
+                claimed[out_rel.casefold()] = rel
                 existing = read_header(out_path)
                 if (existing.get("sourceSha256") == sha256_file(source)
                         and existing.get("notesBaselineSha256") == (sha256_file(baseline) if baseline else None)
                         and existing.get("converter") == converter_id()
                         and existing.get("worker") == worker_id()):
                     result.status = "UNCHANGED"
+                    warning = pair_warning(source, baseline)
+                    if warning:
+                        result.warnings.append(warning)
                 else:
                     converter = converter or converter_factory(models_dir)
                     result.pages = convert_one(converter, source, baseline, rel, out_path, models, result.warnings)
@@ -526,8 +572,13 @@ def run(in_dir, out_dir, models_dir, converter_factory=make_converter):
                 result.reason = f"{type(e).__name__}: {e}"
             results.append(result)
             print(f"{result.status} {rel}" + (f" ({result.reason})" if result.reason else ""), flush=True)
+    stale = stale_outputs(out_dir, set(claimed))
+    for rel in stale:
+        print(f"STALE {rel} (its source is gone or is now a notes baseline; delete it before ingest)", flush=True)
     report = {"converter": converter_id(), "models": models,
               "files": [{k: v for k, v in vars(r).items() if v not in (None, [])} for r in results]}
+    if stale:
+        report["stale"] = stale
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / REPORT_FILE).write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return EXIT_FAILED if any(r.status == "FAILED" for r in results) else EXIT_OK

@@ -273,6 +273,69 @@ class RunTest(unittest.TestCase):
             self.assertEqual(md, (root / "out" / "S.md").read_bytes())
 
 
+class OutputSafetyTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.models = fake_models(self.root / "models")
+        (self.root / "in").mkdir()
+        make_pptx(self.root / "in" / "S.pptx")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def report(self):
+        return json.loads((self.root / "out" / convert.REPORT_FILE).read_text(encoding="utf-8"))
+
+    def test_two_sources_with_one_output_name_never_overwrite_each_other(self):
+        (self.root / "in" / "S.pdf").write_bytes(b"%PDF-1.7 placeholder")
+
+        class Factory:
+            def __call__(self, m):
+                real = pptx_converter(m)
+
+                class Wrapper:
+                    def convert(self, source, **kwargs):
+                        if source.suffix == ".pdf":
+                            raise ValueError("cannot read PDF")
+                        return real.convert(source, **kwargs)
+                return Wrapper()
+
+        self.assertEqual(convert.EXIT_FAILED, convert.run(self.root / "in", self.root / "out", self.models,
+                                                          converter_factory=Factory()))
+        files = {f["source"]: f for f in self.report()["files"]}
+        self.assertEqual("FAILED", files["S.pptx"]["status"])
+        self.assertIn("already written for S.pdf", files["S.pptx"]["reason"])
+        self.assertFalse((self.root / "out" / "S.md").exists())
+
+    def test_interrupted_write_leaves_no_output_and_is_converted_next_time(self):
+        real_replace = convert.os.replace
+
+        def broken_replace(src, dst):
+            raise OSError("disk full")
+        convert.os.replace = broken_replace
+        try:
+            code = convert.run(self.root / "in", self.root / "out", self.models, converter_factory=pptx_converter)
+        finally:
+            convert.os.replace = real_replace
+        self.assertEqual(convert.EXIT_FAILED, code)
+        self.assertIn("disk full", self.report()["files"][0]["reason"])
+        self.assertFalse((self.root / "out" / "S.md").exists())
+        self.assertFalse((self.root / "out" / "S.md.tmp").exists())
+        self.assertEqual(convert.EXIT_OK, convert.run(self.root / "in", self.root / "out", self.models,
+                                                      converter_factory=pptx_converter))
+        self.assertEqual("CONVERTED", self.report()["files"][0]["status"])
+
+    def test_output_whose_source_is_gone_is_reported_stale_and_kept(self):
+        convert.run(self.root / "in", self.root / "out", self.models, converter_factory=pptx_converter)
+        (self.root / "in" / "S.pptx").rename(self.root / "in" / "T.pptx")
+        (self.root / "out" / "notes.md").write_text("# not written by the worker\n", encoding="utf-8")
+        self.assertEqual(convert.EXIT_OK, convert.run(self.root / "in", self.root / "out", self.models,
+                                                      converter_factory=pptx_converter))
+        self.assertEqual(["S.md"], self.report()["stale"])
+        self.assertTrue((self.root / "out" / "S.md").exists())
+
+
 @unittest.skipUnless(os.environ.get("DOCLING_MODELS"), "set DOCLING_MODELS to the downloaded models folder")
 class PdfPairTest(unittest.TestCase):
     def test_page_count_mismatch_skips_the_notes_split_with_a_warning(self):
@@ -295,6 +358,9 @@ class PdfPairTest(unittest.TestCase):
                              "notesBaselineSha256: ", 'converter: "docling ', "worker: ", "models:",
                              "<!-- page: 1 -->", "<!-- page: 2 -->"]:
                 self.assertIn(expected, text)
+            self.assertEqual(convert.EXIT_OK, convert.run(root / "in", root / "out", Path(os.environ["DOCLING_MODELS"])))
+            rerun = json.loads((root / "out" / convert.REPORT_FILE).read_text(encoding="utf-8"))["files"][0]
+            self.assertEqual(("UNCHANGED", ["notes not split: 2 pages vs 1 in D.pdf"]), (rerun["status"], rerun["warnings"]))
 
 
 if __name__ == "__main__":
