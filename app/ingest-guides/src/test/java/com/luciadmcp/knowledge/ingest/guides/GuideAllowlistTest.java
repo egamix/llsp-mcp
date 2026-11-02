@@ -36,6 +36,15 @@ class GuideAllowlistTest {
         assertTrue(allowlist.matches("ok.html"));
     }
 
+    @Test void negatedSetsNeverMatchAFolderSeparator() {
+        var allowlist = parse("docs[^x]intro.html\ndocs[!x]guide.html\n");
+        assertFalse(allowlist.matches("docs/intro.html"));
+        assertFalse(allowlist.matches("docs/guide.html"));
+        assertTrue(allowlist.matches("docs_intro.html"));
+        assertTrue(allowlist.matches("docs_guide.html"));
+        assertFalse(allowlist.matches("docsxintro.html"));
+    }
+
     @Test void onlyHtmlAndMarkdownAreGuideFiles() {
         assertTrue(GuideAllowlist.isGuideFile("a/b.html"));
         assertTrue(GuideAllowlist.isGuideFile("a/b.MD"));

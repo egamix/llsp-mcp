@@ -49,7 +49,7 @@ public record NameMention(Kind kind, String token, String locator, String javado
         var spans = new ArrayList<int[]>();
         while (qualified.find()) {
             spans.add(new int[] {qualified.start(), qualified.end()});
-            out.add(new NameMention(Kind.QUALIFIED_NAME, qualified.group(), "", "", ""));
+            if (qualified.group().length() <= MAX_LENGTH) out.add(new NameMention(Kind.QUALIFIED_NAME, qualified.group(), "", "", ""));
         }
         var simple = SIMPLE.matcher(text);
         while (simple.find()) {
