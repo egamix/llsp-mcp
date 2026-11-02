@@ -87,8 +87,10 @@ public final class GuideAllowlist {
                     if (end < 0) throw new IllegalArgumentException("unclosed '['");
                     String body = glob.substring(i + 1, end);
                     if (body.contains("/")) throw new IllegalArgumentException("'/' inside '[...]'");
-                    String set = (body.startsWith("!") ? body.substring(1) : body).replace("\\", "\\\\").replace("[", "\\[").replace("&&", "\\&\\&");
-                    out.append(body.startsWith("!") ? "[^/" : "[").append(set).append(']');
+                    // "[!...]" and "[^...]" both negate; a negated set never matches '/'.
+                    boolean negated = body.startsWith("!") || body.startsWith("^");
+                    String set = (negated ? body.substring(1) : body).replace("\\", "\\\\").replace("[", "\\[").replace("&&", "\\&\\&");
+                    out.append(negated ? "[^/" : "[").append(set).append(']');
                     i = end;
                 }
                 default -> out.append(Pattern.quote(String.valueOf(c)));
