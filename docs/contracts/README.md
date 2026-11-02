@@ -154,7 +154,7 @@ python tools/contracts/audit_ingestion.py --synthetic --inventory docs/contracts
 ## Offline preparation formats
 
 `context/1` and `analysis-package/1` are separate from the runtime contracts above. Their
-technical review is **pending**, and the existing sign-offs do not ratify them. See
+technical format was owner-ratified 2026-11-03 (Story 3.7); the runtime sign-offs above do not cover them. See
 [contextual preparation](contextual-preparation.md) for exact formats, immutable bundles,
 grouping profiles, bounded reads, candidate evidence and approval-authority boundaries.
 

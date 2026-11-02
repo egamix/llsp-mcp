@@ -1,6 +1,6 @@
 # Offline contextual preparation
 
-`context/1` and `analysis-package/1` are preparation formats. **New technical review is pending.**
+`context/1` and `analysis-package/1` are preparation formats. **Technical format owner-ratified 2026-11-03** (Story 3.7).
 The existing identity/1, schema/3 and read-tools/2 sign-offs do not ratify these formats.
 They add no runtime database, MCP tool, active-build mutation, or publication permission.
 
@@ -155,4 +155,4 @@ approval-authorizing or publication method. The trusted operator transition belo
 Unknown format versions reject rather than being guessed or silently upgraded. Changed
 source/layout/recipe/interpretations change the relevant digest and invalidate affected output
 and approval. Reprepare or explicitly migrate and review; runtime builds need no rebuild merely
-because these offline formats were added. New format technical review remains pending.
+because these offline formats were added.

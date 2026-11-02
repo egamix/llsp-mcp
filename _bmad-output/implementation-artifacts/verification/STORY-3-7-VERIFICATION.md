@@ -1,7 +1,7 @@
 # Story 3.7 implementation verification — 2026-11-02
 
 Implementation and independent workflow code review are complete; host Gradle verification
-passed on 2026-11-03 (see below); new-format technical review remains pending. No provider,
+passed on 2026-11-03 (see below); the owner ratified the new formats on 2026-11-03. No provider,
 active build, runtime schema, read tool or SDK proof rule was changed.
 
 ## Executed checks
