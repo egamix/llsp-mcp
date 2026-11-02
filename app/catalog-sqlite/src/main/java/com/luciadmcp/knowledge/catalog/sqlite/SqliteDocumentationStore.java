@@ -17,6 +17,10 @@ public final class SqliteDocumentationStore implements DocumentationStore {
         catalog=new SqliteCatalogStore(path); db=catalog.connection(); ownsCatalog=true;
     }
     SqliteDocumentationStore(SqliteCatalogStore catalog) { this.catalog=catalog;db=catalog.connection();ownsCatalog=false; }
+    private SqliteDocumentationStore(SqliteCatalogStore catalog, boolean owns) { this.catalog=catalog;db=catalog.connection();ownsCatalog=owns; }
+
+    /** A bulk-load writer over {@link SqliteCatalogStore#batchedWriter}; the caller must be the file's only writer until close. */
+    public static SqliteDocumentationStore batchedWriter(Path path) { return new SqliteDocumentationStore(SqliteCatalogStore.batchedWriter(path),true); }
 
     @Override public WriteStatus putAtomically(KnowledgeRecord record, DocumentationPayload payload) {
         if(record.recordType()==KnowledgeRecord.RecordType.NARRATIVE || record.recordType()==KnowledgeRecord.RecordType.EXAMPLE) return status(put(null,record,payload));

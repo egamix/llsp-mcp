@@ -135,10 +135,11 @@ public final class IngestPipelineRunner implements IngestPipeline {
             stages.add(switch (stage) {
                 case CATALOG -> catalog;
                 case RELATIONSHIPS -> relationships;
+                // Examples are stored, then linked: one writer at a time, so both phases batch too.
                 case EXAMPLES_WORKFLOWS -> new ExamplesStage(args.samples(),
-                        ctx -> new com.luciadmcp.knowledge.catalog.sqlite.SqliteDocumentationStore(ctx.catalogDbPath()),
+                        ctx -> com.luciadmcp.knowledge.catalog.sqlite.SqliteDocumentationStore.batchedWriter(ctx.catalogDbPath()),
                         ctx -> { try (var store = new SqliteCatalogStore(ctx.catalogDbPath())) { return store.allRecords(); } },
-                        ctx -> new SqliteRelationshipStore(ctx.catalogDbPath()));
+                        ctx -> SqliteRelationshipStore.batchedWriter(ctx.catalogDbPath()));
                 case LEXICAL_INDEX -> new LexicalIndexStage();
                 case VALIDATION -> new BuildValidationStage(new com.luciadmcp.knowledge.domain.StandardBuildValidator(), ctx -> openBuildCatalog(ctx));
                 default -> Stage.noOp();
