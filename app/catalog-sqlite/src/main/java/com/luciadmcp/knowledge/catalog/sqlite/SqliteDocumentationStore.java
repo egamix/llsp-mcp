@@ -17,6 +17,10 @@ public final class SqliteDocumentationStore implements DocumentationStore {
         catalog=new SqliteCatalogStore(path); db=catalog.connection(); ownsCatalog=true;
     }
     SqliteDocumentationStore(SqliteCatalogStore catalog) { this.catalog=catalog;db=catalog.connection();ownsCatalog=false; }
+    private SqliteDocumentationStore(SqliteCatalogStore catalog, boolean owns) { this.catalog=catalog;db=catalog.connection();ownsCatalog=owns; }
+
+    /** A bulk-load writer over {@link SqliteCatalogStore#batchedWriter}; the caller must be the file's only writer until close. */
+    public static SqliteDocumentationStore batchedWriter(Path path) { return new SqliteDocumentationStore(SqliteCatalogStore.batchedWriter(path),true); }
 
     @Override public WriteStatus putAtomically(KnowledgeRecord record, DocumentationPayload payload) {
         if(record.recordType()==KnowledgeRecord.RecordType.NARRATIVE || record.recordType()==KnowledgeRecord.RecordType.EXAMPLE) return status(put(null,record,payload));
@@ -45,18 +49,22 @@ public final class SqliteDocumentationStore implements DocumentationStore {
         long encoded=sections.stream().mapToLong(a->a.length).sum();
         if(encoded>DocumentationCodec.MAX_ENCODED_BYTES)throw new IllegalArgumentException("PAYLOAD_TOO_LARGE");
         try {
-            if(!db.getAutoCommit())throw new IllegalStateException("nested documentation transaction");
-            db.setAutoCommit(false);
+            // A batched writer is already inside its batch transaction: a savepoint keeps this record
+            // atomic within it. Otherwise the record is its own transaction.
+            boolean batched=catalog.batched();
+            if(!batched&&!db.getAutoCommit())throw new IllegalStateException("nested documentation transaction");
+            Savepoint savepoint=batched?db.setSavepoint():null;
+            if(!batched)db.setAutoCommit(false);
             try {
                 var put=tuple==null?new CatalogStore.PutResult(id,CatalogStore.PutStatus.INSERTED):catalog.put(tuple);
-                if(put.status()==CatalogStore.PutStatus.IDENTITY_CLASH) { db.rollback();return put; }
+                if(put.status()==CatalogStore.PutStatus.IDENTITY_CLASH) { undo(savepoint);return put; }
                 try(var p=db.prepareStatement("SELECT CASE WHEN octet_length(source_hash)=64 THEN source_hash END,CASE WHEN octet_length(content_hash)=64 THEN content_hash END,CASE WHEN octet_length(metadata)<=1310724 THEN metadata END FROM documentation WHERE record_id=?")) {
                     p.setString(1,id);
                     try(var r=p.executeQuery()) {
                         if(r.next()) {
                             boolean same=payload.sourceHash().equals(r.getString(1))&&payload.contentHash().equals(r.getString(2))&&Arrays.equals(metadata,r.getBytes(3));
                             if(same) { var existing=load(db,id);same=existing.equals(payload); }
-                            db.rollback();return new CatalogStore.PutResult(id,same?CatalogStore.PutStatus.DUPLICATE:CatalogStore.PutStatus.IDENTITY_CLASH);
+                            undo(savepoint);return new CatalogStore.PutResult(id,same?CatalogStore.PutStatus.DUPLICATE:CatalogStore.PutStatus.IDENTITY_CLASH);
                         }
                     }
                 }
@@ -72,10 +80,16 @@ public final class SqliteDocumentationStore implements DocumentationStore {
                 try(var p=db.prepareStatement("INSERT INTO documentation_sections VALUES(?,?,?,?)")) {
                     for(int i=0;i<sections.size();i++) { p.setString(1,id);p.setInt(2,i);p.setBytes(3,sections.get(i));p.setString(4,ContentHashes.contentHash(DocumentationPayload.canonicalFields(List.of(payload.sections().get(i)))));p.executeUpdate(); }
                 }
-                db.commit();return new CatalogStore.PutResult(id,CatalogStore.PutStatus.INSERTED);
-            } catch(SQLException|RuntimeException e) { db.rollback();throw e; }
-            finally { db.setAutoCommit(true); }
+                if(savepoint==null)db.commit(); else { db.releaseSavepoint(savepoint);catalog.wrote(); }
+                return new CatalogStore.PutResult(id,CatalogStore.PutStatus.INSERTED);
+            } catch(SQLException|RuntimeException e) { undo(savepoint);throw e; }
+            finally { if(!batched)db.setAutoCommit(true); }
         } catch(SQLException e) { throw new IllegalStateException("atomic documentation write failed",e); }
+    }
+
+    private void undo(Savepoint savepoint) throws SQLException {
+        if(savepoint==null) { db.rollback();return; }
+        db.rollback(savepoint);db.releaseSavepoint(savepoint);
     }
 
     static void validateAssociation(CatalogRecord tuple, KnowledgeRecord record, DocumentationPayload payload) {
