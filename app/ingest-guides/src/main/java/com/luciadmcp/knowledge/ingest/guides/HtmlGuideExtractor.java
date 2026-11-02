@@ -3,11 +3,14 @@ package com.luciadmcp.knowledge.ingest.guides;
 import com.luciadmcp.knowledge.domain.ContentHashes;
 import com.luciadmcp.knowledge.domain.DocumentationPayload;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -188,16 +191,16 @@ public final class HtmlGuideExtractor {
         if (e.hasClass("ulist") || e.hasClass("olist") || e.hasClass("colist")) {
             caption(e, out);
             Element list = e.selectFirst("> ul, > ol");
-            if (list != null) list(list, out); else if (e.selectFirst("table") != null) table(e.selectFirst("table"), out); else text(e, out);
+            if (list != null) list(list, out, depth); else if (e.selectFirst("table") != null) table(e.selectFirst("table"), out); else text(e, out);
             return;
         }
-        if (e.hasClass("dlist") || tag.equals("dl")) { caption(e, out); definitions(tag.equals("dl") ? e : e.selectFirst("dl"), e, out); return; }
+        if (e.hasClass("dlist") || tag.equals("dl")) { caption(e, out); definitions(tag.equals("dl") ? e : e.selectFirst("dl"), e, out, depth); return; }
         if (e.hasClass("listingblock") || e.hasClass("literalblock") || tag.equals("pre")) { listing(e, out); return; }
-        if (e.className().startsWith("admonitionblock")) { admonition(e, out); return; }
+        if (e.className().startsWith("admonitionblock")) { admonition(e, out, depth); return; }
         if (e.hasClass("tableblock") && tag.equals("table") || tag.equals("table")) { table(e, out); return; }
         if (e.hasClass("imageblock")) { caption(e, out); return; }
         if (tag.matches("h[1-6]")) { if (!e.text().isBlank()) out.add(GuideSection.paragraph("heading", e.text().strip())); return; }
-        if (tag.equals("ul") || tag.equals("ol")) { list(e, out); return; }
+        if (tag.equals("ul") || tag.equals("ol")) { list(e, out, depth); return; }
         if (tag.equals("p")) { if (!e.text().isBlank()) out.add(GuideSection.paragraph("text", e.text().strip())); return; }
         if (e.hasClass("title") && tag.equals("div")) { if (!e.text().isBlank()) out.add(GuideSection.paragraph("caption", e.text().strip())); return; }
         if (e.children().isEmpty()) { text(e, out); return; }
@@ -235,43 +238,92 @@ public final class HtmlGuideExtractor {
         out.add(GuideSection.code(lang.isEmpty() ? "code" : "code " + lang, text));
     }
 
-    private static void admonition(Element e, List<DocumentationPayload.Block> out) {
+    /** Block content that keeps its own block when it sits inside a note. */
+    private static final String NOTE_BLOCKS = ".listingblock, .literalblock, pre, table, .admonitionblock";
+    /** Block content that keeps its own block when it sits inside a list item or definition. */
+    private static final String ITEM_BLOCKS = NOTE_BLOCKS + ", .dlist, dl, ul, ol";
+
+    private static void admonition(Element e, List<DocumentationPayload.Block> out, int depth) {
         String kind = "note";
         for (String c : e.classNames()) if (!c.equals("admonitionblock")) { kind = c.toLowerCase(Locale.ROOT); break; }
         Element content = Optional.ofNullable(e.selectFirst("td.content")).orElse(e);
-        String text = content.text().strip();
+        String text = prose(content, NOTE_BLOCKS);
         if (!text.isEmpty()) out.add(GuideSection.note(kind, text));
+        nested(content, NOTE_BLOCKS, Set.of(), null, out, 0, depth);
     }
 
-    private static void list(Element list, List<DocumentationPayload.Block> out) {
-        var items = items(list, 0);
-        if (!items.isEmpty()) out.add(GuideSection.list(items, list.tagName().equals("ol")));
-    }
-
-    private static List<DocumentationPayload.ListItem> items(Element list, int depth) {
+    /**
+     * A list in source order: each item keeps its own prose and its structural sub-lists as children. Code,
+     * tables, notes and deeper lists inside an item become their own blocks right after the list part that
+     * ends with that item, so a numbered step's code listing stays a code block.
+     */
+    private static void list(Element list, List<DocumentationPayload.Block> out, int depth) {
+        boolean ordered = list.tagName().equals("ol");
         var items = new ArrayList<DocumentationPayload.ListItem>();
         for (Element li : list.select("> li")) {
-            Element copy = li.clone();
-            copy.select("ul, ol").remove();
-            var children = new ArrayList<DocumentationPayload.ListItem>();
-            if (depth < 30) for (Element nested : li.select("> ul, > ol, > div > ul, > div > ol")) children.addAll(items(nested, depth + 1));
-            items.add(new DocumentationPayload.ListItem(copy.text().strip(), children));
+            var pending = new ArrayList<DocumentationPayload.Block>();
+            items.add(item(li, 0, pending, depth));
+            if (!pending.isEmpty()) {
+                out.add(GuideSection.list(items, ordered));
+                items = new ArrayList<>();
+                out.addAll(pending);
+            }
         }
-        return items;
+        if (!items.isEmpty()) out.add(GuideSection.list(items, ordered));
     }
 
-    private static void definitions(Element dl, Element wrapper, List<DocumentationPayload.Block> out) {
+    private static DocumentationPayload.ListItem item(Element li, int level, List<DocumentationPayload.Block> pending, int depth) {
+        Set<Element> structural = Collections.newSetFromMap(new IdentityHashMap<>());
+        structural.addAll(li.select("> ul, > ol, > div > ul, > div > ol"));
+        var children = new ArrayList<DocumentationPayload.ListItem>();
+        nested(li, ITEM_BLOCKS, structural, children, pending, level, depth);
+        return new DocumentationPayload.ListItem(prose(li, ITEM_BLOCKS), children);
+    }
+
+    /**
+     * Walks {@code node}'s descendants in source order: structural sub-lists become child items, the outermost
+     * elements matching {@code blocks} go through {@link #block}; the rest is prose, taken by {@link #prose}.
+     */
+    private static void nested(Element node, String blocks, Set<Element> structural, List<DocumentationPayload.ListItem> children,
+            List<DocumentationPayload.Block> out, int level, int depth) {
+        for (Element c : node.children()) {
+            if (structural.contains(c)) {
+                if (level < 30) for (Element li : c.select("> li")) children.add(item(li, level + 1, out, depth));
+            } else if (c.is(blocks)) {
+                block(c, out, depth + 1);
+            } else {
+                nested(c, blocks, structural, children, out, level, depth);
+            }
+        }
+    }
+
+    /** Text of {@code e} without the block content that is emitted on its own. */
+    private static String prose(Element e, String blocks) {
+        Element copy = e.clone();
+        copy.select(blocks).remove();
+        return copy.text().strip();
+    }
+
+    private static void definitions(Element dl, Element wrapper, List<DocumentationPayload.Block> out, int depth) {
         if (dl == null) { text(wrapper, out); return; }
         var items = new ArrayList<DocumentationPayload.ListItem>();
+        var pending = new ArrayList<DocumentationPayload.Block>();
         String term = null;
         for (Element c : dl.children()) {
             if (c.tagName().equals("dt")) {
                 if (term != null) items.add(new DocumentationPayload.ListItem(term, List.of()));
                 term = c.text().strip();
             } else if (c.tagName().equals("dd")) {
-                String d = c.text().strip();
+                String d = prose(c, ITEM_BLOCKS);
                 items.add(new DocumentationPayload.ListItem(term == null ? d : d.isEmpty() ? term : term + ": " + d, List.of()));
                 term = null;
+                nested(c, ITEM_BLOCKS, Set.of(), null, pending, 0, depth);
+                if (!pending.isEmpty()) {
+                    out.add(GuideSection.list(items, false));
+                    items = new ArrayList<>();
+                    out.addAll(pending);
+                    pending.clear();
+                }
             }
         }
         if (term != null) items.add(new DocumentationPayload.ListItem(term, List.of()));

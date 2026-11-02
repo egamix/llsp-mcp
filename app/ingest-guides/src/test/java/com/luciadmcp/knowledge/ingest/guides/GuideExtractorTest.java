@@ -102,6 +102,64 @@ class GuideExtractorTest {
         assertEquals(List.of(List.of("2.3", "ok"), List.of("spans", "")), t.rows());
     }
 
+    private List<DocumentationPayload.Block> blocksOf(String body) {
+        String html = "<html><body><div id=\"content\"><div id=\"preamble\"><div class=\"sectionbody\">" + body
+                + "</div></div></div></body></html>";
+        var result = extractor.extract(SDK, "a.html", html.getBytes(StandardCharsets.UTF_8));
+        assertEquals(List.of(), result.failures());
+        return result.sections().getFirst().payload().sections().getFirst().blocks();
+    }
+
+    @Test void numberedStepWithCodeKeepsTheCodeBlockInSourceOrder() {
+        var blocks = blocksOf("""
+                <div class="olist arabic"><ol class="arabic">
+                  <li><p>Create the decoder:</p>
+                    <div class="listingblock"><div class="title">Program: decoder</div><div class="content"><pre class="highlightjs"><code data-lang="java">ILcdModelDecoder d =
+                    new TLcdCompositeModelDecoder();</code></pre></div></div></li>
+                  <li><p>Add it to the view.</p>
+                    <div class="admonitionblock note"><table><tr><td class="content">Remember
+                      <div class="listingblock"><div class="content"><pre>view.addLayer(layer);</pre></div></div></td></tr></table></div></li>
+                  <li><p>Done.</p></li>
+                </ol></div>
+                <div class="dlist"><dl><dt>decoder</dt><dd><p>Decodes data:</p><div class="listingblock"><div class="content"><pre>decode(source)</pre></div></div></dd>
+                  <dt>view</dt><dd><p>Shows it.</p></dd></dl></div>
+                """);
+        var shape = blocks.stream().map(b -> b.kind() + ":" + b.label()).toList();
+        assertEquals(List.of("LIST:list", "PARAGRAPH:caption", "CODE:code java", "LIST:list", "NOTE:note", "CODE:code", "LIST:list",
+                "LIST:list", "CODE:code", "LIST:list"), shape);
+        assertEquals(List.of("Create the decoder:"), blocks.get(0).items().stream().map(DocumentationPayload.ListItem::text).toList());
+        assertTrue(blocks.get(0).ordered());
+        assertEquals("Program: decoder", blocks.get(1).text());
+        assertTrue(blocks.get(2).text().startsWith("ILcdModelDecoder d =\n"), blocks.get(2).text());
+        assertEquals(List.of("Add it to the view."), blocks.get(3).items().stream().map(DocumentationPayload.ListItem::text).toList());
+        assertEquals("Remember", blocks.get(4).text());
+        assertEquals("view.addLayer(layer);", blocks.get(5).text());
+        assertEquals(List.of("Done."), blocks.get(6).items().stream().map(DocumentationPayload.ListItem::text).toList());
+        assertEquals(List.of("decoder: Decodes data:"), blocks.get(7).items().stream().map(DocumentationPayload.ListItem::text).toList());
+        assertEquals("decode(source)", blocks.get(8).text());
+        assertEquals(List.of("view: Shows it."), blocks.get(9).items().stream().map(DocumentationPayload.ListItem::text).toList());
+    }
+
+    @Test void deeplyNestedListsAreKept() {
+        var blocks = blocksOf("""
+                <div class="ulist"><ul>
+                  <li><p>top</p>
+                    <div class="ulist"><ul><li><p>child</p>
+                      <div class="ulist"><ul><li><p>grandchild</p></li></ul></div></li></ul></div></li>
+                  <li><p>wrapped</p>
+                    <div class="openblock"><div class="content"><div class="ulist"><ul><li><p>deep item</p></li></ul></div></div></div></li>
+                </ul></div>
+                """);
+        assertEquals(List.of(DocumentationPayload.BlockKind.LIST, DocumentationPayload.BlockKind.LIST),
+                blocks.stream().map(DocumentationPayload.Block::kind).toList());
+        var top = blocks.get(0).items();
+        assertEquals("top", top.get(0).text());
+        assertEquals("child", top.get(0).children().get(0).text());
+        assertEquals("grandchild", top.get(0).children().get(0).children().get(0).text());
+        assertEquals("wrapped", top.get(1).text());
+        assertEquals("deep item", blocks.get(1).items().get(0).text());
+    }
+
     @Test void htmlMentionsSeparateJavadocLinksFromNames() {
         var sections = extractor.extract(SDK, "a.html", ARTICLE.getBytes(StandardCharsets.UTF_8)).sections();
         var link = sections.get(0).mentions();
