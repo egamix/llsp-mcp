@@ -158,6 +158,15 @@ def converter_id():
     return f"docling {importlib.metadata.version('docling')}"
 
 
+WORKER_ID = f"convert.py@sha256:{sha256_file(Path(__file__))[:16]}"
+
+
+def worker_id():
+    """This script's own hash, taken when it loads, so a changed worker reconverts instead of
+    skipping and an edit during a run cannot mix hashes."""
+    return WORKER_ID
+
+
 # ---------------------------------------------------------------------------------- header
 
 def header_lines(fields):
@@ -199,8 +208,9 @@ def read_header(md_path):
 # ---------------------------------------------------------------------------------- blocks
 
 def squash(text):
-    """Comparison key: NFKC, entities decoded, all whitespace removed."""
-    return re.sub(r"\s+", "", unicodedata.normalize("NFKC", html.unescape(text)))
+    """Comparison key: letters and digits only, after NFKC and entity decoding. Bullets, quotes,
+    dashes and table pipes are rendered differently by docling and the PDF text layer."""
+    return re.sub(r"[\W_]+", "", unicodedata.normalize("NFKC", html.unescape(text))).casefold()
 
 
 def clean(text):
@@ -249,39 +259,128 @@ def note_lines(notes_text, base_text):
     return [line.strip() for line in notes_text.splitlines() if squash(line) and squash(line) not in base]
 
 
-def split_notes(blocks, notes_pages, baseline_pages):
-    """Return (block, is_note) pairs. ``notes_pages`` and ``baseline_pages`` map page number to the
-    text layer of that page in the "with notes" and the plain PDF.
+def _keyed(text):
+    """``squash(text)`` plus, for each of its characters, the index in ``text`` it came from."""
+    chars, where = [], []
+    for i, ch in enumerate(text):
+        for c in re.sub(r"[\W_]+", "", unicodedata.normalize("NFKC", ch)).casefold():
+            chars.append(c)
+            where.append(i)
+    return "".join(chars), where
 
-    docling sometimes merges a slide line and a note typed next to it into one block, so note
-    lines are cut out of a block and the rest stays slide content. A block that matches no note
-    line but is not on the plain page at all is a note as a whole.
+
+def _cut(text, keys):
+    """Find each key (longest first) in ``text`` by comparison key; return (rest, cut parts)."""
+    keyed, where = _keyed(text)
+    spans = []
+    for key in sorted(keys, key=lambda k: (-len(k), k)):
+        at = keyed.find(key)
+        while at >= 0:
+            span = (where[at], where[at + len(key) - 1] + 1)
+            if all(span[1] <= s or span[0] >= e for s, e in spans):
+                spans.append(span)
+                break
+            at = keyed.find(key, at + 1)
+    spans.sort()
+    rest, last = [], 0
+    for s, e in spans:
+        rest.append(text[last:s])
+        last = e
+    return " ".join(" ".join(rest + [text[last:]]).split()), [text[s:e].strip() for s, e in spans]
+
+
+def boilerplate_keys(page_texts, share=0.5):
+    """Comparison keys of lines printed on at least ``share`` of the pages (confidentiality
+    footers, copyright lines), which docling does not always label as page header or footer."""
+    counts = {}
+    for text in page_texts:
+        for key in {squash(line) for line in text.splitlines()}:
+            if len(key) >= 6:
+                counts[key] = counts.get(key, 0) + 1
+    return {key for key, n in counts.items() if n >= share * len(page_texts)} if page_texts else set()
+
+
+def drop_boilerplate(blocks, keys):
+    """Drop blocks made only of boilerplate lines (and digits, such as a page number)."""
+    def only_boilerplate(text):
+        rest = squash(text)
+        for key in sorted(keys, key=lambda k: (-len(k), k)):
+            rest = rest.replace(key, "")
+        return rest.isdigit() or not rest
+    return [b for b in blocks if not (keys and squash(b.text) and only_boilerplate(b.text))]
+
+
+def _made_of(key, page_text):
+    """True when ``key`` consists only of whole lines of ``page_text``, in any order. Lines shorter
+    than four characters (page numbers, single symbols) are ignored so they cannot erase parts of
+    a note."""
+    rest = key
+    for line in sorted({k for k in (squash(line) for line in page_text.splitlines()) if len(k) >= 4},
+                       key=lambda k: (-len(k), k)):
+        rest = rest.replace(line, "")
+    return not rest
+
+
+def split_notes(blocks, notes_pages, baseline_pages, layer_text=None):
+    """Classify every block, then add the note lines no block carries."""
+    tagged = classify_blocks(blocks, notes_pages, baseline_pages, layer_text)
+    return tagged + uncovered_notes(tagged, notes_pages, baseline_pages)
+
+
+def classify_blocks(blocks, notes_pages, baseline_pages, layer_text=None):
+    """Return (block, is_note) pairs. ``notes_pages`` and ``baseline_pages`` map page number to the
+    text layer of that page in the "with notes" and the plain PDF. ``layer_text(page, box)``
+    returns the "with notes" text layer inside a box.
+
+    A block that is exactly a note line is a note. A block found whole on the plain page is slide
+    content. Otherwise docling has merged slide text and a note typed next to it: note lines are
+    cut out (row by row for code and tables) and the rest stays slide content. Text and list
+    blocks that match no note line and are not on the plain page are notes, unless their area has
+    no text layer: notes are typed text, so such a block was read by OCR from a slide image. Code
+    and tables are kept as slide content, because their layout differs from the text layer.
     """
     out = []
     for b in blocks:
-        lines = note_lines(notes_pages.get(b.page, ""), baseline_pages.get(b.page, ""))
-        spans = []
-        if b.kind in ("text", "list", "heading"):
-            for line in sorted(lines, key=len, reverse=True):
-                pattern = r"\s*".join(re.escape(w) for w in unicodedata.normalize("NFKC", line).split())
-                for m in re.finditer(pattern, b.text):
-                    if all(m.end() <= s or m.start() >= e for s, e in spans):
-                        spans.append((m.start(), m.end()))
-                        break
-        if spans:
-            spans.sort()
-            rest, last = [], 0
-            for s, e in spans:
-                rest.append(b.text[last:s])
-                last = e
-            rest = " ".join(" ".join(rest + [b.text[last:]]).split())
-            if squash(rest):
-                out.append((replace(b, text=rest), False))
-            out.append((replace(b, kind="text", text=" ".join(b.text[s:e] for s, e in spans)), True))
+        base = squash(baseline_pages.get(b.page, ""))
+        noted = {squash(line) for line in note_lines(notes_pages.get(b.page, ""), baseline_pages.get(b.page, ""))}
+        key = squash(b.text)
+        if key and key in noted:
+            out.append((b, True))
             continue
-        key = squash(b.text if b.kind != "table" else re.sub(r"[|\-:]", " ", b.text))
-        out.append((b, bool(key) and key not in squash(baseline_pages.get(b.page, ""))))
+        if not key or not noted or key in base or _made_of(key, baseline_pages.get(b.page, "")):
+            out.append((b, False))
+            continue
+        if b.kind in ("code", "table"):
+            rows = b.text.split("\n")
+            moved = [row.strip() for row in rows if squash(row) and squash(row) in noted]
+            kept = [row for row in rows if not (squash(row) and squash(row) in noted)]
+            if moved and any(squash(row) for row in kept):
+                out.append((replace(b, text="\n".join(kept).strip("\n")), False))
+            out += [(replace(b, kind="text", text=" ".join(moved)), True)] if moved else [(b, False)]
+            continue
+        rest, cut = _cut(b.text, [k for k in noted if k])
+        if cut and squash(rest) and squash(rest) in base:
+            out.append((replace(b, text=rest), False))
+            out.append((replace(b, kind="text", text=" ".join(cut)), True))
+        elif not cut and layer_text and b.box and not squash(layer_text(b.page, b.box)):
+            out.append((b, False))
+        else:
+            out.append((b, True))
     return out
+
+
+def uncovered_notes(tagged, notes_pages, baseline_pages):
+    """Note lines that no block carries, for example because docling read their area as a
+    picture, taken straight from the text layer so no note is lost."""
+    covered = {}
+    for b, _ in tagged:
+        covered[b.page] = covered.get(b.page, "") + squash(b.text)
+    extra = []
+    for page in sorted(notes_pages):
+        for line in note_lines(notes_pages[page], baseline_pages.get(page, "")):
+            if squash(line) not in covered.get(page, ""):
+                extra.append((Block(page, "text", clean(line)), True))
+    return extra
 
 
 def reread_code(blocks, page_text_in_box):
@@ -374,12 +473,12 @@ def convert_one(converter, source, baseline, rel, out_path, models, warnings):
     tagged = None
     if kind == "pdf":
         pdf, notes_text, text_in_box = pdf_tools(source)
-        blocks = reread_code(blocks, text_in_box)
+        texts = {n: notes_text(n) for n in range(1, len(pdf) + 1)}
+        blocks = drop_boilerplate(reread_code(blocks, text_in_box), boilerplate_keys(list(texts.values())))
         if baseline:
             plain, plain_text, _ = pdf_tools(baseline)
             if len(plain) == len(pdf):
-                tagged = split_notes(blocks, {n: notes_text(n) for n in range(1, len(pdf) + 1)},
-                                     {n: plain_text(n) for n in range(1, len(plain) + 1)})
+                tagged = split_notes(blocks, texts, {n: plain_text(n) for n in range(1, len(plain) + 1)}, text_in_box)
             else:
                 warnings.append(f"notes not split: {len(pdf)} pages vs {len(plain)} in {baseline.name}")
             plain.close()
@@ -389,7 +488,7 @@ def convert_one(converter, source, baseline, rel, out_path, models, warnings):
     fields = {"source": rel, "sourceSha256": sha256_file(source), "sourceKind": kind,
               "notesBaseline": baseline.name if baseline else None,
               "notesBaselineSha256": sha256_file(baseline) if baseline else None,
-              "converter": converter_id(), "models": models}
+              "converter": converter_id(), "worker": worker_id(), "models": models}
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_bytes(render(fields, MARKERS[kind], pages, tagged).encode("utf-8"))
     return pages
@@ -416,7 +515,8 @@ def run(in_dir, out_dir, models_dir, converter_factory=make_converter):
                 existing = read_header(out_path)
                 if (existing.get("sourceSha256") == sha256_file(source)
                         and existing.get("notesBaselineSha256") == (sha256_file(baseline) if baseline else None)
-                        and existing.get("converter") == converter_id()):
+                        and existing.get("converter") == converter_id()
+                        and existing.get("worker") == worker_id()):
                     result.status = "UNCHANGED"
                 else:
                     converter = converter or converter_factory(models_dir)

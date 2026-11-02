@@ -4,6 +4,8 @@ Run: python -m unittest discover -s tools/docling-convert
 The PDF test needs the docling models and runs only when DOCLING_MODELS names that folder.
 """
 import base64
+import contextlib
+import io
 import json
 import os
 import socket
@@ -104,7 +106,7 @@ class NotesTest(unittest.TestCase):
     PLAIN = "API conventions\nInterface names\nILcd<Name>\nLightspeed names"
 
     def split(self, blocks):
-        return convert.split_notes(blocks, {1: self.NOTES}, {1: self.PLAIN})
+        return convert.classify_blocks(blocks, {1: self.NOTES}, {1: self.PLAIN})
 
     def test_note_merged_into_a_slide_line_is_cut_out(self):
         tagged = self.split([Block(1, "list", "ILcd<Name> Lcd - Luciad")])
@@ -118,9 +120,66 @@ class NotesTest(unittest.TestCase):
         blocks = [Block(1, "heading", "API conventions"), Block(1, "list", "Lightspeed names")]
         self.assertEqual([(b, False) for b in blocks], self.split(blocks))
 
-    def test_text_absent_from_plain_page_without_matching_line_is_a_note(self):
-        tagged = self.split([Block(1, "code", "remark only on notes page")])
-        self.assertEqual([(Block(1, "code", "remark only on notes page"), True)], tagged)
+    def test_slide_line_that_ends_with_a_note_line_stays_whole(self):
+        notes = "Tool parses properties from config file\nUse add-on’s properties\nconfig file"
+        plain = "Tool parses properties from config file\nUse add-on’s properties"
+        blocks = [Block(1, "list", "Tool parses properties from config file"), Block(1, "list", "Use add-on's properties"),
+                  Block(1, "text", "config file")]
+        self.assertEqual([(blocks[0], False), (blocks[1], False), (blocks[2], True)],
+                         convert.classify_blocks(blocks, {1: notes}, {1: plain}))
+
+    def test_note_typed_over_a_code_block_moves_to_notes(self):
+        notes = "addon.location = 1\naddon.title = My title\nthere are predefined locations"
+        plain = "addon.location = 1\naddon.title = My title"
+        code = Block(1, "code", "addon.location = 1\naddon.title = My title\nthere are predefined locations")
+        self.assertEqual([(Block(1, "code", "addon.location = 1\naddon.title = My title"), False),
+                          (Block(1, "text", "there are predefined locations"), True)],
+                         convert.classify_blocks([code], {1: notes}, {1: plain}))
+
+    def test_text_absent_from_plain_page_without_matching_line_is_a_note_but_code_and_tables_stay(self):
+        blocks = [Block(1, "text", "remark only on notes page"), Block(1, "code", "int x = 二 1;"),
+                  Block(1, "table", "| a | b |\n|---|---|\n| 1 | 2 |")]
+        self.assertEqual([(blocks[0], True), (blocks[1], False), (blocks[2], False)], self.split(blocks))
+
+    def test_short_note_inside_a_fragment_does_not_make_the_rest_slide_content(self):
+        notes = "Use the util\nobject from prev slide true = keep focus? yes\ntrue"
+        tagged = convert.classify_blocks([Block(1, "text", ": true = keep focus? yes")], {1: notes}, {1: "Use the util"})
+        self.assertEqual([(Block(1, "text", ": true = keep focus? yes"), True)], tagged)
+
+    def test_note_lines_no_block_carries_are_added_from_the_text_layer(self):
+        tagged = convert.split_notes([Block(2, "heading", "Layer factory")],
+                                     {2: "Layer factory\n- tells you if the model fits", 3: "Other\nlost note"},
+                                     {2: "Layer factory", 3: "Other"})
+        self.assertEqual([(Block(2, "heading", "Layer factory"), False),
+                          (Block(2, "text", "- tells you if the model fits"), True),
+                          (Block(3, "text", "lost note"), True)], tagged)
+
+    def test_text_read_by_ocr_from_a_slide_image_stays_slide_content(self):
+        blocks = [Block(1, "heading", "<<Interface>> ILcdModelDecoder", box=(0, 0, 9, 9)),
+                  Block(1, "text", "typed remark", box=(10, 10, 19, 19))]
+        layer = {(0, 0, 9, 9): "", (10, 10, 19, 19): "typed remark"}
+        tagged = convert.classify_blocks(blocks, {1: "Title\ntyped remark"}, {1: "Title"},
+                                         lambda page, box: layer[box])
+        self.assertEqual([(blocks[0], False), (blocks[1], True)], tagged)
+
+    def test_lines_on_half_the_pages_are_boilerplate_and_dropped(self):
+        pages = ["Hexagon Confidential\nIntro", "Hexagon Confidential\nViews", "Layers"]
+        keys = convert.boilerplate_keys(pages)
+        self.assertEqual({"hexagonconfidential"}, keys)
+        blocks = [Block(1, "text", "Hexagon Confidential - Hexagon Confidential 12"), Block(1, "text", "Hexagon views")]
+        self.assertEqual([blocks[1]], convert.drop_boilerplate(blocks, keys))
+
+    def test_block_of_plain_lines_in_another_order_stays_slide_content(self):
+        plain = "Point src_dir to src code\n<zipfileset dir=x/>\nsrc_dir=src"
+        block = Block(1, "list", "Point src_dir to src code src_dir=src")
+        self.assertEqual([(block, False)], convert.classify_blocks([block], {1: plain + "\nremark"}, {1: plain}))
+        self.assertEqual([(block, False)], convert.classify_blocks([block], {1: "other"}, {1: "other"}))
+
+    def test_bullet_glyphs_and_curly_quotes_do_not_hide_slide_text(self):
+        tagged = convert.classify_blocks([Block(1, "heading", "• TLspViewBuilder"), Block(1, "list", "add-on's view")],
+                                     {1: " TLspViewBuilder\nadd-on’s view\nremark"},
+                                     {1: " TLspViewBuilder\nadd-on’s view"})
+        self.assertEqual([False, False], [is_note for _, is_note in tagged])
 
 
 class InputTest(unittest.TestCase):
@@ -156,9 +215,12 @@ class RunTest(unittest.TestCase):
             root = Path(tmp)
             (root / "in").mkdir()
             make_pptx(root / "in" / "S.pptx")
-            code = convert.run(root / "in", root / "out", root / "models")
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                code = convert.run(root / "in", root / "out", root / "models")
             self.assertEqual(convert.EXIT_NO_MODELS, code)
             self.assertFalse((root / "out").exists())
+            self.assertIn("download-models --models", err.getvalue())
 
     def test_pptx_converts_offline_reruns_unchanged_and_bad_file_is_isolated(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -204,6 +266,12 @@ class RunTest(unittest.TestCase):
             report = json.loads((root / "out" / convert.REPORT_FILE).read_text(encoding="utf-8"))
             self.assertEqual([("S.pptx", "UNCHANGED")], [(f["source"], f["status"]) for f in report["files"]])
 
+            # A changed worker reconverts instead of trusting the old output.
+            (root / "out" / "S.md").write_bytes(md.replace(convert.worker_id().encode(), b"convert.py@sha256:old"))
+            self.assertEqual(convert.EXIT_OK, convert.run(root / "in", root / "out", models,
+                                                          converter_factory=pptx_converter))
+            self.assertEqual(md, (root / "out" / "S.md").read_bytes())
+
 
 @unittest.skipUnless(os.environ.get("DOCLING_MODELS"), "set DOCLING_MODELS to the downloaded models folder")
 class PdfPairTest(unittest.TestCase):
@@ -223,8 +291,10 @@ class PdfPairTest(unittest.TestCase):
             report = json.loads((root / "out" / convert.REPORT_FILE).read_text(encoding="utf-8"))
             self.assertEqual(["notes not split: 2 pages vs 1 in D.pdf"], report["files"][0]["warnings"])
             text = (root / "out" / "D (with notes).md").read_text(encoding="utf-8")
-            self.assertIn("<!-- page: 2 -->", text)
-            self.assertIn('notesBaseline: "D.pdf"', text)
+            for expected in ['source: "D (with notes).pdf"', 'sourceKind: "pdf"', 'notesBaseline: "D.pdf"',
+                             "notesBaselineSha256: ", 'converter: "docling ', "worker: ", "models:",
+                             "<!-- page: 1 -->", "<!-- page: 2 -->"]:
+                self.assertIn(expected, text)
 
 
 if __name__ == "__main__":
