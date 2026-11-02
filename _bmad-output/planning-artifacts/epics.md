@@ -267,6 +267,14 @@ None. The PRD (§2.2, §9 assumptions) confirms the only consumer interface is t
 - **Epic 9 replaced:** docling converts PDF and PPTX files to markdown before ingest; the guides ingester stores them as `Guide` records linked to the catalog. The `Training` record type, training tools (5.3c) and the network-enabled ingest image (8.4) are dropped.
 - **Inputs:** all PDF and PPTX material goes in. Docling may download its models once on a machine with internet access.
 
+## Before starting Story 3.8 — owner note 2026-11-02
+
+Applies to the contextual-understanding work (3.7–3.11, planned on branch `codex/story-3-7-application-context`). Keep this section when that branch is merged.
+
+- **Stop and ask the owner before any work on 3.8** (configurable analysis providers): run a small first round of the real-task check (10.1) first, or go straight to 3.8? Do not start 3.8 until the owner has answered.
+- **Why:** 3.8–3.11 are the expensive part (a configurable model, analysis runs, batch human review, new storage). Nobody has measured whether the guides and samples already ingested (3.1, 3.2, 3.5, 9.x) make agents better, or whether the real gap is elsewhere, such as keyword search missing questions that name no class. A small 10.1 round answers that before the spend.
+- **Order agreed for the work before it:** 9.2 (converted PDFs/decks as full guide records), then close and merge 3.7, then 9.3 when nearer to shipping.
+
 ## Course correction: usable-first delivery — 2026-10-23
 
 Approved by the owner. This replaces the ordering in "Delivery gates and ordering" above where the two conflict.
