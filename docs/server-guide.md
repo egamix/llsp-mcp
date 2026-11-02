@@ -37,14 +37,19 @@ directly after the command name.
 ## 3. Ingest
 
 ```powershell
-cli ingest --javadoc "<install>/docs/reference/LuciadLightspeed" --samples "<install>/samples/src" --guides <empty-dir> --out <staging-dir> --sdk-version 2024.0
+cli ingest --javadoc "<install>/docs/reference/LuciadLightspeed" --samples "<install>/samples/src" --guides <guides-dir> --out <staging-dir> --sdk-version 2024.0
 ```
 
 - `--javadoc`: the SDK's Javadoc root (the folder with `index.html` and `com/`).
 - `--samples`: the SDK's sample sources. Every `.java` file becomes searchable example records,
   one per class and one per method or constructor of three or more lines, linked to the SDK
   symbols they use. Point it at an empty folder to skip samples.
-- `--guides`: required, not yet used; pass an empty folder.
+- `--guides`: a folder of guide articles (`.html`) and converted decks (`.md`). Only files matching a
+  glob in `guides-allowlist.txt` at its root are read, one pattern per line, paths relative to the
+  folder (for example `articles/tutorial/**/*.html`). Each article section or deck `## ` section
+  becomes a searchable guide record citing its path, heading anchor and section; Javadoc links and
+  Luciad names in it that resolve to one catalog record become `SEE_ALSO` links. Without the
+  allowlist file no guide is read; the report says so. Pass an empty folder to skip guides.
 - `--out`: a staging folder outside every input folder.
 - `--sdk-version`: the version label stored with every record; agents see it in citations.
 
@@ -107,7 +112,7 @@ tokens (`continuation`) are tied to the request and build, and stop working when
 
 ## Known limitations
 
-- Only Javadoc and Java samples are ingested; guides and recipes are not yet.
+- Only Javadoc, Java samples and allowlisted guides are ingested; recipes are not yet.
 - Sample-code links cover names the code proves (imports, fully qualified names) and calls on
   receivers with a declared type. Chained calls such as `X.newBuilder().label(...)` link only the
   first call. Text search still finds the rest.

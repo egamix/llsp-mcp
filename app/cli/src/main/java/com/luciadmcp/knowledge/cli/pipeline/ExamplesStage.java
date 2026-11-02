@@ -78,7 +78,7 @@ public final class ExamplesStage implements Stage {
                 for (var example : file.result().examples()) {
                     try {
                         for (var link : linker.link(file.result().packageName(), file.result().imports(), example.usages()))
-                            if (graph.putExampleLink(context.sdkVersion(), example.record().id(), link.type(), link.targetKey(), link.evidence())
+                            if (graph.putRecordLink(context.sdkVersion(), example.record().id(), link.type(), link.targetKey(), link.evidence())
                                     .status() == RelationshipStore.PutStatus.IDENTITY_CLASH)
                                 failures.accept(StageFailure.ofFile(PipelineStage.EXAMPLES_WORKFLOWS, FailureSeverity.RECOVERABLE, file.file(),
                                         "example link identity clash: " + link.evidence()));

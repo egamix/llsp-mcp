@@ -27,10 +27,12 @@ Full request fields, response shapes and limits: [references/tools.md](reference
 ## Workflows
 
 **Answer "how do I …" / write code**
-1. `search_knowledge` with the task in plain words. Results mix `API` records (Javadoc) and
-   `EXAMPLE` records (shipped sample methods and classes).
+1. `search_knowledge` with the task in plain words. Results mix `API` records (Javadoc),
+   `EXAMPLE` records (shipped sample methods and classes) and `GUIDE` records (one section of a
+   selected SDK guide article or converted training deck).
 2. `get_record` with `includeContent: true` on the 2–5 most relevant IDs. Sample records
-   contain real code in a `CODE` block; API records contain the signature and description.
+   contain real code in a `CODE` block; API records contain the signature and description;
+   guide records contain the section's prose, lists, tables, notes and code in source order.
 3. `resolve_symbol` for any type or member you intend to use, to get its exact signature.
    For overloaded methods pick the overload from the returned candidates; never guess.
 4. Optional: `get_relationships` from the main type to find what it extends, what
@@ -51,6 +53,10 @@ Full request fields, response shapes and limits: [references/tools.md](reference
 - Type hierarchy: `get_relationships` seed = type, default `direction` OUT, types
   `EXTENDS_CLASS`, `EXTENDS_INTERFACE`, `IMPLEMENTS`. Implementations/subclasses: `"direction":"IN"`.
 - What a sample uses: seed = example record ID, direction OUT.
+- Which Javadoc a guide section links to: seed = guide record ID, `"types":["SEE_ALSO"]`.
+  Guides that mention a type: seed = the type, `"direction":"IN"`, `"types":["SEE_ALSO"]`.
+- Only guide sections chosen for the build are ingested; a missing guide hit is not proof the
+  SDK documentation says nothing on the topic.
 
 **Fix a Luciad compile error** — `check_symbols` the names in the error, `resolve_symbol` the
 failing one to see real overloads and owner, then `search_knowledge` / samples for correct usage.

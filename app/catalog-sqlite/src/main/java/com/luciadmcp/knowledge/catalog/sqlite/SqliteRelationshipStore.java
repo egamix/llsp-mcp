@@ -229,30 +229,34 @@ public final class SqliteRelationshipStore implements RelationshipStore {
     }
 
     @Override
-    public PutResult putExampleLink(String sdkVersion, String exampleRecordId,
+    public PutResult putRecordLink(String sdkVersion, String sourceRecordId,
             com.luciadmcp.knowledge.domain.RelationshipType type, String targetKey, String evidence) {
-        if (!EXAMPLE_TYPES.contains(type)) throw new IllegalArgumentException("not an example relationship type: " + type);
         if (evidence == null || evidence.isBlank() || evidence.length() > 2048) throw new IllegalArgumentException("bounded evidence required");
+        String sourceType;
         try (PreparedStatement ps = connection.prepareStatement(
-                "SELECT 1 FROM knowledge_records WHERE record_id=? AND sdk_version=? AND record_type='EXAMPLE'")) {
-            ps.setString(1, exampleRecordId); ps.setString(2, sdkVersion);
+                "SELECT record_type FROM knowledge_records WHERE record_id=? AND sdk_version=? AND record_type IN ('EXAMPLE','GUIDE')")) {
+            ps.setString(1, sourceRecordId); ps.setString(2, sdkVersion);
             try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next()) throw new IllegalStateException("no example record " + exampleRecordId + " (SDK version " + sdkVersion + ")");
+                if (!rs.next()) throw new IllegalStateException("no example or guide record " + sourceRecordId + " (SDK version " + sdkVersion + ")");
+                sourceType = rs.getString(1);
             }
-        } catch (SQLException e) { throw new IllegalStateException("could not read example record", e); }
+        } catch (SQLException e) { throw new IllegalStateException("could not read link source record", e); }
+        // Story 3.2: examples link with USES_TYPE/CONSTRUCTS/CALLS; Story 3.5: guides link with SEE_ALSO only.
+        if (!("GUIDE".equals(sourceType) ? GUIDE_TYPES : EXAMPLE_TYPES).contains(type))
+            throw new IllegalArgumentException("not a " + sourceType.toLowerCase(java.util.Locale.ROOT) + " relationship type: " + type);
         String targetId = resolveRecordId(sdkVersion, targetKey);
         if (targetId == null) throw new IllegalStateException("no catalog record for target key '" + targetKey + "' (SDK version " + sdkVersion + ")");
-        String edgeId = ContentHashes.relationshipHash(sdkVersion, exampleRecordId, type, targetId, evidence);
+        String edgeId = ContentHashes.relationshipHash(sdkVersion, sourceRecordId, type, targetId, evidence);
         try (PreparedStatement ps = connection.prepareStatement(
                 "INSERT INTO edges (edge_id, sdk_version, source_id, type, target_id, evidence) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(edge_id) DO NOTHING")) {
-            ps.setString(1, edgeId); ps.setString(2, sdkVersion); ps.setString(3, exampleRecordId);
+            ps.setString(1, edgeId); ps.setString(2, sdkVersion); ps.setString(3, sourceRecordId);
             ps.setString(4, type.name()); ps.setString(5, targetId); ps.setString(6, evidence);
             PutStatus status = ps.executeUpdate() == 1 ? PutStatus.INSERTED : PutStatus.DUPLICATE;
             wrote();
             return new PutResult(edgeId, status);
         } catch (SQLException e) {
             if (isIdentityConstraintViolation(e)) return new PutResult(edgeId, PutStatus.IDENTITY_CLASH);
-            throw new IllegalStateException("could not persist example link " + edgeId, e);
+            throw new IllegalStateException("could not persist record link " + edgeId, e);
         }
     }
 
@@ -408,12 +412,19 @@ public final class SqliteRelationshipStore implements RelationshipStore {
     private void validateResolution(ReferenceResolution r) {
         if (r == null) throw new IllegalArgumentException("resolution must not be null");
         String sql = "SELECT relative_path, anchor FROM records WHERE sdk_version=? AND record_id=?";
-        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+        // Story 3.5: a GUIDE record may also be the source; its provenance is its own citation path and anchor.
+        String guide = "SELECT source_path, COALESCE(source_anchor,'') FROM knowledge_records WHERE sdk_version=? AND record_id=? AND record_type='GUIDE'";
+        try (PreparedStatement ps = connection.prepareStatement(sql); PreparedStatement gs = connection.prepareStatement(guide)) {
             ps.setString(1, r.sdkVersion()); ps.setString(2, r.sourceId());
+            gs.setString(1, r.sdkVersion()); gs.setString(2, r.sourceId());
+            boolean valid;
             try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next() || !r.sourcePath().equals(rs.getString(1)) || !r.sourceAnchor().equals(rs.getString(2)))
-                    throw new IllegalStateException("invalid reference source provenance");
+                valid = rs.next() && r.sourcePath().equals(rs.getString(1)) && r.sourceAnchor().equals(rs.getString(2));
             }
+            if (!valid) try (ResultSet rs = gs.executeQuery()) {
+                valid = rs.next() && r.sourcePath().equals(rs.getString(1)) && r.sourceAnchor().equals(rs.getString(2));
+            }
+            if (!valid) throw new IllegalStateException("invalid reference source provenance");
             for (String candidate : r.candidateIds()) {
                 ps.setString(2, candidate);
                 try (ResultSet rs = ps.executeQuery()) {
@@ -437,6 +448,22 @@ public final class SqliteRelationshipStore implements RelationshipStore {
                 }
             }
         } catch (SQLException e) { throw new IllegalStateException("could not read reference evidence", e); }
+        return List.copyOf(result);
+    }
+
+    @Override
+    public List<ReferenceResolution> guideResolutions(RelationshipScope scope) {
+        List<ReferenceResolution> result = new ArrayList<>();
+        String sql = "SELECT r.* FROM reference_resolutions r JOIN knowledge_records s ON s.record_id=r.source_id "
+                + "AND s.sdk_version=r.sdk_version AND s.record_type='GUIDE' AND s.source_path=r.source_path "
+                + "AND COALESCE(s.source_anchor,'')=r.source_anchor "
+                + "WHERE r.sdk_version=? ORDER BY r.source_id,r.type,r.token,r.locator";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setString(1, scope.sdkVersion());
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) result.add(readResolution(rs, scope.sdkVersion()));
+            }
+        } catch (SQLException e) { throw new IllegalStateException("could not read guide reference evidence", e); }
         return List.copyOf(result);
     }
 

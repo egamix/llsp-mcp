@@ -26,6 +26,8 @@ import java.util.List;
  * @param relationshipResolution exact/ambiguous/unresolved relationship counts, grouped jointly by
  *                                relationship type then resolution kind (structurally present; zero
  *                                under stub stages)
+ * @param guides               Story 3.5 guide coverage JSON written by {@link GuidesStage}, or null when the
+ *                             guides stage has not run for this build
  */
 record IngestionReport(
         String buildId,
@@ -35,11 +37,16 @@ record IngestionReport(
         boolean activationOccurred,
         List<StageEntry> stages,
         List<FailureEntry> failures,
-        ResolutionSummary relationshipResolution, CoverageSnapshot coverage) {
+        ResolutionSummary relationshipResolution, CoverageSnapshot coverage, String guides) {
 
     IngestionReport(String buildId,String sdkVersion,String toolchainFingerprint,boolean aborted,boolean activationOccurred,
             List<StageEntry> stages,List<FailureEntry> failures,ResolutionSummary relationships) {
-        this(buildId,sdkVersion,toolchainFingerprint,aborted,activationOccurred,stages,failures,relationships,null);
+        this(buildId,sdkVersion,toolchainFingerprint,aborted,activationOccurred,stages,failures,relationships,null,null);
+    }
+
+    IngestionReport(String buildId,String sdkVersion,String toolchainFingerprint,boolean aborted,boolean activationOccurred,
+            List<StageEntry> stages,List<FailureEntry> failures,ResolutionSummary relationships,CoverageSnapshot coverage) {
+        this(buildId,sdkVersion,toolchainFingerprint,aborted,activationOccurred,stages,failures,relationships,coverage,null);
     }
 
     public IngestionReport {
@@ -149,15 +156,17 @@ record IngestionReport(
 
         ResolutionSummary r = relationshipResolution;
         if (r == null) {
-            sb.append("  \"relationshipResolution\": null\n");
+            sb.append("  \"relationshipResolution\": null");
         } else {
             sb.append("  \"relationshipResolution\": {\n");
             sb.append("    \"exact\": ").append(r.exact()).append(",\n");
             sb.append("    \"ambiguous\": ").append(r.ambiguous()).append(",\n");
             sb.append("    \"unresolved\": ").append(r.unresolved()).append(",\n");
             cells(sb, r.cells()).append("\n");
-            sb.append("  }\n");
+            sb.append("  }");
         }
+        // Story 3.5: guide coverage as written by the guides stage, or null when it has not run.
+        sb.append(",\n  \"guides\": ").append(guides == null ? "null" : guides).append("\n");
 
         sb.append("}\n");
         return sb.toString();
