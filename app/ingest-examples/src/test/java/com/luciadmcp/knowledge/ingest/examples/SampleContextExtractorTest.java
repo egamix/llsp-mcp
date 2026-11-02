@@ -36,4 +36,14 @@ class SampleContextExtractorTest {
         assertEquals(1,c.units().stream().filter(u->u.membership()==PreparationContext.Membership.APPLICATION).count());
         assertThrows(IllegalArgumentException.class,()->new SampleContextExtractor.Layout("sample-layout/1",List.of("one"),List.of("one/common")));
     }
+    @Test void packagePathSuffixMustStartAtDirectoryBoundary() {
+        byte[] source=b("package samples.alpha; public class Main {}");
+        var sources=Map.of("notsamples/alpha/Main.java",source,"samples/alpha/Main.java",source,"src/samples/alpha/Main.java",source);
+        var layout=new SampleContextExtractor.Layout("sample-layout/1",List.of("notsamples","samples","src"),List.of());
+        var context=new SampleContextExtractor().extract("v1",sources,layout).context();
+        var collision=context.units().stream().filter(u->u.path().equals("notsamples/alpha/Main.java")).findFirst().orElseThrow();
+        assertEquals(PreparationContext.Membership.UNASSIGNED,collision.membership());assertEquals("",collision.application());
+        assertTrue(context.issues().contains("PACKAGE_PATH_MISMATCH: notsamples/alpha/Main.java"));
+        assertTrue(context.units().stream().filter(u->!u.path().equals(collision.path())).allMatch(u->u.membership()==PreparationContext.Membership.APPLICATION));
+    }
 }

@@ -112,6 +112,29 @@ class PrepareContextCommandTest {
         assertTrue(guide.descriptor().notes());assertEquals(3,guide.descriptor().slide());
         assertTrue(store.content(new Evidence(guide.id(),guide.sourceHash(),3,3,guide.descriptor()),1000).contains("Speaker note"));
     }
+    @Test void numericClassificationRejectsThroughAnalysisReader() throws Exception {
+        Path fixture=Path.of("docs/contracts/fixtures/contextual");
+        if(!Files.exists(fixture))fixture=Path.of("../docs/contracts/fixtures/contextual");
+        var store=ContextSnapshotStore.open(fixture.resolve("ab095fc52f9767a86ed7910107734119510768e3984cad6aa568ead5e40473c1"));
+        Path valid=fixture.resolve("analysis.example.json");
+        assertNotNull(ContextSnapshotStore.readAnalysis(valid,store));
+        Path numeric=temp.resolve("numeric-classification.json");
+        Files.writeString(numeric,Files.readString(valid).replace("\"EXPLANATION_CANDIDATE\"","1"));
+        var failure=assertThrows(IllegalArgumentException.class,()->ContextSnapshotStore.readAnalysis(numeric,store));
+        assertEquals("INVALID_PREPARATION_JSON",failure.getMessage());
+    }
+    @Test void stringScalarCoercionsRejectThroughAnalysisReader() throws Exception {
+        Path fixture=Path.of("docs/contracts/fixtures/contextual");
+        if(!Files.exists(fixture))fixture=Path.of("../docs/contracts/fixtures/contextual");
+        var store=ContextSnapshotStore.open(fixture.resolve("ab095fc52f9767a86ed7910107734119510768e3984cad6aa568ead5e40473c1"));
+        String valid=Files.readString(fixture.resolve("analysis.example.json"));
+        for(String changed:List.of(valid.replace("\"notes\": false","\"notes\": \"false\""),valid.replace("\"first\": 1","\"first\": \"1\""))) {
+            assertNotEquals(valid,changed);
+            Path coerced=temp.resolve("coerced-analysis.json");Files.writeString(coerced,changed);
+            var failure=assertThrows(IllegalArgumentException.class,()->ContextSnapshotStore.readAnalysis(coerced,store));
+            assertEquals("INVALID_PREPARATION_JSON",failure.getMessage());
+        }
+    }
     @Test void escapingLinkRejected() throws Exception {
         Path root=samples(),outside=Files.writeString(temp.resolve("external.java"),"class External {}");
         // Junctions exercise directory escapes on Windows accounts without symlink privilege.

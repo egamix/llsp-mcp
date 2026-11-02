@@ -110,7 +110,8 @@ For full discovery the exploratory launcher used
 The isolated rerun selected `MvpConnectionTest`, `ReadToolsBoundaryTest`, `IngestEgressTest`,
 and `PipelineEgressTest` by their fully qualified names with current docs/test resources first.
 Temporary compiled classes, launchers, logs, real-source bundles and the failed test's junction
-were removed after recording the results. Only synthetic frozen evidence is committed.
+remain under `.tmp` at implementation handoff; cleanup is pending with the parent workflow.
+Only synthetic frozen evidence is committed.
 
 ## Cohesive implementation history
 

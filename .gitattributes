@@ -1,0 +1,2 @@
+# Content-addressed fixture bytes must retain their exact hash across checkouts.
+/docs/contracts/fixtures/contextual/*/sources/* -text

@@ -52,7 +52,7 @@ public final class SampleContextExtractor {
             String root=layout.roots().stream().filter(r->under(path,r)).max(Comparator.comparingInt(String::length)).orElse("");
             Membership membership=layout.shared().stream().anyMatch(r->under(path,r))?Membership.SHARED:root.isEmpty()?Membership.UNASSIGNED:Membership.APPLICATION;
             var p=parsed.get(path);
-            if(p!=null && !p.packageName().isEmpty() && !path.endsWith(p.packageName().replace('.','/')+"/"+path.substring(path.lastIndexOf('/')+1))) {
+            if(p!=null && !p.packageName().isEmpty() && !matchesPackagePath(path,p.packageName())) {
                 membership=Membership.UNASSIGNED;issues.add("PACKAGE_PATH_MISMATCH: "+path);
             }
             if(p!=null && !p.issues().isEmpty()) { membership=Membership.UNASSIGNED;issues.add("PARTIAL_JAVA: "+path); }
@@ -78,4 +78,9 @@ public final class SampleContextExtractor {
                 ContentHashes.digest("context-recipe/1",List.of("java-parser/21","launch-index/1","no-exact-proof")),units,issues));
     }
     private static boolean under(String path,String root) { return path.equals(root)||path.startsWith(root+"/"); }
+    private static boolean matchesPackagePath(String path,String packageName) {
+        String directory=path.contains("/")?path.substring(0,path.lastIndexOf('/')):"";
+        String packagePath=packageName.replace('.','/');
+        return directory.equals(packagePath)||directory.endsWith("/"+packagePath);
+    }
 }
