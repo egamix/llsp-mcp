@@ -89,5 +89,31 @@
     "ambiguous": 0,
     "unresolved": 0,
     "cells": []
+  },
+  "guides": {
+    "allowlist": "FOUND",
+    "patterns": 2,
+    "filesSelected": 1,
+    "filesSkipped": 3,
+    "filesFailed": 0,
+    "sectionsStored": 2,
+    "sectionsFailed": 0,
+    "names": {
+      "exact": 3,
+      "ambiguous": 1,
+      "unresolved": 1
+    },
+    "files": [
+      {
+        "path": "articles/tutorial/firstapp/add_vector_data.html",
+        "status": "STORED",
+        "sectionsStored": 2,
+        "sectionsFailed": 0,
+        "exact": 3,
+        "ambiguous": 1,
+        "unresolved": 1,
+        "warnings": []
+      }
+    ]
   }
 }

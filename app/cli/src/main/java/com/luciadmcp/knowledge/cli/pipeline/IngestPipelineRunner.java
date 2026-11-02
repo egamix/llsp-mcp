@@ -133,10 +133,18 @@ public final class IngestPipelineRunner implements IngestPipeline {
             stages.add(switch (stage) {
                 case CATALOG -> catalog;
                 case RELATIONSHIPS -> relationships;
-                case EXAMPLES_WORKFLOWS -> new ExamplesStage(args.samples(),
-                        ctx -> new com.luciadmcp.knowledge.catalog.sqlite.SqliteDocumentationStore(ctx.catalogDbPath()),
-                        ctx -> { try (var store = new SqliteCatalogStore(ctx.catalogDbPath())) { return store.allRecords(); } },
-                        ctx -> new SqliteRelationshipStore(ctx.catalogDbPath()));
+                case EXAMPLES_WORKFLOWS -> {
+                    // Stories 3.1/3.2 examples, then Story 3.5 guides: one stage, one checkpoint.
+                    Stage examples = new ExamplesStage(args.samples(),
+                            ctx -> new com.luciadmcp.knowledge.catalog.sqlite.SqliteDocumentationStore(ctx.catalogDbPath()),
+                            ctx -> { try (var store = new SqliteCatalogStore(ctx.catalogDbPath())) { return store.allRecords(); } },
+                            ctx -> new SqliteRelationshipStore(ctx.catalogDbPath()));
+                    Stage guides = new GuidesStage(args.guides(),
+                            ctx -> new com.luciadmcp.knowledge.catalog.sqlite.SqliteDocumentationStore(ctx.catalogDbPath()),
+                            ctx -> { try (var store = new SqliteCatalogStore(ctx.catalogDbPath())) { return store.allRecords(); } },
+                            ctx -> new SqliteRelationshipStore(ctx.catalogDbPath()));
+                    yield (ctx, failures) -> { examples.execute(ctx, failures); guides.execute(ctx, failures); };
+                }
                 case LEXICAL_INDEX -> new LexicalIndexStage();
                 case VALIDATION -> new BuildValidationStage(new com.luciadmcp.knowledge.domain.StandardBuildValidator(), ctx -> openBuildCatalog(ctx));
                 default -> Stage.noOp();
@@ -322,7 +330,8 @@ public final class IngestPipelineRunner implements IngestPipeline {
                 failureEntries,
                 resolutionSummary,
                 CoverageSnapshot.restore(new BuildContext(manifest.buildId(), manifest.inputDigest(),
-                        args.out().resolve(".staging").resolve(manifest.buildId()),manifest.sdkVersion())).orElse(null));
+                        args.out().resolve(".staging").resolve(manifest.buildId()),manifest.sdkVersion())).orElse(null),
+                GuidesReport.restore(args.out().resolve(".staging").resolve(manifest.buildId())).orElse(null));
 
         Path reportPath = args.out().resolve(manifest.buildId()).resolve(REPORT_FILE);
         try {
