@@ -69,6 +69,12 @@ for examples and narratives), `proof`, `matchedBy` (`COORDINATE`, `ALIAS`, `LEXI
   `{kind: PARAGRAPH|CODE|TABLE|LIST|NOTE, label, text, links[], table, items[]}`.
 - API records: blocks labelled `signature`, `description`, `parameter x`, `returns`, `throws X`,
   `since`, `deprecated`.
+- API type records: section `api` (signature, description, notes, implemented interfaces, since,
+  deprecation), then the relationship lists in their own sections: `subclasses`, `subinterfaces`,
+  `implementing-classes`. A list over 200 entries continues in `-2`, `-3`, … (for example
+  `implementing-classes-2`), each title giving its range (`All known implementing classes (201–400 of 1,811)`).
+  For a large type such as `ILcdDataObject`, fetch `"sectionIds":["api"]` alone; use
+  `get_relationships` or the list sections only when you need the implementers.
 - Example records: optional `summary` (the sample's Javadoc), a `context` block naming the parent
   class record (for method records), `luciad imports` (class records), and `source` (the code, `CODE`).
 - `sectionContinuation`: more sections of a very large record; pass the response `continuation`.
