@@ -26,19 +26,23 @@ class PrepareContextCommandTest {
     @Test void serviceCliEquivalentReopenWithoutOriginalsRelocateAndDeduplicate() throws Exception {
         Path root=samples();Files.write(root.resolve("two/Copy.java"),Files.readAllBytes(root.resolve("one/Main.java")));
         var service=prepare(root,"service");var output=new ByteArrayOutputStream();
+        var imported=ContextSnapshotStore.importBundle(service,temp.resolve("imported"));
         assertEquals(0,CliMain.run(new String[]{"prepare-context","--samples",root.toString(),"--out",temp.resolve("cli").toString(),"--sdk-version","v1"},new PrintStream(output),System.err));
         var cli=ContextSnapshotStore.open(Path.of(output.toString().trim()));assertEquals(service.context(),cli.context());
         try(var files=Files.list(cli.directory().resolve("sources"))) { assertEquals(2,files.count()); }
         Files.move(root,temp.resolve("relocated-input"));var reopened=ContextSnapshotStore.open(cli.directory());
+        var importedRef=evidence(imported);
+        Files.move(service.directory(),temp.resolve("old-retained-store"));
+        assertTrue(imported.content(importedRef,1024).contains("retained"));
         assertTrue(reopened.content(evidence(reopened),1024).contains("retained"));
         assertEquals(service.context(),prepare(temp.resolve("relocated-input"),"replay").context());
         var moved=Files.move(cli.directory(),temp.resolve(cli.context().digest()));assertEquals(cli.context(),ContextSnapshotStore.open(moved).context());
-        var page=reopened=ContextSnapshotStore.open(service.directory());
+        var page=reopened=ContextSnapshotStore.open(imported.directory());
         var first=page.units(null,1,1024*1024);assertNotNull(first.next());
         assertNotEquals(first.units().getFirst().id(),page.units(first.next(),1,1024*1024).units().getFirst().id());
         assertThrows(IllegalArgumentException.class,()->service.units(new ContextStore.Cursor("a".repeat(64),""),1,1000));
         assertThrows(IllegalArgumentException.class,()->service.units(null,51,1000));
-        assertThrows(IllegalArgumentException.class,()->service.content(evidence(service),1));
+        assertThrows(IllegalArgumentException.class,()->imported.content(evidence(imported),1));
     }
     @Test void absentAlteredForeignAndInvalidRangesRejectAtOpenAndAtRead() throws Exception {
         var store=prepare(samples(),"out");var e=evidence(store);
@@ -48,6 +52,22 @@ class PrepareContextCommandTest {
         Files.writeString(blob,"changed");assertThrows(IllegalArgumentException.class,()->store.content(e,1000));
         assertThrows(IllegalArgumentException.class,()->ContextSnapshotStore.open(store.directory()));
         Files.write(blob,original);Files.delete(blob);assertThrows(IllegalArgumentException.class,()->ContextSnapshotStore.open(store.directory()));
+    }
+    @Test void deduplicatedUnitsEachValidateTheirMetadataBeforeWriteAndAtOpen() throws Exception {
+        Path root=samples();Files.write(root.resolve("two/Copy.java"),Files.readAllBytes(root.resolve("one/Main.java")));
+        var store=prepare(root,"out");var units=new ArrayList<>(store.context().units());
+        // Tamper the later occurrence, leaving the first unit for the same hash truthful.
+        int index=-1;var seen=new HashSet<String>();for(int i=0;i<units.size();i++)if(!seen.add(units.get(i).sourceHash()))index=i;
+        assertTrue(index>=0);var u=units.get(index);
+        units.set(index,new Unit(u.id(),u.path(),u.sourceHash(),u.bytes(),u.lines()+1,u.kind(),u.packageName(),u.imports(),u.recordIds(),u.membership(),u.application(),u.sharedSourceIds(),u.entryHints(),u.descriptor()));
+        var c=store.context();var tampered=PreparationContext.create(c.sdkVersion(),c.profile(),c.layoutDigest(),c.recipeDigest(),units,c.issues());
+        var blobs=new TreeMap<String,byte[]>();for(var item:c.units())blobs.put(item.sourceHash(),Files.readAllBytes(store.directory().resolve("sources").resolve(item.sourceHash())));
+        Path rejected=temp.resolve("rejected");
+        assertThrows(IllegalArgumentException.class,()->ContextSnapshotStore.writer(rejected,root).write(tampered,blobs));assertFalse(Files.exists(rejected));
+        Path manual=Files.createDirectory(temp.resolve(tampered.digest()));Files.createDirectory(manual.resolve("sources"));
+        Files.write(manual.resolve("manifest.json"),ContextSnapshotStore.bytes(tampered));
+        for(var entry:blobs.entrySet())Files.write(manual.resolve("sources").resolve(entry.getKey()),entry.getValue());
+        assertThrows(IllegalArgumentException.class,()->ContextSnapshotStore.open(manual));
     }
     @Test void multiSourceAnalysisAndCopiedApprovalRemainCandidatesAndStaleRejects() throws Exception {
         var store=prepare(samples(),"out");var refs=store.context().units().stream().map(u->new Evidence(u.id(),u.sourceHash(),1,1,u.descriptor())).toList();
@@ -70,12 +90,27 @@ class PrepareContextCommandTest {
         Path root=samples();assertThrows(IllegalArgumentException.class,()->ContextSnapshotStore.writer(root.resolve("out"),root));
         Path json=temp.resolve("bad.json");
         Files.writeString(json,"[".repeat(33)+"0"+"]".repeat(33));assertThrows(IllegalArgumentException.class,()->ContextSnapshotStore.read(json,Object.class,MAX_BYTES));
+        Files.writeString(json,"["+"0,".repeat(MAX_UNITS)+"0]");assertThrows(IllegalArgumentException.class,()->ContextSnapshotStore.read(json,Object.class,MAX_BYTES));
         try(var out=Files.newOutputStream(json)) { out.write(new byte[MAX_BYTES+1]); }
         assertThrows(IllegalArgumentException.class,()->ContextSnapshotStore.read(json,Object.class,MAX_BYTES));
         Files.writeString(json,"{\"version\":\"sample-layout/999\",\"roots\":[],\"shared\":[]}");
         assertThrows(IllegalArgumentException.class,()->ContextSnapshotStore.read(json,SampleContextExtractor.Layout.class,MAX_BYTES));
         var tooMany=Collections.nCopies(MAX_UNITS+1,new Unit(sourceId("v1","a.java"),"a.java","a".repeat(64),0,1,Kind.JAVA,"",List.of(),List.of(),Membership.UNASSIGNED,"",List.of(),List.of(),Descriptor.file()));
         assertThrows(IllegalArgumentException.class,()->PreparationContext.create("v1","test/1","a".repeat(64),"b".repeat(64),tooMany,List.of()));
+    }
+    @Test void independentPythonFixtureRetainsGuideNotesAndKnownDigests() throws Exception {
+        Path fixture=Path.of("docs/contracts/fixtures/contextual");
+        if(!Files.exists(fixture))fixture=Path.of("../docs/contracts/fixtures/contextual");
+        var store=ContextSnapshotStore.open(fixture.resolve("ab095fc52f9767a86ed7910107734119510768e3984cad6aa568ead5e40473c1"));
+        var output=ContextSnapshotStore.readAnalysis(fixture.resolve("analysis.example.json"),store);
+        assertEquals("44a64b9b467be067e1a412cf54c8a0ce8a790c8a875015db8a418cdab2d13377",output.digest());
+        assertNotNull(ContextSnapshotStore.readApproval(fixture.resolve("approval.example.json"),output));
+        Path embedded=fixture.resolve("embedded-approval.invalid.json"),stale=fixture.resolve("stale-approval.invalid.json");
+        assertThrows(IllegalArgumentException.class,()->ContextSnapshotStore.readAnalysis(embedded,store));
+        assertThrows(IllegalArgumentException.class,()->ContextSnapshotStore.readApproval(stale,output));
+        var guide=store.context().units().stream().filter(u->u.kind()==Kind.GUIDE).findFirst().orElseThrow();
+        assertTrue(guide.descriptor().notes());assertEquals(3,guide.descriptor().slide());
+        assertTrue(store.content(new Evidence(guide.id(),guide.sourceHash(),3,3,guide.descriptor()),1000).contains("Speaker note"));
     }
     @Test void escapingLinkRejected() throws Exception {
         Path root=samples(),outside=Files.writeString(temp.resolve("external.java"),"class External {}");

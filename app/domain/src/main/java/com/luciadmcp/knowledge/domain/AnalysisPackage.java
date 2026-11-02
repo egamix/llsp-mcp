@@ -32,7 +32,7 @@ public record AnalysisPackage(String version,String contextDigest,Provider provi
     public AnalysisPackage {
         if(!VERSION.equals(version))throw invalid("UNSUPPORTED_ANALYSIS_VERSION");
         hash(contextDigest);Objects.requireNonNull(provider);hash(recipeDigest);hash(digest);
-        claims=List.copyOf(claims);associations=List.copyOf(associations);issues=List.copyOf(issues);
+        claims=List.copyOf(claims);associations=List.copyOf(associations);issues=strings(issues);
         if(claims.size()>MAX_UNITS||associations.size()>MAX_UNITS)throw invalid("UNIT_LIMIT");
         var ids=new HashSet<String>();for(var c:claims)if(!ids.add(c.id()))throw invalid("DUPLICATE_CLAIM");
         for(var a:associations)if(!ids.contains(a.fromClaim()))throw invalid("FOREIGN_CLAIM");

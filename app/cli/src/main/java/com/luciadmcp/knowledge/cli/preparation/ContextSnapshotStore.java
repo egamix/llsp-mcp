@@ -22,6 +22,17 @@ public final class ContextSnapshotStore implements ContextStore {
     private ContextSnapshotStore(Path directory,PreparationContext context) { this.directory=directory;this.context=context; }
     public Path directory() { return directory; }
     @Override public PreparationContext context() { return context; }
+    /** Copy retained evidence into a new independent bundle; never retain a pointer to another store. */
+    public static ContextSnapshotStore importBundle(ContextSnapshotStore source,Path output) {
+        Path out=canonical(output);
+        if(out.startsWith(canonical(source.directory)))throw invalid("OUTPUT_INSIDE_INPUT");
+        var blobs=new TreeMap<String,byte[]>();long total=0;
+        for(var u:source.context.units())if(!blobs.containsKey(u.sourceHash())) {
+            byte[] content=source.blob(u);total+=content.length;
+            if(total>ContextPreparationService.MAX_SOURCE_BYTES)throw invalid("SOURCE_BYTES_LIMIT");blobs.put(u.sourceHash(),content);
+        }
+        return write(out,source.context,blobs);
+    }
     public static ContextPreparationService.BundleWriter writer(Path output,Path samples) {
         Path out=canonical(output),input=canonical(samples);
         if(out.startsWith(input))throw invalid("OUTPUT_INSIDE_INPUT");
@@ -36,9 +47,14 @@ public final class ContextSnapshotStore implements ContextStore {
     }
     private static ContextSnapshotStore write(Path output,PreparationContext context,Map<String,byte[]> blobs) {
         byte[] manifest=bytes(context);if(manifest.length>MAX_BYTES)throw invalid("SNAPSHOT_TOO_LARGE");
+        long total=0;
+        for(byte[] blob:blobs.values()) {
+            if(blob==null||blob.length>SourceAdmission.MAX_FILE_BYTES)throw invalid("SOURCE_BYTES_LIMIT");
+            total+=blob.length;if(total>ContextPreparationService.MAX_SOURCE_BYTES)throw invalid("SOURCE_BYTES_LIMIT");
+        }
         var expected=new HashSet<String>();for(var u:context.units()) {
             expected.add(u.sourceHash());byte[] b=blobs.get(u.sourceHash());
-            if(b==null || b.length!=u.bytes() || !ContentHashes.sourceHash(b).equals(u.sourceHash()))throw invalid("MISSING_OR_ALTERED_BLOB");
+            if(b==null)throw invalid("MISSING_BLOB");verifyBlob(u,b);
         }
         if(!expected.equals(blobs.keySet()))throw invalid("FOREIGN_BLOB");
         Path target=output.resolve(context.digest()),temp=null;
@@ -70,7 +86,16 @@ public final class ContextSnapshotStore implements ContextStore {
             PreparationContext context=read(root.resolve("manifest.json"),PreparationContext.class,MAX_BYTES);
             if(!root.getFileName().toString().equals(context.digest()))throw invalid("CONTEXT_DIGEST_MISMATCH");
             var store=new ContextSnapshotStore(root,context);
-            var seen=new HashSet<String>();for(var u:context.units())if(seen.add(u.sourceHash()))store.blob(u);
+            var metrics=new HashMap<String,int[]>();
+            long total=0;
+            for(var u:context.units()) {
+                if(!metrics.containsKey(u.sourceHash())) {
+                    total+=u.bytes();if(total>ContextPreparationService.MAX_SOURCE_BYTES)throw invalid("SOURCE_BYTES_LIMIT");
+                    byte[] content=store.blob(u);metrics.put(u.sourceHash(),new int[]{content.length,u.lines()});
+                }
+                int[] measured=metrics.get(u.sourceHash());
+                if(u.bytes()!=measured[0]||u.lines()!=measured[1])throw invalid("ALTERED_BLOB_METADATA");
+            }
             return store;
         }catch(IOException e) { throw new UncheckedIOException("CONTEXT_UNAVAILABLE",e); }
     }
@@ -79,9 +104,12 @@ public final class ContextSnapshotStore implements ContextStore {
             Path path=directory.resolve("sources").resolve(unit.sourceHash());
             if(!path.toRealPath().startsWith(directory.toRealPath()) || Files.isSymbolicLink(path.getParent()) || Files.isSymbolicLink(path))throw invalid("SOURCE_ESCAPE");
             byte[] content=bounded(path,SourceAdmission.MAX_FILE_BYTES);
-            if(content.length!=unit.bytes() || !ContentHashes.sourceHash(content).equals(unit.sourceHash())
-                    || decode(content).split("\\r?\\n",-1).length!=unit.lines())throw invalid("ALTERED_BLOB");return content;
+            verifyBlob(unit,content);return content;
         }catch(IOException e) { throw invalid("MISSING_BLOB"); }
+    }
+    private static void verifyBlob(Unit unit,byte[] content) {
+        if(content.length!=unit.bytes() || !ContentHashes.sourceHash(content).equals(unit.sourceHash())
+                || decode(content).split("\\r?\\n",-1).length!=unit.lines())throw invalid("ALTERED_BLOB");
     }
     @Override public Page units(Cursor cursor,int limit,int maxBytes) {
         bounds(limit,maxBytes);

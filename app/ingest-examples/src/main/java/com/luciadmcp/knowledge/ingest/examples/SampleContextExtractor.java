@@ -22,9 +22,6 @@ public final class SampleContextExtractor {
     public record Extraction(PreparationContext context) {}
     public Extraction extract(String sdk,Map<String,byte[]> sources,Layout override) {
         var parser=new JavaExampleExtractor();var parsed=new TreeMap<String,JavaExampleExtractor.Result>();var issues=new ArrayList<String>();
-        for(var entry:sources.entrySet())if(entry.getKey().endsWith(".java")) {
-            var result=parser.extract(sdk,entry.getKey(),entry.getValue()); parsed.put(entry.getKey(),result);issues.addAll(result.issues());
-        }
         var hints=new TreeMap<String,List<String>>();
         // Match only the inspected launch-index format. No XML parser, external entities, or remote resolution.
         if(sources.containsKey("index.xml")) {
@@ -32,9 +29,15 @@ public final class SampleContextExtractor {
             var matcher=Pattern.compile("<sample\\s+main=\"([A-Za-z_$][\\w$]*(?:\\.[A-Za-z_$][\\w$]*)+)\"\\s*/>").matcher(xml);
             while(matcher.find()) {
                 String main=matcher.group(1), path="src/"+main.replace('.','/')+".java";
-                if(parsed.containsKey(path))hints.computeIfAbsent(path.substring(0,path.lastIndexOf('/')),k->new ArrayList<>()).add(main);
+                if(sources.containsKey(path))hints.computeIfAbsent(path.substring(0,path.lastIndexOf('/')),k->new ArrayList<>()).add(main);
                 else issues.add("MISSING_ENTRY_SOURCE: "+main);
             }
+        }
+        for(var entry:sources.entrySet())if(entry.getKey().endsWith(".java")) {
+            // Existing sample ingest is rooted at samples/src. Only the recognized launch-index
+            // layout establishes the enclosing root; preserve its canonical example associations.
+            String recordPath=!hints.isEmpty()&&entry.getKey().startsWith("src/")?entry.getKey().substring(4):entry.getKey();
+            var result=parser.extract(sdk,recordPath,entry.getValue());parsed.put(entry.getKey(),result);issues.addAll(result.issues());
         }
         String profile; Layout layout;
         if(override!=null) { layout=override;profile=OVERRIDE_PROFILE; }

@@ -23,6 +23,8 @@ class SampleContextExtractorTest {
         assertEquals(java.stream().filter(u->u.path().endsWith("alpha/Main.java")).findFirst().orElseThrow().application(),
                 java.stream().filter(u->u.path().endsWith("nested/Detail.java")).findFirst().orElseThrow().application());
         assertTrue(java.stream().allMatch(u->!u.recordIds().isEmpty()));
+        var canonical=new JavaExampleExtractor().extract("2024.1","samples/alpha/Main.java",sources.get("src/samples/alpha/Main.java"));
+        assertEquals(canonical.examples().stream().map(e->e.record().id()).toList(),java.stream().filter(u->u.path().equals("src/samples/alpha/Main.java")).findFirst().orElseThrow().recordIds());
     }
     @Test void unknownLayoutAndPackageMismatchAreExplicitAndOverridesDoNotMerge() {
         var sources=Map.of("one/Main.java",b("package wrong; public class Main {}"),"two/Other.java",b("public class Other {}"));

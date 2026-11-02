@@ -11,7 +11,7 @@ public record PreparationContext(String version, String sdkVersion, String profi
     public enum Membership { APPLICATION, SHARED, UNASSIGNED }
     public record Descriptor(List<String> hierarchy, Integer page, Integer slide, String section, boolean notes) {
         public Descriptor {
-            hierarchy = List.copyOf(hierarchy); text(section);
+            hierarchy = strings(hierarchy); text(section);
             if (page != null && page < 1 || slide != null && slide < 1) throw invalid("INVALID_LOCATOR");
         }
         public static Descriptor file() { return new Descriptor(List.of(), null, null, "", false); }
@@ -22,8 +22,8 @@ public record PreparationContext(String version, String sdkVersion, String profi
         public Unit {
             text(id); PreparationContext.path(path); hash(sourceHash); text(packageName); text(application);
             Objects.requireNonNull(kind); Objects.requireNonNull(membership); Objects.requireNonNull(descriptor);
-            imports = List.copyOf(imports); recordIds = List.copyOf(recordIds);
-            sharedSourceIds = List.copyOf(sharedSourceIds); entryHints = List.copyOf(entryHints);
+            imports = strings(imports); recordIds = strings(recordIds);
+            sharedSourceIds = strings(sharedSourceIds); entryHints = strings(entryHints);
             if (bytes < 0 || bytes > SourceAdmission.MAX_FILE_BYTES || lines < 1
                     || (membership == Membership.APPLICATION) != !application.isEmpty()) throw invalid("INVALID_UNIT");
         }
@@ -43,7 +43,7 @@ public record PreparationContext(String version, String sdkVersion, String profi
         if(!VERSION.equals(version)) throw invalid("UNSUPPORTED_CONTEXT_VERSION");
         if(sdkVersion == null || !sdkVersion.matches("[A-Za-z0-9][A-Za-z0-9._+-]{0,127}"))throw invalid("INVALID_SDK");
         text(profile); hash(layoutDigest); hash(recipeDigest); hash(inputDigest); hash(digest);
-        units=List.copyOf(units); issues=List.copyOf(issues);
+        units=List.copyOf(units); issues=strings(issues);
         if(units.size()>MAX_UNITS)throw invalid("UNIT_LIMIT");
         var ids=new HashSet<String>(); var paths=new HashSet<String>();
         String previous="";
@@ -52,7 +52,8 @@ public record PreparationContext(String version, String sdkVersion, String profi
                     || !u.id().equals(sourceId(sdkVersion,u.path())))throw invalid("INVALID_SOURCE_ID");
             previous=u.id();
         }
-        for(var u:units)if(!ids.containsAll(u.sharedSourceIds()))throw invalid("FOREIGN_EVIDENCE");
+        for(var u:units)for(String shared:u.sharedSourceIds())
+            if(units.stream().noneMatch(target->target.id().equals(shared)&&target.membership()==Membership.SHARED))throw invalid("FOREIGN_SHARED_EVIDENCE");
         if(!inputDigest.equals(inputDigest(units)) || !digest.equals(contextDigest(sdkVersion,profile,layoutDigest,recipeDigest,inputDigest,units,issues)))
             throw invalid("CONTEXT_DIGEST_MISMATCH");
     }
@@ -80,6 +81,9 @@ public record PreparationContext(String version, String sdkVersion, String profi
         return ContentHashes.digest(VERSION,f);
     }
     public static void append(List<String> out,String label,List<String> values) { out.add(label);out.add(""+values.size());out.addAll(values); }
+    public static List<String> strings(List<String> values) {
+        if(values.size()>MAX_UNITS)throw invalid("UNIT_LIMIT");var copy=List.copyOf(values);for(String value:copy)text(value);return copy;
+    }
     public static void hash(String value) { if(value==null || !value.matches("[0-9a-f]{64}"))throw invalid("INVALID_HASH"); }
     public static void text(String value) { if(value==null || value.length()>4096)throw invalid("INVALID_TEXT"); }
     public static void path(String value) {
