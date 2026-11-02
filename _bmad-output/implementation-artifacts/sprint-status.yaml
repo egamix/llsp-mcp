@@ -214,6 +214,14 @@ deferred_scope:
     reactivation_gate: "Diagnosed task gap; controlled benefit; preserved safety; owner approval. Training also requires provenance, governance and version decisions."
     replacement_capability_owners: "8.1/8.2 lexical profile packaging"
 
+# Ideas with no Feature or Work Item yet. Never scheduled; list them when reporting remaining work or inputs.
+parked_ideas:
+  decompiled-implementation-evidence:
+    recorded: 2026-10-29
+    summary: "Decompiled SDK classes (plus a manifest naming the original JAR) as debugging evidence, kept apart from supported-API knowledge."
+    gates: "Luciad licence check; AD-10 amendment; new implementation-evidence contract; pilot on real questions the docs failed to answer; owner approval."
+    details: "deferred-work.md#future-idea-decompiled-implementation-evidence-2026-10-29; epics.md 'Parked ideas'"
+
 planning_application:
   approved_at: 2026-10-02
   applied_at: 2026-10-02
