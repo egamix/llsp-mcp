@@ -158,7 +158,7 @@ def converter_id():
     return f"docling {importlib.metadata.version('docling')}"
 
 
-WORKER_ID = f"convert.py@sha256:{sha256_file(Path(__file__))[:16]}"
+WORKER_ID = "convert.py@sha256:" + hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()[:16]
 
 
 def worker_id():
