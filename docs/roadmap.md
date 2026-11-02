@@ -108,7 +108,7 @@ Recorded in code reviews and not rechecked since, so some may be fixed.
 |---|---|---|
 | 1 | Project skeleton, ingest command | Done |
 | 2 | Javadoc extraction and storage | Done |
-| 3 | Samples, guides, contextual knowledge, workflows, practices | Samples done; 3.7 offline context preparation implemented, verification/review in progress; 3.8–3.11 remain backlog; next steps 1–3 |
+| 3 | Samples, guides, contextual knowledge, workflows, practices | Samples done; 3.7 implemented and code-reviewed, awaiting technical ratification/Gradle-host verification; 3.8–3.11 remain backlog; next steps 1–3 |
 | 4 | Search (exact + keyword) | Done; vector part parked |
 | 5 | The MCP tools | Six tools work; some Work Items open for polish |
 | 6 | Builds and activation | Minimum slice works; 6.1, 6.2, 6.5 not closed; 6.3, 6.4 left |

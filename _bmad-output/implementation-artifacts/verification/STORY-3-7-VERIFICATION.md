@@ -1,14 +1,17 @@
 # Story 3.7 implementation verification — 2026-11-02
 
-Implementation is complete; independent workflow review and new-format technical review remain
-pending. No provider, active build, runtime schema, read tool or SDK proof rule was changed.
+Implementation and independent workflow code review are complete; new-format technical review
+and host Gradle verification remain pending. No provider, active build, runtime schema, read tool
+or SDK proof rule was changed.
 
 ## Executed checks
 
 * All current production Java sources compiled successfully with Java 21.0.5, followed by all
   domain, ingest-examples and CLI test sources, using the already installed CLI dependency jars
   and cached JUnit dependencies. Compiler emitted existing deprecation/unchecked notices.
-* Focused JUnit: **11 found, 11 started, 11 successful, zero skipped/aborted/failed**.
+* Parent final focused JUnit rerun after review fixes: **14 found, 14 started, 14 successful,
+  zero skipped/aborted/failed**. The earlier implementation run had 11 tests before the three
+  new review regressions.
 * `python tools/contracts/verify_contracts.py`: **136 checks passed**.
 * `python -m unittest discover -s tools/contracts -p test_contextual_preparation.py`:
   **4 tests passed**, including independent framed hashes and schema/adverse fixtures.
@@ -31,6 +34,7 @@ pending. No provider, active build, runtime schema, read tool or SDK proof rule 
 | Embedded/stale/forged-shaped approval | `multiSourceAnalysisAndCopiedApprovalRemainCandidatesAndStaleRejects`, `approvalBindingDoesNotOfferAuthorization`, `independentPythonFixtureRetainsGuideNotesAndKnownDigests` |
 | Oversize/depth/unit limits, escaping links, stale cursor | `admissionBoundsUnknownVersionsAndOutputContainmentBeforeWriting`, `escapingLinkRejected` (Windows junction fallback), `serviceCliEquivalentReopenWithoutOriginalsRelocateAndDeduplicate` |
 | Guide descriptor, independent source/context/output hashes | `framedIdentityAndGuideDescriptorRemainSeparateFromRuntime`, `independentPythonFixtureRetainsGuideNotesAndKnownDigests`, Python known-answer tests |
+| Review regressions: package boundary and strict JSON types | `packagePathSuffixMustStartAtDirectoryBoundary`, `numericClassificationRejectsThroughAnalysisReader`, `stringScalarCoercionsRejectThroughAnalysisReader` |
 
 All named story tests above ran and passed. Missing/altered evidence cannot produce a usable
 read; syntactically valid copied approval only validates a binding and has no authorization API.
@@ -109,9 +113,20 @@ For full discovery the exploratory launcher used
 `DiscoverySelectors.selectClasspathRoots(Set.of(Path.of(".tmp/story37-classes").toAbsolutePath()))`.
 The isolated rerun selected `MvpConnectionTest`, `ReadToolsBoundaryTest`, `IngestEgressTest`,
 and `PipelineEgressTest` by their fully qualified names with current docs/test resources first.
-Temporary compiled classes, launchers, logs, real-source bundles and the failed test's junction
-remain under `.tmp` at implementation handoff; cleanup is pending with the parent workflow.
-Only synthetic frozen evidence is committed.
+Parent removed the failed-test junction before recursively cleaning verified workspace-local
+Story 3.7 temporary directories, compiled classes, launchers, logs, probes and private real-source
+bundles. Original SDK files and unrelated `.tmp/uv-cache` remain. Only synthetic frozen evidence
+is committed. Reproduce the checks by creating the temporary launcher above.
+
+## Independent review and parent verification
+
+One context-free focused reviewer inspected the complete diff, traced execution and reproduced
+two defects: package-suffix matching without a segment boundary, and numeric enum coercion.
+Parent additionally reproduced string-to-boolean/integer coercion. Each finding was triaged
+medium/patch; all were fixed and regression-tested in
+`293ff2edc2be639393a85643399ef851151bcbc1`. Parent inspected the fixes and independently reran
+all 14 story tests, four Python tests and 136 existing contract checks successfully. No review
+finding was deferred. The required Gradle/HTTP limitations above were not concealed or waived.
 
 ## Cohesive implementation history
 

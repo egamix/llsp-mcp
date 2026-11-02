@@ -2,7 +2,7 @@
 title: 'Preserve application context and define contextual contracts'
 type: 'feature'
 created: '2026-11-02'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 story_key: '3-7-preserve-application-context-and-freeze-contextual-contracts'
 baseline_commit: '3299ef514dd93ccf6d8735afb385b8efa20fac66'
@@ -84,6 +84,12 @@ Cohesive implementation commits: `f81723f147983d40d33fd162ce5f3f993eeee21d` and 
 
 ## Review Triage Log
 
+- medium, patch — `SampleContextExtractor.java:55`: raw package-path suffix matching accepts `notsamples/alpha/Main.java` as package `samples.alpha`, incorrectly asserting membership. Reviewer reproduced it; existing mismatch test lacks a suffix collision. Require a directory-segment boundary and add that regression. Frozen intent already requires partial/unassigned mismatch handling.
+- medium, patch — `ContextSnapshotStore.java:15–19`: Jackson accepts numeric enum ordinals, admitting analysis JSON rejected by the published schema while preserving the logical digest. Reviewer reproduced numeric classification `1`; existing Java adverse tests omit coercion. Reject numeric enums and test `readAnalysis`; no public surface changes.
+- medium, patch — `ContextSnapshotStore.java:15–19`: parent follow-up reproduced string `"false"` for boolean notes and string `"1"` for an evidence line being coerced into a valid digest-bound analysis package. These representations violate the schema. Disable scalar coercion and cover both through `readAnalysis`; grouped with numeric-enum admission under strict-format configuration.
+
+All three findings were patched in `293ff2edc2be639393a85643399ef851151bcbc1` with package-boundary, numeric-enum and scalar-coercion regressions. Parent inspected the patch and reran all 14 story tests, all successful with zero skips/aborts. No review finding was deferred. New format technical ratification remains separate and pending.
+
 ## Design Notes
 
 Footprint spans domain, sample parsing, CLI and format docs; nothing irreversible or externally invoked. Preparation snapshots avoid premature runtime migrations. No completed Epic3 spec exists locally; continuity uses extractor/linker code and ratified contracts. Existing untracked forge notes stay outside story commits.
@@ -96,8 +102,10 @@ Synthetic prepare/reopen/source-removal/relocation checks must retain identical 
 
 ### Executed implementation verification (2026-11-02)
 
-All production sources and requested modules� test sources compile directly with Java 21. Focused JUnit: **11/11 passed, zero skipped/aborted**. Python contextual tests: **4/4 passed**; existing contract verifier: **136 checks passed**. Real installed sample preparation succeeded with 1,162 units, 142 application IDs and explicit partial/unassigned outcomes. `graft build` refreshed successfully.
+All production sources and requested modules' test sources compile directly with Java 21. Focused JUnit: **11/11 passed, zero skipped/aborted**. Python contextual tests: **4/4 passed**; existing contract verifier: **136 checks passed**. Real installed sample preparation succeeded with 1,162 units, 142 application IDs and explicit partial/unassigned outcomes. `graft build` refreshed successfully.
 
 The required Gradle command could not start due the JDK loopback socket error, so neither its test tasks nor `checkDependencyDirection` is claimed as passed. Broader direct runtime regressions had harness/resource issues and one unresolved existing `HTTP_START_FAILED`; an isolated corrected-resource rerun passed the other seven existing runtime cases. No full clean runtime-regression pass is claimed.
 
-See [full commands, outcomes, limitations and matrix test audit](verification/STORY-3-7-VERIFICATION.md). The new format technical review and independent workflow review remain pending; provider execution/publication/workflow integration are not completed by this story.
+Parent final verification after review patches: **14/14 Java story tests passed, zero skipped/aborted**, **4/4 Python tests passed**, and **136 existing contract checks passed**. Independent review completed and all findings were fixed. Temporary build/test/probe artifacts and private real-source smoke bundles were removed; original inputs and unrelated forge notes were preserved. Content-addressed synthetic fixture blobs have `-text` Git attributes to retain exact bytes across checkouts.
+
+See [full commands, outcomes, limitations and matrix test audit](verification/STORY-3-7-VERIFICATION.md). The build workflow is complete and the story tracker remains `review`: new format technical ratification, required Gradle-task execution and the existing HTTP integration failure remain open. Provider execution/publication/workflow integration are not completed by this story.

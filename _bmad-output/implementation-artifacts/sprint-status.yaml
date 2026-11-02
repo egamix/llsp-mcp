@@ -42,7 +42,7 @@
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
 generated: 2026-08-24
-last_updated: 2026-11-02  # 3.7 in-progress; 9.1 done; 9.2/9.3 backlog; existing completed work preserved
+last_updated: 2026-11-02  # 3.7 review: implemented and independently reviewed; technical ratification/Gradle-host verification pending
 project: luciad-mcp
 project_key: NOKEY
 tracking_system: file-system
@@ -84,8 +84,8 @@ development_status:
   3-5-parse-and-link-guide-tutorial-articles: backlog
   3-6-compile-approved-engineering-practices: backlog
   # Approved contextual-ingestion extension (2026-11-02); implementation not started.
-  3-7-preserve-application-context-and-freeze-contextual-contracts: in-progress
-  # 3.7 offline bundles/contracts implemented; new format technical review and final workflow review pending.
+  3-7-preserve-application-context-and-freeze-contextual-contracts: review
+  # 3.7 independent code review complete; new format technical ratification and Gradle-host verification pending.
   3-8-run-configurable-analysis-providers: backlog
   3-9-produce-grounded-concept-and-implementation-knowledge: backlog
   3-10-store-and-retrieve-contextual-knowledge: backlog
