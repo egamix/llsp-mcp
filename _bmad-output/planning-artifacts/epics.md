@@ -325,6 +325,12 @@ Owner decision 2026-10-29: docling converts PDF/PPTX to markdown before ingest; 
 
 10.1 protocol before curation; 10.2 external controlled harness; 10.3 outcome decision; 10.4 human-governed corrections and permanent regressions.
 
+### Parked ideas (not scheduled, no Feature yet)
+
+Count these when asked what inputs or work remain. Each needs an owner decision before it becomes a Feature.
+
+- **Decompiled SDK classes as debugging evidence (2026-10-29).** A possible extra input type: decompiled source plus a manifest naming the original JAR. Used only to explain behaviour the docs leave unclear, never to choose APIs; stored as a separate record class outside ordinary search. Before any work: Luciad licence check, AD-10 amendment (it forbids class-file/JAR inspection), a new contract for implementation evidence, and a pilot on real questions the docs failed to answer. Details: `_bmad-output/implementation-artifacts/deferred-work.md`.
+
 ## Epic 1: Foundation & Domain Contracts
 
 ### Story 1.1: Scaffold domain model and module skeleton
