@@ -44,4 +44,5 @@ Add the non-Javadoc knowledge kinds the agent needs beyond API facts: structure-
 - 3.4 resolves required dependencies against facts and approved practices (3.3, 3.6) and links examples (3.1/3.2).
 - 3.5 feeds Story 9.2, which ingests converted markdown through the 3.5 guides ingester and adds per-file resolved/unresolved name reporting; 9.1 defines the markdown header 3.5 must accept.
 - Curation of recipes, guides and practices (3.4 to 3.6) comes after the evaluation protocol and held-out task reservation (Story 10.1), and examples use development-task sources only.
+- Before any work on 3.8 (contextual analysis providers): ask the owner whether to run a small 10.1 real-task round first; do not start 3.8 until answered. See epics.md "Before starting Story 3.8".
 - Retrieval and tools (4.x, 5.x) serve this content through existing tools with no new tool names; the build validator (6.1) enforces invalid-recipe-dependency rejection.

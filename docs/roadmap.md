@@ -31,7 +31,13 @@ Decided 2026-10-29:
 - All PDF and PPTX material goes in. Docling may download its models once on a machine with
   internet.
 
-None open.
+Noted 2026-11-02:
+
+- **Before starting 3.8** (contextual analysis with a model, on branch
+  `codex/story-3-7-application-context`): ask the owner whether to run a small first round of the
+  real-task check (10.1) first. 3.8–3.11 are the expensive part, and nobody has measured yet
+  whether the ingested guides and samples help agents. Details: `epics.md`, "Before starting
+  Story 3.8".
 
 ## Next, in this order
 
