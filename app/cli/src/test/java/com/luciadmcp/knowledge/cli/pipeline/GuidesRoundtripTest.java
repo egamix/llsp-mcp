@@ -232,6 +232,69 @@ class GuidesRoundtripTest {
         assertTrue(report(empty, temp.resolve("empty/out")).contains("\"allowlist\":\"NOT_FOUND\""));
     }
 
+    @Test void anAllowlistWithOnlyCommentsBuildsTheSameAsAnEmptyGuidesFolder() throws Exception {
+        var commented = ingest(temp.resolve("commented"), g -> {
+            write(g.resolve("guides-allowlist.txt"), "# nothing chosen yet\n\n   \n# articles/**/*.html\n");
+            write(g.resolve("articles/guide/demo.html"), ARTICLE);
+            write(g.resolve("decks/Demo deck.md"), DECK);
+        });
+        var empty = ingest(temp.resolve("empty"), g -> { });
+        assertEquals(List.of(), commented.failures());
+        assertEquals(snapshot(empty), snapshot(commented));
+        String report = report(commented, temp.resolve("commented/out"));
+        assertTrue(report.contains("\"guides\": {\"allowlist\":\"FOUND\",\"patterns\":0,\"filesSelected\":0,\"filesSkipped\":2,"), report);
+    }
+
+    @Test void storesRejectGuideEdgesAndEvidenceOutsideTheGuideRules() throws Exception {
+        var result = ingest(temp.resolve("input"), GuidesRoundtripTest::guides);
+        assertEquals(List.of(), result.failures());
+        var context = result.buildContext();
+        Path db = context.catalogDbPath();
+        String running = com.luciadmcp.knowledge.domain.KnowledgeRecord.guideId("1", "articles/guide/demo.html", "_running");
+        try (var graph = new SqliteRelationshipStore(db)) {
+            assertThrows(IllegalArgumentException.class, () -> graph.putRecordLink("1", running,
+                    com.luciadmcp.knowledge.domain.RelationshipType.USES_TYPE, "com.luciad.demo.TLcdDemo", "name TLcdDemo"));
+            assertThrows(IllegalArgumentException.class, () -> graph.putRecordLink("1", running,
+                    com.luciadmcp.knowledge.domain.RelationshipType.SEE_ALSO, "com.luciad.demo.TLcdDemo", ""));
+            var stored = graph.guideResolutions(new RelationshipScope("1")).stream()
+                    .filter(r -> r.sourceId().equals(running)).findFirst().orElseThrow();
+            assertEquals("_running", stored.sourceAnchor());
+            var wrongPath = new ReferenceResolution(stored.sdkVersion(), stored.sourceId(), "articles/guide/other.html", stored.sourceAnchor(),
+                    stored.relationshipType(), "TLcdOther", "", ReferenceResolution.Status.UNRESOLVED, ReferenceResolution.Kind.SIMPLE_NAME,
+                    ReferenceResolution.Reason.MISSING_NAME, List.of(), "");
+            var wrongAnchor = new ReferenceResolution(stored.sdkVersion(), stored.sourceId(), stored.sourcePath(), "_other",
+                    stored.relationshipType(), "TLcdOther", "", ReferenceResolution.Status.UNRESOLVED, ReferenceResolution.Kind.SIMPLE_NAME,
+                    ReferenceResolution.Reason.MISSING_NAME, List.of(), "");
+            assertThrows(IllegalStateException.class, () -> graph.putResolution(wrongPath));
+            assertThrows(IllegalStateException.class, () -> graph.putResolution(wrongAnchor));
+        }
+
+        java.util.function.Supplier<List<com.luciadmcp.knowledge.domain.BuildValidator.Reason>> validate = () -> {
+            try (var catalog = new com.luciadmcp.knowledge.catalog.sqlite.SqliteCatalogStore(db)) {
+                return List.copyOf(catalog.validateBuild(new com.luciadmcp.knowledge.domain.StandardBuildValidator(),
+                        com.luciadmcp.knowledge.domain.BuildValidator.Operation.CLI, context.buildId(), context.sdkVersion()).reasons());
+            } catch (Exception e) { throw new IllegalStateException(e); }
+        };
+        assertEquals(List.of(), validate.get());
+        String target = query(db, "SELECT target_id FROM edges WHERE source_id='" + running + "' ORDER BY edge_id LIMIT 1").getFirst();
+        // Edges written past the store API: a guide source with another type, or with empty evidence, fails validation.
+        for (Object[] bad : new Object[][] {{com.luciadmcp.knowledge.domain.RelationshipType.USES_TYPE, "name TLcdDemo"},
+                {com.luciadmcp.knowledge.domain.RelationshipType.SEE_ALSO, ""}}) {
+            var type = (com.luciadmcp.knowledge.domain.RelationshipType) bad[0];
+            String evidence = (String) bad[1];
+            String edgeId = com.luciadmcp.knowledge.domain.ContentHashes.relationshipHash("1", running, type, target, evidence);
+            try (var connection = java.sql.DriverManager.getConnection("jdbc:sqlite:" + db.toAbsolutePath());
+                    var insert = connection.prepareStatement("INSERT INTO edges (edge_id, sdk_version, source_id, type, target_id, evidence) VALUES (?,?,?,?,?,?)")) {
+                insert.setString(1, edgeId); insert.setString(2, "1"); insert.setString(3, running);
+                insert.setString(4, type.name()); insert.setString(5, target); insert.setString(6, evidence);
+                insert.executeUpdate();
+                assertTrue(validate.get().contains(com.luciadmcp.knowledge.domain.BuildValidator.Reason.INVALID_IDENTITY), type + " '" + evidence + "'");
+                try (var delete = connection.prepareStatement("DELETE FROM edges WHERE edge_id=?")) { delete.setString(1, edgeId); delete.executeUpdate(); }
+            }
+        }
+        assertEquals(List.of(), validate.get());
+    }
+
     @Test void aMalformedGuideIsARecoverableFailureAndTheOthersAreStored() throws Exception {
         var result = ingest(temp.resolve("input"), g -> {
             guides(g);
