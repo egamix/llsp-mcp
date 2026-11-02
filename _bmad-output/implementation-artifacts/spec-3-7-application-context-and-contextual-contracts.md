@@ -110,4 +110,4 @@ Parent final verification after review patches: **14/14 Java story tests passed,
 
 Host Gradle verification (2026-11-03): the required command passed with the loopback workaround and forced test re-execution — domain 33, ingest-examples 8, cli 137 tests, zero failures, one Windows symlink-privilege skip; `checkDependencyDirection` passed; the HTTP test that failed in the direct run passed under Gradle.
 
-See [full commands, outcomes, limitations and matrix test audit](verification/STORY-3-7-VERIFICATION.md). The build workflow is complete and the story tracker remains `review`: only new format technical ratification remains open. Provider execution/publication/workflow integration are not completed by this story.
+See [full commands, outcomes, limitations and matrix test audit](verification/STORY-3-7-VERIFICATION.md). The owner ratified the context/1 and analysis-package/1 formats on 2026-11-03 (they include API mentions; the planned import-based grouping needs no format change). The story tracker is `done`. Provider execution/publication/workflow integration are not completed by this story.
