@@ -2,7 +2,8 @@
 title: 'Convert PDF and PPTX files to guide markdown with docling'
 type: 'feature'
 created: '2026-10-30'
-status: 'ready-for-dev'
+status: 'done'
+baseline_commit: '0c47050cbe7e2339be2cae40457bcec6865dc163'
 route: 'dispatch'
 review_loop_iteration: 0
 context: ['{project-root}/_bmad-output/implementation-artifacts/epic-9-context.md', '{project-root}/_bmad-output/implementation-artifacts/spike-9-1-docling-conversion.md']
@@ -53,16 +54,46 @@ context: ['{project-root}/_bmad-output/implementation-artifacts/epic-9-context.m
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `tools/docling-convert/requirements.txt` -- pin docling 2.145.0 and the CPU PyTorch index -- reproducible install
-- [ ] `tools/docling-convert/convert.py` -- CLI with `download-models --models DIR` and `convert --in DIR --out DIR --models DIR`. It covers: pairing, hashing and skipping, offline socket guard, the docling pipeline, notes split, code re-read, cleanup (entities, placeholders, a stray number before the first heading), header and markers, and `conversion-report.json` -- the feature
-- [ ] `tools/docling-convert/test_convert.py` -- unit tests for header, markers, notes split, cleanup, skip-unchanged and failure isolation, using fake documents. One real-docling test converts a PPTX generated with python-pptx inside a socket guard -- covers the matrix without the confidential decks
-- [ ] `tools/docling-convert/README.md` -- install, download models once, convert, rerun -- operator use
-- [ ] `docs/roadmap.md` -- mark 9.1 built -- status
+- [x] `tools/docling-convert/requirements.txt` -- pin docling 2.145.0 and the CPU PyTorch index -- reproducible install
+- [x] `tools/docling-convert/convert.py` -- CLI with `download-models --models DIR` and `convert --in DIR --out DIR --models DIR`. It covers: pairing, hashing and skipping, offline socket guard, the docling pipeline, notes split, code re-read, cleanup (entities, placeholders, a stray number before the first heading), header and markers, and `conversion-report.json` -- the feature
+- [x] `tools/docling-convert/test_convert.py` -- unit tests for header, markers, notes split, cleanup, skip-unchanged and failure isolation, using fake documents. One real-docling test converts a PPTX generated with python-pptx inside a socket guard -- covers the matrix without the confidential decks
+- [x] `tools/docling-convert/README.md` -- install, download models once, convert, rerun -- operator use
+- [x] `docs/roadmap.md` -- mark 9.1 built -- status
 
 **Acceptance Criteria:**
 - Given both training decks and a downloaded models folder, when `convert` runs, then it writes two markdown files and a report with no `FAILED` entry. The Lightspeed page 19 code block appears with its original line breaks, and the page 18 annotation lines are inside a notes block.
 - Given a second run on the same inputs, when `convert` runs, then both files are reported `UNCHANGED` and their bytes are identical.
 - Given any run, when a network connection is attempted inside the process, then it raises, and no test or run makes a network call.
+
+## Implementation Notes
+
+- Implemented directly in this session (no implementation subagent). Commits: `6bc85c9` (worker, tests, README, requirements), `899b0a8` (notes split and determinism, from a full-deck audit), `aef92c1` (worker hash ignores CRLF), `2bced70` (review fixes).
+- OCR uses RapidOCR with the PyTorch backend. The default backend needs onnxruntime, which is not installed. Models: `docling-layout-heron`, `docling-models` (TableFormer) and `RapidOcr`, about 730 MB, fetched by `download-models`.
+- The header also records `worker` (a hash of `convert.py` with line endings normalized), and the skip check includes it, so a changed worker reconverts. The report also lists `stale` outputs: markdown the worker wrote earlier whose source is gone or is now only a notes baseline. They are reported, not deleted.
+- The notes split compares each block with the PDF text layers by letters and digits only:
+  - a block that is exactly a note line is a note
+  - a block found on the plain page, or made of plain-page lines in any order, is slide content
+  - note lines merged into a block are cut out, and the rest stays only if it is on the plain page
+  - text with no text layer under it is OCR from a slide image and is slide content
+  - code and tables stay slide content unless a row is a note line
+  - note lines that no block carries are added from the text layer
+- Lines printed on at least half the pages (confidentiality footers) are dropped. Typographic `…` in code is kept as the text layer has it.
+- Verification tool outside the repo: `D:\tmp\docling-spike\audit_notes.py` checks, page by page, that every note-only line of the text layer sits in a notes block and nothing else does.
+- Known limits:
+  - one note line ("RGB elevation", Lightspeed page 94) is also a substring of slide text and stays in slide content
+  - nested bullets are flattened
+  - a few code blocks whose box re-read is empty keep docling's single-line text
+
+## Spec Change Log
+
+## Review Triage Log
+
+One review pass (verification-gap layer, subagent), 4 findings, all patched in `2bced70` with tests.
+
+- medium, patch: `D.pdf` beside `D.pptx` both wrote `D.md`. The second overwrote the first, and neither was ever skipped. Fix: the later source is reported FAILED with the conflicting name.
+- medium, patch: the output was written in place, so an interrupted write left a full header with a cut-off body, and later runs skipped it as UNCHANGED. Fix: write a temporary file, then `os.replace`.
+- medium, patch: outputs whose source was renamed, deleted or became a notes baseline stayed in the guides folder and would be ingested twice. Fix: they are listed under `stale` in the report and printed. Deleting them is left to the operator.
+- low, patch: the page-count-mismatch warning was lost on reruns, because UNCHANGED files carried no warning. Fix: the page counts are rechecked for UNCHANGED notes pairs.
 
 ## Verification
 

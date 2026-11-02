@@ -40,7 +40,8 @@ None open.
    (9.1). The guides ingester (3.5) reads that markdown as guide records and links sections to
    the API symbols they mention, the way samples are linked (9.2). Docling's models are
    downloaded once; conversion then runs offline as its own worker, never in the serving image
-   (9.3). Not built: the guides ingester is an empty stub.
+   (9.3). Built: the conversion worker (9.1, `tools/docling-convert/`). Not built: the guides
+   ingester is an empty stub.
 2. **Approved practices and workflows** (3.3, 3.4, 3.6). "How we do it here" notes, written as
    markdown in git, approved by a person, then ingested with a quality label. Agents never write
    into the live index.
@@ -102,7 +103,7 @@ Recorded in code reviews and not rechecked since, so some may be fixed.
 | 6 | Builds and activation | Minimum slice works; 6.1, 6.2, 6.5 not closed; 6.3, 6.4 left |
 | 7 | Agent skill and citations | Skill and plugin shipped; citation guarantee left |
 | 8 | Packaging for release | Not started |
-| 9 | PDF and slide-deck conversion | Not started; step 1 |
+| 9 | PDF and slide-deck conversion | 9.1 conversion worker done; 9.2 and 9.3 left |
 | 10 | Measure it on real tasks | Not started |
 
 ## Where the detail lives
