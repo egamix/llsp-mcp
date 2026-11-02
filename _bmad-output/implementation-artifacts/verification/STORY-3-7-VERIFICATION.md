@@ -1,8 +1,8 @@
 # Story 3.7 implementation verification — 2026-11-02
 
-Implementation and independent workflow code review are complete; new-format technical review
-and host Gradle verification remain pending. No provider, active build, runtime schema, read tool
-or SDK proof rule was changed.
+Implementation and independent workflow code review are complete; host Gradle verification
+passed on 2026-11-03 (see below); new-format technical review remains pending. No provider,
+active build, runtime schema, read tool or SDK proof rule was changed.
 
 ## Executed checks
 
@@ -39,7 +39,23 @@ or SDK proof rule was changed.
 All named story tests above ran and passed. Missing/altered evidence cannot produce a usable
 read; syntactically valid copied approval only validates a binding and has no authorization API.
 
-## Required Gradle limitation
+## Host Gradle verification (2026-11-03)
+
+Run on master at `3bdae5f` from `app`, with the loopback workaround and forced test re-execution:
+
+```powershell
+$env:JAVA_TOOL_OPTIONS='-Djdk.net.unixdomain.tmpdir=D:/tmp/jdk'
+./gradlew.bat :domain:cleanTest :domain:test :ingest-examples:cleanTest :ingest-examples:test :cli:cleanTest :cli:test checkDependencyDirection --console=plain
+```
+
+`BUILD SUCCESSFUL`. Results: domain 33, ingest-examples 8, cli 137 tests; **zero failures or
+errors**. One skip: `IngestArgumentContractTest.outputSymlinkedIntoInputDirectoryIsRejected`
+(Windows symlink privilege, the same abort as the direct run). `checkDependencyDirection` passed
+in all 12 modules. `MvpConnectionTest.publishedImportSurvivesDeletionAndRealSdkConnection`
+passed under Gradle, so the earlier `HTTP_START_FAILED` came from the direct-run harness, not
+production code. This supersedes the limitation below.
+
+## Required Gradle limitation (2026-11-02, superseded)
 
 From `app`, attempted:
 
