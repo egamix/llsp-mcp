@@ -94,6 +94,25 @@ class GuideLinkerTest {
         assertEquals(5, links.size(), "one verdict per distinct name: " + links.keySet());
     }
 
+    @Test void legacyCatalogConstructorAnchorsResolveToTheConstructor() {
+        // A JDK 8 Javadoc catalog stores constructor anchors as TypeName-params-, like the guides link to.
+        var catalog = List.of(
+                type("t-legacy", "com.luciad.model.TLcdLegacy", "com/luciad/model/TLcdLegacy.html"),
+                member("m-legacy-ctor", "com.luciad.model.TLcdLegacy", "CONSTRUCTOR", "TLcdLegacy(Iterable)",
+                        "com/luciad/model/TLcdLegacy.html", "TLcdLegacy-java.lang.Iterable-"),
+                type("t-inner", "com.luciad.model.TLcdOuter.Inner", "com/luciad/model/TLcdOuter.Inner.html"),
+                member("m-inner-ctor", "com.luciad.model.TLcdOuter.Inner", "CONSTRUCTOR", "Inner()",
+                        "com/luciad/model/TLcdOuter.Inner.html", "Inner--"));
+        var sections = new GuideExtractor().extract(SDK, "articles/x.html", ("<html><body><h1>T</h1><p>"
+                + a("com/luciad/model/TLcdLegacy.html#TLcdLegacy-java.lang.Iterable-", "legacy") + " "
+                + a("com/luciad/model/TLcdOuter.Inner.html#Inner--", "inner") + "</p></body></html>").getBytes(StandardCharsets.UTF_8)).sections();
+        var links = new GuideLinker(catalog, SDK).link(sections.getFirst()).stream()
+                .collect(Collectors.toMap(l -> l.resolution().originalToken(), Function.identity()));
+        assertEquals("m-legacy-ctor", links.get("legacy").resolution().selectedTargetId());
+        assertEquals(ReferenceResolution.Kind.MEMBER_LOCATOR, links.get("legacy").resolution().kind());
+        assertEquals("m-inner-ctor", links.get("inner").resolution().selectedTargetId());
+    }
+
     @Test void anchorsNormalizeAcrossLegacyAndModernForms() {
         assertEquals("getScale()", GuideLinker.normalizeAnchor("getScale--", "ILcdGXYView"));
         assertEquals("setZoom(double)", GuideLinker.normalizeAnchor("setZoom-double-", "X"));

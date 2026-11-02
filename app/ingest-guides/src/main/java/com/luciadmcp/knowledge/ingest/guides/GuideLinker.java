@@ -41,7 +41,7 @@ public final class GuideLinker {
                 byFqn.computeIfAbsent(r.typeFqn(), k -> new ArrayList<>()).add(stored);
                 bySimple.computeIfAbsent(r.simpleName(), k -> new ArrayList<>()).add(stored);
             } else if (!r.anchor().isEmpty()) {
-                byPathAnchor.computeIfAbsent(r.relativePath() + "#" + normalizeAnchor(r.anchor(), ""), k -> new ArrayList<>()).add(stored);
+                byPathAnchor.computeIfAbsent(r.relativePath() + "#" + normalizeAnchor(r.anchor(), pageTypeName(r.relativePath())), k -> new ArrayList<>()).add(stored);
             }
         }
     }
@@ -60,10 +60,8 @@ public final class GuideLinker {
         switch (m.kind()) {
             case JAVADOC_LINK -> {
                 missing = ReferenceResolution.Reason.MISSING_LOCATOR;
-                String stem = m.javadocPath().substring(m.javadocPath().lastIndexOf('/') + 1).replaceFirst("\\.html$", "");
-                stem = stem.substring(stem.lastIndexOf('.') + 1);
                 List<StoredCatalogRecord> members = m.anchor().isEmpty() ? List.of()
-                        : byPathAnchor.getOrDefault(m.javadocPath() + "#" + normalizeAnchor(m.anchor(), stem), List.of());
+                        : byPathAnchor.getOrDefault(m.javadocPath() + "#" + normalizeAnchor(m.anchor(), pageTypeName(m.javadocPath())), List.of());
                 if (!members.isEmpty()) { kind = ReferenceResolution.Kind.MEMBER_LOCATOR; matches = members; }
                 else { kind = ReferenceResolution.Kind.LOCAL_LOCATOR; matches = typeByPath.getOrDefault(m.javadocPath(), List.of()); }
             }
@@ -100,6 +98,12 @@ public final class GuideLinker {
      * types reduced to simple names, generics erased, arrays and varargs as {@code []}. A legacy anchor whose
      * name is the page's type name is a constructor. Field anchors pass through.
      */
+    /** Simple type name of a Javadoc page: the file stem after its last '.' (nested types are {@code Outer.Inner.html}). */
+    static String pageTypeName(String javadocPath) {
+        String stem = javadocPath.substring(javadocPath.lastIndexOf('/') + 1).replaceFirst("\\.html$", "");
+        return stem.substring(stem.lastIndexOf('.') + 1);
+    }
+
     static String normalizeAnchor(String anchor, String typeName) {
         String a = anchor.strip();
         if (a.isEmpty()) return "";
