@@ -42,6 +42,15 @@ Decided 2026-11-02:
 
 New technical contracts will be refined/reviewed in 3.7. Existing contract approvals remain valid.
 
+
+Noted 2026-11-02:
+
+- **Before starting 3.8** (contextual analysis with a model, on branch
+  `codex/story-3-7-application-context`): ask the owner whether to run a small first round of the
+  real-task check (10.1) first. 3.8–3.11 are the expensive part, and nobody has measured yet
+  whether the ingested guides and samples help agents. Details: `epics.md`, "Before starting
+  Story 3.8".
+
 ## Next, in this order
 
 1. **Guides, PDFs and slide decks** (3.5 and Feature 9). A docling step converts PDF and PPTX
@@ -49,8 +58,9 @@ New technical contracts will be refined/reviewed in 3.7. Existing contract appro
    (9.1). The guides ingester (3.5) reads that markdown as guide records and links sections to
    the API symbols they mention, the way samples are linked (9.2). Docling's models are
    downloaded once; conversion then runs offline as its own worker, never in the serving image
-   (9.3). Built: the conversion worker (9.1, `tools/docling-convert/`). Not built: the guides
-   ingester is an empty stub. Approval metadata (3.3) can proceed alongside this source work.
+   (9.3). Built: the conversion worker (9.1, `tools/docling-convert/`) and the guides ingester
+   (3.5, allowlisted HTML and converted markdown). Not built: 9.2 (source kind, page/slide
+   citations) and 9.3. Approval metadata (3.3) can proceed alongside this source work.
 2. **Contextual understanding** (3.7–3.11). Preserve sample roots/nested package structure and guide context, analyze them using the configured provider, review the frozen output, then store concepts and cross-file implementation explanations with code/API/section citations. Search, record fetch and relationships use the existing six tools. Start 3.7 alongside guide source work; provider adapters, analysis, stored retrieval and the complete resumable workflow follow. Javadoc supplies API facts; the model does not invent verified APIs. This is normal guide/sample ingestion, not an optional detached utility. Partial/failing/review-waiting analysis is visible; Javadoc-only ingestion stays model-free.
 3. **Approved practices and workflows** (3.3, 3.4, 3.6). "How we do it here" notes, written as
    markdown in git, approved by a person, then ingested with a quality label. Agents never write
@@ -108,7 +118,7 @@ Recorded in code reviews and not rechecked since, so some may be fixed.
 |---|---|---|
 | 1 | Project skeleton, ingest command | Done |
 | 2 | Javadoc extraction and storage | Done |
-| 3 | Samples, guides, contextual knowledge, workflows, practices | Samples done; 3.7 implemented and code-reviewed, awaiting technical ratification/Gradle-host verification; 3.8–3.11 remain backlog; next steps 1–3 |
+| 3 | Samples, guides, contextual knowledge, workflows, practices | Samples and guides (3.5) done; 3.7 implemented and code-reviewed, awaiting technical ratification/Gradle-host verification; 3.8–3.11 remain backlog; next steps 1–3 |
 | 4 | Search (exact + keyword) | Done; vector part parked |
 | 5 | The MCP tools | Six tools work; some Work Items open for polish |
 | 6 | Builds and activation | Minimum slice works; 6.1, 6.2, 6.5 not closed; 6.3, 6.4 left |

@@ -16,6 +16,7 @@ import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Savepoint;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
@@ -80,7 +81,15 @@ public final class SqliteRelationshipStore implements RelationshipStore {
     /** Structural edges carry no evidence (AD-30); the column exists for Epic-3 example reuse. */
     private static final String STRUCTURAL_EVIDENCE = "";
 
+    /**
+     * Edges and resolutions a batched writer commits together. A transaction per row costs a journal
+     * create/sync/delete each (~10 ms on Windows), which dominated full-SDK ingests.
+     */
+    static final int BATCH_ROWS = 5_000;
+
     private final Connection connection;
+    private final boolean batched;
+    private int uncommitted;
     private BoundedRelationshipTraversal traversal;
     private java.util.Optional<com.luciadmcp.knowledge.domain.SymbolSourceBinding> servingBinding=java.util.Optional.empty();
     @Override public java.util.Optional<com.luciadmcp.knowledge.domain.SymbolSourceBinding> servingBinding() { return servingBinding; }
@@ -92,7 +101,7 @@ public final class SqliteRelationshipStore implements RelationshipStore {
      */
     public SqliteRelationshipStore(Path dbPath, String buildId,
             com.luciadmcp.knowledge.domain.RelationshipScope scope, byte[] signingKey) {
-        this(requireExisting(dbPath, buildId, scope, signingKey), true);
+        this(requireExisting(dbPath, buildId, scope, signingKey), true, false);
         try {
             try (Statement stmt = connection.createStatement()) {
                 stmt.execute("PRAGMA query_only=ON");
@@ -143,10 +152,20 @@ public final class SqliteRelationshipStore implements RelationshipStore {
      * @param dbPath the build-scoped SQLite file path (coordinator-owned; AD-25)
      */
     public SqliteRelationshipStore(Path dbPath) {
-        this(dbPath, false);
+        this(dbPath, false, false);
     }
 
-    private SqliteRelationshipStore(Path dbPath, boolean readOnly) {
+    /**
+     * Opens a bulk-load writer: edges and resolutions commit every {@link #BATCH_ROWS} rows and on
+     * {@link #close()} instead of one transaction each; each resolution stays atomic through a savepoint.
+     * The caller must be the file's only writer until it closes the store.
+     */
+    public static SqliteRelationshipStore batchedWriter(Path dbPath) {
+        return new SqliteRelationshipStore(dbPath, false, true);
+    }
+
+    private SqliteRelationshipStore(Path dbPath, boolean readOnly, boolean batched) {
+        this.batched = batched;
         if (dbPath == null) {
             throw new IllegalArgumentException("dbPath must not be null");
         }
@@ -181,11 +200,21 @@ public final class SqliteRelationshipStore implements RelationshipStore {
                         + "resolution_id INTEGER NOT NULL, candidate_id TEXT NOT NULL, "
                         + "PRIMARY KEY(resolution_id,candidate_id))");
             }
+            if (batched) opened.setAutoCommit(false);
             this.connection = opened;
         } catch (SQLException e) {
             closeQuietly(opened);
             throw new IllegalStateException("could not open relationship store at " + absolute, e);
         }
+    }
+
+    /** Counts one completed row write; a batched writer commits once its batch is full. */
+    private void wrote() {
+        if (!batched || ++uncommitted < BATCH_ROWS) return;
+        try {
+            connection.commit();
+            uncommitted = 0;
+        } catch (SQLException e) { throw new IllegalStateException("could not commit relationship batch", e); }
     }
 
     private static void closeQuietly(Connection connection) {
@@ -200,28 +229,34 @@ public final class SqliteRelationshipStore implements RelationshipStore {
     }
 
     @Override
-    public PutResult putExampleLink(String sdkVersion, String exampleRecordId,
+    public PutResult putRecordLink(String sdkVersion, String sourceRecordId,
             com.luciadmcp.knowledge.domain.RelationshipType type, String targetKey, String evidence) {
-        if (!EXAMPLE_TYPES.contains(type)) throw new IllegalArgumentException("not an example relationship type: " + type);
         if (evidence == null || evidence.isBlank() || evidence.length() > 2048) throw new IllegalArgumentException("bounded evidence required");
+        String sourceType;
         try (PreparedStatement ps = connection.prepareStatement(
-                "SELECT 1 FROM knowledge_records WHERE record_id=? AND sdk_version=? AND record_type='EXAMPLE'")) {
-            ps.setString(1, exampleRecordId); ps.setString(2, sdkVersion);
+                "SELECT record_type FROM knowledge_records WHERE record_id=? AND sdk_version=? AND record_type IN ('EXAMPLE','GUIDE')")) {
+            ps.setString(1, sourceRecordId); ps.setString(2, sdkVersion);
             try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next()) throw new IllegalStateException("no example record " + exampleRecordId + " (SDK version " + sdkVersion + ")");
+                if (!rs.next()) throw new IllegalStateException("no example or guide record " + sourceRecordId + " (SDK version " + sdkVersion + ")");
+                sourceType = rs.getString(1);
             }
-        } catch (SQLException e) { throw new IllegalStateException("could not read example record", e); }
+        } catch (SQLException e) { throw new IllegalStateException("could not read link source record", e); }
+        // Story 3.2: examples link with USES_TYPE/CONSTRUCTS/CALLS; Story 3.5: guides link with SEE_ALSO only.
+        if (!("GUIDE".equals(sourceType) ? GUIDE_TYPES : EXAMPLE_TYPES).contains(type))
+            throw new IllegalArgumentException("not a " + sourceType.toLowerCase(java.util.Locale.ROOT) + " relationship type: " + type);
         String targetId = resolveRecordId(sdkVersion, targetKey);
         if (targetId == null) throw new IllegalStateException("no catalog record for target key '" + targetKey + "' (SDK version " + sdkVersion + ")");
-        String edgeId = ContentHashes.relationshipHash(sdkVersion, exampleRecordId, type, targetId, evidence);
+        String edgeId = ContentHashes.relationshipHash(sdkVersion, sourceRecordId, type, targetId, evidence);
         try (PreparedStatement ps = connection.prepareStatement(
                 "INSERT INTO edges (edge_id, sdk_version, source_id, type, target_id, evidence) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(edge_id) DO NOTHING")) {
-            ps.setString(1, edgeId); ps.setString(2, sdkVersion); ps.setString(3, exampleRecordId);
+            ps.setString(1, edgeId); ps.setString(2, sdkVersion); ps.setString(3, sourceRecordId);
             ps.setString(4, type.name()); ps.setString(5, targetId); ps.setString(6, evidence);
-            return new PutResult(edgeId, ps.executeUpdate() == 1 ? PutStatus.INSERTED : PutStatus.DUPLICATE);
+            PutStatus status = ps.executeUpdate() == 1 ? PutStatus.INSERTED : PutStatus.DUPLICATE;
+            wrote();
+            return new PutResult(edgeId, status);
         } catch (SQLException e) {
             if (isIdentityConstraintViolation(e)) return new PutResult(edgeId, PutStatus.IDENTITY_CLASH);
-            throw new IllegalStateException("could not persist example link " + edgeId, e);
+            throw new IllegalStateException("could not persist record link " + edgeId, e);
         }
     }
 
@@ -266,6 +301,7 @@ public final class SqliteRelationshipStore implements RelationshipStore {
             ps.setString(5, targetId);
             ps.setString(6, STRUCTURAL_EVIDENCE);
             ps.executeUpdate();
+            wrote();
             return new PutResult(edgeId, PutStatus.INSERTED);
         } catch (SQLException e) {
             // Defensive: a UNIQUE(identity) violation without an edge_id match means a different
@@ -333,8 +369,12 @@ public final class SqliteRelationshipStore implements RelationshipStore {
                 }
             }
         } catch (SQLException e) { throw new IllegalStateException("could not query reference occurrence", e); }
+        // A batched writer is already inside its batch transaction: a savepoint keeps this occurrence and
+        // its candidates atomic within it. Otherwise the occurrence is its own transaction.
+        Savepoint savepoint = null;
         try {
-            connection.setAutoCommit(false);
+            if (batched) savepoint = connection.setSavepoint();
+            else connection.setAutoCommit(false);
             try (PreparedStatement ps = connection.prepareStatement(
                     "INSERT INTO reference_resolutions(sdk_version,source_id,source_path,source_anchor,type,token,locator,status,kind,reason,selected_id) VALUES(?,?,?,?,?,?,?,?,?,?,?)")) {
                 String[] values = {r.sdkVersion(), r.sourceId(), r.sourcePath(), r.sourceAnchor(),
@@ -352,25 +392,39 @@ public final class SqliteRelationshipStore implements RelationshipStore {
                     ps.setLong(1, id); ps.setString(2, candidate); ps.executeUpdate();
                 }
             }
-            connection.commit();
+            if (savepoint == null) connection.commit();
+            else connection.releaseSavepoint(savepoint);
         } catch (SQLException e) {
-            try { connection.rollback(); } catch (SQLException rollback) { e.addSuppressed(rollback); }
+            try {
+                if (savepoint == null) connection.rollback();
+                else { connection.rollback(savepoint); connection.releaseSavepoint(savepoint); }
+            } catch (SQLException rollback) { e.addSuppressed(rollback); }
             throw new IllegalStateException("could not persist reference evidence", e);
         } finally {
-            try { connection.setAutoCommit(true); }
-            catch (SQLException e) { throw new IllegalStateException("could not restore evidence transaction", e); }
+            if (!batched) {
+                try { connection.setAutoCommit(true); }
+                catch (SQLException e) { throw new IllegalStateException("could not restore evidence transaction", e); }
+            }
         }
+        wrote();
     }
 
     private void validateResolution(ReferenceResolution r) {
         if (r == null) throw new IllegalArgumentException("resolution must not be null");
         String sql = "SELECT relative_path, anchor FROM records WHERE sdk_version=? AND record_id=?";
-        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+        // Story 3.5: a GUIDE record may also be the source; its provenance is its own citation path and anchor.
+        String guide = "SELECT source_path, COALESCE(source_anchor,'') FROM knowledge_records WHERE sdk_version=? AND record_id=? AND record_type='GUIDE'";
+        try (PreparedStatement ps = connection.prepareStatement(sql); PreparedStatement gs = connection.prepareStatement(guide)) {
             ps.setString(1, r.sdkVersion()); ps.setString(2, r.sourceId());
+            gs.setString(1, r.sdkVersion()); gs.setString(2, r.sourceId());
+            boolean valid;
             try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next() || !r.sourcePath().equals(rs.getString(1)) || !r.sourceAnchor().equals(rs.getString(2)))
-                    throw new IllegalStateException("invalid reference source provenance");
+                valid = rs.next() && r.sourcePath().equals(rs.getString(1)) && r.sourceAnchor().equals(rs.getString(2));
             }
+            if (!valid) try (ResultSet rs = gs.executeQuery()) {
+                valid = rs.next() && r.sourcePath().equals(rs.getString(1)) && r.sourceAnchor().equals(rs.getString(2));
+            }
+            if (!valid) throw new IllegalStateException("invalid reference source provenance");
             for (String candidate : r.candidateIds()) {
                 ps.setString(2, candidate);
                 try (ResultSet rs = ps.executeQuery()) {
@@ -394,6 +448,22 @@ public final class SqliteRelationshipStore implements RelationshipStore {
                 }
             }
         } catch (SQLException e) { throw new IllegalStateException("could not read reference evidence", e); }
+        return List.copyOf(result);
+    }
+
+    @Override
+    public List<ReferenceResolution> guideResolutions(RelationshipScope scope) {
+        List<ReferenceResolution> result = new ArrayList<>();
+        String sql = "SELECT r.* FROM reference_resolutions r JOIN knowledge_records s ON s.record_id=r.source_id "
+                + "AND s.sdk_version=r.sdk_version AND s.record_type='GUIDE' AND s.source_path=r.source_path "
+                + "AND COALESCE(s.source_anchor,'')=r.source_anchor "
+                + "WHERE r.sdk_version=? ORDER BY r.source_id,r.type,r.token,r.locator";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setString(1, scope.sdkVersion());
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) result.add(readResolution(rs, scope.sdkVersion()));
+            }
+        } catch (SQLException e) { throw new IllegalStateException("could not read guide reference evidence", e); }
         return List.copyOf(result);
     }
 
@@ -424,8 +494,10 @@ public final class SqliteRelationshipStore implements RelationshipStore {
     @Override
     public void close() {
         try {
+            if (batched) connection.commit();
             connection.close();
         } catch (SQLException e) {
+            closeQuietly(connection);
             throw new IllegalStateException("could not close relationship store", e);
         }
     }

@@ -42,7 +42,7 @@
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
 generated: 2026-08-24
-last_updated: 2026-11-02  # 3.7 review: implemented and independently reviewed; technical ratification/Gradle-host verification pending
+last_updated: 2026-11-02  # 3.7 review: implemented and independently reviewed; technical ratification/Gradle-host verification pending; 3.5 done (guides ingester, verified on real 2024.0, review fixes applied); ingest writes batched (13.6 min full build); 9.1 done (conversion worker); Epic 9 replaced by PDF/PPTX conversion into guides; 5.3c retired; 8.4 superseded by 9.3 (prior: 2026-10-28 synced: 3.2 done, 7.1 plugin shipped, Epic 1 closed, six-tool MVP recorded)
 project: luciad-mcp
 project_key: NOKEY
 tracking_system: file-system
@@ -81,7 +81,7 @@ development_status:
   # Rescoped: compiled Workflow recipes and required knowledge dependencies.
   3-4-ingest-and-link-workflow-documents: backlog
   # Rescoped: selected allowed local guide sections only.
-  3-5-parse-and-link-guide-tutorial-articles: backlog
+  3-5-parse-and-link-guide-tutorial-articles: done
   3-6-compile-approved-engineering-practices: backlog
   # Approved contextual-ingestion extension (2026-11-02); implementation not started.
   3-7-preserve-application-context-and-freeze-contextual-contracts: review
@@ -228,6 +228,22 @@ deferred_scope:
     reason: "Superseded 2026-10-29 by 9.3: the separate image is the docling conversion worker."
     reactivation_gate: "Diagnosed task gap; controlled benefit; preserved safety; owner approval. Training also requires provenance, governance and version decisions."
     replacement_capability_owners: "8.1/8.2 lexical profile packaging"
+
+# Ideas with no Feature or Work Item yet. Never scheduled; list them when reporting remaining work or inputs.
+parked_ideas:
+  decompiled-implementation-evidence:
+    recorded: 2026-10-29
+    summary: "Decompiled SDK classes (plus a manifest naming the original JAR) as debugging evidence, kept apart from supported-API knowledge."
+    gates: "Luciad licence check; AD-10 amendment; new implementation-evidence contract; pilot on real questions the docs failed to answer; owner approval."
+    details: "deferred-work.md#future-idea-decompiled-implementation-evidence-2026-10-29; epics.md 'Parked ideas'"
+
+# Checks an agent must make before starting a Work Item. Keep these when merging other branches.
+pre_start_checks:
+  3-8-run-configurable-analysis-providers:
+    recorded: 2026-11-02
+    check: "Ask the owner whether to run a small first round of the real-task check (10.1) before 3.8. Do not start 3.8 until answered."
+    reason: "3.8-3.11 are the expensive part; nobody has measured whether the already-ingested guides and samples help agents or where the real gap is."
+    details: "epics.md 'Before starting Story 3.8'"
 
 planning_application:
   approved_at: 2026-10-02

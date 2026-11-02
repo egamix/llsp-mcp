@@ -26,9 +26,14 @@ All six tools are read-only. Every request needs `"contractVersion": "read-tools
 | `coverage` | `{complete, reason}`: whether the ingested docs are complete |
 
 Records (search hits, resolve matches, fetched records) share one shape:
-`recordId`, `recordType` (`API`, `NARRATIVE`, `EXAMPLE`, …), `symbol` (encoded coordinate, null
-for examples and narratives), `proof`, `matchedBy` (`COORDINATE`, `ALIAS`, `LEXICAL`, …),
-`citations[]` with `locator` = `{relativePath, anchor, lines: {first, last}, …}`, and `snippet`.
+`recordId`, `recordType` (`API`, `NARRATIVE`, `EXAMPLE`, `GUIDE`, …), `symbol` (encoded coordinate,
+null for examples, guides and narratives), `proof`, `matchedBy` (`COORDINATE`, `ALIAS`, `LEXICAL`, …),
+`citations[]` with `locator` = `{relativePath, anchor, lines: {first, last}, section, …}`, and `snippet`.
+
+`GUIDE` records are one section of an allowlisted guide file under `--guides`: an SDK article
+(`relativePath` plus the heading `anchor` and `section`; the preamble has no anchor) or a converted
+training deck (markdown `lines` and `section`, and a `pages` or `slides` block with the page range;
+speaker notes are a `NOTE` block labelled `notes`). The section title is `Article > Heading`.
 
 ## search_knowledge
 
@@ -93,11 +98,15 @@ for examples and narratives), `proof`, `matchedBy` (`COORDINATE`, `ALIAS`, `LEXI
     `DIRECT_SUBCLASS`, `RETURN_TYPE`, `PARAMETER_TYPE`, `CONSTRUCTOR_PARAMETER_TYPE`,
     `THROWS_TYPE`, `FIELD_TYPE`, `OVERRIDES`, `SPECIFIED_BY`, `SEE_ALSO`.
   - Sample code: `USES_TYPE`, `CONSTRUCTS`, `CALLS` (source is an example record ID).
+  - Guides: `SEE_ALSO` from a guide record ID to each catalog symbol the section names exactly
+    (a Javadoc link, a fully qualified name, or a simple name only one type has). Ambiguous and
+    unknown names get no edge.
 - `data.nodes[]`: keys reached; `data.edges[]`: `{edgeId, sourceId, targetId, type, proof}`.
-  Keys are canonical keys for SDK symbols and record IDs for examples.
+  Keys are canonical keys for SDK symbols and record IDs for examples and guides.
 - `data.nodeSummaries[]`: one per node, same order: `{key, recordId, recordType, kind, signature,
-  summary, locator}`. `signature` is the Javadoc signature (examples: the type/member name),
-  `summary` the first sentence of the description (examples: the sample's Javadoc), both capped.
+  summary, locator}`. `signature` is the Javadoc signature (examples: the type/member name;
+  guides: the section title), `summary` the first sentence of the description (examples: the
+  sample's Javadoc; guides: the first paragraph), both capped.
   Use it to pick which nodes to fetch; pass `recordId` to `get_record` for the full documentation
   and cite `locator`. Null fields mean the build stores nothing there (no record, or no
   documentation); do not fill them in.

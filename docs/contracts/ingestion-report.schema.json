@@ -375,6 +375,141 @@
           "type": "null"
         }
       ]
+    },
+    "guides": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "allowlist": {
+              "enum": [
+                "FOUND",
+                "NOT_FOUND"
+              ]
+            },
+            "patterns": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "filesSelected": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "filesSkipped": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "filesFailed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "sectionsStored": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "sectionsFailed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "names": {
+              "type": "object",
+              "properties": {
+                "exact": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "ambiguous": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "unresolved": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "exact",
+                "ambiguous",
+                "unresolved"
+              ],
+              "additionalProperties": false
+            },
+            "files": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "status": {
+                    "enum": [
+                      "STORED",
+                      "PARTIAL",
+                      "FAILED",
+                      "EMPTY"
+                    ]
+                  },
+                  "sectionsStored": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "sectionsFailed": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "exact": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "ambiguous": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "unresolved": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "warnings": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                "required": [
+                  "path",
+                  "status",
+                  "sectionsStored",
+                  "sectionsFailed",
+                  "exact",
+                  "ambiguous",
+                  "unresolved",
+                  "warnings"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "allowlist",
+            "patterns",
+            "filesSelected",
+            "filesSkipped",
+            "filesFailed",
+            "sectionsStored",
+            "sectionsFailed",
+            "names",
+            "files"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
     }
   },
   "required": [

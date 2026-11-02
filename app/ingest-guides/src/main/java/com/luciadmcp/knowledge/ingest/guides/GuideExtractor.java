@@ -1,0 +1,33 @@
+package com.luciadmcp.knowledge.ingest.guides;
+
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CodingErrorAction;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Story 3.5: one allowlisted guide file to {@code GUIDE} sections. {@code .html} goes to
+ * {@link HtmlGuideExtractor}, {@code .md} to {@link MarkdownGuideExtractor}. A file that is not valid UTF-8
+ * is malformed: it yields no sections and one failure. Pure: same bytes, same records, IDs and hashes.
+ */
+public final class GuideExtractor {
+    private final HtmlGuideExtractor html = new HtmlGuideExtractor();
+    private final MarkdownGuideExtractor markdown = new MarkdownGuideExtractor();
+
+    public GuideSection.Result extract(String sdkVersion, String relativePath, byte[] bytes) {
+        String text;
+        try {
+            text = StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes)).toString();
+        } catch (CharacterCodingException e) {
+            return new GuideSection.Result(List.of(), List.of(relativePath + ": malformed guide file: not valid UTF-8"), List.of());
+        }
+        if (text.startsWith("﻿")) text = text.substring(1);
+        String lower = relativePath.toLowerCase(Locale.ROOT);
+        if (lower.endsWith(".md")) return markdown.extract(sdkVersion, relativePath, text, bytes);
+        if (lower.endsWith(".html")) return html.extract(sdkVersion, relativePath, text, bytes);
+        return new GuideSection.Result(List.of(), List.of(relativePath + ": not a guide file (.html or .md)"), List.of());
+    }
+}
