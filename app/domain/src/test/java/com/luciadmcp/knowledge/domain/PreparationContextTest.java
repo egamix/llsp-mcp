@@ -28,7 +28,7 @@ class PreparationContextTest {
         var u=unit("guide/a.txt",Descriptor.file());var c=PreparationContext.create("2024.1","test/1",HASH,HASH,List.of(u),List.of());
         var e=new Evidence(u.id(),HASH,1,2,u.descriptor());
         var output=AnalysisPackage.create(c.digest(),new AnalysisPackage.Provider("offline","fixture",HASH),HASH,
-                List.of(new AnalysisPackage.Claim("c1",AnalysisPackage.Classification.CONCEPT_CANDIDATE,"Concept","Candidate explanation",List.of(e))),List.of(),List.of());
+                List.of(new AnalysisPackage.Claim("c1",AnalysisPackage.Classification.CONCEPT_CANDIDATE,"Concept","Candidate explanation",List.of(e),List.of())),List.of(),List.of());
         var copied=new AnalysisPackage.Approval("analysis-approval/1","claimed owner",output.digest(),c.digest(),output.evidenceDigest());
         assertDoesNotThrow(()->copied.validateBinding(output));
         assertTrue(Arrays.stream(AnalysisPackage.Approval.class.getMethods()).noneMatch(m->m.getName().toLowerCase().contains("authoriz")));

@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CONTRACTS = ROOT / "docs/contracts"
 FIXTURES = CONTRACTS / "fixtures/contextual"
 CONTEXT_DIGEST = "ab095fc52f9767a86ed7910107734119510768e3984cad6aa568ead5e40473c1"
-OUTPUT_DIGEST = "44a64b9b467be067e1a412cf54c8a0ce8a790c8a875015db8a418cdab2d13377"
+OUTPUT_DIGEST = "4d7c5f20f536c4da49265fbfc77a61fd1cc2ae2844ad146514bd1fa18b8524dc"
 
 
 def digest(domain, fields):
@@ -92,6 +92,12 @@ class ContextualPreparationTest(unittest.TestCase):
             for ref in claim["evidence"]:
                 fields += evidence_fields(ref)
                 all_evidence += evidence_fields(ref)
+            fields += [str(len(claim["apiMentions"]))]
+            for mention in claim["apiMentions"]:
+                fields += [mention["token"], str(len(mention["evidence"]))]
+                for ref in mention["evidence"]:
+                    fields += evidence_fields(ref)
+                    all_evidence += evidence_fields(ref)
         fields += [str(len(output["associations"]))]
         for association in output["associations"]:
             fields += [association[k] for k in ("type", "fromClaim", "targetSourceId")] + [str(len(association["evidence"]))]

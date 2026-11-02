@@ -80,7 +80,7 @@ class PrepareContextCommandTest {
     @Test void multiSourceAnalysisAndCopiedApprovalRemainCandidatesAndStaleRejects() throws Exception {
         var store=prepare(samples(),"out");var refs=store.context().units().stream().map(u->new Evidence(u.id(),u.sourceHash(),1,1,u.descriptor())).toList();
         var result=AnalysisPackage.create(store.context().digest(),new AnalysisPackage.Provider("fixture","offline","a".repeat(64)),"b".repeat(64),
-                List.of(new AnalysisPackage.Claim("c1",AnalysisPackage.Classification.EXPLANATION_CANDIDATE,"concept","Explanation",refs)),
+                List.of(new AnalysisPackage.Claim("c1",AnalysisPackage.Classification.EXPLANATION_CANDIDATE,"concept","Explanation",refs,List.of(new AnalysisPackage.ApiMention("TLcdFoo",refs.subList(0,1))))),
                 List.of(new AnalysisPackage.Association(AnalysisPackage.AssociationType.EXPLAINS,"c1",refs.getFirst().sourceId(),refs)),List.of("partial"));
         Path artifact=ContextSnapshotStore.writeAnalysis(temp.resolve("analysis"),result,store);assertEquals(result,ContextSnapshotStore.readAnalysis(artifact,store));
         var approval=new AnalysisPackage.Approval("analysis-approval/1","claimed-human",result.digest(),store.context().digest(),result.evidenceDigest());
@@ -90,7 +90,7 @@ class PrepareContextCommandTest {
         assertThrows(IllegalArgumentException.class,()->ContextSnapshotStore.readApproval(file,result));
         Files.writeString(file,new String(ContextSnapshotStore.bytes(result)).replaceFirst("\\{","{\"approval\":true,"));
         assertThrows(IllegalArgumentException.class,()->ContextSnapshotStore.readAnalysis(file,store));
-        var foreign=AnalysisPackage.create(store.context().digest(),result.provider(),result.recipeDigest(),List.of(new AnalysisPackage.Claim("c1",AnalysisPackage.Classification.CONCEPT_CANDIDATE,"a","b",List.of(new Evidence("foreign",refs.getFirst().sourceHash(),1,1,Descriptor.file())))),List.of(),List.of());
+        var foreign=AnalysisPackage.create(store.context().digest(),result.provider(),result.recipeDigest(),List.of(new AnalysisPackage.Claim("c1",AnalysisPackage.Classification.CONCEPT_CANDIDATE,"a","b",List.of(new Evidence("foreign",refs.getFirst().sourceHash(),1,1,Descriptor.file())),List.of())),List.of(),List.of());
         assertThrows(IllegalArgumentException.class,()->foreign.validate(store));
         Files.delete(store.directory().resolve("sources").resolve(refs.getFirst().sourceHash()));assertThrows(IllegalArgumentException.class,()->result.validate(store));
     }
@@ -110,7 +110,7 @@ class PrepareContextCommandTest {
         Path fixture=fixtures();
         var store=ContextSnapshotStore.open(fixture.resolve("ab095fc52f9767a86ed7910107734119510768e3984cad6aa568ead5e40473c1"));
         var output=ContextSnapshotStore.readAnalysis(fixture.resolve("analysis.example.json"),store);
-        assertEquals("44a64b9b467be067e1a412cf54c8a0ce8a790c8a875015db8a418cdab2d13377",output.digest());
+        assertEquals("4d7c5f20f536c4da49265fbfc77a61fd1cc2ae2844ad146514bd1fa18b8524dc",output.digest());
         assertNotNull(ContextSnapshotStore.readApproval(fixture.resolve("approval.example.json"),output));
         Path embedded=fixture.resolve("embedded-approval.invalid.json"),stale=fixture.resolve("stale-approval.invalid.json");
         assertThrows(IllegalArgumentException.class,()->ContextSnapshotStore.readAnalysis(embedded,store));

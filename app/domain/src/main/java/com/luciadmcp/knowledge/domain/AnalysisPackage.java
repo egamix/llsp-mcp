@@ -12,9 +12,22 @@ public record AnalysisPackage(String version,String contextDigest,Provider provi
     public record Provider(String name,String model,String configurationDigest) {
         public Provider { text(name);text(model);hash(configurationDigest);if(name.isBlank()||model.isBlank())throw invalid("INVALID_PROVIDER"); }
     }
-    public record Claim(String id,Classification classification,String concept,String explanation,List<Evidence> evidence) {
-        public Claim { text(id);text(concept);text(explanation);Objects.requireNonNull(classification);evidence=List.copyOf(evidence);
-            if(id.isBlank()||concept.isBlank()||explanation.isBlank()||evidence.isEmpty())throw invalid("UNGROUNDED_CLAIM"); }
+    /** Longest Luciad name a mention may carry; resolution evidence and edge evidence stay bounded. */
+    public static final int MAX_API_TOKEN=1024;
+    /**
+     * A Luciad type or member name a claim relies on, as written in the cited source. The model never selects a
+     * catalog record: compilation (3.10) resolves the token through the deterministic catalog path, links exact
+     * matches to the claim in both directions and keeps ambiguous/unresolved mentions explicit.
+     */
+    public record ApiMention(String token,List<Evidence> evidence) {
+        public ApiMention { text(token);evidence=List.copyOf(evidence);
+            if(token.isBlank()||token.length()>MAX_API_TOKEN)throw invalid("INVALID_API_MENTION");
+            if(evidence.isEmpty())throw invalid("UNGROUNDED_API_MENTION"); }
+    }
+    public record Claim(String id,Classification classification,String concept,String explanation,List<Evidence> evidence,List<ApiMention> apiMentions) {
+        public Claim { text(id);text(concept);text(explanation);Objects.requireNonNull(classification);evidence=List.copyOf(evidence);apiMentions=List.copyOf(apiMentions);
+            if(id.isBlank()||concept.isBlank()||explanation.isBlank()||evidence.isEmpty())throw invalid("UNGROUNDED_CLAIM");
+            if(apiMentions.size()>MAX_UNITS)throw invalid("UNIT_LIMIT"); }
     }
     public record Association(AssociationType type,String fromClaim,String targetSourceId,List<Evidence> evidence) {
         public Association { Objects.requireNonNull(type);text(fromClaim);text(targetSourceId);evidence=List.copyOf(evidence);
@@ -43,14 +56,18 @@ public record AnalysisPackage(String version,String contextDigest,Provider provi
     }
     public void validate(ContextStore store) {
         if(!contextDigest.equals(store.context().digest()))throw invalid("STALE_CONTEXT");
-        for(var c:claims)for(var e:c.evidence())store.content(e,MAX_READ_BYTES);
+        for(var c:claims) {
+            for(var e:c.evidence())store.content(e,MAX_READ_BYTES);
+            for(var m:c.apiMentions())for(var e:m.evidence())store.content(e,MAX_READ_BYTES);
+        }
         for(var a:associations) {
             if(store.context().units().stream().noneMatch(u->u.id().equals(a.targetSourceId())))throw invalid("FOREIGN_EVIDENCE");
             for(var e:a.evidence())store.content(e,MAX_READ_BYTES);
         }
     }
     public String evidenceDigest() {
-        var f=new ArrayList<String>();for(var c:claims)for(var e:c.evidence())evidenceFields(f,e);
+        var f=new ArrayList<String>();
+        for(var c:claims) { for(var e:c.evidence())evidenceFields(f,e);for(var m:c.apiMentions())for(var e:m.evidence())evidenceFields(f,e); }
         for(var a:associations)for(var e:a.evidence())evidenceFields(f,e);
         return ContentHashes.digest("analysis-evidence/1",f);
     }
@@ -60,7 +77,11 @@ public record AnalysisPackage(String version,String contextDigest,Provider provi
     }
     private static String outputDigest(String context,Provider p,String recipe,List<Claim> claims,List<Association> links,List<String> issues) {
         var f=new ArrayList<>(List.of(context,p.name(),p.model(),p.configurationDigest(),recipe,""+claims.size()));
-        for(var c:claims) { f.addAll(List.of(c.id(),c.classification().name(),c.concept(),c.explanation(),""+c.evidence().size()));for(var e:c.evidence())evidenceFields(f,e); }
+        for(var c:claims) {
+            f.addAll(List.of(c.id(),c.classification().name(),c.concept(),c.explanation(),""+c.evidence().size()));for(var e:c.evidence())evidenceFields(f,e);
+            f.add(""+c.apiMentions().size());
+            for(var m:c.apiMentions()) { f.addAll(List.of(m.token(),""+m.evidence().size()));for(var e:m.evidence())evidenceFields(f,e); }
+        }
         f.add(""+links.size());for(var a:links) { f.addAll(List.of(a.type().name(),a.fromClaim(),a.targetSourceId(),""+a.evidence().size()));for(var e:a.evidence())evidenceFields(f,e); }
         append(f,"issues",issues);return ContentHashes.digest(VERSION,f);
     }

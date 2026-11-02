@@ -112,17 +112,18 @@ timestamps, credentials, or an active build ID.
   `launch-index/1`, `no-exact-proof`.
 * Analysis: domain `analysis-package/1`, context digest, provider name, model, configuration
   digest, analysis recipe digest, claim count. Each claim contributes ID, classification,
-  concept, explanation, evidence count and references. Then association count; each association
+  concept, explanation, evidence count and references, then API-mention count; each mention
+  contributes token, evidence count and references. Then association count; each association
   contributes type, from-claim ID, target-source ID, evidence count and references. Finish with
   array `issues`. Reference fields are source ID, hash, first, last, descriptor fields above.
-* Approval evidence: domain `analysis-evidence/1`, all claim references then all association
-  references, in output order. Output digest binds interpretations, provider/recipe, context,
+* Approval evidence: domain `analysis-evidence/1`, each claim's references followed by its
+  API-mention references, then all association references, in output order. Output digest binds interpretations, provider/recipe, context,
   links and partial-coverage issues. Different providers may consume identical frozen context.
 
 The synthetic fixtures under [fixtures/contextual](fixtures/contextual) include Java and a
 guide note, an independent context known answer
 `ab095fc52f9767a86ed7910107734119510768e3984cad6aa568ead5e40473c1`, and analysis known answer
-`44a64b9b467be067e1a412cf54c8a0ce8a790c8a875015db8a418cdab2d13377`.
+`4d7c5f20f536c4da49265fbfc77a61fd1cc2ae2844ad146514bd1fa18b8524dc`.
 Python computes these expectations independently; Java reopens and validates the same bundle.
 
 ## Candidates and approvals
@@ -134,6 +135,14 @@ references per claim/association. Classifications are `CONCEPT_CANDIDATE` or
 `SHARED_IMPORT`, and `USES_API_CANDIDATE`; they are separate from runtime SDK relationship
 types. Structural validation cannot certify a concept's truth, prove an SDK overload, supply
 governance, assign best-practice quality, or imply full analysis coverage.
+
+Each claim carries `apiMentions`: the Luciad type or member names it relies on, each as written
+in the source (`token`, at most 1,024 characters) with one or more evidence references. The model
+never selects a catalog record. Compilation (3.10) resolves each token through the same
+deterministic catalog path as guide and sample names: an exact match links the claim and the
+API record in both directions, so `get_relationships` from a type or member reaches the
+explanations about it; ambiguous and unresolved mentions are stored explicitly, never guessed. A
+claim also inherits the exact API links of the sample records whose lines it cites.
 
 `writeAnalysis` validates and writes a separate immutable digest-named JSON artifact; no
 analysis is embedded in a context manifest. `readAnalysis` validates context binding and actual

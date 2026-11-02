@@ -43,6 +43,26 @@
             "notes": true
           }
         }
+      ],
+      "apiMentions": [
+        {
+          "token": "Main",
+          "evidence": [
+            {
+              "sourceId": "s-d0eccf3e3de5ed698252c0838470476a54a703aab5b5ea5f2acd714dc1b521d8",
+              "sourceHash": "bf95162acf0569b6d085b06a885b57a96d4873e72be29491ee8255a13babdd98",
+              "first": 1,
+              "last": 1,
+              "descriptor": {
+                "hierarchy": [],
+                "page": null,
+                "slide": null,
+                "section": "",
+                "notes": false
+              }
+            }
+          ]
+        }
       ]
     }
   ],
@@ -85,12 +105,12 @@
     }
   ],
   "issues": [],
-  "digest": "44a64b9b467be067e1a412cf54c8a0ce8a790c8a875015db8a418cdab2d13377",
+  "digest": "4d7c5f20f536c4da49265fbfc77a61fd1cc2ae2844ad146514bd1fa18b8524dc",
   "approval": {
     "version": "analysis-approval/1",
     "owner": "synthetic-claimed-owner-no-authority",
-    "outputDigest": "44a64b9b467be067e1a412cf54c8a0ce8a790c8a875015db8a418cdab2d13377",
+    "outputDigest": "4d7c5f20f536c4da49265fbfc77a61fd1cc2ae2844ad146514bd1fa18b8524dc",
     "contextDigest": "ab095fc52f9767a86ed7910107734119510768e3984cad6aa568ead5e40473c1",
-    "evidenceDigest": "096fa88ab5f7d5b0e376e10d12be748e00c0628b0681be4f15fa63e6cbf0cf9a"
+    "evidenceDigest": "013ffa857deeae555d8c36945039626618109771fe843217a613e2837780352e"
   }
 }

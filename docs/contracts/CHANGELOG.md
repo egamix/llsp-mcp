@@ -4,6 +4,8 @@
 
 Add `context/1` and `analysis-package/1`, self-contained hash-verified source bundles, bounded evidence reads, candidate contextual associations, and separate approval-binding validation. These formats require fresh technical review; existing ratification does not authorize them. [Contextual preparation](contextual-preparation.md) defines profiles, identities, limits, synthetic/adverse examples and replay/rebuild policy. Runtime identity/1, schema/3, read-tools/2, exact-proof rules and six MCP tools are unchanged. Publication and trusted operator approval remain later work.
 
+Before review, `analysis-package/1` claims gained a required `apiMentions` array (token plus evidence), included in the output and evidence digests, so compiled explanations can link to exact API records in both directions. The fixture known answer changed to `4d7c5f20…24dc`.
+
 
 ## 2026-11-02 — GUIDE records and guide links (Story 3.5)
 
