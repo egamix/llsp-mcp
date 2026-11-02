@@ -83,6 +83,12 @@ development_status:
   # Rescoped: selected allowed local guide sections only.
   3-5-parse-and-link-guide-tutorial-articles: backlog
   3-6-compile-approved-engineering-practices: backlog
+  # Approved contextual-ingestion extension (2026-11-02); implementation not started.
+  3-7-preserve-application-context-and-freeze-contextual-contracts: backlog
+  3-8-run-configurable-analysis-providers: backlog
+  3-9-produce-grounded-concept-and-implementation-knowledge: backlog
+  3-10-store-and-retrieve-contextual-knowledge: backlog
+  3-11-complete-resumable-contextual-ingestion: backlog
   epic-3-retrospective: optional
 
   # Epic 4: Exact and Lexical Retrieval; Gated Semantic Enhancement
@@ -249,6 +255,51 @@ delivery_dependencies:
   5-3-example-and-workflow-tools:
     - 2-11-account-for-ingestion-coverage-and-fidelity
     - 5-7-structured-error-ambiguity-and-truncation-contract
+
+  3-7-preserve-application-context-and-freeze-contextual-contracts:
+    - 2-8-contract-and-verification-freeze
+    - 3-1-parse-java-examples-via-ast
+    - 3-2-link-examples-to-catalog-symbols
+  3-8-run-configurable-analysis-providers:
+    - 3-7-preserve-application-context-and-freeze-contextual-contracts
+  3-3-apply-governance-supplied-quality-labels-and-technique-tags:
+    - 2-8-contract-and-verification-freeze
+    - 3-7-preserve-application-context-and-freeze-contextual-contracts
+  3-5-parse-and-link-guide-tutorial-articles:
+    - 2-8-contract-and-verification-freeze
+    - 3-3-apply-governance-supplied-quality-labels-and-technique-tags
+  9-2-ingest-converted-documents-as-cited-linked-guide-records:
+    - 3-5-parse-and-link-guide-tutorial-articles
+    - 9-1-convert-pdf-and-pptx-files-to-guide-markdown-with-docling
+  3-9-produce-grounded-concept-and-implementation-knowledge:
+    - 3-7-preserve-application-context-and-freeze-contextual-contracts
+    - 3-8-run-configurable-analysis-providers
+    - 3-5-parse-and-link-guide-tutorial-articles
+    - 9-2-ingest-converted-documents-as-cited-linked-guide-records
+  3-10-store-and-retrieve-contextual-knowledge:
+    - 3-7-preserve-application-context-and-freeze-contextual-contracts
+    - 3-9-produce-grounded-concept-and-implementation-knowledge
+    - 3-3-apply-governance-supplied-quality-labels-and-technique-tags
+    - 4-6-assemble-bounded-cited-lexical-results
+    - 5-7-structured-error-ambiguity-and-truncation-contract
+  3-11-complete-resumable-contextual-ingestion:
+    - 3-8-run-configurable-analysis-providers
+    - 3-9-produce-grounded-concept-and-implementation-knowledge
+    - 3-10-store-and-retrieve-contextual-knowledge
+
+contextual_ingestion_planning:
+  approved_at: 2026-11-02
+  applied_at: 2026-11-02
+  proposal: "../planning-artifacts/sprint-change-proposal-2026-11-02.md"
+  scope: "Guides, sample applications and converted PDF/PPTX contextual knowledge; no webpage"
+  grouping: "Existing sample directory/package layout; manual overrides only for unclear cases"
+  providers: "Paid coding-agent or local/self-hosted LLM adapters; common frozen output contract"
+  publication: "Corpus-owner batch approval of derived explanations before activation"
+  technical_approval: "Existing contracts ratified; new contextual extensions need 3.7 technical review"
+  implementation: "Not applied; 3.7-3.11 backlog"
+  scheduling: "Sample-only 3.9 development may start early; guide/converted paths required for full acceptance"
+  network_boundary: "Configured provider preparation only; deterministic compiler/serve and Docling remain offline"
+  docling: "9.1 remains done; 9.2 and 9.3 remain backlog"
 
 product_quality_planning:
   authorized_at: 2026-10-21

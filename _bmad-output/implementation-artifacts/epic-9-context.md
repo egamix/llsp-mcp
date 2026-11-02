@@ -37,3 +37,9 @@ Make the owner's PDF and slide-deck material (currently two Luciad training deck
 - 9.2 depends on 9.1's markdown format and on Story 3.5 (the guides ingester, not yet built), which must accept markdown with the 9.1 header and page/slide markers.
 - 9.3 depends on 9.1 and on Story 8.1 (serving image) for the image-content check.
 - Container hygiene defaults (non-root, read-only inputs) apply to the worker image as to the serving image.
+
+## Approved contextual-ingestion handoff — 2026-11-02
+
+9.1 is done and unchanged. 9.2 source ingestion and 9.3 offline-worker packaging remain backlog. Source records from PDF/PPTX remain Guide records, not a new Training type. 9.2 hands the retained sections, page/slide provenance, source kind and notes distinction to Epic 3 contextual analysis (3.9). Analysis-only changes do not require Docling reconversion.
+
+Contextual explanations are separate derived knowledge under 3.7 contracts; they do not replace or relabel the converted guide source. The standard workflow includes configurable paid-agent or local/self-hosted analysis and batch review before compilation/activation. This permits explicitly selected provider access only during preparation; Docling and deterministic Java compilation/serving retain offline boundaries. Keep 9.3 limited to Docling packaging. See epic-3-context.md and the approved 2026-11-02 proposal.

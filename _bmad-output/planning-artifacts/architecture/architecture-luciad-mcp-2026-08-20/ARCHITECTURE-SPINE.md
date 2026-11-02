@@ -7,10 +7,10 @@ paradigm: single deployable Java process, split into modules; core data + rules 
 scope: whole-system spine — offline knowledge MCP appliance for the LuciadLightspeed Java SDK (ingestion, catalog+graph, exact/BM25 retrieval, MCP surface, index lifecycle, packaging)
 status: final
 created: 2026-08-20
-updated: 2026-10-02
+updated: 2026-11-02
 planning_application: applied
 implementation_application: not-applied
-binds: [FR-1..FR-50, NFR-1..NFR-14]
+binds: [FR-1..FR-55, NFR-1..NFR-14]
 sources:
   - docs/luciad-knowledge-mcp-implementation-brief.md
   - _bmad-output/planning-artifacts/prds/prd-luciad-mcp-2026-08-20/prd.md
@@ -19,6 +19,10 @@ companions:
 ---
 
 # Architecture Spine — LuciadLightspeed Knowledge MCP
+
+## Approved contextual-ingestion amendment — 2026-11-02
+
+The owner approved [the contextual-ingestion proposal](../../sprint-change-proposal-2026-11-02.md), including reviewed batch publication. The preparation boundary and AD-37 below supersede conflicting historical all-ingestion/no-model wording. Existing contracts are ratified; new 3.7 contract extensions still require technical review. Planning is applied, implementation is not. Completed 3.1/3.2/9.1 remain done; no webpage is included.
 
 ## System Structure
 
@@ -42,9 +46,11 @@ graph TD
   lucene --> domain
   cli -. deferred wiring .-> deferred[ONNX adapters]
   deferred --> domain
+  prep[Separate preparation adapters] -. produces .-> evidence[Frozen source and analysis artifacts]
+  evidence -. compile inputs .-> ingest
 ```
 
-Solid arrows are compile-time dependencies; CLI/bootstrap constructs and injects concrete adapters into domain ports. Services/ingestion have no direct engine dependency. Dashed deferred wiring is not part of first-proof startup.
+Solid arrows are compile-time dependencies; CLI/bootstrap constructs and injects concrete adapters into domain ports. Services/ingestion have no direct engine dependency. Dashed preparation arrows show artifact flow across a process boundary, not Java dependencies. Dashed deferred wiring is not part of first-proof startup.
 
 ## Invariants & Rules
 
@@ -55,7 +61,7 @@ Solid arrows are compile-time dependencies; CLI/bootstrap constructs and injects
 ### AD-2 — Embedded engines only; single internal-host listener `[ADOPTED]`
 - **Binds:** catalog.sqlite, search.lucene, embeddings.onnx, mcp
 - **Prevents:** anyone introducing an external database, search server, model server, or a second network service.
-- **Rule:** SQLite and Lucene run in-process as libraries; ONNX remains an in-process option only if deferred vectors are reactivated. The only listening socket is the MCP Streamable HTTP transport, bound to the internal host interface reachable by the trusted team (v1); it is never exposed to the public internet. No component opens any other server socket or connects to an external data/model service. *(Amended 2026-08-24 — v1 bind widened from loopback to the shared internal host to serve a small trusted team; the zero-external-egress guarantee is unchanged.)*
+- **Rule:** SQLite and Lucene run in-process as libraries; ONNX remains an in-process option only if deferred vectors are reactivated. The only listening socket is the MCP Streamable HTTP transport, bound to the internal host interface reachable by the trusted team (v1); it is never exposed to the public internet. The serving appliance and deterministic Java compiler do not connect to external data/model services. A separate preparation adapter may invoke the explicitly configured coding agent or local/self-hosted/remote LLM endpoint. No model process is started by serving, and MCP requests cannot supply endpoints or credentials. *(Amended 2026-08-24 — v1 bind widened from loopback to the shared internal host to serve a small trusted team; the zero-external-egress guarantee is unchanged.)*
 
 ### AD-3 — Versioned symbols and stable record IDs have distinct roles
 
@@ -90,15 +96,19 @@ Solid arrows are compile-time dependencies; CLI/bootstrap constructs and injects
 - **Prevents:** index/query embedding-space mismatch producing silently wrong similarity.
 - **Rule:** The same model, tokenizer, text preprocessing, normalization, output dimension, and any query/passage prefix convention are used when building vectors and when embedding queries. These parameters are sourced from one shared configuration and recorded in the manifest fingerprint (AD-6).
 
-### AD-9 — Zero external egress on all active paths
+### AD-9 — Offline compilation/serving; explicit preparation provider boundary
 
 **Rule (approved planning amendment, 2026-10-02):** Every active first-proof ingest and serve path makes zero DNS/HTTP/telemetry/model-download/update-check calls. Inputs and dependencies are local/offline. AD-28 is a deferred historical design, not an active network exception. Shared inbound internal-host access never authorizes outbound access.
 
 **Amendment (2026-10-29):** The docling conversion step (AD-28, Epic 9) is not an ingest or serve path. It runs before ingest with networking disabled, from models downloaded once on a machine with internet access. Ingest reads only its markdown output.
 
+**Amendment (2026-11-02):** The normal guide/sample workflow includes provider-backed preparation, followed by deterministic offline compilation and offline serving. Preparation may contact only the explicitly configured paid-agent or local/self-hosted endpoint; there is no silent provider fallback. Docling keeps its existing offline conversion boundary. Provider settings and credentials are operator-owned, never MCP inputs. Javadoc-only ingestion and lexical serving need no model. This is not general permission for runtime egress, crawling or background model downloads.
+
 ### AD-10 — Parse-only knowledge service; external compile/test
 
 **Rule (approved planning amendment, 2026-10-02):** JSoup and JavaParser inspect HTML/source statically without SDK JAR/class-file symbol solving. Do not compile samples/generated applications, invoke their Maven/Gradle build or execute them. External evaluation/agent environments own compile/test. AD-28 cannot activate a Python/network exception in this proof. *(2026-10-29: Python/docling runs only in the separate conversion step, never inside ingest or serve.)*
+
+**Amendment (2026-11-02):** Contextual preparation may use a coding agent or LLM, but it reads authorized evidence and emits artifacts only. It cannot compile/run samples, modify the corpus/live database or activate a build.
 
 ### AD-11 — Bound requests, internal work and responses
 
@@ -125,9 +135,13 @@ Solid arrows are compile-time dependencies; CLI/bootstrap constructs and injects
 - **Prevents:** leaking proprietary corpus content into logs; hidden runtime inputs.
 - **Rule:** `application.yaml` is the sole runtime configuration input. Logs never emit full document bodies or source text by default (redaction). Active retrieval mode, active embedding model, and active index identity are observable only through the `index_status` tool / structured logs — not by dumping content.
 
+**Preparation config amendment (2026-11-02):** `application.yaml` remains serving configuration. Preparation has a separately documented operator configuration for provider/model/endpoint, credential references and finite work/time/retry/cost controls. Credentials stay in the adapter's authentication mechanism, never in prompts, generated artifacts, manifests or logs. Authorized source content is supplied only to the explicitly selected provider and is not logged by default. MCP inputs expose none of these controls.
+
 ### AD-17 — One coordinator and portable build recipe
 
 **Rule (approved planning amendment, 2026-10-02):** cli ingest alone creates staging/build identity and seals the manifest once. It hashes source content, governance inputs, selected profile and versioned build recipe; absolute host roots/output locations do not affect identity. Domain defines BuildContext/manifest semantics; adapters contribute required capability fields exactly once through ports. Absent capabilities are explicit; reports/checkpoints are versioned. Distinguish build recipe from runtime compatibility.
+
+**Contextual build amendment (2026-11-02):** Replaying identical frozen source, analysis and approval artifacts produces identical logical compiled output; fresh LLM generation is not promised byte-identical. Source, analysis-output, recipe and approval digests bind the final build. Changed relevant inputs invalidate cached analysis and approval; preparation outputs are frozen before final build identity is sealed. Use a preparation run identity before the final build ID where necessary; prevent circular package/build identity.
 
 ### AD-18 — Stable record IDs join content; symbols link APIs
 
@@ -165,6 +179,8 @@ Solid arrows are compile-time dependencies; CLI/bootstrap constructs and injects
 - **Prevents:** resume/checkpoint support for large-corpus embedding (brief) being read as license to mutate a partially-built directory in place, which would collide with AD-5's immutable-build guarantee and AD-17's single-seal rule.
 - **Rule:** Checkpoints are written only inside the coordinator-owned `BuildContext` staging area (AD-17) for the in-progress `{sdkVersion}/{buildId}`, never to an already-sealed build directory. A resumed run re-attaches to the same `buildId`'s staging area (matched by its sealed input digest) and continues; if the input set changed, it is a new `buildId`, not a resume. Checkpoint state is invisible to `serve` — only a validated, activated build is ever observable (AD-5, AD-6).
 
+**Contextual checkpoint amendment (2026-11-02):** Provider preparation/review has durable phase state outside sealed builds. The workflow resumes from frozen validated outputs, then uses coordinator-owned compiler staging. Stale evidence/approval and provider failures cannot masquerade as completed contextual ingestion.
+
 ### AD-26 — Lexical is healthy primary operation
 
 **Rule (approved planning amendment, 2026-10-02):** Exact/BM25 first-proof operation requires no embedding model and reports healthy lexical capability in index_status. Future vector/model load failures must be explicit; no silent fallback. A configured, explicitly reported fallback policy belongs to deferred vector scope, not to lexical startup.
@@ -200,6 +216,8 @@ Solid arrows are compile-time dependencies; CLI/bootstrap constructs and injects
 
 **Binds:** FR-45. Planning approval does not close the separate implementation/technical sign-off gates.
 
+**Contextual trust amendment (2026-11-02):** Generated explanations begin as candidate interpretations outside active stores. The corpus owner approves a frozen batch before publication, recording owner, evidence and output digest. Changed source or generated output invalidates that approval. Published explanations retain an explicit derived classification and multiple source-evidence references; model output is not authoritative API proof and cannot assign practice approval or activate builds. Story 3.7 defines the exact derived classification, multi-source associations and approval transitions; no adapter invents enum/schema values.
+
 ### AD-32 — Contract and verification freeze
 
 **Rule:** 2.8 owns schema, symbol serialization, IDs/hashes, ingestion-report, recipe/runtime fingerprint, request/result/error/continuation and finite-bound contracts before dependent work. Breaking changes version or record a reviewed exemption.
@@ -229,6 +247,18 @@ Solid arrows are compile-time dependencies; CLI/bootstrap constructs and injects
 **Rule:** CLI diagnostics/MCP share query/proof/validation services; generated-code compile/test is performed outside the MCP service; no autonomous knowledge promotion.
 
 **Binds:** FR-50. Planning approval does not close the separate implementation/technical sign-off gates.
+
+### AD-37 — Contextual knowledge preparation
+
+The normal guide/sample workflow includes bounded analysis over extracted source, application and document context. Preserve existing sample roots and nested package layout as the default deterministic grouping; shared-helper links do not merge applications. The model explains this structure rather than inventing groups. Guides retain surrounding selected document context; converted guides retain Docling provenance and notes distinctions. Javadoc remains authoritative API evidence.
+
+Paid coding-agent execution adapters and local/self-hosted endpoint adapters (including LiteLLM/Ollama configurations) emit one versioned frozen output contract with explanations, proposed associations, source/recipe/provider metadata, multiple evidence references, limitations and coverage. Verify each concrete adapter's invocation/authentication capabilities; provider names or paid accounts do not prove unattended integration support. No implicit cloud fallback. Finite work/output/time/retry controls apply; unavailable usage/cost is unknown, not a guaranteed spend cap.
+
+Preparation remains a normal phase of the integrated workflow, separate from deterministic compilation. Compilation verifies evidence hashes/ranges, scope, identity, approval and compatibility before canonical writes. Existing catalog resolution alone establishes exact API identity; models cannot resolve ambiguity by assertion. Third-party APIs may be cited context but remain unverified unless indexed. No multi-SDK catalog merge is added.
+
+Search/fetch/relationships use the six existing tools and canonical stores, with bounded multi-source evidence and a separately versioned contextual relationship family. Governed technique tags, vectors and extra tools remain deferred. The runtime serves saved knowledge without provider calls. Required enrichment failure or review wait is explicit; extraction-only diagnostics do not claim complete guide/sample ingestion.
+
+**Binds:** FR-51–55; Stories 3.7–3.11. New schema/identity/tool contracts need version/changelog and technical approval; this amendment is planning authorization only.
 
 ## Consistency Conventions
 
@@ -302,7 +332,12 @@ app/                              # Gradle build root — rootProject.name = luc
 
 ```mermaid
 graph LR
-  local[Local Javadocs / selected examples and guides] --> catalog[Catalog and typed evidence]
+  local[Local source / existing Docling Markdown] --> extracted[Extracted facts and application/document context]
+  extracted --> analyze[Configured paid agent or local/self-hosted LLM]
+  analyze --> frozen[Frozen candidate analysis and evidence]
+  frozen --> reviewAnalysis[Evidence validation and batch approval]
+  reviewAnalysis --> catalog[Canonical records and typed evidence]
+  extracted --> catalog
   curated[Approved curated authoring] --> checks[Schema / governance / dependency checks]
   checks --> catalog
   catalog --> lexical[BM25 index]
@@ -330,6 +365,12 @@ Conceptual contract only; exact DDL/serialization and dependency-cycle policy re
 erDiagram
   BUILD ||--o{ RECORD : contains
   BUILD ||--|| MANIFEST : declares
+  APPLICATION ||--o{ MEMBERSHIP : groups
+  MEMBERSHIP }o--|| RECORD : member
+  RECORD ||--o{ CONCEPT_LINK : explains_or_implements
+  CONCEPT_LINK }o--|| CONCEPT : relates_to
+  RECORD ||--o{ ANALYSIS_EVIDENCE : grounded_by
+  ANALYSIS_EVIDENCE }o--|| RECORD : source_record
   RECORD ||--o{ CITATION : cites
   RECORD o|--o| SYMBOL : optionally_identifies
   RECORD ||--o{ GOVERNANCE : qualifies
@@ -398,6 +439,7 @@ Candidate learning is quarantined outside the active BUILD. Dependencies use a s
 | FR-47 | honest bounded interface | AD-11/15/19/20/24/35; 2.8/4.6/5.1–5.7/7.2 |
 | FR-48/49 | evaluation / critical verification | AD-32/34; 2.8 / 10.1–10.4 / affected 6.x |
 | FR-50 | shared services / external execution | AD-1/36; 2.8/6.5/7.1/10.2 |
+| FR-51–55 | contextual preparation / canonical records / six-tool retrieval | AD-37 and amended AD-2/9/10/16/17/25/31; 3.7–3.11 |
 | NFR-1–14 | active-profile services / packaging | Unchanged numeric targets except approved scope amendments in PRD P07; B1 evidence remains open. NFR-3 bounded queues, NFR-13 portable logical results, NFR-14 profile compatibility. |
 
 ## Deferred
@@ -410,3 +452,5 @@ Candidate learning is quarantined outside the active BUILD. Dependencies use a s
 - Specialized aliases/migration tools, multi-SDK/plugin framework, external-agent installer, conversation mining, autonomous promotion/self-repair and extra databases/graph/runtimes/semantic-web infrastructure require a diagnosed task gap, controlled benefit, preserved safety and owner approval.
 - Authenticated/TLS multi-tenancy, public/private overlays and corpus acquisition remain outside v1; internal-host baseline hygiene/zero egress remains binding.
 - Reader-safe lifecycle contracts freeze in 2.8 and implement in 6.x; final packaging/rollback/backup/NFR/corpus/release gates are not passed by first-proof acceptance. The deferred-work register retains all historical implementation findings without claiming fixes.
+
+**2026-11-02 disposition:** Contextual explanation analysis is approved forward scope under 3.7–3.11. Broad curated technique vocabulary, vectors, multi-SDK catalog infrastructure and extra concept tools remain deferred. Analysis providers are preparation dependencies, not serving dependencies. Existing contract ratification remains intact; new extensions require fresh technical review.

@@ -22,9 +22,9 @@ Stable tracker keys are preserved even when a displayed story title changes. Def
 
 Current PRD definitions and dispositions govern; completed story acceptance remains historical. FR-37 is reserved.
 
-- **FR-1 — File-only first-proof inputs:** Consume local Javadocs and approved development-task-relevant examples, workflow recipes, guide sections and curated practices. Lexical mode requires no model. Training import is unavailable and returns a clear unsupported-capability error. PDF and PPTX content enters only as markdown written by the separate conversion step (FR-39). No crawler, login automation, model download or external egress occurs. Story 2.8/6.5 specifies the existing CLI flag transition explicitly; completed Story 1.2 history is unchanged.
-- **FR-2 — Profile-aware resumable ingestion:** Preserve ordered catalog → relationships → selected examples/curated records → lexical index → validation → atomic activation and staging-only checkpoints. The exact/lexical manifest and report explicitly skip deferred embedding/vector stages. Resume verifies source/content and build-recipe hashes; changed inputs start a new build. Interrupted/resumed logical output agrees with uninterrupted output. Parsing queues and catalog/index batches are bounded and reported; release each AST after emitting records/evidence. Malformed sources follow fail-fast or collect-and-continue, but BUILD_INVALIDATING always blocks activation.
-- **FR-3 — Portable identity, content hashes and versioned reports:** Freeze distinct purposes for stable record/edge identity, source/content hashes, build-recipe fingerprint and runtime-compatibility fingerprint in Story 2.8. Relevant logical content/recipe changes affect the appropriate digest; absolute source/output locations do not affect portable build identity. Version the report and include profile, coverage, skipped stages, severity/completion, throughput, errors, batch sizes and exact/ambiguous/unresolved resolution counts grouped by type/kind. Do not equate content hashes with identity fields or build recipe with runtime compatibility.
+- **FR-1 — File-only first-proof inputs:** Consume local Javadocs, examples, guide sections, converted PDF/PPTX Markdown, workflow recipes and curated practices. The normal guide/sample workflow includes provider-backed preparation, followed by deterministic offline compilation and offline serving. Preparation may contact only the explicitly configured paid-agent or local/self-hosted endpoint; there is no silent provider fallback. Docling keeps its existing offline conversion boundary. Provider settings and credentials are operator-owned, never MCP inputs. Javadoc-only ingestion and lexical serving need no model. The Training import/type remains retired; Docling output enters as guides (FR-39/40). No crawler or login automation is added. Completed Story 1.2 history is unchanged; the provider boundary is forward work in 3.7–3.11.
+- **FR-2 — Profile-aware resumable ingestion:** The normal guide/sample workflow prepares source material, extracts catalog/content evidence, preserves application/document context, runs configured contextual analysis, validates/freezes and obtains batch approval for the output, then compiles records/links, indexes, validates and activates an immutable build. Each phase has explicit completion and resumable state. Extraction-only diagnostics never claim contextual-ingestion completion. Javadoc-only ingestion remains model-free. Deterministic compilation retains staging-only checkpoints. The exact/lexical manifest and report explicitly skip deferred embedding/vector stages. Resume verifies source/content and build-recipe hashes; changed inputs start a new build. Interrupted/resumed logical output agrees with uninterrupted output. Parsing queues and catalog/index batches are bounded and reported; release each AST after emitting records/evidence. Malformed sources follow fail-fast or collect-and-continue, but BUILD_INVALIDATING always blocks activation.
+- **FR-3 — Portable identity, content hashes and versioned reports:** Freeze distinct purposes for stable record/edge identity, source/content hashes, build-recipe fingerprint and runtime-compatibility fingerprint in Story 2.8. Relevant logical content/recipe changes affect the appropriate digest; absolute source/output locations do not affect portable build identity. Version the report and include profile, coverage, skipped stages, severity/completion, throughput, errors, batch sizes and exact/ambiguous/unresolved resolution counts grouped by type/kind. Do not equate content hashes with identity fields or build recipe with runtime compatibility. Replaying identical frozen source, analysis and approval artifacts produces identical logical compiled output; fresh LLM generation is not promised byte-identical. Source, analysis-output, recipe and approval digests bind the final build. Changed relevant inputs invalidate cached analysis and approval; preparation outputs are frozen before final build identity is sealed.
 - **FR-4 — Search-index-assisted discovery with fallback:** Discovery prefers `*-search-index.js` files and falls back to recursive `*.html` scanning; page type is detected by structure, not filename; nav/tree/help/index pages are excluded from member ingestion; overview/package pages are kept as narrative records. `→ brief §7`
 **Consequences (testable):**
 - Given fixtures with and without search-index files, discovery finds the same API pages.
@@ -123,6 +123,12 @@ The same pinned model, tokenizer, preprocessing, normalization, dimensions, and 
 - **FR-49 — Contract-change and verification gates:** Contract-change and verification gates. Schema/format changes have version/changelog or reviewed exemption; Windows/Linux known answers and selected mutations demonstrate critical tests can fail.
 - **FR-50 — Shared application services:** Shared application services. CLI diagnostics and MCP produce equivalent logical proof/coverage results for identical build/query/scope, excluding transport-specific wrapping. Neither compiles generated code; evaluation does so externally.
 
+- **FR-51 — Application/document context:** Preserve sample directory/package hierarchy and derive application grouping and file membership from that existing structure by default, without model-generated regrouping. Retain relevant entry points/resources and document hierarchy in a bounded inventory. Do not treat every Java package as a separate application: preserve nested packages within their sample root and distinguish shared utilities. Permit owner overrides only where structure is unclear; report partial or ambiguous membership.
+- **FR-52 — Grounded contextual analysis:** Normal guide/sample ingestion produces concept descriptions and explanations of implementations/procedures across relevant sections/files and APIs. Each substantive claim links to evidence with stable source IDs, hashes and typed locators. Preserve original material separately; unsupported claims or insufficient context are explicit outcomes.
+- **FR-53 — Configurable providers:** Support a paid coding-agent execution adapter and local/self-hosted LLM endpoint adapters, including LiteLLM/Ollama configurations. All emit one versioned output contract. Operator settings own provider/model/endpoint, credential references, input scope and bounded concurrency/time/token/cost/retry controls where supported. No implicit provider substitution or runtime provider dependency.
+- **FR-54 — Derived-knowledge lifecycle:** Retain analysis provenance, evidence associations, scope, review state, input/recipe/output digests and stage outcomes. Validate structural evidence independently of generated text. Candidate interpretations remain outside active stores until explicit approval under the adopted policy. The model cannot declare an API exact, approve a practice or activate a build. Resume/replay uses frozen artifacts and invalidates stale analysis when relevant inputs change.
+- **FR-55 — Stored retrieval:** Approved contextual knowledge and application/concept/evidence associations are stored in the existing canonical backend and indexed for existing `search_knowledge`, `get_record` and `get_relationships`. Bound multi-source evidence and traversal; expose derived provenance and honest coverage. Serving requires neither credentials nor the original model. Exact API lookup/checking behavior stays unchanged.
+
 ### NonFunctional Requirements
 
 From brief §14. All are *initial v1 targets*; changes require product- and technical-owner approval, not silent relaxation. **All latency/memory/throughput targets are unfalsifiable until B1 (reference hardware + representative corpus) is fixed** — see Open Questions.
@@ -139,9 +145,9 @@ From brief §14. All are *initial v1 targets*; changes require product- and tech
 | NFR-8 | Index footprint | ≤ 4× source corpus bytes (exceptions need a recorded trade-off) | §14 |
 | NFR-9 | Appliance footprint | serving image + required profile assets ≤ 1.5 GiB (excl. corpus/indexes); lexical requires no model; training image deferred | Approved change P07 |
 | NFR-10 | Response bounds | default 10, cap 50 results; ≤ 1 MiB serialized with truncation/continuation metadata | §14 |
-| NFR-11 | Offline behavior | zero DNS/HTTP/telemetry/model-download/update-check for every active ingestion and serving path; no active training exception | Approved change P07 |
+| NFR-11 | Offline behavior | offline Java compilation/serving and Docling; explicitly selected paid/local provider access only in preparation | Approved 2026-11-02 |
 | NFR-12 | Security posture | non-root, read-only root FS where practical, cap-drop, internal-host bind (no public exposure), no full-doc/source logging by default | §14 |
-| NFR-13 | Reproducibility | deterministic record IDs + content hashes for repeatable updates | §12 |
+| NFR-13 | Reproducibility | deterministic replay from frozen source, analysis and approval artifacts; fresh generation may differ | Approved 2026-11-02 |
 | NFR-14 | Compatibility enforcement | reject unknown/mismatched schema and capability-specific fingerprints; lexical explicitly has no model, deferred vector profiles validate all declared model/dims/tokenizer/preprocessing assets | Approved change P07 |
 
 ### Additional Requirements
@@ -155,7 +161,7 @@ From brief §14. All are *initial v1 targets*; changes require product- and tech
 - **AD-7:** Exact evidence cannot be replaced by relevance. See the Architecture Spine for the binding rule and capability disposition.
 - **AD-7a:** Separate optional target SDK context from one actual pinned source/build. See the Architecture Spine for the binding rule and capability disposition.
 - **AD-8:** Identical embedding fingerprint at index-time and query-time `[DEFERRED]`. See the Architecture Spine for the binding rule and capability disposition.
-- **AD-9:** Zero external egress on all active paths. See the Architecture Spine for the binding rule and capability disposition.
+- **AD-9:** Offline compilation/serving; explicit preparation provider boundary. See the Architecture Spine for the binding rule and capability disposition.
 - **AD-10:** Parse-only knowledge service; external compile/test. See the Architecture Spine for the binding rule and capability disposition.
 - **AD-11:** Bound requests, internal work and responses. See the Architecture Spine for the binding rule and capability disposition.
 - **AD-12:** SDK and build scope are mandatory. See the Architecture Spine for the binding rule and capability disposition.
@@ -183,6 +189,7 @@ From brief §14. All are *initial v1 targets*; changes require product- and tech
 - **AD-34:** Evaluation and governed improvement. See the Architecture Spine for the binding rule and capability disposition.
 - **AD-35:** Six-tool interface and progressive disclosure. See the Architecture Spine for the binding rule and capability disposition.
 - **AD-36:** Shared services and external execution boundary. See the Architecture Spine for the binding rule and capability disposition.
+- **AD-37:** Contextual knowledge preparation and frozen derived outputs. See the Architecture Spine and Stories 3.7–3.11.
 
 **Delivery gates and ordering:** Finish/reconcile Story 2.5 review without changing its frozen intent; 2.6/2.7 then 2.8. Define 10.1 and protect held-out tasks before corpus curation/tuning. Next exact/lexical 4.1/4.2/4.6, minimum shared lifecycle 6.1/6.2/6.5 and common envelope 5.7; then individual handlers/transport 5.1–5.6, selected corpus 3.1–3.6 and guidance/citations 5.8/7.1/7.2. Fixtures may unblock parallel contract development; they cannot establish lifecycle or outcome acceptance.
 
@@ -222,6 +229,7 @@ None. The PRD (§2.2, §9 assumptions) confirms the only consumer interface is t
 | FR-41 | Retired; 5.3c not scheduled. |
 | FR-42–43 | Broad tags/concept tools deferred; retain symbol-less discovery via common tools. |
 | FR-44–50 | New contracts/governance/validation/evaluation/engineering/services; exact coverage in P06. |
+| FR-51–55 | Contextual application/document knowledge, providers, derived lifecycle and common-tool retrieval; 3.7–3.11. |
 
 | Requirement | New requirement with testable consequence | Coverage |
 |---|---|---|
@@ -261,6 +269,12 @@ None. The PRD (§2.2, §9 assumptions) confirms the only consumer interface is t
 
 ## Epic List
 
+## Owner decision — contextual ingestion, 2026-11-02
+
+Approved [proposal](sprint-change-proposal-2026-11-02.md); planning applied, implementation not applied. Existing sample directory/package structure supplies grouping; model analysis explains guides, sample applications and Docling-converted PDF/PPTX content. Javadoc remains exact API evidence. Providers are configurable paid coding agents or local/self-hosted endpoints. Generated explanations need corpus-owner batch approval before activation. Serving and deterministic Java compilation stay offline; provider access belongs only to preparation. No webpage, vectors, extra tool names or inferred practice approval.
+
+Completed 3.1/3.2/9.1 and all other completed history remain unchanged. Add 3.7–3.11 as backlog. Start 3.7 alongside 3.5/9.2 source work; proceed through providers → analysis → stored retrieval → complete resumable workflow. Existing minimum lifecycle correctness and content-before-remaining-hardening priority remain. New contextual contracts require fresh technical review; existing 2.8 contracts are already ratified. Synthetic construction can proceed; 10.1 precedes evaluation-material tuning and outcome claims.
+
 ## Owner decisions — 2026-10-29
 
 - **Order:** new content (3.5, Epic 9, then 3.3/3.4/3.6) comes before the remaining Epic 6 hardening.
@@ -295,7 +309,7 @@ Preserve 2.1–2.4 completion and current 2.5 intent/status. Producer accounting
 
 ### Epic 3: Selected Examples, Recipes, Guides and Practices
 
-After 2.8/10.1, retain structure-aware examples, narrow guides to allowed sections and compile governed Workflow recipes/practices. Broad guide/tag scope deferred.
+Retain completed structure-aware examples and add contextual knowledge under 3.7–3.11. Source layout supplies grouping; configurable analysis produces evidence-backed explanations. Guide ingestion and converted-document integration remain 3.5/9.2; recipe/practice approval remains 3.3/3.4/3.6. Broad tags stay deferred. Current usable-first and 2026-11-02 ordering supersede older gate-order summaries.
 
 ### Epic 4: Exact and Lexical Retrieval; Gated Semantic Enhancement
 
@@ -608,6 +622,8 @@ Read quality and explicit practice approval metadata from governed input. Missin
 
 **Coverage:** FR-14/45; AD-14/31.
 
+**Approved contextual-ingestion amendment (2026-11-02):** Support reviewed batch-output approval metadata and explicit derived/candidate states under 3.7 contracts. Missing metadata is not approval; the analyzer cannot approve its output.
+
 ### Story 3.4: Compile workflow recipes and required knowledge links
 
 **Planning disposition:** Backlog; approved prospective scope, implementation not applied.
@@ -619,6 +635,8 @@ Preserve those procedural fields, compile as Workflow records with `RECIPE` kind
 **Dependencies / gates:** 2.8; 3.3; 10.1 before curation.
 
 **Coverage:** FR-9/15/45; AD-14/31.
+
+**Approved contextual-ingestion amendment (2026-11-02):** Contextual analysis may propose source-backed recipe drafts; existing explicit recipe approval, applicability and dependency validation remain required.
 
 ### Story 3.5: Ingest selected guide sections for the proof
 
@@ -634,6 +652,8 @@ Consume an explicit allowlist of approved local guide pages/sections selected us
 
 **Note (2026-10-29):** Epic 9 converts PDF and PPTX files to markdown for this ingester. It must accept markdown with the 9.1 header and page/slide locators.
 
+**Approved contextual-ingestion amendment (2026-11-02):** Export bounded selected document context and retained evidence to 3.9; preserve 9.1 Markdown provenance, page/slide locators, source kind and informal-notes distinctions. The parser does not call a model; 3.11 coordinates normal enriched ingestion. Extraction alone is not enriched-workflow completion.
+
 ### Story 3.6: Compile approved engineering practices
 
 **Planning disposition:** Backlog; approved prospective scope, implementation not applied.
@@ -645,6 +665,91 @@ Define versioned Markdown/YAML authoring with stable ID, kind, SDK applicability
 **Dependencies / gates:** 2.8; 3.3; 10.1 before curation.
 
 **Coverage:** FR-45; AD-14/31.
+
+**Approved contextual-ingestion amendment (2026-11-02):** Analysis may propose source-backed practice drafts but cannot assign best-practice labels or approval. Compile only reviewed content under existing practice governance.
+
+### Story 3.7: Preserve application context and freeze contextual contracts
+
+**Planning disposition:** Backlog; owner-approved 2026-11-02, implementation not applied.
+
+As a corpus owner, I want related source files and document sections represented with stable context and a versioned analysis contract, so providers can explain a complete implementation without losing evidence.
+
+**Acceptance:**
+
+1. A synthetic corpus with two structurally separated sample roots, nested Java packages and a shared helper preserves the directory/package hierarchy and derives application membership deterministically, without a model call. Nested packages stay within their sample application; shared helper-use links do not merge applications. Overrides and ambiguous/incomplete layouts are represented as exceptions.
+2. Bounded source inventories retain application entry points/resources when evidenced, document hierarchy, stable source-record references and content hashes. No builds, SDK JAR solving or sample execution.
+3. Define application/concept/explanation entities, derived-versus-fact classification, multiple evidence locators, analysis package/manifest/report, identity/content/recipe digests and candidate/approval transitions. Define bounds and handling for missing/unsupported context.
+4. Review/version schema, identity, dependency/relationship-family and affected six-tool contracts; record migration or rebuild policy and new technical sign-off. Preserve existing SDK relation semantics and FR-37 reservation.
+5. Tests distinguish supported structural evidence from semantic interpretation and reject invalid cross-source links/locators. Membership-only MVP is usable through bounded backend records before model generation lands.
+
+**Dependencies:** Completed 2.8/3.1/3.2; existing contract approvals are baseline, not approval of this extension. **Coverage:** FR-51/54/55; AD-3/12/15/17/22/31/32/37.
+
+### Story 3.8: Run configurable analysis providers
+
+**Planning disposition:** Backlog; owner-approved 2026-11-02, implementation not applied.
+
+As a corpus owner, I want paid coding-agent and local/self-hosted LLM options, so I can choose cost, privacy and hardware without changing the stored knowledge format.
+
+**Acceptance:**
+
+1. A verified paid coding-agent adapter and endpoint adapter configurations for LiteLLM/Ollama emit the same 3.7 contract. Support is demonstrated per adapter, not inferred from a provider name.
+2. Operator config selects provider, model/agent, endpoint and credential reference with explicit input scope and finite concurrency/time/retry/output limits. Cost/token ceilings are enforced where measurable; unavailable usage estimates are labeled unknown and cannot be called a guaranteed spend cap.
+3. Authentication failure, missing local model, connection failure, invalid structured output, timeout and budget exhaustion yield explicit per-work-item outcomes. No hidden fallback from local to paid or substitution of model/provider.
+4. Agent execution reads authorized material and writes only preparation outputs; it cannot compile/run samples, edit the corpus, activate a build or write the live database. Endpoint adapters never accept these settings through MCP.
+5. Unit/contract tests use fakes; operator-run integration smoke verifies each supported adapter with synthetic material. Ordinary tests incur no paid calls and do not upload proprietary fixtures.
+
+**Dependencies:** 3.7. **Coverage:** FR-53/54; AD-9/10/16/37.
+
+### Story 3.9: Produce grounded concept and implementation knowledge
+
+**Planning disposition:** Backlog; owner-approved 2026-11-02, implementation not applied.
+
+As a coding-agent user, I want guides and sample applications interpreted together with their context, so stored knowledge explains what they teach and how implementations work across files and APIs.
+
+**Acceptance:**
+
+1. A multi-file sample produces an application explanation, concept implementations, roles of cooperating components and ordered interaction where supported, each linked to specific retained evidence.
+2. A guide analysis retains procedures/prerequisites/caveats and section context; converted guides retain page/slide references and notes distinctions. A concept can connect a guide explanation and a sample implementation when evidence supports the association.
+3. Analysis consumes the application grouping established from source layout rather than inventing or replacing it. It preserves uncertainty and partial context; similar names or model confidence alone cannot establish behavior, best-practice quality, compatibility or exact API identity.
+4. API names are checked through the deterministic catalog path; ambiguous/unresolved/third-party references remain explicit. Unsupported claims and invented locations are withheld/reported, not silently accepted.
+5. Define and exercise a small synthetic expected-concept/evidence rubric including negative cases. Measure semantic grounding as well as valid JSON. Production evaluation follows 10.1 and does not expose held-out answers to the analyzer.
+6. Output is frozen with input/recipe/provider metadata and coverage. Failed units can be resumed without repeating successful unchanged work; source/prompt/model changes invalidate relevant cache entries.
+
+**Dependencies:** 3.7/3.8; 3.5 for guide inputs; 9.1/9.2 for converted-guide end-to-end acceptance. Sample-only development can start first. **Coverage:** FR-51–54; AD-4/7/15/30/31/34/37.
+
+### Story 3.10: Store and retrieve contextual knowledge through the six tools
+
+**Planning disposition:** Backlog; owner-approved 2026-11-02, implementation not applied.
+
+As a coding agent, I want approved contextual explanations linked to source code, guides and exact APIs in the existing backend, so I can retrieve an implementation rather than reconstruct every application from isolated snippets.
+
+**Acceptance:**
+
+1. Compile reviewed frozen packages through domain ports into canonical SQLite records/evidence associations and Lucene projections, preserving original content and explicit derived provenance. Candidates/unapproved/stale packages cannot enter the active build.
+2. A conceptual query finds the explanation; `get_record` returns bounded explanation/evidence sections; `get_relationships` traverses application membership and concept/implementation/evidence associations under a separately versioned family.
+3. A derived explanation and its source evidence remain retrievable after the provider is stopped and input directory removed. Serving needs no provider credentials or model weights.
+4. Multi-source evidence is complete within declared scope and paginates honestly; exact API proof, source/version isolation, result caps and unknown/ambiguous safety do not regress.
+5. Shared validation/compatibility rejects unsupported schema, corrupt/missing evidence and invalid approval on activation, startup, reload and other supported entry routes. Update guidance and contract changelog with the feature.
+
+**Dependencies:** 3.7/3.9; 3.3 approval metadata; existing retrieval/validation/tool foundations. **Coverage:** FR-17/21–24/31/45–47/55; AD-1/5/6/11/15/18/19/31/33/35/37.
+
+### Story 3.11: Complete the resumable contextual ingestion workflow
+
+**Planning disposition:** Backlog; owner-approved 2026-11-02, implementation not applied.
+
+As a corpus owner, I want normal guide/sample ingestion to coordinate preparation, analysis, review and compilation with truthful status, so complete ingestion means the backend contains usable contextual knowledge.
+
+**Acceptance:**
+
+1. One documented operator workflow runs the relevant preparation/extraction, provider analysis, evidence validation, review, deterministic compilation, indexing and normal build validation. It reuses Docling output and completed analysis rather than reconverting or rebilling unchanged work.
+2. It pauses/resumes at review and interrupted phases with portable digests. Missing/stale analysis, provider errors, unapproved output and partial coverage cannot yield false full success or replace a valid active build with an invalid one.
+3. The report distinguishes conversion/extraction/analyzed/validated/approved/compiled units, failure/skip reasons, actual context coverage and usage/time/cost availability. No success flag implies every source or concept was understood.
+4. Required-enrichment completion policy and explicit extraction-only diagnostic behavior are tested. Javadoc-only workflows remain model-free and usable.
+5. The final build incorporates frozen analysis and governance inputs in its recipe/content digests. Replaying frozen artifacts is deterministic without a provider; fresh generation may differ. Changed content/provider recipe cannot reuse stale approval or completion.
+6. The representative sample-plus-guide flow works with a paid adapter and a local/self-hosted configuration; switching providers does not require a different backend representation. Tests include timeout, invalid evidence, stale-source rejection and recovery without duplicate records.
+7. Document worker/compiler/serve boundaries, configuration, supported adapter modes, frozen transfer/replay and measured resource/cost behavior. No provider service is required by the serving image.
+
+**Dependencies:** 3.8/3.9/3.10 and existing guide/conversion path. **Coverage:** FR-1–3/34/51–55; AD-5/9/16/17/25/33/37.
 
 ## Epic 4: Exact and Lexical Retrieval; Gated Semantic Enhancement
 
@@ -901,6 +1006,8 @@ Use shared validator; reject invalid SDK/schema/governance/dependencies and buil
 
 **Coverage:** FR-26/45/46; AD-11/24/32/33/35 as applicable.
 
+**Approved contextual-ingestion amendment (2026-11-02):** Validate contextual output/source/approval digests and reviewed derived classification through the shared policy; keep failed or unapproved preparation outside active builds.
+
 ### Story 6.2: Reject incompatible builds on every entry path
 
 **Planning disposition:** Backlog; approved prospective scope, implementation not applied.
@@ -912,6 +1019,8 @@ Apply same rejection policy at validation, activation, startup, reload, rollback
 **Dependencies / gates:** 2.8; validation shared with 6.1 and all load paths.
 
 **Coverage:** FR-27/46; AD-11/24/32/33/35 as applicable.
+
+**Approved contextual-ingestion amendment (2026-11-02):** Apply versioned contextual package/schema compatibility on every supported load path; provider credentials and model availability are not serving prerequisites.
 
 ### Story 6.3: Reader-safe rollback and retention
 
@@ -937,6 +1046,8 @@ Validate completeness against the manifest/profile; explicitly absent model in l
 
 **Coverage:** FR-29/46; AD-11/24/32/33/35 as applicable.
 
+**Approved contextual-ingestion amendment (2026-11-02):** Include all manifest-required frozen contextual evidence and approval assets in backup/restore; provider credentials are not backup assets.
+
 ### Story 6.5: Shared diagnostics and service conformance
 
 **Planning disposition:** Backlog; approved prospective scope, implementation not applied.
@@ -948,6 +1059,8 @@ CLI diagnostics and MCP use the same query/proof/validation services and produce
 **Dependencies / gates:** 2.8; 6.1/6.2 shared policy; transport conformance integrated before proof acceptance.
 
 **Coverage:** FR-34/46/50; AD-1/33/36.
+
+**Approved contextual-ingestion amendment (2026-11-02):** Diagnostics distinguish conversion, extraction, analysis, review, compilation and activation states; partial or failed analysis cannot claim complete contextual ingestion.
 
 ## Epic 7: Agent Guidance & Usability
 
@@ -963,6 +1076,8 @@ Complete 5.8 with six-tool retrieve → resolve → context/relationships → ge
 
 **Coverage:** FR-30/50; AD-35/36.
 
+**Approved contextual-ingestion amendment (2026-11-02):** Explain retrieval of contextual records and source evidence through existing tools, distinguishing interpretations from exact API proof.
+
 ### Story 7.2: Guarantee typed citations on primary content
 
 **Planning disposition:** Backlog; approved prospective scope, implementation not applied.
@@ -974,6 +1089,8 @@ Validate SDK scope, record type, stable record ID and truthful typed source loca
 **Dependencies / gates:** 2.8; 5.7; content paths in 5.1/5.2/5.3.
 
 **Coverage:** FR-31/47; AD-15/24/35.
+
+**Approved contextual-ingestion amendment (2026-11-02):** Include bounded multi-source evidence for explanations and preserve source locators, scope and derived provenance.
 
 ## Epic 8: Air-Gap Packaging & Release
 
@@ -991,6 +1108,8 @@ So that the deployed image can't be pulled from a registry, escalate privileges,
 
 **Approved forward amendment (2026-10-02):** Retain all internal-host/container-hygiene criteria. The lexical profile requires no ONNX model or Docling/training image; zero egress on all active paths. Final release approvals remain open. Coverage FR-32; AD-2/9/27.
 
+**Approved contextual-ingestion amendment (2026-11-02):** Preparation workers, paid-agent clients, provider credentials and model services are not dependencies of the serving image.
+
 ### Story 8.2: Air-gap transfer bundle
 
 **Planning disposition:** Backlog; approved prospective scope, implementation not applied.
@@ -1002,6 +1121,8 @@ Bundle serving image tar + SHA256SUMS + SBOM + install docs + frozen index and a
 **Dependencies / gates:** 6.3/6.4 lifecycle completion; 8.1; B1/B3/B4/B5 and NFR/release approvals.
 
 **Coverage:** FR-33; AD-9/27/33.
+
+**Approved contextual-ingestion amendment (2026-11-02):** Document transfer/replay of frozen approved contextual outputs into offline compilation or a built index; no provider is required to serve.
 
 ### Story 8.3: Headless CLI with documented exit codes
 
@@ -1016,6 +1137,8 @@ So that the appliance can be driven from scripts/CI without any interactive prom
 **And** `--help` output documents every option for all four commands
 
 **Approved forward amendment (2026-10-02):** Build on 6.5 early invalid-build/report-write and shared-diagnostic semantics; do not defer those correctness requirements until packaging. Final CLI/help documents 2.8-approved diagnostic spelling, profile-aware inputs, output bounds and exit codes. Coverage FR-34/50; AD-36.
+
+**Approved contextual-ingestion amendment (2026-11-02):** Document provider/preparation configuration and the integrated resumable workflow, its review wait, extraction-only diagnostic mode and truthful phase-specific exits.
 
 ### Story 8.4: Separate ingest-time-only image for training-material ingestion
 
@@ -1081,6 +1204,8 @@ So that the agent finds that content with the existing six tools and can follow 
 
 **Coverage:** FR-31/35/40; AD-15/28.
 
+**Approved contextual-ingestion amendment (2026-11-02):** Hand retained converted sections, provenance, source kind and notes distinctions to contextual analysis (3.9). Source ingestion and enrichment are separate reported outcomes in one workflow; analysis-only changes do not require Docling reconversion.
+
 ### Story 9.3: Package the conversion step and its models for the offline host
 
 As a release operator,
@@ -1117,6 +1242,8 @@ Curate 20–30 representative Luciad tasks and source evidence within existing h
 
 **2026-10-21 sequencing:** Run protocol definition alongside 2.8, not after retrieval tuning. Reserve held-out sources/questions before private-corpus curation/tuning or comparative claims; synthetic fidelity implementation in 2.9–2.11 can proceed independently. Distinguish absent source, extraction loss, retrieval miss, insufficient result context and answer-generation failure in the rubric.
 
+**Approved contextual-ingestion amendment (2026-11-02):** Predeclare extraction-only versus context-enriched comparisons, grounding/grouping metrics and preparation-cost accounting; analysis cannot access held-out gold.
+
 ### Story 10.2: Build the controlled external evaluation harness
 
 **Planning disposition:** Backlog; approved prospective scope, implementation not applied.
@@ -1131,6 +1258,8 @@ Run unaided, exact+lexical, then relationship/example/practice treatments with t
 
 **2026-10-21 evaluation handoff:** Include ordinary source-search, exact/BM25 and relationship/example context treatments with identical task/model/budgets except the treatment. Verify the source-to-store-to-result chain and classify failures by stage; ingestion roundtrip success alone is not evidence of improved answers.
 
+**Approved contextual-ingestion amendment (2026-11-02):** Compare frozen extraction-only and enriched builds with controlled source/provider/model/recipe/output/approval state. Measure unsupported claims, grounding, coverage, task outcomes and preparation tokens/time/cost/retries separately from query costs.
+
 ### Story 10.3: Evaluate outcomes and decide expansion
 
 **Planning disposition:** Backlog; approved prospective scope, implementation not applied.
@@ -1142,6 +1271,8 @@ Execute the frozen suite, include all failures and uncertainty, compare to the u
 **Dependencies / gates:** 10.1/10.2 frozen suite and paired trials.
 
 **Coverage:** FR-48/49/50; AD-34/36.
+
+**Approved contextual-ingestion amendment (2026-11-02):** Report contextual benefit and failures under the predeclared rubric; valid structured analysis or successful ingestion alone proves no answer-quality gain.
 
 ### Story 10.4: Govern corrections and retain regressions
 
