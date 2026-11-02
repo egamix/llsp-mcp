@@ -1,0 +1,231 @@
+"""Story 9.1 conversion worker tests. Synthetic inputs only; the confidential decks are never used.
+
+Run: python -m unittest discover -s tools/docling-convert
+The PDF test needs the docling models and runs only when DOCLING_MODELS names that folder.
+"""
+import base64
+import json
+import os
+import socket
+import tempfile
+import unittest
+from pathlib import Path
+
+import convert
+from convert import Block
+
+PNG_1X1 = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
+
+
+def fake_models(root):
+    for name in convert.REQUIRED_MODELS:
+        (root / name).mkdir(parents=True)
+        (root / name / "weights.bin").write_bytes(name.encode())
+    return root
+
+
+def pptx_converter(_models):
+    from docling.datamodel.base_models import InputFormat
+    from docling.document_converter import DocumentConverter
+    return DocumentConverter(allowed_formats=[InputFormat.PPTX])
+
+
+def make_pptx(path):
+    from pptx import Presentation
+    from pptx.util import Inches
+    deck = Presentation()
+    slide = deck.slides.add_slide(deck.slide_layouts[1])
+    slide.shapes.title.text = "Creating a view"
+    slide.placeholders[1].text = "Use TLspViewBuilder &amp; friends\nCall build()"
+    pictures = deck.slides.add_slide(deck.slide_layouts[6])
+    image = path.with_suffix(".png")
+    image.write_bytes(PNG_1X1)
+    pictures.shapes.add_picture(str(image), Inches(1), Inches(1))
+    image.unlink()
+    deck.save(path)
+
+
+class HeaderTest(unittest.TestCase):
+    def test_header_round_trips_and_skips_missing_fields(self):
+        fields = {"source": "a b.pdf", "sourceSha256": "ab", "sourceKind": "pdf", "notesBaseline": None,
+                  "converter": "docling 1", "models": ["m@sha256:1", "n@sha256:2"]}
+        with tempfile.TemporaryDirectory() as tmp:
+            md = Path(tmp) / "a.md"
+            md.write_text("\n".join(convert.header_lines(fields)) + "\n\nbody\n", encoding="utf-8")
+            read = convert.read_header(md)
+        self.assertEqual({"source": "a b.pdf", "sourceSha256": "ab", "sourceKind": "pdf", "converter": "docling 1"}, read)
+        self.assertNotIn("notesBaseline", "\n".join(convert.header_lines(fields)))
+
+    def test_missing_or_headerless_file_reads_empty(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual({}, convert.read_header(Path(tmp) / "none.md"))
+            plain = Path(tmp) / "plain.md"
+            plain.write_text("# no header\n", encoding="utf-8")
+            self.assertEqual({}, convert.read_header(plain))
+
+
+class RenderTest(unittest.TestCase):
+    def test_every_page_gets_a_marker_and_notes_follow_slide_content(self):
+        tagged = [(Block(1, "heading", "Goal"), False), (Block(1, "list", "One"), False),
+                  (Block(1, "list", "Two"), False), (Block(1, "text", "trainer remark"), True),
+                  (Block(3, "code", "a();\nb();"), False)]
+        text = convert.render({"source": "d.pdf"}, "page", 3, tagged)
+        self.assertEqual(
+            '---\nsource: "d.pdf"\n---\n\n<!-- page: 1 -->\n\n## Goal\n\n- One\n- Two\n\n<!-- notes -->\n\n'
+            'trainer remark\n\n<!-- /notes -->\n\n<!-- page: 2 -->\n\n<!-- page: 3 -->\n\n```\na();\nb();\n```\n',
+            text)
+        self.assertNotIn("\r", text)
+
+    def test_image_only_page_has_marker_and_no_placeholder(self):
+        text = convert.render({}, "slide", 1, [])
+        self.assertIn("<!-- slide: 1 -->", text)
+        self.assertNotIn("image", text)
+
+
+class BlockCleanupTest(unittest.TestCase):
+    def test_entities_decoded(self):
+        self.assertEqual("Installation & dev <setup>", convert.clean(" Installation &amp; dev &lt;setup&gt; "))
+
+    def test_printed_slide_number_dropped_but_other_numbers_kept(self):
+        blocks = [Block(1, "text", "1"), Block(1, "text", "17"), Block(2, "list", "2")]
+        self.assertEqual([Block(1, "text", "17"), Block(2, "list", "2")], convert.drop_slide_numbers(blocks))
+
+    def test_code_reread_keeps_line_breaks_and_falls_back_when_box_is_empty(self):
+        blocks = [Block(4, "code", "a(); // x b();", box=(1, 2, 3, 4)), Block(5, "code", "c();", box=(1, 2, 3, 4)),
+                  Block(4, "text", "not code", box=(1, 2, 3, 4))]
+        layer = {4: "a(); // x\r\nb();  \r\n", 5: "  \r\n"}
+        out = convert.reread_code(blocks, lambda page, box: layer[page])
+        self.assertEqual(["a(); // x\nb();", "c();", "not code"], [b.text for b in out])
+
+
+class NotesTest(unittest.TestCase):
+    NOTES = "API conventions\nInterface names\nILcd<Name>\nLcd - Luciad\nLightspeed names\nLightspeed -> GPU rendering"
+    PLAIN = "API conventions\nInterface names\nILcd<Name>\nLightspeed names"
+
+    def split(self, blocks):
+        return convert.split_notes(blocks, {1: self.NOTES}, {1: self.PLAIN})
+
+    def test_note_merged_into_a_slide_line_is_cut_out(self):
+        tagged = self.split([Block(1, "list", "ILcd<Name> Lcd - Luciad")])
+        self.assertEqual([(Block(1, "list", "ILcd<Name>"), False), (Block(1, "text", "Lcd - Luciad"), True)], tagged)
+
+    def test_whole_note_line_is_a_note_even_when_its_first_word_is_on_the_slide(self):
+        tagged = self.split([Block(1, "text", "Lightspeed -> GPU rendering")])
+        self.assertEqual([(Block(1, "text", "Lightspeed -> GPU rendering"), True)], tagged)
+
+    def test_slide_lines_stay_slide_content(self):
+        blocks = [Block(1, "heading", "API conventions"), Block(1, "list", "Lightspeed names")]
+        self.assertEqual([(b, False) for b in blocks], self.split(blocks))
+
+    def test_text_absent_from_plain_page_without_matching_line_is_a_note(self):
+        tagged = self.split([Block(1, "code", "remark only on notes page")])
+        self.assertEqual([(Block(1, "code", "remark only on notes page"), True)], tagged)
+
+
+class InputTest(unittest.TestCase):
+    def test_pairs_notes_with_plain_and_skips_plain_and_other_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ["X (with notes).pdf", "X.pdf", "Y.pdf", "sub/S.pptx", "readme.txt"]:
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_bytes(b"x")
+            plan = [(s.relative_to(root).as_posix(), b and b.name) for s, b in convert.plan_inputs(root)]
+        self.assertEqual([("X (with notes).pdf", "X.pdf"), ("Y.pdf", None), ("sub/S.pptx", None)], plan)
+
+
+class NetworkGuardTest(unittest.TestCase):
+    def test_remote_connections_and_lookups_raise_loopback_works(self):
+        with convert.network_blocked():
+            with self.assertRaises(convert.NetworkBlocked):
+                socket.create_connection(("example.com", 443), timeout=1)
+            with self.assertRaises(convert.NetworkBlocked):
+                socket.getaddrinfo("example.com", 443)
+            with self.assertRaises(convert.NetworkBlocked):
+                socket.socket().connect(("203.0.113.5", 80))
+            a, b = socket.socketpair()
+            a.sendall(b"ok")
+            self.assertEqual(b"ok", b.recv(2))
+            a.close(), b.close()
+        socket.getaddrinfo("localhost", 80)  # restored afterwards
+
+
+class RunTest(unittest.TestCase):
+    def test_missing_models_converts_nothing_and_exits_2(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "in").mkdir()
+            make_pptx(root / "in" / "S.pptx")
+            code = convert.run(root / "in", root / "out", root / "models")
+            self.assertEqual(convert.EXIT_NO_MODELS, code)
+            self.assertFalse((root / "out").exists())
+
+    def test_pptx_converts_offline_reruns_unchanged_and_bad_file_is_isolated(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            models = fake_models(root / "models")
+            (root / "in").mkdir()
+            make_pptx(root / "in" / "S.pptx")
+            (root / "in" / "Broken.pdf").write_bytes(b"%PDF-1.7 truncated")
+
+            class Factory:
+                def __call__(self, m):
+                    real = pptx_converter(m)
+
+                    class Wrapper:
+                        def convert(self, source, **kwargs):
+                            if source.suffix == ".pdf":
+                                raise ValueError("cannot read PDF")
+                            return real.convert(source, **kwargs)
+                    return Wrapper()
+
+            code = convert.run(root / "in", root / "out", models, converter_factory=Factory())
+            self.assertEqual(convert.EXIT_FAILED, code)
+            md = (root / "out" / "S.md").read_bytes()
+            text = md.decode("utf-8")
+            self.assertIn('sourceKind: "slide-deck"', text)
+            self.assertIn('source: "S.pptx"', text)
+            self.assertIn("## Creating a view", text)
+            self.assertIn("Use TLspViewBuilder & friends", text)
+            self.assertIn("<!-- slide: 1 -->", text)
+            self.assertIn("<!-- slide: 2 -->", text)
+            self.assertNotIn("<!-- image -->", text)
+            self.assertNotIn(b"\r", md)
+            report = json.loads((root / "out" / convert.REPORT_FILE).read_text(encoding="utf-8"))
+            statuses = {f["source"]: f for f in report["files"]}
+            self.assertEqual("FAILED", statuses["Broken.pdf"]["status"])
+            self.assertIn("cannot read PDF", statuses["Broken.pdf"]["reason"])
+            self.assertEqual("CONVERTED", statuses["S.pptx"]["status"])
+
+            (root / "in" / "Broken.pdf").unlink()
+            self.assertEqual(convert.EXIT_OK, convert.run(root / "in", root / "out", models,
+                                                          converter_factory=lambda m: self.fail("must not convert")))
+            self.assertEqual(md, (root / "out" / "S.md").read_bytes())
+            report = json.loads((root / "out" / convert.REPORT_FILE).read_text(encoding="utf-8"))
+            self.assertEqual([("S.pptx", "UNCHANGED")], [(f["source"], f["status"]) for f in report["files"]])
+
+
+@unittest.skipUnless(os.environ.get("DOCLING_MODELS"), "set DOCLING_MODELS to the downloaded models folder")
+class PdfPairTest(unittest.TestCase):
+    def test_page_count_mismatch_skips_the_notes_split_with_a_warning(self):
+        import pypdfium2 as pdfium
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "in").mkdir()
+            for name, pages in [("D (with notes).pdf", 2), ("D.pdf", 1)]:
+                pdf = pdfium.PdfDocument.new()
+                for _ in range(pages):
+                    pdf.new_page(200, 200)
+                pdf.save(str(root / "in" / name))
+                pdf.close()
+            code = convert.run(root / "in", root / "out", Path(os.environ["DOCLING_MODELS"]))
+            self.assertEqual(convert.EXIT_OK, code)
+            report = json.loads((root / "out" / convert.REPORT_FILE).read_text(encoding="utf-8"))
+            self.assertEqual(["notes not split: 2 pages vs 1 in D.pdf"], report["files"][0]["warnings"])
+            text = (root / "out" / "D (with notes).md").read_text(encoding="utf-8")
+            self.assertIn("<!-- page: 2 -->", text)
+            self.assertIn('notesBaseline: "D.pdf"', text)
+
+
+if __name__ == "__main__":
+    unittest.main()

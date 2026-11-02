@@ -1,0 +1,4 @@
+# Story 9.1 conversion worker. Python 3.13. CPU-only PyTorch; no GPU dependency.
+--extra-index-url https://download.pytorch.org/whl/cpu
+docling==2.145.0
+torch==2.15.0

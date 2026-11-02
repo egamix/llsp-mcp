@@ -1,0 +1,459 @@
+"""Convert PDF and PPTX files into guide markdown for the guides ingester (Story 9.1).
+
+Runs before ingest and outside the Java build. Conversion never touches the network: models are
+downloaded once with ``download-models`` and read from a local folder.
+
+    python convert.py download-models --models DIR
+    python convert.py convert --in DIR --out DIR --models DIR
+"""
+import argparse
+import hashlib
+import html
+import importlib.metadata
+import ipaddress
+import json
+import os
+import re
+import socket
+import sys
+import unicodedata
+from contextlib import contextmanager
+from dataclasses import dataclass, field, replace
+from pathlib import Path
+
+NOTES_SUFFIX = " (with notes)"
+SOURCE_KINDS = {".pdf": "pdf", ".pptx": "slide-deck"}
+MARKERS = {"pdf": "page", "slide-deck": "slide"}
+REQUIRED_MODELS = ("RapidOcr", "docling-project--docling-layout-heron", "docling-project--docling-models")
+REPORT_FILE = "conversion-report.json"
+EXIT_OK, EXIT_FAILED, EXIT_NO_MODELS = 0, 1, 2
+
+
+class NetworkBlocked(RuntimeError):
+    """Raised when code inside a conversion tries to reach a non-loopback address."""
+
+
+@dataclass(frozen=True)
+class Block:
+    """One rendered unit of a page: a heading, paragraph, list item, code block or table."""
+    page: int
+    kind: str  # heading | text | list | code | table
+    text: str
+    level: int = 0
+    marker: str = "-"
+    box: tuple | None = None  # (left, bottom, right, top) in PDF points, bottom-left origin
+
+
+@dataclass
+class Result:
+    source: str
+    status: str  # CONVERTED | UNCHANGED | FAILED
+    output: str | None = None
+    pages: int | None = None
+    notesBaseline: str | None = None
+    warnings: list = field(default_factory=list)
+    reason: str | None = None
+
+
+# ---------------------------------------------------------------------------------- network guard
+
+def _loopback(host):
+    if host in ("localhost", "", None):
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+@contextmanager
+def network_blocked():
+    """Block every non-loopback connection and name lookup for the duration of the block.
+
+    Loopback stays open because asyncio and some native libraries use local socket pairs.
+    """
+    real_connect, real_connect_ex = socket.socket.connect, socket.socket.connect_ex
+    real_getaddrinfo, real_create = socket.getaddrinfo, socket.create_connection
+
+    def check(sock, address):
+        if sock.family == getattr(socket, "AF_UNIX", object()) or not isinstance(address, tuple):
+            return
+        if not _loopback(address[0]):
+            raise NetworkBlocked(f"network access is blocked during conversion: {address[0]}")
+
+    def connect(sock, address):
+        check(sock, address)
+        return real_connect(sock, address)
+
+    def connect_ex(sock, address):
+        check(sock, address)
+        return real_connect_ex(sock, address)
+
+    def getaddrinfo(host, *args, **kwargs):
+        if not _loopback(host):
+            raise NetworkBlocked(f"network access is blocked during conversion: {host}")
+        return real_getaddrinfo(host, *args, **kwargs)
+
+    def create_connection(address, *args, **kwargs):
+        if not _loopback(address[0]):
+            raise NetworkBlocked(f"network access is blocked during conversion: {address[0]}")
+        return real_create(address, *args, **kwargs)
+
+    socket.socket.connect, socket.socket.connect_ex = connect, connect_ex
+    socket.getaddrinfo, socket.create_connection = getaddrinfo, create_connection
+    try:
+        yield
+    finally:
+        socket.socket.connect, socket.socket.connect_ex = real_connect, real_connect_ex
+        socket.getaddrinfo, socket.create_connection = real_getaddrinfo, real_create
+
+
+# ---------------------------------------------------------------------------------- inputs
+
+def sha256_file(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def plan_inputs(in_dir):
+    """Return (source, baseline-or-None) pairs in a stable order.
+
+    A plain ``X.pdf`` next to ``X (with notes).pdf`` is only the notes baseline and is not
+    converted on its own.
+    """
+    files = sorted((p for p in in_dir.rglob("*") if p.is_file() and p.suffix.lower() in SOURCE_KINDS),
+                   key=lambda p: p.relative_to(in_dir).as_posix())
+    baselines = {}
+    for p in files:
+        if p.stem.endswith(NOTES_SUFFIX):
+            plain = p.with_name(p.stem[: -len(NOTES_SUFFIX)] + p.suffix)
+            if plain.is_file():
+                baselines[p] = plain
+    used = set(baselines.values())
+    return [(p, baselines.get(p)) for p in files if p not in used]
+
+
+def model_ids(models_dir):
+    """Identify each model folder by name and a hash of its relative paths and bytes."""
+    ids = []
+    for folder in sorted(p for p in models_dir.iterdir() if p.is_dir()):
+        digest = hashlib.sha256()
+        for f in sorted((q for q in folder.rglob("*") if q.is_file()), key=lambda q: q.relative_to(folder).as_posix()):
+            digest.update(f.relative_to(folder).as_posix().encode())
+            digest.update(sha256_file(f).encode())
+        ids.append(f"{folder.name}@sha256:{digest.hexdigest()[:16]}")
+    return ids
+
+
+def missing_models(models_dir):
+    if not models_dir.is_dir():
+        return list(REQUIRED_MODELS)
+    return [m for m in REQUIRED_MODELS if not (models_dir / m).is_dir() or not any((models_dir / m).rglob("*"))]
+
+
+def converter_id():
+    return f"docling {importlib.metadata.version('docling')}"
+
+
+# ---------------------------------------------------------------------------------- header
+
+def header_lines(fields):
+    """Hand-written YAML so the bytes never depend on a YAML library's formatting."""
+    lines = ["---"]
+    for key, value in fields.items():
+        if value is None:
+            continue
+        if isinstance(value, list):
+            lines.append(f"{key}:")
+            lines.extend(f"  - {json.dumps(v, ensure_ascii=False)}" for v in value)
+        else:
+            lines.append(f"{key}: {json.dumps(value, ensure_ascii=False)}")
+    lines.append("---")
+    return lines
+
+
+def read_header(md_path):
+    """Return the scalar header fields of an existing output file, or {} when absent or unreadable."""
+    try:
+        text = md_path.read_text(encoding="utf-8")
+    except OSError:
+        return {}
+    if not text.startswith("---\n"):
+        return {}
+    fields = {}
+    for line in text.split("\n")[1:]:
+        if line == "---":
+            break
+        m = re.match(r"^(\w+): (.+)$", line)
+        if m:
+            try:
+                fields[m.group(1)] = json.loads(m.group(2))
+            except json.JSONDecodeError:
+                pass
+    return fields
+
+
+# ---------------------------------------------------------------------------------- blocks
+
+def squash(text):
+    """Comparison key: NFKC, entities decoded, all whitespace removed."""
+    return re.sub(r"\s+", "", unicodedata.normalize("NFKC", html.unescape(text)))
+
+
+def clean(text):
+    return unicodedata.normalize("NFKC", html.unescape(text)).strip()
+
+
+def blocks_from_docling(doc, page_height=None):
+    """Flatten a DoclingDocument into Blocks in reading order. Pictures, page headers and footers
+    are dropped; tables are rendered with docling's own markdown exporter."""
+    from docling_core.types.doc import CodeItem, DocItemLabel, ListItem, SectionHeaderItem, TableItem, TitleItem, TextItem
+
+    skip = {DocItemLabel.PAGE_HEADER, DocItemLabel.PAGE_FOOTER, DocItemLabel.PICTURE}
+    blocks = []
+    for item, _level in doc.iterate_items():
+        label = getattr(item, "label", None)
+        if label in skip or not getattr(item, "prov", None):
+            continue
+        prov = item.prov[0]
+        page = prov.page_no
+        box = None
+        if page_height and page in page_height:
+            b = prov.bbox.to_bottom_left_origin(page_height[page])
+            box = (b.l, b.b, b.r, b.t)
+        if isinstance(item, TableItem):
+            blocks.append(Block(page, "table", clean(item.export_to_markdown(doc)), box=box))
+        elif isinstance(item, CodeItem):
+            blocks.append(Block(page, "code", item.text.strip(), box=box))
+        elif isinstance(item, (TitleItem, SectionHeaderItem)):
+            blocks.append(Block(page, "heading", clean(item.text), box=box))
+        elif isinstance(item, ListItem):
+            marker = (item.marker or "1.") if item.enumerated else "-"
+            blocks.append(Block(page, "list", clean(item.text), marker=marker, box=box))
+        elif isinstance(item, TextItem):
+            blocks.append(Block(page, "text", clean(item.text), box=box))
+    return [b for b in blocks if b.text]
+
+
+def drop_slide_numbers(blocks):
+    """A text block that is only the page's own number is a printed slide number, not content."""
+    return [b for b in blocks if not (b.kind == "text" and b.text.strip() == str(b.page))]
+
+
+def note_lines(notes_text, base_text):
+    """Lines of the "with notes" page that are not lines of the plain page."""
+    base = {squash(line) for line in base_text.splitlines()}
+    return [line.strip() for line in notes_text.splitlines() if squash(line) and squash(line) not in base]
+
+
+def split_notes(blocks, notes_pages, baseline_pages):
+    """Return (block, is_note) pairs. ``notes_pages`` and ``baseline_pages`` map page number to the
+    text layer of that page in the "with notes" and the plain PDF.
+
+    docling sometimes merges a slide line and a note typed next to it into one block, so note
+    lines are cut out of a block and the rest stays slide content. A block that matches no note
+    line but is not on the plain page at all is a note as a whole.
+    """
+    out = []
+    for b in blocks:
+        lines = note_lines(notes_pages.get(b.page, ""), baseline_pages.get(b.page, ""))
+        spans = []
+        if b.kind in ("text", "list", "heading"):
+            for line in sorted(lines, key=len, reverse=True):
+                pattern = r"\s*".join(re.escape(w) for w in unicodedata.normalize("NFKC", line).split())
+                for m in re.finditer(pattern, b.text):
+                    if all(m.end() <= s or m.start() >= e for s, e in spans):
+                        spans.append((m.start(), m.end()))
+                        break
+        if spans:
+            spans.sort()
+            rest, last = [], 0
+            for s, e in spans:
+                rest.append(b.text[last:s])
+                last = e
+            rest = " ".join(" ".join(rest + [b.text[last:]]).split())
+            if squash(rest):
+                out.append((replace(b, text=rest), False))
+            out.append((replace(b, kind="text", text=" ".join(b.text[s:e] for s, e in spans)), True))
+            continue
+        key = squash(b.text if b.kind != "table" else re.sub(r"[|\-:]", " ", b.text))
+        out.append((b, bool(key) and key not in squash(baseline_pages.get(b.page, ""))))
+    return out
+
+
+def reread_code(blocks, page_text_in_box):
+    """Replace each code block's text with the text found inside its box on the source page, which
+    keeps the line breaks docling drops. ``page_text_in_box(page, box)`` returns that text."""
+    out = []
+    for b in blocks:
+        if b.kind == "code" and b.box:
+            text = page_text_in_box(b.page, b.box).replace("\r\n", "\n").replace("\r", "\n")
+            text = "\n".join(line.rstrip() for line in text.split("\n")).strip("\n")
+            if text.strip():
+                b = replace(b, text=text)
+        out.append(b)
+    return out
+
+
+def render_block(b):
+    if b.kind == "heading":
+        return f"## {b.text}"
+    if b.kind == "list":
+        return f"{b.marker} {b.text}"
+    if b.kind == "code":
+        return f"```\n{b.text}\n```"
+    return b.text
+
+
+def render_blocks(blocks):
+    """Blocks separated by blank lines; consecutive list items stay together as one list."""
+    lines, previous = [], None
+    for b in blocks:
+        if not (previous == "list" and b.kind == "list"):
+            lines.append("")
+        lines.append(render_block(b))
+        previous = b.kind
+    return lines
+
+
+def render(fields, marker, pages, tagged):
+    """Render the header, then for each page its marker, slide content and a notes block."""
+    lines = header_lines(fields)
+    by_page = {}
+    for b, is_note in tagged:
+        by_page.setdefault(b.page, ([], []))[1 if is_note else 0].append(b)
+    for page in range(1, pages + 1):
+        content, notes = by_page.get(page, ([], []))
+        lines += ["", f"<!-- {marker}: {page} -->"]
+        lines += render_blocks(content)
+        if notes:
+            lines += ["", "<!-- notes -->"] + render_blocks(notes) + ["", "<!-- /notes -->"]
+    return "\n".join(lines) + "\n"
+
+
+# ---------------------------------------------------------------------------------- conversion
+
+def pdf_tools(path):
+    import pypdfium2 as pdfium
+    pdf = pdfium.PdfDocument(str(path))
+
+    def page_text(page):
+        return pdf[page - 1].get_textpage().get_text_range()
+
+    def text_in_box(page, box, pad=1.0):
+        left, bottom, right, top = box
+        return pdf[page - 1].get_textpage().get_text_bounded(left - pad, bottom - pad, right + pad, top + pad)
+
+    return pdf, page_text, text_in_box
+
+
+def make_converter(models_dir):
+    from docling.datamodel.base_models import InputFormat
+    from docling.datamodel.pipeline_options import PdfPipelineOptions, RapidOcrOptions
+    from docling.document_converter import DocumentConverter, PdfFormatOption, PowerpointFormatOption
+
+    opts = PdfPipelineOptions(artifacts_path=str(models_dir), do_ocr=True, do_table_structure=True,
+                              do_code_enrichment=False, do_formula_enrichment=False,
+                              do_picture_classification=False, do_picture_description=False,
+                              ocr_options=RapidOcrOptions(backend="torch"))
+    return DocumentConverter(
+        allowed_formats=[InputFormat.PDF, InputFormat.PPTX],
+        format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=opts),
+                        InputFormat.PPTX: PowerpointFormatOption()})
+
+
+def convert_one(converter, source, baseline, rel, out_path, models, warnings):
+    kind = SOURCE_KINDS[source.suffix.lower()]
+    doc = converter.convert(source, raises_on_error=True).document
+    pages = max([len(doc.pages)] + [p.page_no for item, _ in doc.iterate_items() for p in getattr(item, "prov", [])])
+    heights = {n: p.size.height for n, p in doc.pages.items()} if kind == "pdf" else None
+    blocks = drop_slide_numbers(blocks_from_docling(doc, heights))
+    tagged = None
+    if kind == "pdf":
+        pdf, notes_text, text_in_box = pdf_tools(source)
+        blocks = reread_code(blocks, text_in_box)
+        if baseline:
+            plain, plain_text, _ = pdf_tools(baseline)
+            if len(plain) == len(pdf):
+                tagged = split_notes(blocks, {n: notes_text(n) for n in range(1, len(pdf) + 1)},
+                                     {n: plain_text(n) for n in range(1, len(plain) + 1)})
+            else:
+                warnings.append(f"notes not split: {len(pdf)} pages vs {len(plain)} in {baseline.name}")
+            plain.close()
+        pdf.close()
+    if tagged is None:
+        tagged = [(b, False) for b in blocks]
+    fields = {"source": rel, "sourceSha256": sha256_file(source), "sourceKind": kind,
+              "notesBaseline": baseline.name if baseline else None,
+              "notesBaselineSha256": sha256_file(baseline) if baseline else None,
+              "converter": converter_id(), "models": models}
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_bytes(render(fields, MARKERS[kind], pages, tagged).encode("utf-8"))
+    return pages
+
+
+def run(in_dir, out_dir, models_dir, converter_factory=make_converter):
+    """Convert every input, write the report, and return the exit code."""
+    missing = missing_models(models_dir)
+    if missing:
+        print(f"error: models folder {models_dir} is missing {', '.join(missing)}; run once with network access: "
+              f"python convert.py download-models --models {models_dir}", file=sys.stderr)
+        return EXIT_NO_MODELS
+    os.environ.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
+    models = model_ids(models_dir)
+    results = []
+    with network_blocked():
+        converter = None
+        for source, baseline in plan_inputs(in_dir):
+            rel = source.relative_to(in_dir).as_posix()
+            out_rel = rel[: -len(source.suffix)] + ".md"
+            out_path = out_dir / out_rel
+            result = Result(rel, "FAILED", output=out_rel, notesBaseline=baseline.name if baseline else None)
+            try:
+                existing = read_header(out_path)
+                if (existing.get("sourceSha256") == sha256_file(source)
+                        and existing.get("notesBaselineSha256") == (sha256_file(baseline) if baseline else None)
+                        and existing.get("converter") == converter_id()):
+                    result.status = "UNCHANGED"
+                else:
+                    converter = converter or converter_factory(models_dir)
+                    result.pages = convert_one(converter, source, baseline, rel, out_path, models, result.warnings)
+                    result.status = "CONVERTED"
+            except Exception as e:  # one bad file never stops the others
+                result.reason = f"{type(e).__name__}: {e}"
+            results.append(result)
+            print(f"{result.status} {rel}" + (f" ({result.reason})" if result.reason else ""), flush=True)
+    report = {"converter": converter_id(), "models": models,
+              "files": [{k: v for k, v in vars(r).items() if v not in (None, [])} for r in results]}
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / REPORT_FILE).write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return EXIT_FAILED if any(r.status == "FAILED" for r in results) else EXIT_OK
+
+
+def download(models_dir):
+    from docling.utils.model_downloader import download_models
+    download_models(models_dir, progress=True, with_layout=True, with_tableformer=True, with_rapidocr=True,
+                    with_code_formula=False, with_picture_classifier=False)
+    return EXIT_OK
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    sub = parser.add_subparsers(dest="command", required=True)
+    d = sub.add_parser("download-models", help="fetch the docling models once (needs network access)")
+    d.add_argument("--models", type=Path, required=True)
+    c = sub.add_parser("convert", help="convert PDF and PPTX files to markdown (no network access)")
+    c.add_argument("--in", dest="in_dir", type=Path, required=True)
+    c.add_argument("--out", type=Path, required=True)
+    c.add_argument("--models", type=Path, required=True)
+    args = parser.parse_args(argv)
+    if args.command == "download-models":
+        return download(args.models)
+    return run(args.in_dir, args.out, args.models)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
