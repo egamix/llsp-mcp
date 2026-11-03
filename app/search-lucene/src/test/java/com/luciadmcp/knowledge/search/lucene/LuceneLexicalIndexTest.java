@@ -162,6 +162,8 @@ class LuceneLexicalIndexTest {
             boolean note=id.equals("a-note");
             source.content.put(id,List.of(new DocumentationPayload.Section("guide","Layers",locator,List.of(new DocumentationPayload.Block(note?DocumentationPayload.BlockKind.NOTE:DocumentationPayload.BlockKind.PARAGRAPH,note?"notes":"text","terrain guidance",List.of())))));
         }
+        // A single notes field must not gain a rarity advantage over a common prose term.
+        for(int n=0;n<99;n++)source.add("prose-"+n,"","terrain guidance");
         source.add("api","p.Terrain","terrain guidance");Path path=temp.resolve("notes");LuceneLexicalIndex.build(path,source);
         try(var index=new LuceneLexicalIndex(path,LexicalIndex.Binding.of(source))) {
             var hits=index.search(query("terrain",10,100,100,Map.of("sourceKind","slide-deck"))).hits();

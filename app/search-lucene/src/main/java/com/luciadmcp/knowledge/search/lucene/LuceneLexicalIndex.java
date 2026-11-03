@@ -26,7 +26,7 @@ public final class LuceneLexicalIndex implements LexicalIndex {
     private static Map<String,String> metadata(Binding b) {
         return Map.of("sdk",b.source().sdkVersion(),"build",b.source().buildId(),
                 "capabilities",b.source().capabilityFingerprint(),"runtime",b.runtimeFingerprint(),
-                "recipe",b.recipe(),"lucene",Version.LATEST.toString());
+                "recipe",b.recipe(),"lucene",Version.LATEST.toString(),"scoring","shared-prose-statistics/1");
     }
     public LuceneLexicalIndex(Path path, Binding expected) {
         Directory opened=null;DirectoryReader admitted=null;
@@ -157,6 +157,24 @@ public final class LuceneLexicalIndex implements LexicalIndex {
         }
         request.filters().forEach((k,v)->all.add(new TermQuery(new Term(k,v)),BooleanClause.Occur.FILTER));return all.build();
     }
+    /** Treat the two prose fields as one statistical population; rarity in notes must not cancel their lower boost. */
+    private static final class SharedProseSearcher extends IndexSearcher {
+        SharedProseSearcher(IndexReader reader) { super(reader); }
+        private static boolean prose(String field) { return field.equals("prose") || field.equals("informalNotes"); }
+        @Override public CollectionStatistics collectionStatistics(String field) throws IOException {
+            if(!prose(field))return super.collectionStatistics(field);
+            var text=super.collectionStatistics("prose");var notes=super.collectionStatistics("informalNotes");
+            if(text==null)return notes;if(notes==null)return text;
+            // Each populated field is an observation, including both observations in mixed-content documents.
+            return new CollectionStatistics(field,text.maxDoc()+notes.maxDoc(),text.docCount()+notes.docCount(),
+                    text.sumTotalTermFreq()+notes.sumTotalTermFreq(),text.sumDocFreq()+notes.sumDocFreq());
+        }
+        @Override public TermStatistics termStatistics(Term term,int docFreq,long totalTermFreq) throws IOException {
+            if(!prose(term.field()))return super.termStatistics(term,docFreq,totalTermFreq);
+            var other=new Term(term.field().equals("prose")?"informalNotes":"prose",term.bytes());
+            return super.termStatistics(term,docFreq+getIndexReader().docFreq(other),totalTermFreq+getIndexReader().totalTermFreq(other));
+        }
+    }
     private record Candidate(int doc,String id,float score) { }
     private static final Comparator<Candidate> ORDER=Comparator.comparingDouble((Candidate c)->-c.score()).thenComparing(Candidate::id);
     private static final class BudgetReached extends RuntimeException { }
@@ -164,7 +182,7 @@ public final class LuceneLexicalIndex implements LexicalIndex {
     @Override public Page search(Query request) {
         Objects.requireNonNull(request);long deadline=System.nanoTime()+request.timeoutMillis()*1_000_000L;
         try {
-            var terms=tokens(request.text());var searcher=new IndexSearcher(reader);searcher.setSimilarity(new BM25Similarity());
+            var terms=tokens(request.text());var searcher=new SharedProseSearcher(reader);searcher.setSimilarity(new BM25Similarity());
             searcher.setTimeout(()->System.nanoTime()>=deadline);
             int retainedLimit=Math.min(request.offset()+request.pageSize(),request.candidateLimit());
             Comparator<Candidate> order=Comparator.comparing((Candidate c)->!request.priorityRecordIds().contains(c.id())).thenComparing(ORDER);
