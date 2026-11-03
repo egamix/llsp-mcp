@@ -1,0 +1,38 @@
+package com.luciadmcp.knowledge.cli.preparation;
+
+import com.luciadmcp.knowledge.domain.*;
+import com.luciadmcp.knowledge.ingest.guides.*;
+import java.nio.file.*;
+import java.util.*;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import static org.junit.jupiter.api.Assertions.*;
+
+class GuideContextPreparationTest {
+    @TempDir Path temp;
+    @Test void retainedMarkdownReopensWithoutOriginalsAndRejectsMissingOrAlteredEvidence() throws Exception {
+        Path input=Files.createDirectory(temp.resolve("input"));
+        Files.writeString(input.resolve(GuideAllowlist.FILE),"*.md\n");
+        String markdown="---\nsource: \"slides.pptx\"\nsourceKind: \"slide-deck\"\nsourceSha256: \""+"a".repeat(64)+"\"\nconverter: \"docling 2\"\nworker: \"worker/1\"\nmodels:\n  - \"heron\"\n---\n<!-- slide: 2 -->\n## Layers\nSlide guidance.\n<!-- notes -->\nInformal insight.\n<!-- /notes -->\n";
+        // Frozen CRLF artifacts must retain their original source hash after context selection.
+        byte[] bytes=markdown.replace("\n","\r\n").getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        Files.write(input.resolve("slides.md"),bytes);
+        var service=new GuideContextPreparationService();
+        var first=service.prepare(input,"1",temp.resolve("contexts"));
+        var second=service.prepare(input,"1",temp.resolve("contexts"));
+        assertEquals(first.context(),second.context());assertEquals("context/1",first.context().version());
+        var unit=first.context().units().getFirst();assertEquals(PreparationContext.Kind.GUIDE,unit.kind());
+        Files.delete(input.resolve("slides.md"));Files.delete(input.resolve(GuideAllowlist.FILE));Files.delete(input);
+        var reopened=ContextSnapshotStore.open(first.directory());
+        var sections=new GuideContextExtractor().sections(reopened,unit.id(),PreparationContext.MAX_READ_BYTES);
+        assertTrue(sections.failures().isEmpty());var section=sections.sections().getFirst();
+        assertEquals(ContentHashes.sourceHash(bytes),section.payload().sourceHash());
+        assertEquals("slides.pptx",section.record().locator().original().orElseThrow().relativePath());
+        assertEquals(new SourceLocator.LineRange(2,2),section.record().locator().original().orElseThrow().range());
+        assertTrue(section.payload().sections().getFirst().blocks().stream().anyMatch(b->b.kind()==DocumentationPayload.BlockKind.NOTE && b.text().equals("Informal insight.")));
+        assertThrows(IllegalArgumentException.class,()->new GuideContextExtractor().sections(reopened,unit.id(),8));
+        Path blob=first.directory().resolve("sources").resolve(unit.sourceHash());Files.writeString(blob,"altered");
+        assertThrows(IllegalArgumentException.class,()->ContextSnapshotStore.open(first.directory()));
+        Files.delete(blob);assertThrows(IllegalArgumentException.class,()->ContextSnapshotStore.open(first.directory()));
+    }
+}

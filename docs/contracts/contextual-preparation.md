@@ -156,3 +156,9 @@ Unknown format versions reject rather than being guessed or silently upgraded. C
 source/layout/recipe/interpretations change the relevant digest and invalidate affected output
 and approval. Reprepare or explicitly migrate and review; runtime builds need no rebuild merely
 because these offline formats were added.
+
+## Retained converted guides (Story 9.2)
+
+`GuideContextPreparationService.prepare(guides, sdk, out)` retains allowlisted frozen Markdown in an independent `ContextSnapshotStore`. It performs bounded offline extraction and never reads PDF/PPTX originals or executes a provider. The existing context/1 format and validation remain unchanged: one GUIDE unit per file, original raw Markdown SHA-256, canonical guide record IDs, and a file descriptor. Maximum retained Markdown file size is 1 MiB, aggregate source bytes 256 MiB, unit count 10,000, and manifest 16 MiB. Oversized inputs reject preparation.
+
+`GuideContextExtractor.sections(store, sourceId, maxBytes)` selects verified retained evidence and returns ordered sections, original provenance/ranges, Markdown line ranges, and separate NOTE blocks labelled `notes`. Section metadata is separate from context/1 descriptors; notes are informal evidence. Raw Markdown hashes survive CRLF normalization during selection. Reopening and selection reject missing/altered blobs. Analysis-only changes reuse this retained bundle and require no reconversion. Extraction issues are preserved; extraction alone establishes no analysis, approval or enriched-workflow completion. Workflow/CLI orchestration remains Story 3.11.

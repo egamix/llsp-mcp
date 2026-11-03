@@ -1,0 +1,34 @@
+package com.luciadmcp.knowledge.ingest.guides;
+
+import com.luciadmcp.knowledge.domain.*;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+
+/** Retained Markdown evidence for contextual analysis. No provider or original-document access. */
+public final class GuideContextExtractor {
+    public PreparationContext extract(String sdk, Map<String,byte[]> sources) {
+        var units=new ArrayList<PreparationContext.Unit>();var issues=new ArrayList<String>();
+        for(var entry:new TreeMap<>(sources).entrySet()) {
+            String path=entry.getKey();byte[] bytes=entry.getValue();PreparationContext.path(path);
+            if(!path.endsWith(".md") || bytes.length>PreparationContext.MAX_READ_BYTES)throw PreparationContext.invalid("GUIDE_SOURCE_LIMIT");
+            var result=new GuideExtractor().extract(sdk,path,bytes);
+            issues.addAll(result.failures());issues.addAll(result.warnings());
+            units.add(new PreparationContext.Unit(PreparationContext.sourceId(sdk,path),path,ContentHashes.sourceHash(bytes),bytes.length,
+                    new String(bytes,StandardCharsets.UTF_8).split("\\r?\\n",-1).length,PreparationContext.Kind.GUIDE,"",List.of(),
+                    result.sections().stream().map(s->s.record().id()).toList(),PreparationContext.Membership.UNASSIGNED,"",List.of(),List.of(),PreparationContext.Descriptor.file()));
+        }
+        return PreparationContext.create(sdk,"converted-guides/1",ContentHashes.digest("guide-layout/1",List.of()),
+                ContentHashes.digest("guide-context-recipe/1",List.of("markdown/2","source-extraction-only")),units,issues);
+    }
+
+    /** Section locators/provenance and NOTE blocks remain separate from context/1 file descriptors. */
+    public GuideSection.Result sections(ContextStore store,String sourceId,int maxBytes) {
+        var context=store.context();
+        var unit=context.units().stream().filter(u->u.id().equals(sourceId) && u.kind()==PreparationContext.Kind.GUIDE)
+                .findFirst().orElseThrow(()->PreparationContext.invalid("FOREIGN_EVIDENCE"));
+        String markdown=store.content(new PreparationContext.Evidence(unit.id(),unit.sourceHash(),1,unit.lines(),unit.descriptor()),maxBytes);
+        var parsed=new GuideExtractor().extract(context.sdkVersion(),unit.path(),markdown.getBytes(StandardCharsets.UTF_8));
+        return new GuideSection.Result(parsed.sections().stream().map(s->new GuideSection(s.record(),
+                new DocumentationPayload(s.record().id(),unit.sourceHash(),s.payload().sections(),s.payload().contentHash()),s.mentions())).toList(),parsed.failures(),parsed.warnings());
+    }
+}
