@@ -175,4 +175,28 @@ class DocumentationStoreTest {
         Path old=temp.resolve("schema2.db");try(var db=DriverManager.getConnection("jdbc:sqlite:"+old);var st=db.createStatement()) { st.execute("PRAGMA user_version=2"); }
         byte[] before=Files.readAllBytes(old);assertThrows(IllegalStateException.class,()->new SqliteCatalogStore(old));assertArrayEquals(before,Files.readAllBytes(old));assertThrows(IllegalStateException.class,()->new SqliteRelationshipStore(old,BUILD,new RelationshipScope("1"),new byte[32]));assertArrayEquals(before,Files.readAllBytes(old));
     }
+    @Test void convertedGuideProvenanceIsHashedStoredAndVerifiedAfterReopen() throws Exception {
+        var original=new SourceLocator.OriginalDocument("pdf","training/layers.pdf","a".repeat(64),"docling 2","worker/1",List.of("heron"),Optional.of("plain.pdf"),Optional.of("b".repeat(64)),new SourceLocator.LineRange(2,5));
+        var locator=new SourceLocator(SourceLocator.Kind.SOURCE,"converted/layers.md",Optional.empty(),"",Optional.of(new SourceLocator.LineRange(12,32)),Optional.of("Layers"),Optional.of(original));
+        var record=new KnowledgeRecord(KnowledgeRecord.guideId("1","converted/layers.md","Layers"),"1",KnowledgeRecord.RecordType.GUIDE,KnowledgeRecord.KnowledgeKind.AUTHORITATIVE_FACT,Optional.empty(),locator,
+                new KnowledgeRecord.Governance(KnowledgeRecord.Approval.APPROVED,"guides","local source","allowlisted"),new KnowledgeRecord.Applicability("LuciadLightspeed",List.of("1"),List.of()));
+        var section=new DocumentationPayload.Section("guide","Layers",locator,List.of(new DocumentationPayload.Block(DocumentationPayload.BlockKind.NOTE,"notes","Informal note",List.of())));
+        var payload=new DocumentationPayload(record.id(),"c".repeat(64),List.of(section),ContentHashes.contentHash(DocumentationPayload.canonicalFields(List.of(section))));
+        Path path=temp.resolve("converted.db");
+        try(var catalog=new SqliteCatalogStore(path)) { catalog.bindManifest(IndexManifest.withDocumentation(BUILD,"1",ContentHashes.runtimeFingerprint())); }
+        try(var graph=new SqliteRelationshipStore(path);var store=new SqliteDocumentationStore(path)) { assertEquals(DocumentationStore.WriteStatus.INSERTED,store.putAtomically(record,payload)); }
+        try(var source=new SqliteSymbolSource(path)) {
+            assertEquals(record,source.knowledgeRecord(record.id()).orElseThrow());assertEquals(List.of(section),source.sections(record.id(),0,1));
+        }
+        var changed=DocumentationPayload.canonicalFields(List.of(section));var fields=new ArrayList<>(changed);fields.set(fields.indexOf("training/layers.pdf"),"training/changed.pdf");
+        assertNotEquals(payload.contentHash(),ContentHashes.contentHash(fields));
+        // Alter only the metadata provenance while leaving the separately hashed section intact.
+        var metadata=new ArrayList<>(DocumentationCodec.decode(SqliteDocumentationStore.metadata(record)));
+        var originalFields=new ArrayList<>(original.fields());originalFields.set(1,"training/changed.pdf");
+        metadata.set(19,Base64.getEncoder().encodeToString(DocumentationCodec.encode(originalFields)));
+        try(var db=DriverManager.getConnection("jdbc:sqlite:"+path);var statement=db.prepareStatement("UPDATE documentation SET metadata=?")) { statement.setBytes(1,DocumentationCodec.encode(metadata));statement.executeUpdate(); }
+        try(var catalog=new SqliteCatalogStore(path)) { assertFalse(catalog.validateBuild(new StandardBuildValidator(),BuildValidator.Operation.CLI,BUILD,"1").valid()); }
+        assertThrows(IllegalStateException.class,()->new SqliteSymbolSource(path));
+    }
+
 }

@@ -84,7 +84,8 @@ final class DocumentationCodec {
             var kind=SourceLocator.Kind.valueOf(next()); String path=next(),anchor=next(),reason=next(),lines=next(),section=next();
             Optional<SourceLocator.LineRange> range=Optional.empty();
             if(lines!=null) { String[] parts=lines.split(":",-1);if(parts.length!=2)throw new IllegalArgumentException("CORRUPT_CONTENT");range=Optional.of(new SourceLocator.LineRange(Integer.parseInt(parts[0]),Integer.parseInt(parts[1]))); }
-            return new SourceLocator(kind,path,Optional.ofNullable(anchor),reason,range,Optional.ofNullable(section));
+            int originalCount=count(137); var original=originalCount==0 ? Optional.<SourceLocator.OriginalDocument>empty() : Optional.of(SourceLocator.OriginalDocument.fromFields(strings(originalCount)));
+            return new SourceLocator(kind,path,Optional.ofNullable(anchor),reason,range,Optional.ofNullable(section),original);
         }
         List<DocumentationPayload.ListItem> items(int depth) {
             if(depth>32)throw new IllegalArgumentException("PAYLOAD_TOO_LARGE");

@@ -4,6 +4,7 @@ import java.util.Optional;
 /** Symbol-less narratives and governed practices share a stable domain ID, never an engine ID. */
 public record KnowledgeRecord(String id, String sdkVersion, RecordType recordType, KnowledgeKind knowledgeKind,
         Optional<SymbolCoordinate> symbol, SourceLocator locator, Governance governance, Applicability applicability, Optional<NarrativeKind> narrativeKind) {
+    public Optional<String> sourceKind() { return recordType==RecordType.GUIDE ? Optional.of(locator.original().map(SourceLocator.OriginalDocument::sourceKind).orElse("guide")) : Optional.empty(); }
     public enum NarrativeKind { PACKAGE, OVERVIEW }
     public KnowledgeRecord(String id,String sdkVersion,RecordType recordType,KnowledgeKind knowledgeKind,Optional<SymbolCoordinate> symbol,SourceLocator locator,Governance governance,Applicability applicability) {
         this(id,sdkVersion,recordType,knowledgeKind,symbol,locator,governance,applicability,Optional.empty());

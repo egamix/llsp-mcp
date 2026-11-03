@@ -46,23 +46,37 @@ public final class MarkdownGuideExtractor {
         }
     }
 
-    public GuideSection.Result extract(String sdk, String relativePath, String markdown, byte[] bytes) {
+    public GuideSection.Result extract(String sdk,String relativePath,String markdown,byte[] bytes) {
+        try { return extractChecked(sdk,relativePath,markdown,bytes); }
+        catch(IllegalArgumentException e) { return invalid(relativePath,e.getMessage()); }
+    }
+    private GuideSection.Result extractChecked(String sdk, String relativePath, String markdown, byte[] bytes) {
         var failures = new ArrayList<String>();
         var warnings = new ArrayList<String>();
         String[] lines = markdown.split("\r?\n", -1);
         int start = 0;
         Map<String, String> header = new HashMap<>();
+        var models = new ArrayList<String>();
+        boolean malformedHeader=false;
         if (lines.length > 0 && lines[0].strip().equals("---")) {
             int end = -1;
             for (int i = 1; i < lines.length; i++) if (lines[i].strip().equals("---")) { end = i; break; }
             if (end < 0) return new GuideSection.Result(List.of(), List.of(relativePath + ": malformed markdown header: no closing '---'"), List.of());
             for (int i = 1; i < end; i++) {
                 Matcher m = HEADER_FIELD.matcher(lines[i]);
-                if (m.matches()) header.put(m.group(1), unquote(m.group(2).strip()));
+                if (m.matches()) {
+                    if(header.put(m.group(1), unquote(m.group(2).strip()))!=null)malformedHeader=true;
+                } else if(lines[i].startsWith("  - ") && header.containsKey("models")) models.add(unquote(lines[i].substring(4).strip()));
+                else if(!lines[i].isBlank()) malformedHeader=true;
             }
             start = end + 1;
         }
 
+        boolean converted=header.containsKey("sourceSha256") || header.containsKey("converter") || header.containsKey("models") || header.containsKey("sourceKind") && !"guide".equals(header.get("sourceKind"));
+        if(converted)try {
+            if(malformedHeader)throw new IllegalArgumentException("duplicate or malformed header field");
+            new SourceLocator.OriginalDocument(header.get("sourceKind"),header.get("source"),header.get("sourceSha256"),header.get("converter"),header.get("worker"),models,Optional.ofNullable(header.get("notesBaseline")),Optional.ofNullable(header.get("notesBaselineSha256")),new SourceLocator.LineRange(1,1));
+        } catch(RuntimeException e) { return invalid(relativePath,"invalid conversion provenance: "+e.getMessage()); }
         String unit = "pages";
         int page = 0;
         boolean notes = false, fence = false;
@@ -90,9 +104,12 @@ public final class MarkdownGuideExtractor {
                 flush(current, bufferKind, buffer, fenceLabel); bufferKind = null;
                 if (notes) { notes = false; warnings.add(relativePath + ": line " + lineNo + ": unclosed notes block ended at the next " + marker.group(1) + " marker"); }
                 unit = marker.group(1).equals("slide") ? "slides" : "pages";
-                page = Integer.parseInt(marker.group(2));
+                int next=Integer.parseInt(marker.group(2));
+                if(converted && (next<1 || next<=page || !marker.group(1).equals(header.get("sourceKind").equals("pdf")?"page":"slide")))return invalid(relativePath,"invalid or out-of-order page/slide marker at line "+lineNo);
+                page = next;
                 continue;
             }
+            if(converted && page==0 && !line.isEmpty() && !COMMENT.matcher(line).matches())return invalid(relativePath,"content without page/slide marker at line "+lineNo);
             if (NOTES_OPEN.matcher(line).matches()) {
                 flush(current, bufferKind, buffer, fenceLabel); bufferKind = "notes";
                 notes = true;
@@ -116,6 +133,7 @@ public final class MarkdownGuideExtractor {
                 current.touch(lineNo, page);
                 continue;
             }
+            if(converted && (line.startsWith("<!-- page") || line.startsWith("<!-- slide")))return invalid(relativePath,"malformed page/slide marker at line "+lineNo);
             if (COMMENT.matcher(line).matches()) continue;
             Matcher heading = HEADING.matcher(line);
             if (heading.matches()) {
@@ -135,6 +153,7 @@ public final class MarkdownGuideExtractor {
                 }
                 continue;
             }
+            if(converted && page==0 && !line.isEmpty())return invalid(relativePath,"content without page/slide marker at line "+lineNo);
             if (line.isEmpty()) { flush(current, bufferKind, buffer, fenceLabel); bufferKind = null; continue; }
             String kind = line.startsWith("|") ? "table" : LIST_ITEM.matcher(raw).matches() ? "list"
                     : "list".equals(bufferKind) && Character.isWhitespace(raw.charAt(0)) ? "list" : "text";
@@ -168,7 +187,9 @@ public final class MarkdownGuideExtractor {
             try {
                 out.add(GuideSection.of(sdk, relativePath, key, sectionTitle, Optional.empty(), heading,
                         Optional.of(new SourceLocator.LineRange(Math.max(1, s.firstLine), Math.max(Math.max(1, s.firstLine), s.lastLine))),
-                        sourceHash, blocks, mentions(s.text.toString())));
+                        sourceHash, blocks, mentions(s.text.toString()), converted ? Optional.of(new SourceLocator.OriginalDocument(
+                            header.get("sourceKind"),header.get("source"),header.get("sourceSha256"),header.get("converter"),header.get("worker"),models,
+                            Optional.ofNullable(header.get("notesBaseline")),Optional.ofNullable(header.get("notesBaselineSha256")),new SourceLocator.LineRange(s.firstPage,s.lastPage))) : Optional.empty()));
             } catch (IllegalArgumentException e) {
                 failures.add(relativePath + ": section '" + heading + "' not stored: " + e.getMessage());
             }
@@ -176,6 +197,8 @@ public final class MarkdownGuideExtractor {
         if (out.isEmpty() && failures.isEmpty()) warnings.add(relativePath + ": no guide content found");
         return new GuideSection.Result(out, failures, warnings);
     }
+
+    private static GuideSection.Result invalid(String path,String message) { return new GuideSection.Result(List.of(),List.of(path+": "+message),List.of()); }
 
     private static List<NameMention> mentions(String text) {
         var out = new ArrayList<NameMention>();
@@ -242,10 +265,13 @@ public final class MarkdownGuideExtractor {
         return out;
     }
 
+    private static final com.fasterxml.jackson.databind.ObjectMapper HEADER_JSON=new com.fasterxml.jackson.databind.ObjectMapper()
+            .enable(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
     private static String unquote(String value) {
-        if (value.length() >= 2 && value.startsWith("\"") && value.endsWith("\"")) {
-            return value.substring(1, value.length() - 1).replace("\\\"", "\"").replace("\\\\", "\\");
-        }
+        if(value.startsWith("\""))try {
+            var parsed=HEADER_JSON.readTree(value);
+            if(!parsed.isTextual())throw new IllegalArgumentException("invalid header string");return parsed.textValue();
+        } catch(java.io.IOException e) { throw new IllegalArgumentException("invalid header string",e); }
         return value;
     }
 }

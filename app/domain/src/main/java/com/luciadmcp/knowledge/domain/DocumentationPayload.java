@@ -123,6 +123,6 @@ public record DocumentationPayload(String recordId, String sourceHash, List<Sect
 
     }
 
-    private static void locatorFields(java.util.List<String> f, SourceLocator l) { f.add(l.kind().name()); f.add(l.relativePath()); f.add(l.anchor().orElse(null)); f.add(l.reason()); f.add(l.lines().map(r -> r.first()+":"+r.last()).orElse(null)); f.add(l.section().orElse(null)); }
+    private static void locatorFields(java.util.List<String> f, SourceLocator l) { f.add(l.kind().name()); f.add(l.relativePath()); f.add(l.anchor().orElse(null)); f.add(l.reason()); f.add(l.lines().map(r -> r.first()+":"+r.last()).orElse(null)); f.add(l.section().orElse(null)); var original=l.original().map(SourceLocator.OriginalDocument::fields).orElse(List.of()); f.add(Integer.toString(original.size())); f.addAll(original); }
 
 }

@@ -3,6 +3,7 @@ package com.luciadmcp.knowledge.ingest.guides;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.luciadmcp.knowledge.domain.DocumentationPayload;
+import com.luciadmcp.knowledge.domain.SourceLocator;
 import com.luciadmcp.knowledge.domain.KnowledgeRecord;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -198,9 +199,10 @@ class GuideExtractorTest {
     static final String DECK = """
             ---
             source: "Training/Lightspeed (with notes).pdf"
-            sourceSha256: "abc"
+            sourceSha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
             sourceKind: "pdf"
             converter: "docling 2.145.0"
+            worker: "docling-convert/1"
             models:
               - "docling-layout-heron"
             ---
@@ -328,4 +330,28 @@ class GuideExtractorTest {
             assertEquals(first.sections().size(), first.sections().stream().map(s -> s.record().id()).distinct().count());
         }
     }
+    @Test void convertedProvenanceAndRangesAreValidatedWithoutReadingOriginals() {
+        var valid=extractor.extract(SDK,"deck.md",DECK.getBytes(StandardCharsets.UTF_8));
+        assertTrue(valid.failures().isEmpty());
+        var cited=valid.sections().get(1).record();
+        assertEquals(Optional.of("pdf"),cited.sourceKind());
+        var original=cited.locator().original().orElseThrow();
+        assertEquals("Training/Lightspeed (with notes).pdf",original.relativePath());
+        assertEquals(new SourceLocator.LineRange(3,4),original.range());
+        assertEquals(List.of("docling-layout-heron"),original.models());
+        assertTrue(cited.locator().lines().isPresent());assertTrue(cited.locator().anchor().isEmpty());
+        for(String bad:List.of(DECK.replace("a".repeat(64),"bad"),DECK.replace("sourceKind: \"pdf\"","sourceKind: \"invalid\""),
+                DECK.replace("<!-- page: 3 -->","<!-- slide: 3 -->"),DECK.replace("<!-- page: 3 -->","<!-- page: 0 -->"),
+                DECK.replace("<!-- page: 3 -->","<!-- page: 1 -->"),DECK.replace("<!-- page: 3 -->","<!-- page: damaged -->"),
+                DECK.replace("Training/Lightspeed (with notes).pdf","../escape.pdf"),DECK.replace("sourceKind: \"pdf\"\n",""))) {
+            var result=extractor.extract(SDK,"deck.md",bad.getBytes(StandardCharsets.UTF_8));
+            assertTrue(result.sections().isEmpty());assertFalse(result.failures().isEmpty());
+        }
+        var ppt=DECK.replace("sourceKind: \"pdf\"","sourceKind: \"slide-deck\"").replace(".pdf\"",".pptx\"").replace("<!-- page:","<!-- slide:");
+        assertEquals(Optional.of("slide-deck"),extractor.extract(SDK,"slides.md",ppt.getBytes(StandardCharsets.UTF_8)).sections().getFirst().record().sourceKind());
+        var plain=extractor.extract(SDK,"plain.md","## Plain\nWritten text.".getBytes(StandardCharsets.UTF_8));
+        assertEquals(Optional.of("guide"),plain.sections().getFirst().record().sourceKind());
+        assertTrue(plain.sections().getFirst().record().locator().original().isEmpty());
+    }
+
 }

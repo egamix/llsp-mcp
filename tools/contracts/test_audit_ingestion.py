@@ -14,7 +14,7 @@ from unittest.mock import patch
 import audit_ingestion as audit
 
 # These field expectations are hand-authored independently of ingestion/extraction outputs.
-LOCATOR=["SOURCE","p/T.html",None,"",None,None]
+LOCATOR=["SOURCE","p/T.html",None,"",None,None,"0"]
 def block(kind,label,text):
     return ["absent","false","0",kind,label,text,"0"]
 NARRATIVE=[block("PARAGRAPH","description","Narrative caveat."),block("NOTE","API Note","Must preserve this note.")]
@@ -54,8 +54,8 @@ class AuditTests(unittest.TestCase):
                           "SOURCE","p/T.html",None,None,None,None,"","APPROVED","javadoc","local Javadoc source","source API documentation" if is_api else "source narrative documentation",applicability,None if is_api else "PACKAGE"]
                 db.execute("INSERT INTO knowledge_records VALUES("+",".join("?" for _ in metadata)+")",metadata)
                 if is_api: db.execute("INSERT INTO records VALUES(?,?,?,?,?,?,?,?)",(record["recordId"],"1","p.T#run()","METHOD","p.T","run","p/T.html",""))
-                content=audit._digest("content/1",audit.decode_fields(payload))
-                db.execute("INSERT INTO documentation VALUES(?,?,?,1,?)",(record["recordId"],"0"*64,content,audit.encode_fields(metadata)))
+                content=audit._digest("content/2",audit.decode_fields(payload))
+                db.execute("INSERT INTO documentation VALUES(?,?,?,1,?)",(record["recordId"],"0"*64,content,audit.encode_fields(metadata+[None])))
                 db.execute("INSERT INTO documentation_sections VALUES(?,0,?,?)",(record["recordId"],payload,content))
     def write_inventory(self): self.inventory.write_text(json.dumps(self.data))
     def run_audit(self): return audit.audit(self.inventory,self.store,mode="synthetic")
@@ -148,7 +148,7 @@ class AuditTests(unittest.TestCase):
         with patch.object(audit,"MAX_TOTAL_PAYLOAD_BYTES",size):
             self.assertEqual("PASS",self.run_audit()["status"])
         extra=audit.encode_fields(section(NARRATIVE))
-        self.mutate("INSERT INTO documentation_sections VALUES(?,1,?,?)",(self.narrative_id,extra,audit._digest("content/1",audit.decode_fields(extra))))
+        self.mutate("INSERT INTO documentation_sections VALUES(?,1,?,?)",(self.narrative_id,extra,audit._digest("content/2",audit.decode_fields(extra))))
         self.mutate("UPDATE documentation SET section_count=2 WHERE record_id=?",(self.narrative_id,))
         with patch.object(audit,"MAX_TOTAL_PAYLOAD_BYTES",size),patch.object(sqlite3,"connect",Connection):
             self.assertEqual("BLOCKED",self.run_audit()["status"])

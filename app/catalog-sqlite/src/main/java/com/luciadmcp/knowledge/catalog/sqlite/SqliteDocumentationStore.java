@@ -5,7 +5,7 @@ import java.nio.file.Path;
 import java.sql.*;
 import java.util.*;
 
-/** Bounded schema/3 documentation adapter. All association writes use the catalog connection. */
+/** Bounded schema/4 documentation adapter. All association writes use the catalog connection. */
 public final class SqliteDocumentationStore implements DocumentationStore {
     static final String DOCUMENTS_DDL = "CREATE TABLE IF NOT EXISTS documentation (record_id TEXT PRIMARY KEY NOT NULL REFERENCES knowledge_records(record_id), source_hash TEXT NOT NULL, content_hash TEXT NOT NULL, section_count INTEGER NOT NULL, metadata BLOB NOT NULL)";
     static final String SECTIONS_DDL = "CREATE TABLE IF NOT EXISTS documentation_sections (record_id TEXT NOT NULL REFERENCES documentation(record_id), ordinal INTEGER NOT NULL, payload BLOB NOT NULL, content_hash TEXT NOT NULL, PRIMARY KEY(record_id,ordinal))";
@@ -94,6 +94,7 @@ public final class SqliteDocumentationStore implements DocumentationStore {
 
     static void validateAssociation(CatalogRecord tuple, KnowledgeRecord record, DocumentationPayload payload) {
         if(!record.id().equals(payload.recordId()))throw new IllegalArgumentException("documentation identity mismatch");
+        if(record.locator().original().isPresent() && record.recordType()!=KnowledgeRecord.RecordType.GUIDE)throw new IllegalArgumentException("original document requires guide");
         if(record.knowledgeKind()!=KnowledgeRecord.KnowledgeKind.AUTHORITATIVE_FACT || record.governance().approval()!=KnowledgeRecord.Approval.APPROVED || !record.applicability().product().equals("LuciadLightspeed") || record.applicability().scope()!=KnowledgeRecord.ApplicabilityScope.VERSION_SCOPED || !record.applicability().sdkVersions().equals(List.of(record.sdkVersion())) || record.locator().kind()!=SourceLocator.Kind.SOURCE || record.governance().owner().isBlank() || record.governance().provenance().isBlank() || record.governance().approvalEvidence().isBlank())throw new IllegalArgumentException("unsupported documentation governance/scope");
         if(record.recordType()==KnowledgeRecord.RecordType.NARRATIVE) {
             if(tuple!=null || record.symbol().isPresent() || record.narrativeKind().isEmpty() || !record.id().equals(KnowledgeRecord.narrativeId(record.sdkVersion(),record.locator().relativePath(),record.narrativeKind().orElseThrow().name())))throw new IllegalArgumentException("narrative identity mismatch");
@@ -169,7 +170,8 @@ public final class SqliteDocumentationStore implements DocumentationStore {
     }
     static byte[] metadata(KnowledgeRecord r) {
         var l=r.locator();var g=r.governance();
-        return DocumentationCodec.encode(Arrays.asList(r.id(),r.applicability().product(),r.sdkVersion(),r.recordType().name(),r.knowledgeKind().name(),r.symbol().map(SymbolCoordinate::serialize).orElse(null),l.kind().name(),l.relativePath(),l.anchor().orElse(null),l.lines().map(v->Integer.toString(v.first())).orElse(null),l.lines().map(v->Integer.toString(v.last())).orElse(null),l.section().orElse(null),l.reason(),g.approval().name(),g.owner(),g.provenance(),g.approvalEvidence(),applicability(r),r.narrativeKind().map(Enum::name).orElse(null)));
+        var fields=new ArrayList<String>(Arrays.asList(r.id(),r.applicability().product(),r.sdkVersion(),r.recordType().name(),r.knowledgeKind().name(),r.symbol().map(SymbolCoordinate::serialize).orElse(null),l.kind().name(),l.relativePath(),l.anchor().orElse(null),l.lines().map(v->Integer.toString(v.first())).orElse(null),l.lines().map(v->Integer.toString(v.last())).orElse(null),l.section().orElse(null),l.reason(),g.approval().name(),g.owner(),g.provenance(),g.approvalEvidence(),applicability(r),r.narrativeKind().map(Enum::name).orElse(null)));
+        fields.add(r.locator().original().map(o->Base64.getEncoder().encodeToString(DocumentationCodec.encode(o.fields()))).orElse(null)); return DocumentationCodec.encode(fields);
     }
 
     static void validate(Connection db,List<StoredCatalogRecord> records) throws SQLException {
@@ -202,7 +204,7 @@ public final class SqliteDocumentationStore implements DocumentationStore {
             }
             List<String> fields;
             try(var p=db.prepareStatement("SELECT metadata FROM documentation WHERE record_id=?")) { p.setString(1,id);try(var r=p.executeQuery()) { r.next();fields=DocumentationCodec.decode(r.getBytes(1)); } }
-            if(fields.size()!=19)throw new IllegalStateException("CORRUPT_METADATA");
+            if(fields.size()!=20)throw new IllegalStateException("CORRUPT_METADATA");
             String columns="record_id,sdk_product,sdk_version,record_type,knowledge_kind,symbol_coordinate,locator_kind,source_path,source_anchor,source_first_line,source_last_line,source_section,absent_reason,approval,owner,provenance,approval_evidence,applicability,narrative_kind";
             try(var p=db.prepareStatement("SELECT "+Arrays.stream(columns.split(",")).map(c->"octet_length("+c+")").collect(java.util.stream.Collectors.joining(","))+" FROM knowledge_records WHERE record_id=?")) {
                 p.setString(1,id);try(var r=p.executeQuery()) { if(!r.next())throw new IllegalStateException("MISSING_METADATA");long bytes=0;for(int i=1;i<=19;i++)if(r.getLong(i)>DocumentationCodec.MAX_ENCODED_BYTES || (bytes+=r.getLong(i))>DocumentationCodec.MAX_ENCODED_BYTES)throw new IllegalStateException("PAYLOAD_TOO_LARGE"); }
@@ -215,9 +217,9 @@ public final class SqliteDocumentationStore implements DocumentationStore {
     }
 
     static KnowledgeRecord decodeMetadata(List<String> fields) {
-        if(fields.size()!=19)throw new IllegalStateException("CORRUPT_METADATA");
+        if(fields.size()!=20)throw new IllegalStateException("CORRUPT_METADATA");
         var coordinate=Optional.ofNullable(fields.get(5)).map(SymbolCoordinate::parse);
-        var locator=new SourceLocator(SourceLocator.Kind.valueOf(fields.get(6)),fields.get(7),Optional.ofNullable(fields.get(8)),fields.get(12),fields.get(9)==null?Optional.empty():Optional.of(new SourceLocator.LineRange(Integer.parseInt(fields.get(9)),Integer.parseInt(fields.get(10)))),Optional.ofNullable(fields.get(11)));
+        var locator=new SourceLocator(SourceLocator.Kind.valueOf(fields.get(6)),fields.get(7),Optional.ofNullable(fields.get(8)),fields.get(12),fields.get(9)==null?Optional.empty():Optional.of(new SourceLocator.LineRange(Integer.parseInt(fields.get(9)),Integer.parseInt(fields.get(10)))),Optional.ofNullable(fields.get(11)),Optional.ofNullable(fields.get(19)).map(v->SourceLocator.OriginalDocument.fromFields(DocumentationCodec.decode(Base64.getDecoder().decode(v)))));
         List<String> a=DocumentationCodec.decode(Base64.getDecoder().decode(fields.get(17)));int versions=Integer.parseInt(a.get(2));
         return new KnowledgeRecord(fields.get(0),fields.get(2),KnowledgeRecord.RecordType.valueOf(fields.get(3)),KnowledgeRecord.KnowledgeKind.valueOf(fields.get(4)),coordinate,locator,new KnowledgeRecord.Governance(KnowledgeRecord.Approval.valueOf(fields.get(13)),fields.get(14),fields.get(15),fields.get(16)),new KnowledgeRecord.Applicability(a.get(0),a.subList(3,3+versions),a.subList(3+versions,a.size()),KnowledgeRecord.ApplicabilityScope.valueOf(a.get(1))),Optional.ofNullable(fields.get(18)).map(KnowledgeRecord.NarrativeKind::valueOf));
     }

@@ -1,5 +1,11 @@
 # Contract changes
 
+## 2026-11-03 — Converted Guide provenance (Story 9.2; technical review pending)
+
+Store schema/4 and content/2 preserve conversion provenance in the canonical locator frames and the twentieth metadata field. Converted Guide locators retain Markdown path/lines and raw source hash alongside `original` (input-derived source kind, original relative file and SHA-256, converter, worker, model identifiers, optional notes baseline and SHA-256, inclusive page/slide range). No anchors are fabricated. Runtime `catalog-runtime/4`, ingestion recipe `javadoc-lexical/4`, and lexical format/2 invalidate incompatible builds and indexes: rebuild from frozen Markdown; no migration or deletion of existing builds. Identity/1 and guide/1 remain unchanged.
+
+The six read-tools/2 tools remain unchanged. Search accepts optional `sourceKind: guide|pdf|slide-deck`; results and relationship summaries expose it (null for non-guides). Guide citations expose original provenance. Labelled informal notes remain NOTE blocks and use a separate lexical field weighted 0.2 relative to prose; exact-symbol priority remains. Per-file guide reports add sourceKind and originalSource. The context/1 file bundle is unchanged; section/provenance/notes metadata is derived separately from verified retained Markdown for Story 3.9. Extraction does not imply analysis, approval or enrichment completion. These format/interface changes await technical owner review in sign-offs.json.
+
 ## 2026-11-02 â€” Offline contextual preparation (technical review pending)
 
 Add `context/1` and `analysis-package/1`, self-contained hash-verified source bundles, bounded evidence reads, candidate contextual associations, and separate approval-binding validation. These formats require fresh technical review; existing ratification does not authorize them. [Contextual preparation](contextual-preparation.md) defines profiles, identities, limits, synthetic/adverse examples and replay/rebuild policy. Runtime identity/1, schema/3, read-tools/2, exact-proof rules and six MCP tools are unchanged. Publication and trusted operator approval remain later work.

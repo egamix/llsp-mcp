@@ -30,9 +30,14 @@ public record GuideSection(KnowledgeRecord record, DocumentationPayload payload,
     static GuideSection of(String sdk, String relativePath, String sectionKey, String title, Optional<String> anchor,
             String heading, Optional<SourceLocator.LineRange> lines, String sourceHash, List<DocumentationPayload.Block> blocks,
             List<NameMention> mentions) {
+        return of(sdk,relativePath,sectionKey,title,anchor,heading,lines,sourceHash,blocks,mentions,Optional.empty());
+    }
+    static GuideSection of(String sdk,String relativePath,String sectionKey,String title,Optional<String> anchor,
+            String heading,Optional<SourceLocator.LineRange> lines,String sourceHash,List<DocumentationPayload.Block> blocks,
+            List<NameMention> mentions,Optional<SourceLocator.OriginalDocument> original) {
         String id = KnowledgeRecord.guideId(sdk, relativePath, sectionKey);
         var locator = new SourceLocator(SourceLocator.Kind.SOURCE, relativePath, anchor, "", lines,
-                heading.isBlank() ? Optional.empty() : Optional.of(heading));
+                heading.isBlank() ? Optional.empty() : Optional.of(heading),original);
         var record = new KnowledgeRecord(id, sdk, KnowledgeRecord.RecordType.GUIDE, KnowledgeRecord.KnowledgeKind.AUTHORITATIVE_FACT,
                 Optional.empty(), locator,
                 new KnowledgeRecord.Governance(KnowledgeRecord.Approval.APPROVED, "guides", "local SDK guide source", "allowlisted in " + GuideAllowlist.FILE),

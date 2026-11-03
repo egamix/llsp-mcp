@@ -8,6 +8,7 @@ dependencies {
 
     // AD-10 static HTML parsing. Kept 'implementation' so JSoup types never leak past this module.
     implementation(libs.jsoup)
+    implementation(libs.jackson)
 
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)

@@ -75,6 +75,9 @@ def decode_section(payload):
     def locator():
         values = [take() for _ in range(6)]
         require(values[0] in ("SOURCE", "EXTERNAL", "ABSENT"))
+        provenance = count(137)
+        require(provenance == 0 or provenance >= 10)
+        for _ in range(provenance): take()
     def items(depth=0):
         require(depth <= 32)
         for _ in range(count(65536)):
@@ -215,8 +218,8 @@ def _admit_store(db, sdk):
         require(sorted(selected)==list(range(parent[2])) and sum(selected.values())<=MAX_PAYLOAD_BYTES)
         fields=decode_fields(db.execute("SELECT metadata FROM documentation WHERE record_id=?",(record_id,)).fetchone()[0])
         row=db.execute("SELECT "+METADATA_COLUMNS+" FROM knowledge_records WHERE record_id=?",(record_id,)).fetchone()
-        require(fields==[None if f is None else str(f) for f in row])
-        _metadata_association(fields,catalogs.get(record_id),sdk)
+        require(len(fields)==20 and fields[:19]==[None if f is None else str(f) for f in row])
+        _metadata_association(fields[:19],catalogs.get(record_id),sdk)
         metadata[record_id]=fields
     return actual,parents,lengths,metadata
 
@@ -276,9 +279,9 @@ def audit(inventory_path, store_path, *, mode="private", attestations=None):
                     expected_locator=[metadata[record_id][6],metadata[record_id][7],metadata[record_id][8],metadata[record_id][12],
                                       None if metadata[record_id][9] is None else metadata[record_id][9]+":"+metadata[record_id][10],metadata[record_id][11]]
                     require(fields[3:9]==expected_locator)
-                    if _digest("content/1",fields)!=stored_hash: categories["CORRUPT_SECTION_HASH"]+=1
+                    if _digest("content/2",fields)!=stored_hash: categories["CORRUPT_SECTION_HASH"]+=1
                     canonical.extend(fields[1:])
-                if _digest("content/1",canonical)!=parents[record_id][1]: categories["CORRUPT_CONTENT_HASH"]+=1
+                if _digest("content/2",canonical)!=parents[record_id][1]: categories["CORRUPT_CONTENT_HASH"]+=1
                 categories["UNEXPECTED_SECTION"] += len(set(actual_sections)-{s["ordinal"] for s in record["sections"]})
                 narrative_changed = False
                 for section in record["sections"]:
