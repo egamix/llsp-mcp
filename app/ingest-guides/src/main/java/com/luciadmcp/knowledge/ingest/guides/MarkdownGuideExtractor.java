@@ -22,6 +22,7 @@ import java.util.regex.Pattern;
  */
 public final class MarkdownGuideExtractor {
     private static final Pattern MARKER = Pattern.compile("^<!--\\s*(page|slide)\\s*:\\s*(\\d{1,9})\\s*-->$");
+    private static final Pattern MARKER_LIKE = Pattern.compile("^<!--\\s*(?:page|slide)\\s*:.*");
     private static final Pattern NOTES_OPEN = Pattern.compile("^<!--\\s*notes\\s*-->$");
     private static final Pattern NOTES_CLOSE = Pattern.compile("^<!--\\s*/notes\\s*-->$");
     private static final Pattern COMMENT = Pattern.compile("^<!--.*-->$");
@@ -133,7 +134,7 @@ public final class MarkdownGuideExtractor {
                 current.touch(lineNo, page);
                 continue;
             }
-            if(converted && (line.startsWith("<!-- page") || line.startsWith("<!-- slide")))return invalid(relativePath,"malformed page/slide marker at line "+lineNo);
+            if(converted && MARKER_LIKE.matcher(line).matches())return invalid(relativePath,"malformed page/slide marker at line "+lineNo);
             if (COMMENT.matcher(line).matches()) continue;
             Matcher heading = HEADING.matcher(line);
             if (heading.matches()) {

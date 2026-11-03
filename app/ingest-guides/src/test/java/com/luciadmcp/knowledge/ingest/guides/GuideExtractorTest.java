@@ -342,7 +342,8 @@ class GuideExtractorTest {
         assertTrue(cited.locator().lines().isPresent());assertTrue(cited.locator().anchor().isEmpty());
         for(String bad:List.of(DECK.replace("a".repeat(64),"bad"),DECK.replace("sourceKind: \"pdf\"","sourceKind: \"invalid\""),
                 DECK.replace("<!-- page: 3 -->","<!-- slide: 3 -->"),DECK.replace("<!-- page: 3 -->","<!-- page: 0 -->"),
-                DECK.replace("<!-- page: 3 -->","<!-- page: 1 -->"),DECK.replace("<!-- page: 3 -->","<!-- page: damaged -->"),
+                DECK.replace("<!-- page: 3 -->","<!-- page: 1 -->"),DECK.replace("<!-- page: 3 -->","<!-- page: damaged -->"),DECK.replace("<!-- page: 3 -->","<!--  page: damaged -->"),
+                DECK.replace("<!-- page: 3 -->","<!--\tpage \t: damaged -->"),
                 DECK.replace("Training/Lightspeed (with notes).pdf","../escape.pdf"),DECK.replace("sourceKind: \"pdf\"\n",""))) {
             var result=extractor.extract(SDK,"deck.md",bad.getBytes(StandardCharsets.UTF_8));
             assertTrue(result.sections().isEmpty());assertFalse(result.failures().isEmpty());
