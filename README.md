@@ -71,12 +71,37 @@ The knowledge service supplies evidence and checks documented API references. Th
 
 ![What Luciad Knowledge does](docs/diagrams/what-luciad-mcp-does.svg)
 
-More diagrams: the [module map](docs/diagrams/luciad-module-map.svg) (the submodules behind the experience) and the [interactive architecture diagram](docs/design/architecture.html) (open in a browser).
+More diagrams: the [module map](docs/diagrams/luciad-module-map.svg) and the
+[interactive architecture](docs/design/architecture.html), with separate views of working ingestion,
+offline serving, and planned contextual enrichment. A [text companion](docs/design/architecture.md)
+explains the same boundaries.
 
-Offline sample context can now be frozen with `cli prepare-context --samples <install>/samples --out <preparation-dir> --sdk-version <version>`.
-The resulting self-contained bundle keeps source evidence readable after the installation moves.
-Grouping may be partial. Provider analysis, publication and workflow integration remain later work;
-see [preparation formats and usage](docs/contracts/contextual-preparation.md).
+### What works today, and what comes next
+
+| Stage | Current state |
+|---|---|
+| **Import sources** | Javadocs, Java samples, and allowlisted HTML guides or converted Markdown become searchable records. Samples and guides link to documented APIs. |
+| **Convert documents** | A separate [Docling worker](tools/docling-convert/README.md) converts PDF/PPTX to Markdown before ingestion. Complete page/slide citations in served Guide records and offline worker packaging are still planned (9.2–9.3). |
+| **Preserve application context** | `prepare-context` freezes sample sources, launch metadata, package/import structure and application groups in a self-contained bundle (3.7). Grouping can be partial; it does not yet explain the application. |
+| **Analyze concepts and implementations** | Planned (3.8–3.11): configurable paid coding-agent or local/self-hosted LLM adapters, including LiteLLM/Ollama options, analyze samples, guides and converted documents. Explanations cite multiple source spans and require batch owner review before publication. |
+| **Retrieve knowledge** | SQLite holds records and relationships; Lucene provides exact and keyword retrieval through six read-only MCP tools. Serving needs no model or provider credentials. Vector search is deferred. |
+| **Operate through a webpage** | A separate deferred feature (11): choose folders, run conversion and ingestion, inspect progress, and browse knowledge through a list and focused relationship graph. |
+
+For sample preparation, run:
+
+```powershell
+cli prepare-context --samples <install>/samples --out <preparation-dir> --sdk-version <version>
+```
+
+Use the enclosing `samples` directory here so preparation can read the launch index; ordinary
+example ingestion uses `samples/src`. The frozen bundle retains evidence after the original
+installation moves. See [preparation formats and usage](docs/contracts/contextual-preparation.md).
+
+The planned analysis step explains how an application implements an idea across files and APIs,
+and what a guide teaches. Models propose interpretations and API mentions; deterministic catalog
+resolution establishes API links. Approved explanations will use the existing SQLite/Lucene stores
+and six tools. Provider calls belong to preparation; building and serving knowledge remain offline.
+Ingestion parses sample code without compiling or running it.
 
 **An API existing is not proof that the whole program is correct.** Documentation, compilation, tests, and human review each have a role.
 
@@ -88,7 +113,7 @@ server, so you install one thing per agent.
 
 ### 1. Run the server
 
-Build it, load your SDK's Javadoc and samples, and start it. Follow the
+Build it, load your SDK's Javadoc, samples and selected guides, and start it. Follow the
 [server guide](docs/server-guide.md). It serves at `http://127.0.0.1:8766/mcp` by default.
 The server accepts connections from the same machine only, so run it where the agent runs.
 
@@ -206,9 +231,9 @@ This builds and runs the tests. To produce the server command, run `.\gradlew.ba
 | Bring | Preserve |
 |---|---|
 | Complete local Javadocs | API identities, descriptions, signatures, constraints, and source locations. |
-| Selected Java examples | Usable source, call sequences, supporting context, and setup notes. |
-| Selected guides | Explanations, prerequisites, ordered instructions, and limitations. |
-| Approved practices and workflows | Reviewed recommendations, applicability, and dependencies. |
+| Java examples | Source and API usage links today; frozen application context is available separately. Model-derived cross-file explanations are planned. |
+| Allowlisted HTML guides and converted Markdown | Explanations, ordered instructions, code, lists, tables and notes; full PDF/page and deck/slide citation integration is planned. |
+| Approved practices and workflows | Planned: reviewed recommendations, applicability, and dependencies. |
 
 <details>
 <summary><strong>Maintainer workflow</strong></summary>

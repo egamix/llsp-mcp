@@ -3,7 +3,7 @@
 Start here. This page replaces reading `sprint-status.yaml`, `epics.md`, the deferred-work log and
 the old proposals for status. Those files still exist because the BMAD tooling reads them; this
 page is the plain version. **Update it whenever a Work Item changes state.**
-Last planning update: 2026-11-02. Contextual analysis is approved backlog, not implemented. Existing code-status baseline: 2026-10-29 plus completed Docling 9.1.
+Last documentation refresh: 2026-11-03. Guides (3.5), Docling conversion (9.1), and sample context preparation (3.7) are complete. Model analysis and contextual publication (3.8–3.11) remain approved backlog.
 
 ## What it is
 
@@ -14,6 +14,9 @@ guidance, with citations, so it stops inventing APIs. No network at serve time.
 
 - **Javadoc** is ingested: classes, methods, overloads, package text, relationships.
 - **Java sample code** is ingested and linked to the API symbols it uses.
+- **Allowlisted HTML guides and converted Markdown** are ingested and linked to APIs. Complete PDF/page and deck/slide citations in served records remain 9.2.
+- **Sample context preparation** freezes retained source evidence and application/package structure in self-contained bundles. Grouping can be partial; it does not yet run model analysis.
+- **Docling conversion** runs separately before ingest, converting PDF/PPTX to Markdown with local models. Offline worker packaging remains 9.3.
 - **Six tools** over HTTP or stdio: `search_knowledge`, `resolve_symbol`, `get_record`,
   `get_relationships`, `check_symbols`, `index_status`.
 - **Builds** are immutable. A new build is checked, then switched on in one step. A bad reload
@@ -40,13 +43,12 @@ Decided 2026-11-02:
 - Preparation may use the selected provider. Deterministic compilation and serving stay offline and need no model/provider credentials.
 - The contextual-ingestion amendment excludes webpage work. The owner subsequently restored the webpage as a separate deferred feature (11), without changing pipeline delivery. Docling conversion (9.1) remains done.
 
-New technical contracts will be refined/reviewed in 3.7. Existing contract approvals remain valid.
+The `context/1` and `analysis-package/1` technical formats were owner-ratified on 2026-11-03. Story 3.7 is complete, including Gradle-host verification. Existing contract approvals remain valid.
 
 
 Noted 2026-11-02:
 
-- **Before starting 3.8** (contextual analysis with a model, on branch
-  `codex/story-3-7-application-context`): ask the owner whether to run a small first round of the
+- **Before starting 3.8** (contextual analysis with a model): ask the owner whether to run a small first round of the
   real-task check (10.1) first. 3.8–3.11 are the expensive part, and nobody has measured yet
   whether the ingested guides and samples help agents. Details: `epics.md`, "Before starting
   Story 3.8".
@@ -61,7 +63,7 @@ Noted 2026-11-02:
    (9.3). Built: the conversion worker (9.1, `tools/docling-convert/`) and the guides ingester
    (3.5, allowlisted HTML and converted markdown). Not built: 9.2 (source kind, page/slide
    citations) and 9.3. Approval metadata (3.3) can proceed alongside this source work.
-2. **Contextual understanding** (3.7–3.11). Preserve sample roots/nested package structure and guide context, analyze them using the configured provider, review the frozen output, then store concepts and cross-file implementation explanations with code/API/section citations. Search, record fetch and relationships use the existing six tools. Start 3.7 alongside guide source work; provider adapters, analysis, stored retrieval and the complete resumable workflow follow. Javadoc supplies API facts; the model does not invent verified APIs. This is normal guide/sample ingestion, not an optional detached utility. Partial/failing/review-waiting analysis is visible; Javadoc-only ingestion stays model-free.
+2. **Contextual understanding** (3.7–3.11). Sample context preparation and frozen contracts (3.7) are complete. Provider adapters, analysis, stored retrieval and the complete resumable workflow (3.8–3.11) follow: preserve sample/application and guide context, analyze it, review frozen output, then store concepts and cross-file implementation explanations with code/API/section citations. Search, record fetch and relationships use the existing six tools. Import-reachability grouping is planned before 3.9; current grouping uses launch-index roots and package layout. Javadoc supplies API facts; the model does not invent verified APIs. This is normal guide/sample ingestion, not an optional detached utility. Partial/failing/review-waiting analysis must remain visible; Javadoc-only ingestion stays model-free.
 3. **Approved practices and workflows** (3.3, 3.4, 3.6). "How we do it here" notes, written as
    markdown in git, approved by a person, then ingested with a quality label. Agents never write
    into the live index.
@@ -100,7 +102,7 @@ Recorded in code reviews and not rechecked since, so some may be fixed.
 - Enum constants are stored as methods.
 - Extraction edge cases: multi-paragraph descriptions are cut to the first, signatures can differ
   between old and new Javadoc layouts, a `<pre>` sample can be taken as a signature.
-- Unmeasured performance: one SQLite write per record, whole files held in memory when hashing.
+- Performance still needs real-corpus measurement. Shared catalog/relationship transactions and batched sample writes have been added; whole-file hashing memory remains a review concern.
 - Every CLI failure returns the same exit code (Work Item 8.3).
 
 ## Open decisions (the B items)
@@ -118,7 +120,7 @@ Recorded in code reviews and not rechecked since, so some may be fixed.
 |---|---|---|
 | 1 | Project skeleton, ingest command | Done |
 | 2 | Javadoc extraction and storage | Done |
-| 3 | Samples, guides, contextual knowledge, workflows, practices | Samples and guides (3.5) done; 3.7 implemented and code-reviewed, awaiting technical ratification/Gradle-host verification; 3.8–3.11 remain backlog; next steps 1–3 |
+| 3 | Samples, guides, contextual knowledge, workflows, practices | Samples, guides (3.5), and ratified/verified context preparation (3.7) done; 3.8–3.11 remain backlog; next steps 1–3 |
 | 4 | Search (exact + keyword) | Done; vector part parked |
 | 5 | The MCP tools | Six tools work; some Work Items open for polish |
 | 6 | Builds and activation | Minimum slice works; 6.1, 6.2, 6.5 not closed; 6.3, 6.4 left |
