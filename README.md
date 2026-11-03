@@ -200,29 +200,34 @@ This builds and runs the tests. To produce the server command, run `.\gradlew.ba
 
 ## 💬 Try these prompts
 
-### Build something
+Run these in your **Luciad Java application project**, with the plugin installed and the
+`luciad` MCP server connected. Each prompt explicitly requests the `luciad-sdk` skill.
+You can also invoke it directly: `/luciad:luciad-sdk` in Claude Code, or type `$` and select
+`luciad-sdk` in Codex, then give it one of these tasks.
 
-> Use project knowledge to implement [feature]. Find the documented approach and a usable example first. Follow the prerequisites, error handling, and cleanup rules. Make the change, check the APIs, and run the relevant tests.
+### Display a GeoJSON dataset
 
-### Find the right approach
+> Use the luciad-sdk skill to load a local GeoJSON file into our LuciadLightspeed map and fit the view to the loaded data. Find the relevant shipped sample, retrieve its loading and layer-creation code, and adapt it to this project. Verify the Luciad signatures against the served SDK version, then compile and test the change.
 
-> How should I implement [task] with the libraries in this project? Compare the documented options, explain the tradeoffs, and cite the relevant sources. Say what the evidence does not establish.
+### Style roads and show selection
 
-### Get an example you can actually use
+> Use the luciad-sdk skill to style our road features by their road-class attribute and highlight selected roads in the LuciadLightspeed view. Find the documented styling and selection approach plus a shipped example. Explain which model, layer and styling components we need, then implement it using verified APIs.
 
-> Find an example of [task]. Retrieve the complete relevant method or call sequence, including initialization and cleanup. Include necessary helper context instead of an isolated snippet.
+### Understand how a shipped sample fits together
 
-### Fix a failure
+> Use the luciad-sdk skill to find the shipped GeoJSON sample and trace how it loads data, creates a model, adds a layer and configures the view. Retrieve the relevant methods and available helper code across files. Explain the implementation sequence with sample paths and line citations, and identify any missing context before recommending code to reuse.
 
-> This change fails with [error]. Check the referenced APIs and retrieve relevant parameter rules, exceptions, and examples. Make the smallest justified fix and run the applicable project tests.
+### Follow the SDK's threading guidance
 
-### Check existing code
+> Use the luciad-sdk skill to move dataset loading off the UI thread in our LuciadLightspeed application. Read the available SDK guides, Javadoc and samples for threading, model updates and cleanup. Establish which operations belong on which thread, then implement background loading with cancellation. Cite the guidance behind the design and run the relevant tests.
 
-> Compare [files or code] with our documentation. Check API existence, overload choices, and documented constraints. Separate confirmed findings from suggestions and anything requiring runtime testing.
+### Diagnose an empty map layer
 
-### Make uncertainty explicit
+> Use the luciad-sdk skill to investigate why our LuciadLightspeed layer stays empty after we add features to its model. Inspect our loading and layer setup, then check the SDK documentation and samples for model-change notifications, bounds and coordinate references. Use the evidence to narrow the cause, make the justified fix, and verify it.
 
-> If our documentation does not establish an API or behavior, say so. Do not treat a similarly named result as an exact match. Retrieve more evidence or ask for the missing context.
+### Check our code against the loaded SDK
+
+> Use the luciad-sdk skill to audit the Luciad calls in the Java files I have selected. First report the SDK version served by luciad. Resolve the types, members and overloads, check their documented constraints, and flag ambiguous or unverified references. Fix confirmed API mismatches and compile the project; keep runtime concerns separate from catalog-confirmed findings.
 
 ## 📦 Bring your team's knowledge
 
