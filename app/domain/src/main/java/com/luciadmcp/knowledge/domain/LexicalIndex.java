@@ -7,10 +7,10 @@ import java.util.Set;
 
 /** Derived lexical discovery only: a score never establishes exact symbol identity. */
 public interface LexicalIndex extends AutoCloseable {
-    String RECIPE = "lucene-bm25/1;format/1;standard-prose;normalized-symbol;camel/1";
+    String RECIPE = "lucene-bm25/1;format/2;informal-notes/0.2;standard-prose;normalized-symbol;camel/1";
     Set<String> FILTER_FIELDS = Set.of("sourceSdk", "recordType", "knowledgeKind", "package", "elementKind",
             "deprecated", "approval", "owner", "provenance", "approvalEvidence", "product", "applicabilityScope",
-            "applicableSdk", "condition", "narrativeKind");
+            "applicableSdk", "condition", "narrativeKind", "sourceKind");
     record Binding(SymbolSourceBinding source, String runtimeFingerprint, String recipe) {
         public Binding { java.util.Objects.requireNonNull(source); ExactSymbolQuery.text(runtimeFingerprint); ExactSymbolQuery.text(recipe); }
         public static Binding of(DocumentationSource source) { return new Binding(source.binding(), source.runtimeFingerprint(), RECIPE); }
@@ -33,6 +33,7 @@ public interface LexicalIndex extends AutoCloseable {
             priorityRecordIds.forEach(ExactSymbolQuery::text);
             filters=Map.copyOf(filters);
             if(!FILTER_FIELDS.containsAll(filters.keySet())) throw new IllegalArgumentException("INVALID_REQUEST: unsupported filter");
+            if(filters.containsKey("sourceKind") && !Set.of("guide","pdf","slide-deck").contains(filters.get("sourceKind")))throw new IllegalArgumentException("INVALID_REQUEST: invalid source kind");
             filters.values().forEach(ExactSymbolQuery::text);
             java.util.Objects.requireNonNull(targetSdkVersion); targetSdkVersion.ifPresent(ExactSymbolQuery::text);
         }

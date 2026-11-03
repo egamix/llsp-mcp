@@ -88,6 +88,7 @@ public final class ReadTools {
     }
     private Map<String,Object> search(Map<String,Object> q,int page,int work,int candidates,int millis,int bytes) {
         var kinds=strings(q,"kinds");var filters=new HashMap<String,String>();
+        opt(q,"sourceKind").ifPresent(v->filters.put("sourceKind",v));
         // This Javadoc profile admits only authoritative facts; restrictive kinds never broaden results.
         if(!kinds.isEmpty() && !kinds.contains("AUTHORITATIVE_FACT"))filters.put("knowledgeKind",kinds.getFirst());
         var p=search.search(new CitedRetrieval.Request(text(q,"query",""),filters,opt(q,"sourceSdkVersion"),opt(q,"buildId"),opt(q,"targetSdkVersion"),
@@ -310,7 +311,7 @@ public final class ReadTools {
             }
         }
         boolean example=record.isPresent() && contentNode(record.get());
-        return map("key",key,"recordId",recordId,"recordType",record.map(r->r.recordType().name()).orElse(null),"kind",example?null:kind,
+        return map("key",key,"recordId",recordId,"recordType",record.map(r->r.recordType().name()).orElse(null),"sourceKind",record.flatMap(KnowledgeRecord::sourceKind).orElse(null),"kind",example?null:kind,
             "signature",signature,"summary",summary,"locator",record.map(r->locator(r.locator())).orElse(null));
     }
     /** Example and guide records have no catalog symbol; as graph nodes they are keyed by record id. */
@@ -416,13 +417,13 @@ public final class ReadTools {
     }
     private static Map<String,Object> verdict(String id,String status,String reason) { return map("inputRecordId",id,"status",status,"reason",reason); }
     private Map<String,Object> item(KnowledgeRecord r,String proof,String matched,String snippet,String section) {
-        return map("recordId",r.id(),"recordType",r.recordType().name(),"knowledgeKind",r.knowledgeKind().name(),"symbol",r.symbol().map(SymbolCoordinate::serialize).orElse(null),
+        return map("recordId",r.id(),"recordType",r.recordType().name(),"sourceKind",r.sourceKind().orElse(null),"knowledgeKind",r.knowledgeKind().name(),"symbol",r.symbol().map(SymbolCoordinate::serialize).orElse(null),
             "proof",proof,"matchedBy",matched,"applicability",map("product",r.applicability().product(),"sdkVersions",r.applicability().sdkVersions(),"conditions",r.applicability().conditions(),"scope",r.applicability().scope().name()),
             "governance",map("approval",r.governance().approval().name(),"owner",r.governance().owner(),"provenance",r.governance().provenance(),"approvalEvidence",r.governance().approvalEvidence()),
             "citations",List.of(map("recordId",r.id(),"sdkVersion",content.binding().sdkVersion(),"buildId",content.binding().buildId(),"locator",locator(r.locator()),"sectionId",section)),"snippet",snippet);
     }
     public static Map<String,Object> locator(SourceLocator l) { return map("kind",l.kind().name(),"relativePath",l.relativePath(),"anchor",l.anchor().orElse(null),"reason",l.reason(),
-        "lines",l.lines().map(v->map("first",v.first(),"last",v.last())).orElse(null),"section",l.section().orElse(null)); }
+        "lines",l.lines().map(v->map("first",v.first(),"last",v.last())).orElse(null),"section",l.section().orElse(null),"original",l.original().map(o->map("sourceKind",o.sourceKind(),"relativePath",o.relativePath(),"sourceSha256",o.sourceSha256(),"converter",o.converter(),"worker",o.worker(),"models",o.models(),"notesBaseline",o.notesBaseline().orElse(null),"notesBaselineSha256",o.notesBaselineSha256().orElse(null),"range",map("first",o.range().first(),"last",o.range().last()))).orElse(null)); }
     public static Map<String,Object> section(DocumentationPayload.Section s) { return map("id",s.id(),"title",s.title(),"locator",locator(s.locator()),"blocks",s.blocks().stream().map(b->map(
         "kind",b.kind().name(),"label",b.label(),"text",b.text(),"links",b.links().stream().map(l->map("label",l.label(),"originalTarget",l.originalTarget(),"sdkVersion",l.sdkVersion(),"locator",locator(l.locator()))).toList(),
         "table",b.table().map(t->map("headers",t.headers(),"rows",t.rows())).orElse(null),"items",b.items().stream().map(ReadTools::listItem).toList(),"ordered",b.ordered())).toList()); }

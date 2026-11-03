@@ -74,6 +74,13 @@
       "minLength": 1,
       "maxLength": 2048,
       "description": "Explicit restrictive source filter; absent selects one configured usable source within bounded work."
+    },
+    "sourceKind": {
+      "enum": [
+        "guide",
+        "pdf",
+        "slide-deck"
+      ]
     }
   },
   "required": [

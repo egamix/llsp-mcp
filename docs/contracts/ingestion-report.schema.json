@@ -477,6 +477,20 @@
                       "type": "string",
                       "minLength": 1
                     }
+                  },
+                  "sourceKind": {
+                    "enum": [
+                      "guide",
+                      "pdf",
+                      "slide-deck"
+                    ]
+                  },
+                  "originalSource": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 4096
                   }
                 },
                 "required": [

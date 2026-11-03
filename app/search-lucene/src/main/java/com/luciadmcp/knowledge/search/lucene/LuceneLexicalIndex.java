@@ -78,6 +78,7 @@ public final class LuceneLexicalIndex implements LexicalIndex {
         var g=r.governance();exact(d,"approval",g.approval().name());exact(d,"owner",g.owner());exact(d,"provenance",g.provenance());exact(d,"approvalEvidence",g.approvalEvidence());
         var a=r.applicability();exact(d,"product",a.product());exact(d,"applicabilityScope",a.scope().name());
         a.sdkVersions().forEach(v->exact(d,"applicableSdk",v));a.conditions().forEach(v->exact(d,"condition",v));
+        r.sourceKind().ifPresent(v->exact(d,"sourceKind",v));
         r.narrativeKind().ifPresent(v->exact(d,"narrativeKind",v.name()));
         r.symbol().ifPresent(s->{
             exact(d,"package",s.namespace());exact(d,"elementKind",s.elementKind());
@@ -106,7 +107,7 @@ public final class LuceneLexicalIndex implements LexicalIndex {
                         d.add(new TextField("prose",String.join(" ",new LinkedHashSet<>(Arrays.asList(text.split("[^A-Za-z0-9_$]+")))),Field.Store.NO));
                     totalBytes+=text.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
                     if(totalBytes>DocumentationPayload.MAX_BYTES)throw new IllegalStateException("PAYLOAD_TOO_LARGE");
-                    addSegment(d,section.id(),block.label(),text);
+                    addSegment(d,section.id(),block.label(),text, r.recordType()==KnowledgeRecord.RecordType.GUIDE && block.kind()==DocumentationPayload.BlockKind.NOTE && block.label().equals("notes"));
                     deprecated|=block.label().toLowerCase(Locale.ROOT).startsWith("deprecated");
                 }
             }
@@ -116,7 +117,10 @@ public final class LuceneLexicalIndex implements LexicalIndex {
         exact(d,"deprecated",Boolean.toString(deprecated));return d;
     }
     private static void addSegment(Document d,String id,String label,String text) {
-        d.add(new TextField("prose",label+"\n"+text,Field.Store.NO));
+        addSegment(d,id,label,text,false);
+    }
+    private static void addSegment(Document d,String id,String label,String text,boolean informal) {
+        d.add(new TextField(informal?"informalNotes":"prose",label+"\n"+text,Field.Store.NO));
         d.add(new StoredField("section",id));d.add(new StoredField("label",label));d.add(new StoredField("projection",text));
     }
     private static String normalize(String s) { return s.replaceAll("\\s+","").toLowerCase(Locale.ROOT); }
@@ -145,6 +149,7 @@ public final class LuceneLexicalIndex implements LexicalIndex {
             words.add(new BoostQuery(new PrefixQuery(new Term("symbolPrefix",normalize(request.text()))),3),BooleanClause.Occur.SHOULD);
             for(String token:tokens) {
                 words.add(new TermQuery(new Term("prose",token)),BooleanClause.Occur.SHOULD);
+                words.add(new BoostQuery(new TermQuery(new Term("informalNotes",token)),0.2f),BooleanClause.Occur.SHOULD);
                 words.add(new BoostQuery(new PrefixQuery(new Term("camel",token)),2),BooleanClause.Occur.SHOULD);
             }
             request.priorityRecordIds().forEach(id->words.add(new TermQuery(new Term("id",id)),BooleanClause.Occur.SHOULD));

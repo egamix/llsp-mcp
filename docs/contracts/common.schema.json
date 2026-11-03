@@ -68,6 +68,16 @@
               "type": "null"
             }
           ]
+        },
+        "original": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/originalDocument"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -434,6 +444,14 @@
               "type": "null"
             }
           ]
+        },
+        "sourceKind": {
+          "enum": [
+            "guide",
+            "pdf",
+            "slide-deck",
+            null
+          ]
         }
       },
       "required": [
@@ -588,6 +606,91 @@
         "message",
         "relevantTargets",
         "citation"
+      ],
+      "additionalProperties": false
+    },
+    "originalDocument": {
+      "type": "object",
+      "properties": {
+        "sourceKind": {
+          "enum": [
+            "pdf",
+            "slide-deck"
+          ]
+        },
+        "relativePath": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "pattern": "^(?!/)(?!.*\\\\)(?!.*:)(?!.*(?:^|/)\\.\\.(?:/|$)).+$"
+        },
+        "sourceSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "converter": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "worker": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "models": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 128,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          }
+        },
+        "notesBaseline": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 4096
+        },
+        "notesBaselineSha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "range": {
+          "type": "object",
+          "properties": {
+            "first": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "last": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "first",
+            "last"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "sourceKind",
+        "relativePath",
+        "sourceSha256",
+        "converter",
+        "worker",
+        "models",
+        "notesBaseline",
+        "notesBaselineSha256",
+        "range"
       ],
       "additionalProperties": false
     }

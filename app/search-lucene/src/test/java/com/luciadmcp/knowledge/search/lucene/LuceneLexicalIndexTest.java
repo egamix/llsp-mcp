@@ -152,4 +152,27 @@ class LuceneLexicalIndexTest {
         assertThrows(IllegalArgumentException.class,()->query("x",10,100,100,Map.of("quality","invented")));
         var filters=new HashMap<String,String>();filters.put("sourceSdk","1");var q=query("",10,100,100,filters);filters.clear();assertEquals("1",q.filters().get("sourceSdk"));
     }
+    @Test void informalGuideNotesAreSearchableBelowEquivalentSlideTextAndKindFiltersAreStrict() {
+        var source=new Source();
+        for(String id:List.of("a-note","z-slide")) {
+            source.add(id,"","Placeholder");var old=source.records.get(id);
+            var locator=new SourceLocator(SourceLocator.Kind.SOURCE,id+".md",Optional.empty(),"",Optional.of(new SourceLocator.LineRange(1,4)),Optional.of("Layer"),
+                Optional.of(new SourceLocator.OriginalDocument("slide-deck","slides.pptx","a".repeat(64),"docling","worker",List.of("heron"),Optional.empty(),Optional.empty(),new SourceLocator.LineRange(1,1))));
+            source.records.put(id,new KnowledgeRecord(id,"1",KnowledgeRecord.RecordType.GUIDE,old.knowledgeKind(),Optional.empty(),locator,old.governance(),old.applicability()));
+            boolean note=id.equals("a-note");
+            source.content.put(id,List.of(new DocumentationPayload.Section("guide","Layers",locator,List.of(new DocumentationPayload.Block(note?DocumentationPayload.BlockKind.NOTE:DocumentationPayload.BlockKind.PARAGRAPH,note?"notes":"text","terrain guidance",List.of())))));
+        }
+        source.add("api","p.Terrain","terrain guidance");Path path=temp.resolve("notes");LuceneLexicalIndex.build(path,source);
+        try(var index=new LuceneLexicalIndex(path,LexicalIndex.Binding.of(source))) {
+            var hits=index.search(query("terrain",10,100,100,Map.of("sourceKind","slide-deck"))).hits();
+            assertEquals(List.of("z-slide","a-note"),hits.stream().map(LexicalIndex.Hit::recordId).toList());
+            assertEquals("notes",hits.get(1).label());assertEquals("terrain guidance",hits.get(1).excerpt());
+            assertTrue(hits.getFirst().score()>hits.get(1).score());
+            assertTrue(index.search(query("",10,100,100,Map.of("sourceKind","pdf"))).hits().isEmpty());
+            var priority=new LexicalIndex.Query("terrain",10,100,100,1000,Map.of(),Optional.empty(),0,Set.of("api"));
+            assertEquals("api",index.search(priority).hits().getFirst().recordId());
+        }
+        assertThrows(IllegalArgumentException.class,()->query("",10,100,100,Map.of("sourceKind","ppt")));
+    }
+
 }

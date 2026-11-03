@@ -52,6 +52,9 @@ class ApplicationPortabilitySnapshotTest {
         }
         Files.writeString(javadoc.resolve("package-summary.html"),"<html><body class='package-declaration-page'><h1>Package com.example</h1><section class='package-description' id='package-description'><p>Package caveat.</p><pre>  packageCode();\n</pre><ul><li>Package item</li></ul></section></body></html>\n",StandardCharsets.UTF_8);
         Files.writeString(javadoc.resolve("overview-summary.html"),"<html><body class='package-index-page'><h1>Overview</h1><section class='overview-description'><p>Overview <a href='Widget.html'>widget</a>.</p><table><tr><th>Topic</th></tr><tr><td>Overview</td></tr></table><dl class='notes'><dt>Implementation Note:</dt><dd>Keep this caveat.</dd></dl></section></body></html>\n",StandardCharsets.UTF_8);
+        Path guides=Files.createDirectories(root.resolve("guides"));
+        Files.writeString(guides.resolve("guides-allowlist.txt"),"*.md\n",StandardCharsets.UTF_8);
+        Files.writeString(guides.resolve("converted.md"),"---\nsource: \"synthetic.pdf\"\nsourceKind: \"pdf\"\nsourceSha256: \""+"a".repeat(64)+"\"\nconverter: \"docling synthetic\"\nworker: \"worker/1\"\nmodels:\n  - \"heron\"\n---\n<!-- page: 3 -->\n## Portable section\nSynthetic guidance.\n<!-- notes -->\nInformal note.\n<!-- /notes -->\n",StandardCharsets.UTF_8);
         var arguments = new IngestArguments(root.resolve("javadoc"), Files.createDirectories(root.resolve("samples")),
                 Files.createDirectories(root.resolve("guides")), root.resolve("unused-model"), root.resolve("out"),
                 Optional.empty(), Optional.of("2024.0"));
@@ -90,7 +93,7 @@ class ApplicationPortabilitySnapshotTest {
             logical.put("documentationSections", query(connection,"SELECT record_id,ordinal,hex(payload),content_hash FROM documentation_sections ORDER BY record_id,ordinal"));
         }
         try(var docs=new com.luciadmcp.knowledge.catalog.sqlite.SqliteDocumentationStore(result.buildContext().catalogDbPath())) {
-            assertEquals(6,docs.enumerateIds(result.manifest().buildId(),"2024.0","",50).size());
+            assertEquals(7,docs.enumerateIds(result.manifest().buildId(),"2024.0","",50).size());
             assertTrue(docs.readSections(KnowledgeRecord.narrativeId("2024.0","com/example/package-summary.html","PACKAGE"),result.manifest().buildId(),"2024.0",0,50).isPresent());
         }
         var coverage=CoverageSnapshot.restore(result.buildContext()).orElseThrow();

@@ -143,6 +143,14 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "sourceKind": {
+                    "enum": [
+                      "guide",
+                      "pdf",
+                      "slide-deck",
+                      null
+                    ]
                   }
                 },
                 "required": [

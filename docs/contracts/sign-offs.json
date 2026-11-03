@@ -51,6 +51,13 @@
       "approver": null,
       "status": "PENDING_OWNER_REVIEW",
       "reason": "Follows the EXAMPLE exemption precedent (spec-3-5-guides-ingester): additive response enum value and report field; no request, tool, relationship type or storage schema change"
+    },
+    {
+      "date": "2026-11-03",
+      "change": "Story 9.2 schema/4, content/2, runtime/index fingerprints, original-document locators and sourceKind search/display",
+      "approver": null,
+      "status": "PENDING_OWNER_REVIEW",
+      "reason": "Converted Guide provenance and informal notes; identity/1 and guide/1 unchanged. Requires rebuild, no migration."
     }
   ],
   "sdkGuidancePolicyApproval": {

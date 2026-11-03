@@ -46,7 +46,11 @@ class GuidesRoundtripTest {
     static final String DECK = """
             ---
             source: "Demo deck.pdf"
-            sourceSha256: "0000"
+            sourceSha256: "0000000000000000000000000000000000000000000000000000000000000000"
+            converter: "docling 2.145.0"
+            worker: "docling-convert/1"
+            models:
+              - "heron"
             sourceKind: "pdf"
             ---
 
@@ -131,13 +135,15 @@ class GuidesRoundtripTest {
         String report = report(result, temp.resolve("input/out"));
         assertTrue(report.contains("\"guides\": {\"allowlist\":\"FOUND\",\"patterns\":2,\"filesSelected\":2,\"filesSkipped\":2,\"filesFailed\":0,\"sectionsStored\":3,"), report);
         assertTrue(report.contains("\"names\":{\"exact\":" + exact + ",\"ambiguous\":" + ambiguous + ",\"unresolved\":" + unresolved + "}"), report);
-        assertTrue(report.contains("{\"path\":\"articles/guide/demo.html\",\"status\":\"STORED\",\"sectionsStored\":2"), report);
+        assertTrue(report.contains("{\"path\":\"articles/guide/demo.html\",\"status\":\"STORED\",\"sourceKind\":\"guide\",\"originalSource\":null,\"sectionsStored\":2"), report);
 
         int port;
         try (var socket = new java.net.ServerSocket(0)) { port = socket.getLocalPort(); }
         var config = new ApplicationConfig(temp.resolve("index"), "synthetic", port, false);
         var repo = new BundleRepository(config);
         try (var writer = BundleRepository.writer(config.indexRoot())) { repo.publish(result); repo.activate("1", result.manifest().buildId()); }
+        // Serving admits only retained catalog/index data; original inputs are no longer present.
+        try(var files=Files.walk(temp.resolve("input/guides"))) { for(Path p:files.filter(Files::isRegularFile).toList())Files.delete(p); }
         try (var service = new BundleRepository.Serving(repo); var lease = service.lease()) {
             Function<Map<String, Object>, Map<String, Object>> search = q -> call(lease, "search_knowledge", q);
             var hits = (List<Map<String, Object>>) data(search.apply(request("query", "Working with demo layers"))).get("hits");
@@ -148,6 +154,9 @@ class GuidesRoundtripTest {
             var deckHits = (List<Map<String, Object>>) data(search.apply(request("query", "Demo layer basics"))).get("hits");
             assertTrue(deckHits.stream().anyMatch(h -> "GUIDE".equals(h.get("recordType"))), deckHits.toString());
 
+            var filtered=(List<Map<String,Object>>)data(search.apply(request("query","", "mode","BROWSE","sourceKind","pdf"))).get("hits");
+            assertEquals(1,filtered.size());assertEquals("pdf",filtered.getFirst().get("sourceKind"));
+            var invalid=lease.tools().call("search_knowledge",request("query","layers","sourceKind","ppt"));assertEquals("INVALID_REQUEST",((Map<?,?>)invalid.get("error")).get("code"));
             String running = com.luciadmcp.knowledge.domain.KnowledgeRecord.guideId("1", "articles/guide/demo.html", "_running");
             var fetched = call(lease, "get_record", request("recordIds", List.of(running), "includeContent", true));
             var record = ((List<Map<String, Object>>) data(fetched).get("records")).getFirst();
@@ -163,6 +172,8 @@ class GuidesRoundtripTest {
             var deckRecord = Wire.JSON.valueToTree(call(lease, "get_record", request("recordIds", List.of(deck), "includeContent", true))).toString();
             assertTrue(deckRecord.contains("\"label\":\"pages\",\"text\":\"1-2\""), deckRecord);
             assertTrue(deckRecord.contains("\"kind\":\"NOTE\",\"label\":\"notes\""), deckRecord);
+            assertTrue(deckRecord.contains("\"original\":{\"sourceKind\":\"pdf\",\"relativePath\":\"Demo deck.pdf\""),deckRecord);
+            assertTrue(deckRecord.contains("\"range\":{\"first\":1,\"last\":2}"),deckRecord);
             assertTrue(deckRecord.contains("\"lines\":{\"first\":"), deckRecord);
 
             var links = call(lease, "get_relationships", request("seed", running, "types", List.of("SEE_ALSO")));

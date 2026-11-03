@@ -29,7 +29,8 @@ record GuidesReport(String allowlist, int patterns, long filesSkipped, List<File
      * @param exact           names linked to exactly one catalog record
      */
     record FileEntry(String path, String status, long sectionsStored, long sectionsFailed, long exact, long ambiguous, long unresolved,
-            List<String> warnings) {
+            List<String> warnings, String sourceKind, String originalSource) {
+        FileEntry(String path,String status,long stored,long failed,long exact,long ambiguous,long unresolved,List<String> warnings) { this(path,status,stored,failed,exact,ambiguous,unresolved,warnings,"guide",null); }
         FileEntry { warnings = List.copyOf(warnings); }
     }
 
@@ -53,6 +54,7 @@ record GuidesReport(String allowlist, int patterns, long filesSkipped, List<File
             var f = files.get(i);
             if (i > 0) out.append(',');
             out.append("{\"path\":").append(IngestionReport.quote(f.path())).append(",\"status\":").append(IngestionReport.quote(f.status()))
+                    .append(",\"sourceKind\":").append(IngestionReport.quote(f.sourceKind())).append(",\"originalSource\":").append(f.originalSource()==null?"null":IngestionReport.quote(f.originalSource()))
                     .append(",\"sectionsStored\":").append(f.sectionsStored()).append(",\"sectionsFailed\":").append(f.sectionsFailed())
                     .append(",\"exact\":").append(f.exact()).append(",\"ambiguous\":").append(f.ambiguous())
                     .append(",\"unresolved\":").append(f.unresolved()).append(",\"warnings\":[");

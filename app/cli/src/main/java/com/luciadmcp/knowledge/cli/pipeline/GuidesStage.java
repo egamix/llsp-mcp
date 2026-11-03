@@ -135,7 +135,8 @@ public final class GuidesStage implements Stage {
                 String status = file.failed() == 0 ? file.sections().isEmpty() ? "EMPTY" : "STORED" : file.sections().isEmpty() ? "FAILED" : "PARTIAL";
                 entries.add(new GuidesReport.FileEntry(file.path(), status, file.sections().size(), file.failed(),
                         counts[ReferenceResolution.Status.EXACT.ordinal()], counts[ReferenceResolution.Status.AMBIGUOUS.ordinal()],
-                        counts[ReferenceResolution.Status.UNRESOLVED.ordinal()], file.warnings()));
+                        counts[ReferenceResolution.Status.UNRESOLVED.ordinal()], file.warnings(),file.sections().isEmpty()?"guide":file.sections().getFirst().record().sourceKind().orElseThrow(),
+                        file.sections().isEmpty()?null:file.sections().getFirst().record().locator().original().map(com.luciadmcp.knowledge.domain.SourceLocator.OriginalDocument::relativePath).orElse(null)));
             }
         }
         return entries;
