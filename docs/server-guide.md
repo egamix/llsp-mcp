@@ -132,3 +132,11 @@ tokens (`continuation`) are tied to the request and build, and stop working when
 - A stored link with an empty target can't be returned by `get_record`; that record comes back
   `INAPPLICABLE` with the reason "Stored content is not representable under the current wire schema".
 - No rollback, cleanup or backup commands yet; old bundles are kept on disk.
+
+## Converted PDF and slide-deck guides
+
+Run the offline converter separately, then allowlist its frozen `.md` files under `--guides` using `guides-allowlist.txt`. Ingestion never opens the original PDF/PPTX or executes a provider. Converted headers must contain `source`, `sourceSha256`, `sourceKind` (`pdf` or `slide-deck`), `converter`, `worker`, and nonempty `models`; paired notes-baseline fields must appear together. Page markers for PDF and slide markers for PPTX must be positive and strictly increasing. Invalid provenance or markers fail that file recoverably. Ordinary HTML/Markdown guides use `guide`.
+
+`search_knowledge` accepts optional `sourceKind` with values `guide`, `pdf`, or `slide-deck`, including browse mode. Search/fetch records and relationship summaries display the kind (null for non-guides). Citation locators keep Markdown `relativePath`/`lines`; `original` contains the original path, SHA-256, conversion metadata and inclusive page/slide `range`. Markdown source hashes remain in stored payloads. Informal `notes` blocks remain searchable with lower lexical weight and truthful excerpts. Reports retain Markdown paths and originalSource/sourceKind alongside the existing exact/ambiguous/unresolved name counts.
+
+Schema/4, content/2 and new runtime/lexical fingerprints require rebuilding incompatible catalogs/indexes from retained frozen Markdown. Keep old build directories; no automatic migration or deletion occurs. Identity/1 and guide/1 are unchanged. Technical review of these changed formats is pending.

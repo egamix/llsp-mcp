@@ -42,7 +42,7 @@
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
 generated: 2026-08-24
-last_updated: 2026-11-02  # 3.7 review: implemented and independently reviewed; technical ratification/Gradle-host verification pending; 3.5 done (guides ingester, verified on real 2024.0, review fixes applied); ingest writes batched (13.6 min full build); 9.1 done (conversion worker); Epic 9 replaced by PDF/PPTX conversion into guides; 5.3c retired; 8.4 superseded by 9.3 (prior: 2026-10-28 synced: 3.2 done, 7.1 plugin shipped, Epic 1 closed, six-tool MVP recorded)
+last_updated: 2026-11-03  # 3.7 review: implemented and independently reviewed; technical ratification/Gradle-host verification pending; 3.5 done (guides ingester, verified on real 2024.0, review fixes applied); ingest writes batched (13.6 min full build); 9.1 done (conversion worker); Epic 9 replaced by PDF/PPTX conversion into guides; 5.3c retired; 8.4 superseded by 9.3 (prior: 2026-10-28 synced: 3.2 done, 7.1 plugin shipped, Epic 1 closed, six-tool MVP recorded)
 project: luciad-mcp
 project_key: NOKEY
 tracking_system: file-system
@@ -154,7 +154,7 @@ development_status:
   # Epic 9: PDF and Slide-Deck Conversion into Guides (replaced 2026-10-29; training-record design retired)
   epic-9: in-progress
   9-1-convert-pdf-and-pptx-files-to-guide-markdown-with-docling: done
-  9-2-ingest-converted-documents-as-cited-linked-guide-records: backlog
+  9-2-ingest-converted-documents-as-cited-linked-guide-records: review
   9-3-package-the-conversion-step-and-its-models-for-the-offline-host: backlog
   epic-9-retrospective: optional
 

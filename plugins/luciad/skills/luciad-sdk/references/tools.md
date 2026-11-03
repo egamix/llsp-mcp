@@ -134,3 +134,5 @@ speaker notes are a `NOTE` block labelled `notes`). The section title is `Articl
 ```
 - `data`: `sdkVersion`, `buildId`, `state` (`ACTIVE`), `capabilities`, `mode` (`LEXICAL`),
   `coverage` `{pages, records, sections}` counts, and contract/schema versions.
+
+Converted guides expose `sourceKind` (`guide`, `pdf`, `slide-deck`) on search/fetch results and relationship summaries; non-guide records have null. Pass optional `sourceKind` to `search_knowledge` to restrict results, including browse. Converted citations retain Markdown path/lines and an `original` object with original PDF/PPTX path, SHA-256 and inclusive page/slide range. Cite those ranges without inventing anchors. Labelled `notes` are informal source evidence; their search weight is lower than equivalent slide text. Extraction is independent of contextual enrichment approval.

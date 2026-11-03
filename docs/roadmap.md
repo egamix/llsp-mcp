@@ -152,3 +152,5 @@ Recorded in code reviews and not rechecked since, so some may be fixed.
 
 The dated proposals and reports are history, not competing specifications. `_bmad/` and
 `.agents/` hold workflow tooling.
+
+Story 9.2 implements validated converted-Guide provenance, source-kind search/display, lower-weight informal notes, and retained Markdown context for 3.9. Extraction coverage does not establish contextual analysis or enrichment completion. Schema/4 and content/2 require rebuilds; technical format review remains pending. Provider execution and orchestration remain with Stories 3.8-3.11; offline converter packaging remains Story 9.3.

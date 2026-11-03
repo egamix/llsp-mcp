@@ -4,7 +4,7 @@
 
 ## Goal
 
-Make the owner's PDF and slide-deck material (currently two Luciad training decks exported as PDF, with and without notes) searchable by coding agents through the existing six MCP tools. A docling conversion step runs before ingest and writes markdown into the guides input folder; the guides ingester stores each section as a `Guide` record that cites its source file and page or slide and links the Luciad names it mentions to the catalog. This replaced an earlier design with a separate `Training` record type, training tools and a network-enabled ingest image. The material is for purely internal team use (owner, 2026-10-30).
+Make the owner's PDF and PPTX material searchable by coding agents through the existing six tools. A separate offline Docling step converts the material to frozen Markdown; the guides ingester retains source sections as cited, catalog-linked Guide records. This replaces the retired Training record type, training tools and network-enabled ingestion image. All of the owner's PDF/PPTX material remains in scope. Source ingestion also supplies retained document evidence to the separate contextual-analysis workflow, without making extracted source and generated explanations interchangeable.
 
 ## Stories
 
@@ -14,32 +14,27 @@ Make the owner's PDF and slide-deck material (currently two Luciad training deck
 
 ## Requirements & Constraints
 
-- Conversion runs before ingest, outside the Java ingest and serve paths. Ingest reads only the markdown and contains no Python or docling.
-- Ingest and serve make zero network calls. Conversion also runs with networking disabled, from docling models downloaded once on a machine with internet access; a missing model fails with a clear error naming the model and the download command.
-- One markdown file per source file. Each records the source file, its SHA-256, the docling version and model identifiers, and a page or slide range per section.
-- The markdown is the frozen source of record: downstream record IDs and content hashes come from it, never from re-running docling. An unchanged source file (same hash) is not converted again and its markdown stays byte-identical.
-- Unreadable or malformed files are recorded in a conversion report with path and reason; the remaining files are still converted.
-- Converted sections become `Guide` records carrying a source kind (`guide`, `pdf`, `slide-deck`) set from the input file type, shown in results and filterable in search.
-- Citations give the source file and page or slide range, never a fabricated anchor.
-- Luciad names in text, tables and code blocks resolve against the catalog with the same exact keys as other records; unresolved or OCR-damaged names stay explicit unresolved references, never guessed. The ingestion report counts resolved and unresolved names per source file.
-- No new MCP tool and no new record type.
+- Conversion precedes Java ingestion and runs outside both ingestion and serving. Java consumes the resulting Markdown only. Ingestion and serving contain no Python, Docling or models and make no outbound network calls.
+- Docling models may be downloaded once on a connected machine and carried to the offline host. Conversion runs with networking disabled. A missing model produces a clear diagnostic identifying the model and one-time download command; no implicit download or network fallback is allowed.
+- Conversion writes one Markdown file per source file. Its header retains the original source file, SHA-256, Docling version and model identifiers. Page or slide ranges remain attributable to sections. Unchanged source files are skipped and their Markdown stays byte-identical. Unreadable or malformed inputs are reported individually while the remaining inputs continue.
+- Frozen Markdown is the downstream source of record. Record identities and content hashes are computed from that retained artifact, never by re-running conversion. Ordinary deterministic identity, persistence, compatibility and verification rules still apply.
+- Converted sections retain titles, ordered text, tables and code. Each is a Guide record citing the original source file and truthful page or slide range. A fabricated HTML anchor cannot substitute for a deck/page locator.
+- Every Guide record carries its input-derived source kind: `guide`, `pdf` or `slide-deck`. Results display that distinction, and common knowledge search can filter by it.
+- Luciad names in prose, tables and code resolve against the indexed Javadoc using the same exact resolution keys as other content. Exact matches link to catalog records; unknown, ambiguous or OCR-damaged names remain explicit resolution outcomes rather than guessed API identities. The ingestion report identifies sections and resolved/unresolved names per source file so damage and partial coverage remain visible.
+- Search, fetch and relationship traversal use existing tools and stores. No Training record, training-specific tool, concept tool or vector dependency is introduced.
+- Converted guides preserve provenance, source kind, surrounding selected document context and informal-notes distinctions for contextual analysis. Notes must not be relabelled as official slide guidance. Source extraction and analysis/approval/failure coverage are separate outcomes; extraction alone does not claim completion of the enriched workflow.
 
 ## Technical Decisions
 
-- Docling is pinned (spike used 2.145.0 on Python 3.13; PyTorch CPU build is sufficient at about 2.7 s/page).
-- The conversion worker lives outside the Gradle build and ships separately from the serving image; it never runs `cli ingest` and is never composed with `serve`. The serving image stays free of Python, docling and models.
-- Records go through the same catalog store and two-pass linking as every other record type; deterministic identity and hashing rules apply unchanged.
-- Spike findings to design for: docling collapses code-block line breaks (the PDF text layer keeps them); notes in the "with notes" PDFs are mixed into slide text and can be separated by diffing against the plain PDF (page counts match); screenshot-only slides yield no text; nested bullets flatten; HTML entities and stray slide numbers appear; slides contain API typos (for example `TLcyBingMapsAddon`).
-- Notes are informal annotations and must be labelled separately from slide text, at lower trust.
+The conversion worker is outside the Gradle build and ships separately from the serving image. It never runs `cli ingest` and is never composed with `serve`. Its model bundle has SHA-256 checksums for offline transport. The ordinary air-gap bundle requires converted Markdown or a built index, not the worker. Serving-image validation checks the absence of Python, Docling and models. Existing container hygiene applies: non-root execution and read-only proprietary inputs.
+
+Guide records follow the same canonical catalog and two-pass linking discipline as other records. Original source and exact Javadoc evidence remain authoritative for their respective claims. Broad technique tags, inferred practice approval and extra relationship/tool vocabularies cannot be introduced as a shortcut for contextual explanations. Schema, identity and tool-contract changes require the usual version/changelog treatment and technical review; planning authorization does not by itself ratify a new contract.
+
+Contextual preparation is owned by Stories 3.7-3.11. Explicitly configured paid-agent or local/self-hosted providers may be contacted only during preparation; provider settings and credentials are operator-owned, never MCP inputs. Deterministic compilation and serving consume frozen, validated, approved knowledge offline. Analysis-only changes do not require Docling reconversion, and Story 9.3 remains limited to conversion packaging rather than provider packaging.
 
 ## Cross-Story Dependencies
 
-- 9.2 depends on 9.1's markdown format and on Story 3.5 (the guides ingester, not yet built), which must accept markdown with the 9.1 header and page/slide markers.
-- 9.3 depends on 9.1 and on Story 8.1 (serving image) for the image-content check.
-- Container hygiene defaults (non-root, read-only inputs) apply to the worker image as to the serving image.
-
-## Approved contextual-ingestion handoff — 2026-11-02
-
-9.1 is done and unchanged. 9.2 source ingestion and 9.3 offline-worker packaging remain backlog. Source records from PDF/PPTX remain Guide records, not a new Training type. 9.2 hands the retained sections, page/slide provenance, source kind and notes distinction to Epic 3 contextual analysis (3.9). Analysis-only changes do not require Docling reconversion.
-
-Contextual explanations are separate derived knowledge under 3.7 contracts; they do not replace or relabel the converted guide source. The standard workflow includes configurable paid-agent or local/self-hosted analysis and batch review before compilation/activation. This permits explicitly selected provider access only during preparation; Docling and deterministic Java compilation/serving retain offline boundaries. Keep 9.3 limited to Docling packaging. See epic-3-context.md and the approved 2026-11-02 proposal.
+- Story 9.2 depends on completed conversion output from 9.1 and the guides ingester from 3.5. The guides path accepts 9.1 provenance headers and page/slide markers.
+- Story 9.2 hands retained converted sections and provenance to 3.9 under the contextual contracts established by 3.7. Source ingestion and enrichment remain separately reported; full orchestration belongs to 3.11.
+- Story 9.3 depends on 9.1 and on 8.1 for verification of serving-image contents. It supplies the worker/model packaging required for offline-host deployment.
+- Epic 9 is scheduled with content delivery ahead of remaining Epic 6 hardening. The current delivery guidance places 9.2 before deployment-focused 9.3; unrelated evaluation and release gates remain in force.
