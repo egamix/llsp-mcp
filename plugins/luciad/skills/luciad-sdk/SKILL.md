@@ -35,15 +35,15 @@ Available content depends on the active build; do not assume samples or guides a
 1. `search_knowledge` with the task in plain words. Results mix `API` records (Javadoc),
    `EXAMPLE` records (shipped sample methods and classes) and `GUIDE` records (one section of a
    selected SDK guide article or converted training deck).
-2. `get_record` with `includeContent: true` on the 2–5 most relevant IDs. Sample records
+2. Batch `get_record` with `includeContent: true` on the 2–5 most relevant IDs. Sample records
    contain real code in a `CODE` block; API records contain the signature and description;
    guide records contain the section's prose, lists, tables, notes and code in source order.
-3. `resolve_symbol` for any type or member you intend to use, to get its exact signature.
-   For overloaded methods pick the overload from the returned candidates; never guess.
+3. Use `resolve_symbol` when you need signature discovery or disambiguation beyond the fetched
+   evidence. For overloaded methods pick the overload from the returned candidates; never guess.
 4. Optional: `get_relationships` from the main type to find what it extends, what
    implements it, or what its methods take and return.
 5. Write the code from that evidence. Then run `check_symbols` on every Luciad type and
-   member the code uses (one call, up to 50 names). Fix or flag anything not `EXACT`.
+   member the code uses (batch up to 50 names per call). Fix or flag anything not `EXACT`.
 6. Compile and run tests if the project allows it; on failure, look up the failing symbol
    again rather than guessing.
 

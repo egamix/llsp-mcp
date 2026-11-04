@@ -1,5 +1,9 @@
 # Contract changes
 
+## 2026-11-04 — MCP request reliability
+
+Omitted executionMillis now defaults to 5000 ms for search_knowledge/check_symbols and 1000 ms for other tools; explicit budgets and the 5000 ms maximum remain unchanged. HTTP/stdio share four executing slots plus two FIFO waiters, with a separate two-second admission bound. Full/expired queues return WORK_LIMIT; interrupted/closed admission returns CANCELLED. Simple-name lookup uses an immutable map of the validated catalog snapshot, ordered by record ID and bounded by existing result limits. No schema, identity, hash, stored-index or contract-version change; existing published builds need no reingestion.
+
 ## 2026-11-03  --  Converted Guide provenance (Story 9.2; technical review pending)
 
 Store schema/4 and content/2 preserve conversion provenance in the canonical locator frames and the twentieth metadata field. Converted Guide locators retain Markdown path/lines and raw source hash alongside `original` (input-derived source kind, original relative file and SHA-256, converter, worker, model identifiers, optional notes baseline and SHA-256, inclusive page/slide range). No anchors are fabricated. Runtime `catalog-runtime/4`, ingestion recipe `javadoc-lexical/4`, and lexical format/2 invalidate incompatible builds and indexes: rebuild from frozen Markdown; no migration or deletion of existing builds. Identity/1 and guide/1 remain unchanged.

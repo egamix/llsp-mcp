@@ -116,8 +116,12 @@ skill's [tool reference](../plugins/luciad/skills/luciad-sdk/references/tools.md
 sends agents usage instructions when they connect, so a client without the plugin's skill still gets
 basic guidance.
 
-Limits that apply to every request: at most 4 concurrent tool calls (others get `WORK_LIMIT` and
-may retry), request bodies up to 8 MiB, responses up to 1 MiB, pages of up to 50 items. Paging
+HTTP and stdio share at most 4 executing tool calls and 2 FIFO waiters. Waiting is bounded to
+2 seconds and precedes execution timing. A full or expired queue returns `WORK_LIMIT`;
+interruption or shutdown returns `CANCELLED` without dispatch. Omitted `executionMillis` defaults
+to 5000 ms for `search_knowledge`/`check_symbols`, and 1000 ms for other tools. Explicit shorter
+budgets still apply; the maximum stays 5000 ms. Request bodies are limited to 8 MiB, responses to
+1 MiB, and pages to 50 items. Paging
 tokens (`continuation`) are tied to the request and build, and stop working when the server restarts.
 
 ## Known limitations

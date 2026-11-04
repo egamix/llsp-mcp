@@ -8,11 +8,16 @@ All six tools are read-only. Every request needs `"contractVersion": "read-tools
 |---|---|
 | `pageSize` | Items per page, 1–50, default 10 |
 | `continuation` | Value from a previous response's `continuation`; send it with an otherwise identical request |
-| `limits` | `{"work":5000,"candidates":1000,"executionMillis":1000,"responseBytes":1048576}` (defaults; maxima 50000 / 10000 / 5000 / 1048576). Raise `work` or `executionMillis` only when a result says it was cut off |
+| `limits` | Defaults: work 5000, candidates 1000, responseBytes 1048576; omitted executionMillis is 5000 for search_knowledge/check_symbols and 1000 for other tools. Maxima: 50000 / 10000 / 5000 ms / 1048576 bytes. Explicit shorter budgets apply unchanged |
 | `targetSdkVersion` | The version the user's project uses. Context only: never filters results |
 | `sourceSdkVersion`, `buildId` | Restrict to that served source/build; a mismatch returns an `UNKNOWN_SDK` / `BUILD_UNAVAILABLE` error |
 
 ## Envelope every response has
+
+HTTP and stdio share four execution slots and two FIFO waiters. Admission waits at most two
+seconds before execution timing begins. Full/expired queues return WORK_LIMIT; interrupted or
+closed admission returns CANCELLED without dispatch. Batch get_record/check_symbols calls when
+possible; use resolve_symbol for signature discovery or disambiguation.
 
 | Field | Meaning |
 |---|---|
