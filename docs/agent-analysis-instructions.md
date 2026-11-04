@@ -97,7 +97,7 @@ it. Moving paths or reordering selection IDs preserves the digest; changing reci
 labels, selected IDs or draft content changes identity.
 
 A saved candidate is not semantically verified, approved or published knowledge. Story 3.9
-addresses grounded analysis quality and import-based grouping; 3.10 publishes reviewed knowledge
+addresses grounded analysis quality; the import-based grouping prerequisite is implemented with explicit remaining gaps. 3.10 publishes reviewed knowledge
 through existing stores/tools, and 3.11 coordinates the resumable workflow. Usage/cost unavailable
 from the user-controlled session remains unknown; acceptance neither measures it nor reports zero.
 An executable synthetic example is in [the contract guide](contracts/contextual-preparation.md#accept-an-agent-draft-story-38).

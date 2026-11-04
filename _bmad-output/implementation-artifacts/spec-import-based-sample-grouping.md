@@ -2,7 +2,7 @@
 title: 'Group sample sources by import reachability'
 type: 'bugfix'
 created: '2026-11-04'
-status: 'in-progress'
+status: 'done'
 route: 'oneshot'
 baseline_commit: '54ee821ab91299a0857f46774dd05485dfb5f485'
 context: ['{project-root}/AGENTS.md', '{project-root}/_bmad-output/implementation-artifacts/epic-3-context.md']
@@ -38,3 +38,5 @@ Verify cycles, transitive helpers outside application folders, wildcard/same-pac
 - low, patch — Real aggregation/replay measurements lacked a reproducible procedure. Added source-free aggregation and replay commands below the verification record, preserving private SDK artifacts outside Git.
 
 - Review fixes verified: 17 ingest-example tests (12 grouping cases), 150 CLI tests, zero failures, one unrelated existing CLI skip; dependency direction and distribution passed. The documented real-install aggregation/replay procedure ran successfully after the fixes: identical context digest/classifications, 6.920 s first process and 6.931 s replay, unchanged manifest. Five contextual Python checks and 136 contract checks also passed.
+
+- Independent follow-up verified all eight dispositions against current code and tests, with no concrete regression. Implementation commits: `e3a5346ea4aea60bdb7da49d6c60cb9cf84b40ff` and `65266d48506673de6b5f8a6d79c217380f13fc11`. The grouping prerequisite is complete; Story 3.9 semantic analysis remains backlog.

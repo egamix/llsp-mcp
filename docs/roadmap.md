@@ -37,7 +37,7 @@ Decided 2026-10-29:
 Decided 2026-11-02:
 
 - Ingestion should retain what guides teach and how sample applications implement concepts across files and APIs.
-- Existing sample folders/package layout supply grouping; the analysis model explains that structure.
+- The original folder-based grouping decision is superseded by the verified 2026-11-04 import-reachability prerequisite. Launch roots seed application identities; imports and same-package peers determine membership. The analysis model explains the retained structure.
 - The original paid-agent and LiteLLM/Ollama adapter requirements are retained as deferred work. On 2026-11-04 the owner chose the current coding agent directly for the initial handoff; 3.8 provides common draft instructions and offline `accept-analysis` instead of automated adapters.
 - Generated explanations are reviewed in a batch before publication. Their source evidence and derived status remain visible.
 - Preparation may use the selected provider. Deterministic compilation and serving stay offline and need no model/provider credentials.
@@ -60,7 +60,7 @@ Noted 2026-11-02:
    (9.3). Built: the conversion worker (9.1, `tools/docling-convert/`) and the guides ingester
    (3.5, allowlisted HTML and converted markdown). Not built: 9.2 (source kind, page/slide
    citations) and 9.3. Approval metadata (3.3) can proceed alongside this source work.
-2. **Contextual understanding** (3.7–3.11). Sample context preparation and frozen contracts (3.7) are complete. The current-agent handoff and offline draft acceptance (3.8) are implemented; grounded analysis, stored retrieval and the complete resumable workflow (3.9–3.11) follow: preserve sample/application and guide context, analyze it, review frozen output, then store concepts and cross-file implementation explanations with code/API/section citations. Search, record fetch and relationships use the existing six tools. Import-reachability grouping is planned before 3.9; current grouping uses launch-index roots and package layout. Javadoc supplies API facts; the model does not invent verified APIs. This is normal guide/sample ingestion, not an optional detached utility. Partial/failing/review-waiting analysis must remain visible; Javadoc-only ingestion stays model-free.
+2. **Contextual understanding** (3.7–3.11). Sample context preparation and frozen contracts (3.7) are complete. The current-agent handoff and offline draft acceptance (3.8) are implemented; grounded analysis, stored retrieval and the complete resumable workflow (3.9–3.11) follow: preserve sample/application and guide context, analyze it, review frozen output, then store concepts and cross-file implementation explanations with code/API/section citations. Search, record fetch and relationships use the existing six tools. Import-reachability grouping is implemented and verified on the real install: 117 of 1,141 Java files remain unassigned, down from 295. Static-only, reflection/resource and other unsupported dependencies remain partial; semantic analysis is still 3.9. Javadoc supplies API facts; the model does not invent verified APIs. This is normal guide/sample ingestion, not an optional detached utility. Partial/failing/review-waiting analysis must remain visible; Javadoc-only ingestion stays model-free.
 3. **Approved practices and workflows** (3.3, 3.4, 3.6). "How we do it here" notes, written as
    markdown in git, approved by a person, then ingested with a quality label. Agents never write
    into the live index.

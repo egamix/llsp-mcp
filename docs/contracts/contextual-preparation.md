@@ -35,15 +35,33 @@ this operation. Each source is at most 8 MiB; admitted source bytes total at mos
 
 ## Grouping profiles and partial coverage
 
-`luciad-launch-index/1` was established by inspecting the installed LuciadFusion 2024.1.10 sample
-tree, its `index.xml`, `encoder.geojson.bat`, and `src/samples` folders on 2026-11-02. An index
-entry such as `<sample main="samples.encoder.geojson.Main"/>` identifies the existing
-`src/samples/encoder/geojson/Main.java`. Its package directory is an application root. The
-longest matching declared root owns nested packages. Different roots stay distinct even when
-they import the same helper. `src/samples/common` is shared **only in this inspected profile**;
-there is no general rule that arbitrary folders named `common` are shared. Entry classes are
-hints, not a claim that a sample builds or runs. XML is scanned for this exact bounded form;
-no XML entities, DTDs or external resources are resolved. Missing entry source is reported.
+`luciad-import-reachability/1` replaces the original folder-based `luciad-launch-index/1`
+profile. An inspected launch entry such as `<sample main="samples.encoder.geojson.Main"/>`
+identifies `src/samples/encoder/geojson/Main.java`. Each retained launch package/root keeps its
+application identity; multiple indexed entry classes in that root are seeds of the same application.
+From those seeds, preparation follows non-static `samples.*` imports transitively. Wildcards cover
+an exact package, nested-type imports reach their retained outer source, and implicit same-package
+references include peer files. A source reached by one application is `APPLICATION`, by multiple
+applications is `SHARED`, and by none is `UNASSIGNED`. Folder names such as `common` confer no status.
+Nested packages require reachable imports; being under an application folder alone is insufficient.
+
+Cycles terminate through visited-source/package sets. At most 100,000 explicit dependency edges,
+1,000,000 traversal steps and 100,000 retained shared-source references are allowed; exhaustion
+rejects with `GROUPING_EDGE_LIMIT` or `GROUPING_WORK_LIMIT` instead of emitting partial membership.
+Invalid/partially parsed sources and duplicate package/file type identities do not enter the graph.
+Seeds and imported type names must match locally declared type records, including nested types; a
+matching filename alone cannot establish a launch class or a nested member.
+Missing main sources, unusable seeds, unresolved sample imports and ambiguous source types remain
+explicit issues. Shared-source hints include direct imported shared files and same-package peers;
+they are structural hints, not semantic/API proof.
+
+This is a conservative source-import approximation, not Java symbol solving. Static-only imports,
+fully-qualified-only usages, additional top-level types whose name differs from the source filename,
+reflection, configured plugins and resource loading may require explicit layout overrides or later
+analysis. XML still matches only the inspected bounded launch-entry form; no XML entities, DTDs or
+external resources are resolved. Source/application IDs remain stable; the new profile/recipe and
+changed membership produce new context digests. Reprepare before analyzing; stale analysis bound to
+an older context cannot be reused. Existing context/1 bundles remain readable, with no format migration.
 
 For this enclosing `samples` root, retained source paths include `src/`, while `recordIds` use
 the canonical paths relative to `samples/src`, matching the existing documented example ingest
@@ -56,6 +74,9 @@ grouping, and needs explicit roots for membership. No record association claims 
 {"version":"sample-layout/1","roots":["apps/first","apps/second"],"shared":["helpers"]}
 ```
 
+The new automatic-profile work/edge budgets do not change explicit-override admission; existing
+unit, per-unit reference and snapshot bounds still apply.
+
 Nested declared application roots use the longest match; roots and shared directories cannot
 overlap. Unmatched sources remain `UNASSIGNED`. Missing roots, parse issues, source/package
 mismatches and missing launch sources remain visible in `issues`. With no recognized index or
@@ -64,12 +85,23 @@ unrecognized layout. A package declaration must agree with its source path suffi
 default package does not assert package hierarchy. Structural membership and non-static shared
 import hints never merge applications or establish exact API identity.
 
-The real installation smoke retained 1,162 units (1,141 Java), found 142 application groups,
+The historical folder-profile smoke (2026-11-02) retained 1,162 units (1,141 Java), found 142 application groups,
 665 application members and 181 shared units, and left 316 units unassigned (including launch
 metadata). Its 341 issues comprised 46 missing launch sources and 295 unassigned Java sources.
 This verifies that profile against this installation, **not complete application coverage**,
 guide extraction, semantic correctness, compilation, runtime compatibility of samples, or
 held-out evaluation. Tests also use wholly synthetic layouts; no proprietary source is checked in.
+
+The import-profile rerun (2026-11-04) retains the same 1,162 units and 1,141 Java sources.
+Across 142 seeded roots, 485 Java sources belong uniquely to applications, 539 are shared and 117
+remain unassigned (down from 295). There are 117 distinct application IDs among uniquely owned
+Java units; roots whose files are entirely shared are still seeded, not missing. The `application` membership
+field alone cannot enumerate such roots. Retained `index.xml` evidence and the main units'
+`entryHints` preserve the root/entry association; application IDs can be derived with the existing
+`PreparationContext.applicationId(sdk, root)` function. The 21 metadata
+units remain unassigned. All 46 missing indexed main sources remain reported. Identical replay
+preserved the context digest and manifest bytes/timestamp. See the
+[grouping verification](../../_bmad-output/implementation-artifacts/verification/PRE-3-9-IMPORT-GROUPING.md).
 
 ## Context and evidence contract
 
@@ -109,7 +141,8 @@ timestamps, credentials, or an active build ID.
   Unit fields are ID, path, source hash, decimal bytes, decimal lines, kind, package, membership,
   application; arrays `imports`, `records`, `shared`, `entries`; then descriptor array `hierarchy`,
   page, slide, section, notes. The recipe digest uses `context-recipe/1` with `java-parser/21`,
-  `launch-index/1`, `no-exact-proof`.
+  `luciad-import-reachability/1`, `no-exact-proof` for the automatic import profile; explicit
+  overrides and unknown layouts retain the original `launch-index/1` recipe component.
 * Analysis: domain `analysis-package/1`, context digest, provider name, model, configuration
   digest, analysis recipe digest, claim count. Each claim contributes ID, classification,
   concept, explanation, evidence count and references, then API-mention count; each mention
@@ -217,4 +250,4 @@ is `19ba12713c7b08d6cb319ff95bb79b8e1875645e86d75863bd1feb60ae3da1cb.json`.
 `python -m unittest discover -s tools/contracts -p test_contextual_preparation.py` recomputes them.
 The synthetic claim cites both Java and guide-note evidence. Acceptance checks structural grounding
 and actual bytes, not semantic truth or an approval. Automated provider adapters are deferred;
-3.9 owns semantic quality and import grouping, 3.10 publication, and 3.11 orchestration.
+3.9 owns semantic quality, 3.10 publication, and 3.11 orchestration. Its import-grouping prerequisite is verified separately.

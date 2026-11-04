@@ -250,7 +250,9 @@ pre_start_checks:
     recorded: 2026-11-03
     check: "Replace 3.7's folder-based sample grouping with import-based grouping (shared = reached by 2+ applications) and rerun on the real install before 3.9 analysis starts."
     reason: "Folder rule leaves lightspeed/common, gxy/common and other shared code unassigned (295 of 1,141 Java files on 2024.1.10)."
-    details: "epics.md 'Before starting Story 3.8', bullet 'Before starting 3.9'"
+    satisfied_at: 2026-11-04
+    evidence: "verification/PRE-3-9-IMPORT-GROUPING.md; 485 unique members, 539 shared, 117 unassigned of 1,141 Java sources; 46 missing indexed mains remain explicit."
+    details: "epics.md 'Grouping prerequisite completed 2026-11-04'; semantic analysis remains backlog"
 
 planning_application:
   approved_at: 2026-10-02
@@ -324,11 +326,11 @@ contextual_ingestion_planning:
   applied_at: 2026-11-02
   proposal: "../planning-artifacts/sprint-change-proposal-2026-11-02.md"
   scope: "Guides, sample applications and converted PDF/PPTX contextual knowledge; no webpage"
-  grouping: "Existing sample directory/package layout; manual overrides only for unclear cases"
+  grouping: "Launch-root-seeded import reachability implemented and real-install verified; manual layout overrides preserved; unsupported dependencies remain partial."
   providers: "Owner rescope 2026-11-04: current coding agent writes analysis-draft/1; offline accept-analysis saves the common analysis-package/1. Automated paid/local endpoint adapters deferred."
   publication: "Corpus-owner batch approval of derived explanations before activation"
   technical_approval: "Existing contracts ratified; new contextual extensions need 3.7 technical review"
-  implementation: "3.7 complete; 3.8 current-agent handoff verified and independently reviewed; 3.9-3.11 backlog. Semantic quality/import grouping, publication and orchestration remain separate."
+  implementation: "3.7 complete; 3.8 current-agent handoff verified and independently reviewed; 3.9-3.11 backlog. Import grouping prerequisite verified 2026-11-04; semantic quality, publication and orchestration remain separate."
   scheduling: "Sample-only 3.9 development may start early; guide/converted paths required for full acceptance"
   network_boundary: "Current-agent execution is user-controlled; accept-analysis, deterministic compiler/serve and Docling remain offline. No provider/MCP config added."
   docling: "9.1 remains done; 9.2 and 9.3 remain backlog"
