@@ -130,3 +130,18 @@ remain uncontrolled, and token usage was unavailable.
 Generated sources, commands, evidence and results remain in
 `app/build/comparison-animated-style-2026-11-04/local/` and
 `app/build/comparison-animated-style-2026-11-04/mcp/` (uncommitted build output).
+
+Basic code review found no clear defect in the core animation logic. Both use immutable
+style snapshots published through a volatile field. The shared verification gap is that
+smoke shutdown returns success without asserting callbacks, observed events or distinct
+style values; strengthen that check before treating a future smoke exit as animation
+verification. The local styler guards duplicate starts and starting after close. The MCP
+demo fits directly to its chosen country, making the animation easier to see; the local
+demo fits the whole world. Prefer the MCP demo's framing with the local lifecycle guards
+if combining them later. No generated source was changed during review.
+
+Handoff: request-reliability work is complete and deployed, with no index rebuild required.
+Both comparison implementations and their evidence are retained in the build directories
+above. Repeating their visual/runtime checks requires a valid SDK license; it is separate
+from continuing repository development. No further implementation is pending for this
+comparison.
