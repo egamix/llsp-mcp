@@ -62,6 +62,39 @@ class ReadToolsBoundaryTest {
   }
  }
  /** Follows get_record continuations to the end; returns section ids read per record, and checks every page against the final budget. */
+ @Test void fiftyKnownTypesCompleteInOrderAndExplicitWorkAndTimeRemainHonest() throws Exception {
+  Path db=temp.resolve("batch.sqlite"),lexical=temp.resolve("batch-lexical");
+  var names=new ArrayList<String>();
+  try(var store=new SqliteCatalogStore(db);var graph=new SqliteRelationshipStore(db)) {
+   store.bindManifest(IndexManifest.withDocumentation(BUILD,"1",ContentHashes.runtimeFingerprint()));
+   for(int i=0;i<50;i++) { String name="batch"+i+".Widget";names.add(name);add(store,name,1,"documentation"); }
+  }
+  try(var source=new SqliteSymbolSource(db)) { LuceneLexicalIndex.build(lexical,source); }
+  try(var source=new SqliteSymbolSource(db);var index=new LuceneLexicalIndex(lexical,LexicalIndex.Binding.of(source))) {
+   var tools=new ReadTools(source,source,index,new byte[32],true,"");
+   var result=Wire.JSON.valueToTree(tools.call("check_symbols",q("symbols",names)));
+   assertTrue(result.path("error").isNull());assertFalse(result.path("truncated").asBoolean());
+   assertEquals("EXACT",result.path("proof").asText());assertEquals(50,result.path("data").path("verdicts").size());
+   for(int i=0;i<50;i++)assertEquals(names.get(i),result.path("data").path("verdicts").get(i).path("input").asText());
+   var low=Wire.JSON.valueToTree(tools.call("check_symbols",q("symbols",names,"limits",map("work",1))));
+   assertTrue(low.path("truncated").asBoolean());assertEquals(50,low.path("data").path("verdicts").size());
+   assertEquals("INCOMPLETE_EVIDENCE",low.path("proof").asText());
+   SymbolSource slow=new SymbolSource() {
+    public SymbolSourceBinding binding() { return source.binding(); }
+    public Optional<StoredCatalogRecord> canonical(String name) {
+     try { Thread.sleep(1100); }catch(InterruptedException e) { Thread.currentThread().interrupt(); }
+     return source.canonical(name);
+    }
+    public List<StoredCatalogRecord> after(String id,int limit) { return source.after(id,limit); }
+    public void close() { }
+   };
+   var delayed=new ReadTools(source,slow,index,new byte[32],true,"");
+   var defaultTime=Wire.JSON.valueToTree(delayed.call("check_symbols",q("symbols",List.of(names.getFirst()))));
+   assertEquals("EXACT",defaultTime.path("proof").asText());
+   var explicit=Wire.JSON.valueToTree(delayed.call("check_symbols",q("symbols",List.of(names.getFirst()),"limits",map("executionMillis",1))));
+   assertEquals("INCOMPLETE_EVIDENCE",explicit.path("proof").asText());assertTrue(explicit.path("truncated").asBoolean());
+  }
+ }
  static Map<String,List<String>> readAll(ReadTools tools,List<String> ids,int bytes) { return readAll(tools,ids,bytes,10); }
  static Map<String,List<String>> readAll(ReadTools tools,List<String> ids,int bytes,int pageSize) {
   var read=new LinkedHashMap<String,List<String>>();for(String id:ids)read.put(id,new ArrayList<>());

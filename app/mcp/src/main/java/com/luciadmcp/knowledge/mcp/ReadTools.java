@@ -45,7 +45,7 @@ public final class ReadTools {
             if(q.hasNonNull("buildId") && !q.path("buildId").asText().equals(binding.buildId()))return error(name,input,"BUILD_UNAVAILABLE");
             bound=true;
             int page=q.path("pageSize").asInt(10),work=q.path("limits").path("work").asInt(5000),candidates=q.path("limits").path("candidates").asInt(1000);
-            int millis=q.path("limits").path("executionMillis").asInt(1000),bytes=q.path("limits").path("responseBytes").asInt(1048576);
+            int millis=q.path("limits").path("executionMillis").asInt(defaultExecutionMillis(name)),bytes=q.path("limits").path("responseBytes").asInt(1048576);
             Budget budget=new Budget(work,millis);
             if(name.equals("get_record")) {
                 if(strings(input,"recordIds").size()>candidates)return admittedError(name,input,"WORK_LIMIT",true);
@@ -82,6 +82,7 @@ public final class ReadTools {
         catch(SymbolSourceException e) { return admittedError(name,input,e.code().name().equals("BUILD_INVALID")?"INCOMPATIBLE_BUILD":"BUILD_UNAVAILABLE",bound); }
         catch(RuntimeException e) { return admittedError(name,input,"INTERNAL_ERROR",bound); }
     }
+    static int defaultExecutionMillis(String name) { return name.equals("search_knowledge") || name.equals("check_symbols")?5000:1000; }
     public static int wrappedBytes(Map<String,Object> result) {
         return Wire.bytes(map("jsonrpc","2.0","id","f".repeat(8192),"result",
             map("content",List.of(map("type","text","text",new String(Wire.bytes(result),StandardCharsets.UTF_8))),"structuredContent",result,"isError",result.get("error")!=null))).length;
@@ -355,6 +356,7 @@ public final class ReadTools {
             try {
                 p=new ExactSymbolResolver(timed(budget)).resolve(new ExactSymbolQuery(s,true,50,Math.min(candidates,10000),remaining,
                     opt(q,"sourceSdkVersion"),opt(q,"buildId"),opt(q,"targetSdkVersion")));
+                budget.check();
             } catch(Limit e) {
                 verdicts.add(map("input",s,"proof","INCOMPLETE_EVIDENCE","selectedRecordId",null,"candidateRecordIds",List.of(),"reason","Request deadline reached while checking this symbol"));
                 proofs.add("INCOMPLETE_EVIDENCE");truncated=true;continue;
