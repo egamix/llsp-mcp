@@ -11,7 +11,7 @@ class SampleContextExtractorTest {
     @Test void launchProfileRetainsTwoRootsNestedPackagesAndSharedHelpers() {
         var sources=new TreeMap<String,byte[]>();
         sources.put("index.xml",b("<index><sample main=\"samples.alpha.Main\"/><sample main=\"samples.beta.Main\"/></index>"));
-        sources.put("src/samples/alpha/Main.java",b("package samples.alpha; import samples.common.Helper; public class Main {}"));
+        sources.put("src/samples/alpha/Main.java",b("package samples.alpha; import samples.common.Helper; import samples.alpha.nested.Detail; public class Main {}"));
         sources.put("src/samples/alpha/nested/Detail.java",b("package samples.alpha.nested; public class Detail {}"));
         sources.put("src/samples/beta/Main.java",b("package samples.beta; import samples.common.*; public class Main {}"));
         sources.put("src/samples/common/Helper.java",b("package samples.common; public class Helper {}"));
@@ -45,5 +45,84 @@ class SampleContextExtractorTest {
         assertEquals(PreparationContext.Membership.UNASSIGNED,collision.membership());assertEquals("",collision.application());
         assertTrue(context.issues().contains("PACKAGE_PATH_MISMATCH: notsamples/alpha/Main.java"));
         assertTrue(context.units().stream().filter(u->!u.path().equals(collision.path())).allMatch(u->u.membership()==PreparationContext.Membership.APPLICATION));
+    }
+    private static PreparationContext.Unit unit(PreparationContext c,String suffix) {
+        return c.units().stream().filter(u->u.path().equals("src/"+suffix)).findFirst().orElseThrow();
+    }
+    @Test void transitiveReachabilityClassifiesSharedAndSingleUseHelpersWithoutFolderRules() {
+        var sources=new TreeMap<String,byte[]>();
+        sources.put("index.xml",b("<index><sample main=\"samples.alpha.Main\"/><sample main=\"samples.beta.Main\"/></index>"));
+        sources.put("src/samples/alpha/Main.java",b("package samples.alpha; import samples.common.Single; import samples.platform.Root; class Main {}"));
+        sources.put("src/samples/beta/Main.java",b("package samples.beta; import samples.platform.Root; class Main {}"));
+        sources.put("src/samples/common/Single.java",b("package samples.common; class Single {}"));
+        sources.put("src/samples/common/Peer.java",b("package samples.common; class Peer {}"));
+        sources.put("src/samples/platform/Root.java",b("package samples.platform; import samples.platform.deep.*; class Root {}"));
+        sources.put("src/samples/platform/deep/Cycle.java",b("package samples.platform.deep; import samples.platform.Root; class Cycle {}"));
+        sources.put("src/samples/platform/deep/Peer.java",b("package samples.platform.deep; class Peer {}"));
+        sources.put("src/samples/platform/deeper/Orphan.java",b("package samples.platform.deeper; class Orphan {}"));
+        sources.put("src/samples/alpha/nested/Unused.java",b("package samples.alpha.nested; class Unused {}"));
+        var c=new SampleContextExtractor().extract("v1",sources,null).context();
+        for(String path:List.of("samples/platform/Root.java","samples/platform/deep/Cycle.java","samples/platform/deep/Peer.java"))
+            assertEquals(PreparationContext.Membership.SHARED,unit(c,path).membership(),path);
+        String alpha=unit(c,"samples/alpha/Main.java").application();assertFalse(alpha.isEmpty());
+        for(String path:List.of("samples/common/Single.java","samples/common/Peer.java")) {
+            assertEquals(PreparationContext.Membership.APPLICATION,unit(c,path).membership());assertEquals(alpha,unit(c,path).application());
+        }
+        for(String path:List.of("samples/platform/deeper/Orphan.java","samples/alpha/nested/Unused.java"))
+            assertEquals(PreparationContext.Membership.UNASSIGNED,unit(c,path).membership(),path);
+        assertTrue(unit(c,"samples/alpha/Main.java").sharedSourceIds().contains(unit(c,"samples/platform/Root.java").id()));
+        assertTrue(unit(c,"samples/platform/deep/Cycle.java").sharedSourceIds().contains(unit(c,"samples/platform/deep/Peer.java").id()));
+        var reversed=new LinkedHashMap<String,byte[]>();sources.descendingMap().forEach(reversed::put);
+        assertEquals(c,new SampleContextExtractor().extract("v1",reversed,null).context());
+    }
+    @Test void nestedTypeImportsAndMultipleEntriesInOneRootPreserveApplicationIdentity() {
+        var sources=Map.of(
+            "index.xml",b("<index><sample main=\"samples.alpha.Main\"/><sample main=\"samples.alpha.Other\"/><sample main=\"samples.beta.Main\"/></index>"),
+            "src/samples/alpha/Main.java",b("package samples.alpha; import samples.utility.Outer.Inner; class Main {}"),
+            "src/samples/alpha/Other.java",b("package samples.alpha; class Other {}"),
+            "src/samples/beta/Main.java",b("package samples.beta; import samples.utility.Outer.*; class Main {}"),
+            "src/samples/utility/Outer.java",b("package samples.utility; class Outer { static class Inner {} }"));
+        var c=new SampleContextExtractor().extract("v1",sources,null).context();
+        assertEquals(PreparationContext.Membership.SHARED,unit(c,"samples/utility/Outer.java").membership());
+        assertEquals(PreparationContext.Membership.APPLICATION,unit(c,"samples/alpha/Main.java").membership());
+        assertEquals(unit(c,"samples/alpha/Main.java").application(),unit(c,"samples/alpha/Other.java").application());
+        assertEquals(PreparationContext.applicationId("v1","src/samples/alpha"),unit(c,"samples/alpha/Main.java").application());
+        assertTrue(c.issues().isEmpty(),c.issues().toString());
+    }
+    @Test void invalidMissingAmbiguousAndUnresolvedSourcesStayExplicit() {
+        var sources=new TreeMap<String,byte[]>();
+        sources.put("index.xml",b("<index><sample main=\"samples.alpha.Main\"/><sample main=\"samples.broken.Main\"/><sample main=\"samples.missing.Main\"/></index>"));
+        sources.put("src/samples/alpha/Main.java",b("package samples.alpha; import samples.wrong.Helper; import samples.absent.Missing; class Main {}"));
+        sources.put("src/samples/wrong/Helper.java",b("package samples.other; class Helper {}"));
+        sources.put("src/samples/broken/Main.java",b("package samples.broken; class Main {"));
+        sources.put("src/samples/duplicate/Helper.java",b("package samples.duplicate; class Helper {}"));
+        sources.put("copy/samples/duplicate/Helper.java",b("package samples.duplicate; class Helper {}"));
+        var c=new SampleContextExtractor().extract("v1",sources,null).context();
+        assertEquals(1,c.units().stream().filter(u->u.membership()==PreparationContext.Membership.APPLICATION).count());
+        for(String prefix:List.of("MISSING_ENTRY_SOURCE:","UNUSABLE_ENTRY_SOURCE:","PACKAGE_PATH_MISMATCH:","PARTIAL_JAVA:","UNRESOLVED_SAMPLE_IMPORT:","AMBIGUOUS_SAMPLE_TYPE:"))
+            assertTrue(c.issues().stream().anyMatch(s->s.startsWith(prefix)),prefix);
+        assertEquals(PreparationContext.Membership.UNASSIGNED,unit(c,"samples/wrong/Helper.java").membership());
+        assertEquals(PreparationContext.Membership.UNASSIGNED,unit(c,"samples/broken/Main.java").membership());
+    }
+    @Test void explicitOverridesStillAssignUnimportedNestedFilesAndDeclaredSharedRoots() {
+        var sources=Map.of(
+            "index.xml",b("<index><sample main=\"samples.alpha.Main\"/></index>"),
+            "src/samples/alpha/Main.java",b("package samples.alpha; class Main {}"),
+            "src/samples/alpha/nested/Unused.java",b("package samples.alpha.nested; class Unused {}"),
+            "src/samples/common/Unused.java",b("package samples.common; class Unused {}"));
+        var layout=new SampleContextExtractor.Layout("sample-layout/1",List.of("src/samples/alpha"),List.of("src/samples/common"));
+        var c=new SampleContextExtractor().extract("v1",sources,layout).context();
+        assertEquals(SampleContextExtractor.OVERRIDE_PROFILE,c.profile());
+        assertEquals(PreparationContext.Membership.APPLICATION,unit(c,"samples/alpha/nested/Unused.java").membership());
+        assertEquals(PreparationContext.Membership.SHARED,unit(c,"samples/common/Unused.java").membership());
+    }
+    @Test void broadImportGraphsRejectAtFiniteEdgeBudget() {
+        var sources=new TreeMap<String,byte[]>();
+        sources.put("index.xml",b("<index><sample main=\"samples.large.A0\"/></index>"));
+        for(int i=0;i<320;i++) {
+            sources.put("src/samples/large/A"+i+".java",b("package samples.large; import samples.helpers.*; class A"+i+" {}"));
+            sources.put("src/samples/helpers/H"+i+".java",b("package samples.helpers; class H"+i+" {}"));
+        }
+        assertEquals("GROUPING_EDGE_LIMIT",assertThrows(IllegalArgumentException.class,()->new SampleContextExtractor().extract("v1",sources,null)).getMessage());
     }
 }
