@@ -42,3 +42,42 @@ ordinary requests against an already running MCP. Do not claim timing that was n
 To check the local-file skill itself, use it on a known API lookup and confirm that it
 searches local files and cites the selected release. No SDK reingestion or server restart
 is needed to select either skill.
+
+## First pilot result — 2026-11-04
+
+Two context-isolated subagents used the same inherited model/settings and SDK 2024.0.07.
+They ran concurrently at the user's request. Neither could inspect the other run. The
+task was to write a reusable factory for a selectable Lightspeed shape layer using an
+existing model, blue 2-pixel polygon outlines and semi-transparent yellow fill, then compile
+it against the installed SDK. Both were restricted to Javadoc evidence.
+
+| Measure | Direct local files | MCP |
+|---|---|---|
+| Agent elapsed time | 100 seconds | 143 seconds |
+| Luciad evidence retrieval calls | 4 shell calls | 35 MCP calls |
+| Skill/reference reads | 2 shell calls | 2 shell calls |
+| Compilation attempts | 1, passed | 1, passed |
+| Source corrections | None | None |
+| Parent compilation with identical flags | Passed | Passed |
+
+Both produced the requested normal style. The local solution explicitly enabled selection
+and applied the same styles to selected objects; the MCP solution used the retrieved
+documented selection defaults. Rendering and interaction were not run, so compilation and
+code inspection do not establish visual/runtime equivalence.
+
+The MCP run used 1 status, 2 search, 26 resolve, 4 fetch and 2 symbol-check calls. It recovered
+from a broad-query deadline, concurrency WORK_LIMIT responses, and an incomplete final pair
+of symbol checks. All emitted Luciad symbols ultimately checked EXACT. A proposed member
+name returned UNKNOWN_IN_SCOPE and was not emitted. The local run located pages and read
+multiple signatures per file-reading call; retrieval call counts are therefore useful
+workflow measurements, not equivalent units of work.
+
+For this small task, local-file retrieval finished 43 seconds earlier with no observed
+compilation-quality disadvantage. The MCP workflow was substantially more call-heavy.
+This is one concurrent pilot, not a general performance ranking: model variability,
+filesystem/server caches, skill differences and shared machine resources were not controlled.
+Server startup/indexing was excluded; token usage was unavailable and was not estimated.
+
+Detailed results and generated source remain under `app/build/comparison-2026-11-04/local/`
+and `app/build/comparison-2026-11-04/mcp/` (build output, not committed). The served build was
+`b-33844215c3cd503c1554b33c82c051d3e330b6d0f9ceaa451da3d7c23f15a1de`.
