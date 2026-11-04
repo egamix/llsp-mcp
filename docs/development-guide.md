@@ -35,6 +35,21 @@ gradlew.bat <task>        # Windows cmd/PowerShell
 The contract schemas and examples in [contracts/](contracts/README.md) are checked separately
 with the Python verifiers listed there.
 
+For Story 3.8, `AnalysisAcceptanceService.accept` is the reusable offline operation and
+`AcceptAnalysisCommand` only adapts the seven required CLI options. It reads strict bounded
+`analysis-draft/1` and source-selection JSON, hashes the raw instruction recipe, validates selected
+blob-backed evidence through `AnalysisPackage`, and saves/reopens the existing immutable package.
+It does not invoke an agent, provider, sample build or active-store operation. Follow the
+[agent handoff](agent-analysis-instructions.md) and [synthetic example](contracts/contextual-preparation.md#accept-an-agent-draft-story-38).
+
+Verify changes with `./gradlew --offline :domain:test :cli:test checkDependencyDirection` from
+`app/`, then `python -m unittest discover -s tools/contracts -p test_contextual_preparation.py`
+and `python tools/contracts/verify_contracts.py` from the root. On this Windows host, the existing
+loopback workaround is `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=D:/tmp/jdk`; use the
+installed Gradle cache (`GRADLE_USER_HOME=C:/Users/UserAdmin/.gradle`). Acceptance tests arm the
+egress guard, use synthetic Java/guide evidence, and independently check digest framing.
+Automated provider adapters, semantic-quality analysis and publication are separate work.
+
 ## Corporate-proxy / TLS workaround
 
 First dependency resolution from Maven Central can fail PKIX behind a corporate proxy. If you

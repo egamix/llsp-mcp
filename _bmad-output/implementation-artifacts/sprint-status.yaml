@@ -42,7 +42,7 @@
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
 generated: 2026-08-24
-last_updated: 2026-11-03  # 3.7 review: implemented and independently reviewed; technical ratification/Gradle-host verification pending; 3.5 done (guides ingester, verified on real 2024.0, review fixes applied); ingest writes batched (13.6 min full build); 9.1 done (conversion worker); Epic 9 replaced by PDF/PPTX conversion into guides; 5.3c retired; 8.4 superseded by 9.3 (prior: 2026-10-28 synced: 3.2 done, 7.1 plugin shipped, Epic 1 closed, six-tool MVP recorded)
+last_updated: 2026-11-04  # 3.7 review: implemented and independently reviewed; technical ratification/Gradle-host verification pending; 3.5 done (guides ingester, verified on real 2024.0, review fixes applied); ingest writes batched (13.6 min full build); 9.1 done (conversion worker); Epic 9 replaced by PDF/PPTX conversion into guides; 5.3c retired; 8.4 superseded by 9.3 (prior: 2026-10-28 synced: 3.2 done, 7.1 plugin shipped, Epic 1 closed, six-tool MVP recorded)
 project: luciad-mcp
 project_key: NOKEY
 tracking_system: file-system
@@ -86,7 +86,7 @@ development_status:
   # Approved contextual-ingestion extension (2026-11-02); implementation not started.
   3-7-preserve-application-context-and-freeze-contextual-contracts: done
   # 3.7 code review, Gradle-host verification and owner format ratification complete (2026-11-03).
-  3-8-run-configurable-analysis-providers: backlog
+  3-8-run-configurable-analysis-providers: review  # Implementation verified; parent review pending. Owner rescope 2026-11-04: current-agent draft handoff; automated adapters deferred.
   3-9-produce-grounded-concept-and-implementation-knowledge: backlog
   3-10-store-and-retrieve-contextual-knowledge: backlog
   3-11-complete-resumable-contextual-ingestion: backlog
@@ -243,6 +243,8 @@ pre_start_checks:
     recorded: 2026-11-02
     check: "Ask the owner whether to run a small first round of the real-task check (10.1) before 3.8. Do not start 3.8 until answered."
     reason: "3.8-3.11 are the expensive part; nobody has measured whether the already-ingested guides and samples help agents or where the real gap is."
+    satisfied_at: 2026-11-04
+    owner_decision: "Existing agent comparisons satisfy the initial check; proceed to 3.8. Formal 10.1 evaluation remains incomplete."
     details: "epics.md 'Before starting Story 3.8'"
   3-9-produce-grounded-concept-and-implementation-knowledge:
     recorded: 2026-11-03
@@ -323,12 +325,12 @@ contextual_ingestion_planning:
   proposal: "../planning-artifacts/sprint-change-proposal-2026-11-02.md"
   scope: "Guides, sample applications and converted PDF/PPTX contextual knowledge; no webpage"
   grouping: "Existing sample directory/package layout; manual overrides only for unclear cases"
-  providers: "Paid coding-agent or local/self-hosted LLM adapters; common frozen output contract"
+  providers: "Owner rescope 2026-11-04: current coding agent writes analysis-draft/1; offline accept-analysis saves the common analysis-package/1. Automated paid/local endpoint adapters deferred."
   publication: "Corpus-owner batch approval of derived explanations before activation"
   technical_approval: "Existing contracts ratified; new contextual extensions need 3.7 technical review"
-  implementation: "Not applied; 3.7-3.11 backlog"
+  implementation: "3.7 complete; 3.8 current-agent handoff implemented pending workflow review; 3.9-3.11 backlog. Semantic quality/import grouping, publication and orchestration remain separate."
   scheduling: "Sample-only 3.9 development may start early; guide/converted paths required for full acceptance"
-  network_boundary: "Configured provider preparation only; deterministic compiler/serve and Docling remain offline"
+  network_boundary: "Current-agent execution is user-controlled; accept-analysis, deterministic compiler/serve and Docling remain offline. No provider/MCP config added."
   docling: "9.1 remains done; 9.2 and 9.3 remain backlog"
 
 product_quality_planning:

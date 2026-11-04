@@ -7,8 +7,12 @@ The output is a digest-named, self-contained manifest/source bundle; it does not
 runtime build. The launch-index profile uses the enclosing `samples` directory so it can inspect
 `index.xml`; normal example ingest below still uses `samples/src`. See
 [contextual preparation](contracts/contextual-preparation.md) for bounds, reopening, partial
-grouping and the pending review of these new formats. Providers/publication/workflow integration
-remain 3.8/3.10/3.11.
+grouping and the owner-ratified preparation formats. Story 3.8 supplies an offline current-agent
+handoff: write a draft with [these agent instructions](agent-analysis-instructions.md), then run
+`cli accept-analysis --context <bundle> --draft draft.json --sources selection.json --provider <name-or-unknown> --model <name-or-unknown> --recipe recipe.txt --out <candidates>`.
+The command validates selected frozen evidence and saves a candidate; it calls no provider and
+grants no approval. Semantic analysis, publication and workflow integration remain 3.9/3.10/3.11;
+automated provider adapters are deferred. See the contract guide for an executable synthetic example.
 
 The luciad server loads your Luciad SDK's Javadoc and sample code and serves them to coding agents
 over MCP (Streamable HTTP, optionally stdio) at `http://127.0.0.1:8766/mcp`. Agents connect to it

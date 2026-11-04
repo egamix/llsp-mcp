@@ -2,6 +2,30 @@
 
 Summary of what is parked and the main known gaps: [docs/roadmap.md](../../docs/roadmap.md). This file is the detailed log.
 
+## Automated analysis-provider adapters (owner rescope 2026-11-04)
+
+- **Status:** Deferred. The owner chose to run their current coding agent directly. Story 3.8 now supplies a frozen-context/source-selection handoff and offline draft acceptance. It does not implement provider invocation, endpoint configuration or orchestration.
+- **Preserved scope:** Paid Codex/Claude-style coding-agent execution and local/self-hosted Ollama/LiteLLM adapters, verified invocation/authentication modes, operator endpoint/credential references, bounded execution/retry/concurrency and measurable token/cost controls. Unknown metrics remain unknown, with no claimed spend guarantee. No implicit model/provider/cloud fallback; no provider configuration through MCP.
+- **Before resuming:** Explicitly schedule adapter delivery and demonstrate each actual supported mode with synthetic inputs; ordinary verification remains model-free and offline. The former 3.11 paid/local adapter comparison and adapter-mode documentation are deferred with this work, not silently completed by the current-agent handoff.
+- **Separate remaining stories:** 3.9 owns semantic grounding and import-reachability grouping; 3.10 owns reviewed publication/retrieval; 3.11 owns resumable workflow orchestration. A saved candidate is not semantic proof or approval.
+
+### Former Story 3.8 adapter requirements (preserved)
+
+**Disposition:** Deferred by owner rescope 2026-11-04; no implementation or scheduling commitment.
+
+As a corpus owner, I want paid coding-agent and local/self-hosted LLM options, so I can choose cost, privacy and hardware without changing the stored knowledge format.
+
+**Acceptance:**
+
+1. A verified paid coding-agent adapter and endpoint adapter configurations for LiteLLM/Ollama emit the same 3.7 contract. Support is demonstrated per adapter, not inferred from a provider name.
+2. Operator config selects provider, model/agent, endpoint and credential reference with explicit input scope and finite concurrency/time/retry/output limits. Cost/token ceilings are enforced where measurable; unavailable usage estimates are labeled unknown and cannot be called a guaranteed spend cap.
+3. Authentication failure, missing local model, connection failure, invalid structured output, timeout and budget exhaustion yield explicit per-work-item outcomes. No hidden fallback from local to paid or substitution of model/provider.
+4. Agent execution reads authorized material and writes only preparation outputs; it cannot compile/run samples, edit the corpus, activate a build or write the live database. Endpoint adapters never accept these settings through MCP.
+5. Unit/contract tests use fakes; operator-run integration smoke verifies each supported adapter with synthetic material. Ordinary tests incur no paid calls and do not upload proprietary fixtures.
+
+**Dependencies:** 3.7. **Coverage:** FR-53/54; AD-9/10/16/37.
+
+
 ## Future feature: local ingestion console and knowledge viewer (2026-11-02)
 
 - **Status:** Owner-approved separate deferred Feature/Epic 11, recorded in the existing epics/tracker. No implementation stories or scheduling commitment yet.

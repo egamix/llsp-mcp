@@ -125,7 +125,7 @@ The same pinned model, tokenizer, preprocessing, normalization, dimensions, and 
 
 - **FR-51 — Application/document context:** Preserve sample directory/package hierarchy and derive application grouping and file membership from that existing structure by default, without model-generated regrouping. Retain relevant entry points/resources and document hierarchy in a bounded inventory. Do not treat every Java package as a separate application: preserve nested packages within their sample root and distinguish shared utilities. Permit owner overrides only where structure is unclear; report partial or ambiguous membership.
 - **FR-52 — Grounded contextual analysis:** Normal guide/sample ingestion produces concept descriptions and explanations of implementations/procedures across relevant sections/files and APIs. Each substantive claim links to evidence with stable source IDs, hashes and typed locators. Preserve original material separately; unsupported claims or insufficient context are explicit outcomes.
-- **FR-53 — Configurable providers:** Support a paid coding-agent execution adapter and local/self-hosted LLM endpoint adapters, including LiteLLM/Ollama configurations. All emit one versioned output contract. Operator settings own provider/model/endpoint, credential references, input scope and bounded concurrency/time/token/cost/retry controls where supported. No implicit provider substitution or runtime provider dependency.
+- **FR-53 — Configurable providers (automated adapters deferred by owner 2026-11-04; initial current-agent handoff in 3.8):** Support a paid coding-agent execution adapter and local/self-hosted LLM endpoint adapters, including LiteLLM/Ollama configurations. All emit one versioned output contract. Operator settings own provider/model/endpoint, credential references, input scope and bounded concurrency/time/token/cost/retry controls where supported. No implicit provider substitution or runtime provider dependency.
 - **FR-54 — Derived-knowledge lifecycle:** Retain analysis provenance, evidence associations, scope, review state, input/recipe/output digests and stage outcomes. Validate structural evidence independently of generated text. Candidate interpretations remain outside active stores until explicit approval under the adopted policy. The model cannot declare an API exact, approve a practice or activate a build. Resume/replay uses frozen artifacts and invalidates stale analysis when relevant inputs change.
 - **FR-55 — Stored retrieval:** Approved contextual knowledge and application/concept/evidence associations are stored in the existing canonical backend and indexed for existing `search_knowledge`, `get_record` and `get_relationships`. Bound multi-source evidence and traversal; expose derived provenance and honest coverage. Serving requires neither credentials nor the original model. Exact API lookup/checking behavior stays unchanged.
 
@@ -273,11 +273,11 @@ None. The PRD (§2.2, §9 assumptions) confirms the only consumer interface is t
 
 ## Owner decision — contextual ingestion, 2026-11-02
 
-Approved [proposal](sprint-change-proposal-2026-11-02.md); planning applied, implementation not applied. Existing sample directory/package structure supplies grouping; model analysis explains guides, sample applications and Docling-converted PDF/PPTX content. Javadoc remains exact API evidence. Providers are configurable paid coding agents or local/self-hosted endpoints. Generated explanations need corpus-owner batch approval before activation. Serving and deterministic Java compilation stay offline; provider access belongs only to preparation. No webpage, vectors, extra tool names or inferred practice approval.
+Approved [proposal](sprint-change-proposal-2026-11-02.md); planning applied, implementation not applied. Existing sample directory/package structure supplies grouping; model analysis explains guides, sample applications and Docling-converted PDF/PPTX content. Javadoc remains exact API evidence. The original provider target is configurable paid coding agents or local/self-hosted endpoints; owner rescope 2026-11-04 delivers the current-agent handoff first and defers automated adapters. Generated explanations need corpus-owner batch approval before activation. Serving and deterministic Java compilation stay offline; provider access belongs only to preparation. No webpage, vectors, extra tool names or inferred practice approval.
 
 **Subsequent owner decision (2026-11-02):** The webpage is restored as separate deferred Feature/Epic 11 below. It remains outside the contextual-ingestion amendment and does not change that work's scope or delivery order. Current MCP-only interface statements describe active delivery; they do not prohibit refinement of this deferred operator interface.
 
-Completed 3.1/3.2/9.1 and all other completed history remain unchanged. Add 3.7–3.11 as backlog. Start 3.7 alongside 3.5/9.2 source work; proceed through providers → analysis → stored retrieval → complete resumable workflow. Existing minimum lifecycle correctness and content-before-remaining-hardening priority remain. New contextual contracts require fresh technical review; existing 2.8 contracts are already ratified. Synthetic construction can proceed; 10.1 precedes evaluation-material tuning and outcome claims.
+Completed 3.1/3.2/9.1 and all other completed history remain unchanged. Add 3.7–3.11 as backlog. Start 3.7 alongside 3.5/9.2 source work; proceed through current-agent draft acceptance → analysis → stored retrieval → complete resumable workflow. Automated adapters are deferred by owner rescope 2026-11-04. Existing minimum lifecycle correctness and content-before-remaining-hardening priority remain. New contextual contracts require fresh technical review; existing 2.8 contracts are already ratified. Synthetic construction can proceed; 10.1 precedes evaluation-material tuning and outcome claims.
 
 ## Owner decisions — 2026-10-29
 
@@ -289,7 +289,7 @@ Completed 3.1/3.2/9.1 and all other completed history remain unchanged. Add 3.7�
 
 Applies to the contextual-understanding work (3.7–3.11, planned on branch `codex/story-3-7-application-context`). Keep this section when that branch is merged.
 
-- **Stop and ask the owner before any work on 3.8** (configurable analysis providers): run a small first round of the real-task check (10.1) first, or go straight to 3.8? Do not start 3.8 until the owner has answered.
+- **Pre-start check satisfied 2026-11-04:** the owner counted existing agent comparisons as the initial real-task check and instructed proceeding to 3.8. Formal evaluation (10.1) remains incomplete. The owner approved current-agent handoff/offline acceptance; automated adapters are deferred.
 - **Why:** 3.8–3.11 are the expensive part (a configurable model, analysis runs, batch human review, new storage). Nobody has measured whether the guides and samples already ingested (3.1, 3.2, 3.5, 9.x) make agents better, or whether the real gap is elsewhere, such as keyword search missing questions that name no class. A small 10.1 round answers that before the spend.
 - **Order agreed for the work before it:** 9.2 (converted PDFs/decks as full guide records), then close and merge 3.7, then 9.3 when nearer to shipping.
 - **Before starting 3.9 (noted 2026-11-03): fix sample grouping.** 3.7 groups by folder: each `index.xml` main class's package folder is one application and only `src/samples/common` (181 files) is shared. Other shared folders are left unassigned, e.g. `samples/lightspeed/common` (54, includes `LightspeedSample`, the base of most Lightspeed samples), `samples/gxy/common` (44), `samples/lightspeed/javafx/common` (32), `samples/realtime/common` (12); 295 of 1,141 Java files were unassigned on 2024.1.10. Folder names are the wrong signal (a `common` folder can be used across the whole tree). Planned fix: import-based grouping from the imports 3.1/3.7 already parse: start from each main class, follow `samples.*` imports transitively (wildcards = whole package, same package implicit); files reached by one application are its members, files reached by two or more are shared, the rest stay unassigned. No format change. Rerun on the real install and report what remains unassigned. Also note 46 `index.xml` main classes have no source in Fusion (e.g. `samples.lightspeed.grid.military.MainPanel`).
@@ -708,21 +708,23 @@ As a corpus owner, I want related source files and document sections represented
 
 **Dependencies:** Completed 2.8/3.1/3.2; existing contract approvals are baseline, not approval of this extension. **Coverage:** FR-51/54/55; AD-3/12/15/17/22/31/32/37.
 
-### Story 3.8: Run configurable analysis providers
+### Story 3.8: Prepare analysis with the current coding agent
 
-**Planning disposition:** Backlog; owner-approved 2026-11-02, implementation not applied.
+**Planning disposition:** Owner rescope approved 2026-11-04; current-agent handoff and offline acceptance implemented pending workflow review. The stable tracker key remains `3-8-run-configurable-analysis-providers`.
 
-As a corpus owner, I want paid coding-agent and local/self-hosted LLM options, so I can choose cost, privacy and hardware without changing the stored knowledge format.
+As a corpus owner, I want my current coding agent to write evidence-cited candidate analysis, so the backend can validate and retain it without an automated provider integration.
 
 **Acceptance:**
 
-1. A verified paid coding-agent adapter and endpoint adapter configurations for LiteLLM/Ollama emit the same 3.7 contract. Support is demonstrated per adapter, not inferred from a provider name.
-2. Operator config selects provider, model/agent, endpoint and credential reference with explicit input scope and finite concurrency/time/retry/output limits. Cost/token ceilings are enforced where measurable; unavailable usage estimates are labeled unknown and cannot be called a guaranteed spend cap.
-3. Authentication failure, missing local model, connection failure, invalid structured output, timeout and budget exhaustion yield explicit per-work-item outcomes. No hidden fallback from local to paid or substitution of model/provider.
-4. Agent execution reads authorized material and writes only preparation outputs; it cannot compile/run samples, edit the corpus, activate a build or write the live database. Endpoint adapters never accept these settings through MCP.
-5. Unit/contract tests use fakes; operator-run integration smoke verifies each supported adapter with synthetic material. Ordinary tests incur no paid calls and do not upload proprietary fixtures.
+1. Document the frozen-context handoff and explicit `{"sourceIds":[...]}` selection. The agent reads manifest/selected hash-named source blobs, preserves application/document context, cites inclusive lines/hash/exact descriptors and reports grouping uncertainty. Restrictions are instructions to the user-controlled agent, not a process sandbox.
+2. `accept-analysis --context DIR --draft FILE --sources FILE --provider NAME --model NAME --recipe FILE --out DIR` runs entirely offline. Strict bounded `analysis-draft/1` has exactly version, claims, associations and issues; no agent-authored approval or identity metadata. Reject invalid/empty/duplicate/foreign/out-of-selection inputs without a saved candidate.
+3. Operator-supplied truthful labels use explicit `unknown` when unavailable. Trusted Java hashes recipe bytes, frames configuration identity from labels/sorted selection, uses the existing AnalysisPackage contract, and atomically saves/reopens an immutable digest-named candidate. Replay/relocation preserve identity; output inside context, escaping links and conflicting existing output reject.
+4. Synthetic service/CLI and egress-guard tests verify actual evidence, deterministic independent digests, strict input/path/size/depth bounds and immutable replay. No provider/network/sample build/live-store operation, paid call or proprietary fixture is required.
+5. Saving a candidate grants no semantic verification, approval or publication authority. Unknown usage/cost remains unknown. Semantic quality and import grouping remain 3.9; publication 3.10; orchestration 3.11.
 
-**Dependencies:** 3.7. **Coverage:** FR-53/54; AD-9/10/16/37.
+**Deferred requirements:** The former automated paid-agent and LiteLLM/Ollama adapter acceptance, endpoint/authentication/configuration, runtime budgets/failure outcomes and supported-mode smoke tests are preserved in [deferred-work.md](../implementation-artifacts/deferred-work.md#automated-analysis-provider-adapters-owner-rescope-2026-11-04). No adapter support is claimed.
+
+**Dependencies:** 3.7. **Coverage:** Current-agent handoff slice of FR-53/54; AD-9/10/16/37. Full automated FR-53 support is deferred.
 
 ### Story 3.9: Produce grounded concept and implementation knowledge
 
@@ -771,8 +773,8 @@ As a corpus owner, I want normal guide/sample ingestion to coordinate preparatio
 3. The report distinguishes conversion/extraction/analyzed/validated/approved/compiled units, failure/skip reasons, actual context coverage and usage/time/cost availability. No success flag implies every source or concept was understood.
 4. Required-enrichment completion policy and explicit extraction-only diagnostic behavior are tested. Javadoc-only workflows remain model-free and usable.
 5. The final build incorporates frozen analysis and governance inputs in its recipe/content digests. Replaying frozen artifacts is deterministic without a provider; fresh generation may differ. Changed content/provider recipe cannot reuse stale approval or completion.
-6. The representative sample-plus-guide flow works with a paid adapter and a local/self-hosted configuration; switching providers does not require a different backend representation. Tests include timeout, invalid evidence, stale-source rejection and recovery without duplicate records.
-7. Document worker/compiler/serve boundaries, configuration, supported adapter modes, frozen transfer/replay and measured resource/cost behavior. No provider service is required by the serving image.
+6. The representative sample-plus-guide flow uses the current-agent draft handoff and common frozen backend representation. Tests include interrupted/missing analysis, invalid evidence, stale-source rejection and recovery without duplicate records. The former paid-adapter/local-endpoint comparison and provider timeout checks are preserved with deferred automated-adapter work (owner rescope 2026-11-04).
+7. Document worker/compiler/serve boundaries, the supported current-agent handoff, frozen transfer/replay and measured resource/cost availability. Automated adapter-mode/configuration documentation remains deferred; unavailable metrics remain unknown. No provider service is required by the serving image.
 
 **Dependencies:** 3.8/3.9/3.10 and existing guide/conversion path. **Coverage:** FR-1–3/34/51–55; AD-5/9/16/17/25/33/37.
 

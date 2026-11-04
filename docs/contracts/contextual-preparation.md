@@ -14,7 +14,7 @@ cli prepare-context --samples <project> --out <preparation-dir> --sdk-version 20
 The command prints `<preparation-dir>/<context-digest>`. The reusable operation is
 `ContextPreparationService.prepare(samples, sdk, layout, BundleWriter)`; the command is only an
 argument adapter. `ContextSnapshotStore.writer(out, samples)` implements its storage port.
-Future workflow coordination can call this operation directly. Provider execution is 3.8,
+Future workflow coordination can call this operation directly. Current-agent draft acceptance is 3.8,
 contextual publication through existing stores is 3.10, and workflow integration is 3.11.
 
 A bundle contains `manifest.json` and `sources/<raw-sha256>` files, deduplicated **within that
@@ -162,3 +162,59 @@ because these offline formats were added.
 `GuideContextPreparationService.prepare(guides, sdk, out)` retains allowlisted frozen Markdown in an independent `ContextSnapshotStore`. It performs bounded offline extraction and never reads PDF/PPTX originals or executes a provider. The existing context/1 format and validation remain unchanged: one GUIDE unit per file, original raw Markdown SHA-256, canonical guide record IDs, and a file descriptor. Maximum retained Markdown file size is 1 MiB, aggregate source bytes 256 MiB, unit count 10,000, and manifest 16 MiB. Oversized inputs reject preparation.
 
 `GuideContextExtractor.sections(store, sourceId, maxBytes)` selects verified retained evidence and returns ordered sections, original provenance/ranges, Markdown line ranges, and separate NOTE blocks labelled `notes`. Section metadata is separate from context/1 descriptors; notes are informal evidence. Raw Markdown hashes survive CRLF normalization during selection. Reopening and selection reject missing/altered blobs. Analysis-only changes reuse this retained bundle and require no reconversion. Extraction issues are preserved; extraction alone establishes no analysis, approval or enriched-workflow completion. Workflow/CLI orchestration remains Story 3.11.
+
+
+## Accept an agent draft (Story 3.8)
+
+The operator runs their current coding agent with the [copyable handoff instructions](../agent-analysis-instructions.md).
+`analysis-draft/1` is an authoring input, not a replacement for the ratified `analysis-package/1`.
+[analysis-draft.schema.json](analysis-draft.schema.json) requires exactly `version`, nonempty
+`claims`, `associations` and `issues`; nested claim, API-mention, association and evidence fields
+reuse the ratified package contract. The same file's `$defs.selection` describes the separate
+`{"sourceIds":[...]}` input: nonempty, unique, valid IDs from the admitted context. Every claim,
+API-mention and association reference and every association target must be within this selection.
+Selected blobs must exist and verify. The backend opens the entire admitted bundle, so corrupt
+unselected retained evidence also invalidates the bundle.
+
+Draft/selection admission rejects unknown/missing/duplicate fields, trailing JSON, unsupported
+versions, coercion (including numeric text and fractional integer fields), empty claims/selection,
+invalid evidence and unselected targets. Arrays have at most 10,000 entries, JSON depth 32 and
+input/output JSON at most 16 MiB. Text is at most 4,096 characters, API tokens 1,024; recipe bytes
+are at most 1 MiB. Recipe bytes may be empty but must be the actual instruction recipe used.
+Provider/model labels are required nonblank strings (4,096 characters maximum); explicitly use
+`unknown` when unavailable. No provider/network is called; usage and cost remain unknown.
+
+Acceptance hashes raw recipe bytes with SHA-256. The configuration digest uses the existing
+UTF-8 length framing with domain `analysis-acceptance-configuration/1`, provider name, model,
+decimal selected-source count, then selected source IDs sorted lexically. Paths and selection
+file ordering are excluded. Java creates/validates the existing package and verifies actual
+blob-backed evidence. It writes a separate digest-named artifact atomically and reopens it.
+Replay checks the existing package and bytes; conflicting files reject without overwrite.
+A create-new `.accept-analysis.lock` serializes cooperating writers in an output directory;
+concurrent attempts fail `OUTPUT_BUSY`, and a crash may require operator removal of the stale
+lock after checking that no writer remains. Atomic-move failure rejects without a fallback.
+Output within the context, linked/junction paths (including input ancestors), and UNC/network
+paths reject before candidate writes. Acceptance does not modify sources or active stores.
+
+From the repository root, after `./app/gradlew.bat -p app --offline :cli:installDist`, this complete
+synthetic example needs no model, download or proprietary input:
+
+```powershell
+$taskFixtures=(Resolve-Path docs/contracts/fixtures/contextual).Path
+$taskContext=Join-Path $taskFixtures 'ab095fc52f9767a86ed7910107734119510768e3984cad6aa568ead5e40473c1'
+$taskOutput=Join-Path (Get-Location) '.tmp/story38-candidates'
+& ./app/cli/build/install/cli/bin/cli.bat accept-analysis `
+  --context $taskContext --draft (Join-Path $taskFixtures 'analysis-draft.example.json') `
+  --sources (Join-Path $taskFixtures 'analysis-selection.example.json') `
+  --provider synthetic --model unknown --recipe (Join-Path $taskFixtures 'agent-analysis-recipe.txt') `
+  --out $taskOutput
+if ($LASTEXITCODE -ne 0) { throw 'Synthetic draft rejected' }
+```
+
+Run the same command again to validate immutable offline replay. The expected output filename
+is `19ba12713c7b08d6cb319ff95bb79b8e1875645e86d75863bd1feb60ae3da1cb.json`.
+`acceptance.expected.json` records independently calculated configuration/recipe/output digests;
+`python -m unittest discover -s tools/contracts -p test_contextual_preparation.py` recomputes them.
+The synthetic claim cites both Java and guide-note evidence. Acceptance checks structural grounding
+and actual bytes, not semantic truth or an approval. Automated provider adapters are deferred;
+3.9 owns semantic quality and import grouping, 3.10 publication, and 3.11 orchestration.
