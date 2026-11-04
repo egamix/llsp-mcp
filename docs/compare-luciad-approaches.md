@@ -81,3 +81,52 @@ Server startup/indexing was excluded; token usage was unavailable and was not es
 Detailed results and generated source remain under `app/build/comparison-2026-11-04/local/`
 and `app/build/comparison-2026-11-04/mcp/` (build output, not committed). The served build was
 `b-33844215c3cd503c1554b33c82c051d3e330b6d0f9ceaa451da3d7c23f15a1de`.
+
+## Animated-style pilot — 2026-11-04
+
+Two fresh, isolated subagents used the same inherited model/settings concurrently. The
+task expanded the Lightspeed Animated style sample description into a runnable Swing map:
+decode the supplied world-country shapefile, select a country, automatically animate its
+fill/outline through an `ILcdAnimation`, emit style-change events from a custom styler,
+and clean up the animation on shutdown. An eight-second smoke mode was requested to log
+actual animation callbacks, events and changing values. Neither agent could read the
+shipped sample implementation or the other agent's output.
+
+Both used SDK 2024.0.07 and Javadoc-only evidence. The local baseline is our locally authored
+skill following Luciad's documented file-based approach, not Luciad's official skill bundle.
+The MCP used the same served build as the first pilot, with the request-reliability fixes
+deployed; server startup and indexing were excluded.
+
+| Measure | Direct local files | MCP |
+|---|---|---|
+| Total agent elapsed time | 240 seconds | 271 seconds |
+| Evidence retrieval calls | 6 shell calls | 47 MCP calls |
+| First compilation | Passed | Passed |
+| Functional/API source corrections | 0 | 0 |
+| Agent compilation attempts | 2, both passed | 1, passed |
+| Parent compilation with identical flags | Passed | Passed |
+| Runtime attempts | 1 | 1 |
+| Runtime animation verification | Blocked by license | Blocked by license |
+
+The local run read 30 Javadoc pages (26 unique) across one discovery and five reading
+calls. Its second compilation followed a logging safeguard to suppress an SDK license
+payload; that final revision was not rerun. The MCP made 1 status, 17 search, 18 resolve,
+6 record-fetch and 5 symbol-check calls. It retained 71 API records and checked all 65
+used Luciad symbols as EXACT, with no observed tool errors or retries. These call counts
+measure different units of work. Total time includes reporting and log sanitization.
+
+Both programs decoded the supplied country data, then failed while creating the view:
+the bundled `licenses/development.jar` used for this test reported expiry on 2024-11-17.
+Neither reached animation execution, so callback counts, style-change events, changing
+style values and visible behavior remain unverified. This says nothing about any other
+company license. Saved runtime logs were sanitized; no license bypass was attempted.
+
+Local files finished 31 seconds earlier in this pilot. Both produced compiling code;
+the fixed MCP avoided the request errors seen in the first pilot. Runtime correctness
+cannot be compared until the programs run with a valid SDK license. One concurrent run
+does not establish a general speed ranking: model variation, caches and shared resources
+remain uncontrolled, and token usage was unavailable.
+
+Generated sources, commands, evidence and results remain in
+`app/build/comparison-animated-style-2026-11-04/local/` and
+`app/build/comparison-animated-style-2026-11-04/mcp/` (uncommitted build output).
