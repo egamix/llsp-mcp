@@ -61,24 +61,35 @@ public final class SampleContextExtractor {
             if(valid)eligible.add(path);
             memberships.put(path,membership);applications.put(path,membership==Membership.APPLICATION?applicationId(sdk,root):"");
         }
-        var dependencies=INDEX_PROFILE.equals(profile)?group(sdk,parsed,eligible,hints,memberships,applications,issues):Map.<String,Set<String>>of();
+        var grouping=INDEX_PROFILE.equals(profile)?group(sdk,parsed,eligible,hints,memberships,applications,issues):new Grouping(Map.of(),0);
+        var dependencies=grouping.dependencies();
+        var sharedPackages=new HashMap<String,List<String>>();
+        if(INDEX_PROFILE.equals(profile))for(String path:eligible)if(memberships.get(path)==Membership.SHARED)
+            sharedPackages.computeIfAbsent(parsed.get(path).packageName(),k->new ArrayList<>()).add(path);
         for(String path:parsed.keySet())if(memberships.get(path)==Membership.UNASSIGNED)issues.add("UNASSIGNED_SOURCE: "+path);
         var units=new ArrayList<Unit>();
-        int sharedLinks=0;
+        int sharedLinks=0, groupingWork=grouping.work();
         for(var entry:new TreeMap<>(sources).entrySet()) {
             String path=entry.getKey();byte[] bytes=entry.getValue();var p=parsed.get(path);
             var shared=new TreeSet<String>();
             if(INDEX_PROFILE.equals(profile) && dependencies.containsKey(path)) {
-                for(String target:dependencies.get(path))if(memberships.get(target)==Membership.SHARED)shared.add(sourceId(sdk,target));
+                for(String target:dependencies.get(path)) {
+                    if(++groupingWork>MAX_GROUPING_WORK)throw invalid("GROUPING_WORK_LIMIT");
+                    if(memberships.get(target)==Membership.SHARED)shared.add(sourceId(sdk,target));
+                }
                 // Same-package use is implicit in Java; retain these structural hints as well.
-                for(String target:eligible)if(!target.equals(path) && parsed.get(target).packageName().equals(p.packageName())
-                        && memberships.get(target)==Membership.SHARED)shared.add(sourceId(sdk,target));
+                for(String target:sharedPackages.getOrDefault(p.packageName(),List.of())) {
+                    if(++groupingWork>MAX_GROUPING_WORK)throw invalid("GROUPING_WORK_LIMIT");
+                    if(!target.equals(path))shared.add(sourceId(sdk,target));
+                }
             } else if(!INDEX_PROFILE.equals(profile) && p!=null)for(String imp:p.imports())for(var candidate:parsed.entrySet())if(memberships.get(candidate.getKey())==Membership.SHARED) {
                 String name=candidate.getKey().substring(candidate.getKey().lastIndexOf('/')+1).replaceFirst("\\.java$","");
                 String fqn=candidate.getValue().packageName()+"."+name;
                 if(imp.equals(fqn)||imp.equals(candidate.getValue().packageName()+".*"))shared.add(sourceId(sdk,candidate.getKey()));
             }
-            sharedLinks+=shared.size();if(sharedLinks>MAX_GROUPING_EDGES)throw invalid("GROUPING_EDGE_LIMIT");
+            if(INDEX_PROFILE.equals(profile)) {
+                sharedLinks+=shared.size();if(sharedLinks>MAX_GROUPING_EDGES)throw invalid("GROUPING_EDGE_LIMIT");
+            }
             List<String> entries=hints.entrySet().stream().filter(h->under(path,h.getKey())).flatMap(h->h.getValue().stream()).sorted().toList();
             units.add(new Unit(sourceId(sdk,path),path,ContentHashes.sourceHash(bytes),bytes.length,
                     new String(bytes,StandardCharsets.UTF_8).split("\\r?\\n",-1).length,p==null?Kind.METADATA:Kind.JAVA,
@@ -88,17 +99,19 @@ public final class SampleContextExtractor {
         return new Extraction(PreparationContext.create(sdk,profile,layout.digest(),
                 ContentHashes.digest("context-recipe/1",List.of("java-parser/21",INDEX_PROFILE.equals(profile)?INDEX_PROFILE:"launch-index/1","no-exact-proof")),units,issues));
     }
-    private static Map<String,Set<String>> group(String sdk,Map<String,JavaExampleExtractor.Result> parsed,Set<String> eligible,
+    private record Grouping(Map<String,Set<String>> dependencies,int work) {}
+    private static Grouping group(String sdk,Map<String,JavaExampleExtractor.Result> parsed,Set<String> eligible,
             Map<String,List<String>> hints,Map<String,Membership> memberships,Map<String,String> applications,List<String> issues) {
         var types=new TreeMap<String,List<String>>();
         for(String path:eligible)types.computeIfAbsent(typeName(path,parsed.get(path).packageName()),k->new ArrayList<>()).add(path);
         for(var type:types.entrySet())if(type.getValue().size()>1) {
             eligible.removeAll(type.getValue());issues.add("AMBIGUOUS_SAMPLE_TYPE: "+type.getKey());
         }
-        var packages=new TreeMap<String,List<String>>();var singleTypes=new HashMap<String,String>();
+        var packages=new TreeMap<String,List<String>>();var singleTypes=new HashMap<String,String>();var declarations=new HashMap<String,Set<String>>();
         for(String path:eligible) {
             String pkg=parsed.get(path).packageName();packages.computeIfAbsent(pkg,k->new ArrayList<>()).add(path);
-            singleTypes.put(typeName(path,pkg),path);
+            var ids=new HashSet<String>();parsed.get(path).examples().forEach(e->ids.add(e.record().id()));declarations.put(path,ids);
+            if(declared(sdk,path,typeName(path,pkg),declarations))singleTypes.put(typeName(path,pkg),path);
         }
         var dependencies=new TreeMap<String,Set<String>>();int edges=0;
         for(String path:eligible) {
@@ -109,7 +122,7 @@ public final class SampleContextExtractor {
                 else {
                     // Importing Outer.Inner or Outer.* reaches the retained Outer.java evidence.
                     String owner=name;while(!singleTypes.containsKey(owner) && owner.contains("."))owner=owner.substring(0,owner.lastIndexOf('.'));
-                    if(singleTypes.containsKey(owner))targets.add(singleTypes.get(owner));
+                    if(singleTypes.containsKey(owner) && declared(sdk,singleTypes.get(owner),name,declarations))targets.add(singleTypes.get(owner));
                     else issues.add("UNRESOLVED_SAMPLE_IMPORT: "+path+" -> "+imp);
                 }
             }
@@ -122,7 +135,7 @@ public final class SampleContextExtractor {
             var queue=new ArrayDeque<String>();
             for(String main:application.getValue()) {
                 String seed="src/"+main.replace('.','/')+".java";
-                if(eligible.contains(seed)) { if(seen.add(seed))queue.add(seed); }
+                if(eligible.contains(seed) && declared(sdk,seed,main,declarations)) { if(seen.add(seed))queue.add(seed); }
                 else issues.add("UNUSABLE_ENTRY_SOURCE: "+main);
             }
             while(!queue.isEmpty()) {
@@ -143,7 +156,11 @@ public final class SampleContextExtractor {
             memberships.put(path,shared.contains(path)?Membership.SHARED:Membership.APPLICATION);
             applications.put(path,shared.contains(path)?"":firstOwner.get(path));
         }
-        return dependencies;
+        return new Grouping(dependencies,work);
+    }
+    private static boolean declared(String sdk,String path,String type,Map<String,Set<String>> declarations) {
+        String recordPath=path.startsWith("src/")?path.substring(4):path;
+        return declarations.getOrDefault(path,Set.of()).contains(KnowledgeRecord.exampleId(sdk,recordPath,type,""));
     }
     private static String typeName(String path,String pkg) {
         String name=path.substring(path.lastIndexOf('/')+1,path.length()-5);return pkg.isEmpty()?name:pkg+"."+name;

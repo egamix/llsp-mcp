@@ -125,4 +125,55 @@ class SampleContextExtractorTest {
         }
         assertEquals("GROUPING_EDGE_LIMIT",assertThrows(IllegalArgumentException.class,()->new SampleContextExtractor().extract("v1",sources,null)).getMessage());
     }
+    @Test void seedAndNestedImportsMustNameDeclaredTypes() {
+        var sources=Map.of(
+            "index.xml",b("<index><sample main=\"samples.alpha.Main\"/><sample main=\"samples.beta.Main\"/></index>"),
+            "src/samples/alpha/Main.java",b("package samples.alpha; class Other {}"),
+            "src/samples/beta/Main.java",b("package samples.beta; import samples.utility.Helper.Ghost; class Main {}"),
+            "src/samples/utility/Helper.java",b("package samples.utility; class Helper {}"));
+        var c=new SampleContextExtractor().extract("v1",sources,null).context();
+        assertEquals(PreparationContext.Membership.UNASSIGNED,unit(c,"samples/alpha/Main.java").membership());
+        assertEquals(PreparationContext.Membership.UNASSIGNED,unit(c,"samples/utility/Helper.java").membership());
+        assertTrue(c.issues().contains("UNUSABLE_ENTRY_SOURCE: samples.alpha.Main"));
+        assertTrue(c.issues().stream().anyMatch(s->s.startsWith("UNRESOLVED_SAMPLE_IMPORT:") && s.endsWith("Helper.Ghost")));
+    }
+    @Test void sharedOnlyRootsRetainLaunchEvidenceWithoutUniqueMembership() {
+        var sources=Map.of(
+            "index.xml",b("<index><sample main=\"samples.alpha.Main\"/><sample main=\"samples.beta.Main\"/></index>"),
+            "src/samples/alpha/Main.java",b("package samples.alpha; import samples.beta.Main; class Alpha {} class Main {}"),
+            "src/samples/beta/Main.java",b("package samples.beta; class Main {}"));
+        var c=new SampleContextExtractor().extract("v1",sources,null).context();
+        var beta=unit(c,"samples/beta/Main.java");
+        assertEquals(PreparationContext.Membership.SHARED,beta.membership());assertEquals("",beta.application());
+        assertEquals(List.of("samples.beta.Main"),beta.entryHints());
+        assertFalse(c.units().stream().anyMatch(u->u.application().equals(PreparationContext.applicationId("v1","src/samples/beta"))));
+        assertTrue(c.units().stream().anyMatch(u->u.path().equals("index.xml") && u.sourceHash().equals(ContentHashes.sourceHash(sources.get("index.xml")))));
+    }
+    @Test void explicitOverridesPreserveTheirExistingSharedReferenceAdmission() {
+        var sources=new TreeMap<String,byte[]>();
+        for(int i=0;i<320;i++) {
+            sources.put("src/samples/large/A"+i+".java",b("package samples.large; import samples.helpers.*; class A"+i+" {}"));
+            sources.put("src/samples/helpers/H"+i+".java",b("package samples.helpers; class H"+i+" {}"));
+        }
+        var layout=new SampleContextExtractor.Layout("sample-layout/1",List.of("src/samples/large"),List.of("src/samples/helpers"));
+        var c=new SampleContextExtractor().extract("v1",sources,layout).context();
+        assertEquals(102_400,c.units().stream().mapToInt(u->u.sharedSourceIds().size()).sum());
+        assertEquals(ContentHashes.digest("context-recipe/1",List.of("java-parser/21","launch-index/1","no-exact-proof")),c.recipeDigest());
+    }
+    @Test void traversalAndRetainedSharedHintsHaveIndependentBudgets() {
+        var hints=new TreeMap<String,byte[]>();
+        hints.put("index.xml",b("<index><sample main=\"samples.alpha.Main\"/><sample main=\"samples.beta.Main\"/></index>"));
+        for(String name:List.of("alpha","beta"))hints.put("src/samples/"+name+"/Main.java",b("package samples."+name+"; import samples.helpers.H0; class Main {}"));
+        for(int i=0;i<320;i++)hints.put("src/samples/helpers/H"+i+".java",b("package samples.helpers; class H"+i+" {}"));
+        assertEquals("GROUPING_EDGE_LIMIT",assertThrows(IllegalArgumentException.class,()->new SampleContextExtractor().extract("v1",hints,null)).getMessage());
+        var traversal=new TreeMap<String,byte[]>();var index=new StringBuilder("<index>");
+        for(int i=0;i<720;i++) {
+            index.append("<sample main=\"samples.a").append(i).append(".Main\"/>");
+            traversal.put("src/samples/a"+i+"/Main.java",b("package samples.a"+i+"; import samples.bridge.Root; class Main {}"));
+            traversal.put("src/samples/helpers/H"+i+".java",b("package samples.helpers; class H"+i+" {}"));
+        }
+        traversal.put("index.xml",b(index.append("</index>").toString()));
+        traversal.put("src/samples/bridge/Root.java",b("package samples.bridge; import samples.helpers.*; class Root {}"));
+        assertEquals("GROUPING_WORK_LIMIT",assertThrows(IllegalArgumentException.class,()->new SampleContextExtractor().extract("v1",traversal,null)).getMessage());
+    }
 }
