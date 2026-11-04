@@ -32,8 +32,15 @@ null for examples, guides and narratives), `proof`, `matchedBy` (`COORDINATE`, `
 
 `GUIDE` records are one section of an allowlisted guide file under `--guides`: an SDK article
 (`relativePath` plus the heading `anchor` and `section`; the preamble has no anchor) or a converted
-training deck (markdown `lines` and `section`, and a `pages` or `slides` block with the page range;
-speaker notes are a `NOTE` block labelled `notes`). The section title is `Article > Heading`.
+training deck (Markdown `lines` and `section`, with original PDF/PPTX provenance in
+`locator.original`). `original.relativePath` names the original document; `original.range`
+gives inclusive page/slide numbers, according to `sourceKind`. Cite that original position.
+Markdown lines locate the frozen conversion artifact. Speaker notes are informal `NOTE` blocks
+labelled `notes`, searchable with lower weight than equivalent slide text. The section title
+is `Article > Heading`. Source extraction does not establish approval of contextual explanations.
+
+Records and relationship summaries expose `sourceKind`: `guide`, `pdf`, `slide-deck`, or null
+for non-guides. Available source kinds depend on the active build.
 
 ## search_knowledge
 
@@ -44,6 +51,8 @@ speaker notes are a `NOTE` block labelled `notes`). The section title is `Articl
   (`matchedBy: COORDINATE`).
 - `mode`: `LEXICAL` (default) or `BROWSE` (empty query, list records).
 - `kinds`: optional filter on knowledge kind (`AUTHORITATIVE_FACT`, `EXPERT_APPROVED_PRACTICE`, `RECIPE`).
+- `sourceKind`: optional source filter, `guide`, `pdf`, or `slide-deck`; works in lexical and
+  browse modes. Omit it when the task does not require a particular source kind.
 - `data.hits[]`: records with a `snippet`. Common words make `counts.relation` `LOWER_BOUND`;
   ranking still covers all matches.
 
@@ -134,5 +143,3 @@ speaker notes are a `NOTE` block labelled `notes`). The section title is `Articl
 ```
 - `data`: `sdkVersion`, `buildId`, `state` (`ACTIVE`), `capabilities`, `mode` (`LEXICAL`),
   `coverage` `{pages, records, sections}` counts, and contract/schema versions.
-
-Converted guides expose `sourceKind` (`guide`, `pdf`, `slide-deck`) on search/fetch results and relationship summaries; non-guide records have null. Pass optional `sourceKind` to `search_knowledge` to restrict results, including browse. Converted citations retain Markdown path/lines and an `original` object with original PDF/PPTX path, SHA-256 and inclusive page/slide range. Cite those ranges without inventing anchors. Labelled `notes` are informal source evidence; their search weight is lower than equivalent slide text. Extraction is independent of contextual enrichment approval.

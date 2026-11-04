@@ -1,6 +1,6 @@
 ---
 name: luciad-sdk
-description: Answer questions about and write, review or debug code for the Luciad SDK (LuciadLightspeed, LuciadFusion, Lucy) using the local `luciad` MCP server, which serves the SDK's Javadoc and shipped sample code. Use whenever a task involves Luciad APIs or class names such as TLcd*, ILcd*, ALcd*, TLsp*, ILsp*, ALsp*, TLcy*, ILcy* — choosing an API, finding sample code, checking signatures, or fixing Luciad compile errors.
+description: Answer questions about and write, review or debug code for the Luciad SDK (LuciadLightspeed, LuciadFusion, Lucy) using Javadoc, samples, selected guides and converted PDF/PPTX material from the local `luciad` MCP server. Use for Luciad API selection, signatures, training explanations, sample discovery and compile errors.
 ---
 
 # Luciad SDK
@@ -15,14 +15,16 @@ Every request must include `"contractVersion": "read-tools/2"`.
 
 | Tool | Use it to | Minimal request |
 |---|---|---|
-| `search_knowledge` | Find API docs and sample code for a task or keyword | `{"contractVersion":"read-tools/2","query":"dashed line style"}` |
+| `search_knowledge` | Find API docs, samples, guides and decks for a task or keyword | `{"contractVersion":"read-tools/2","query":"dashed line style"}` |
 | `resolve_symbol` | Turn a name into the exact type/member, with overloads | `{"contractVersion":"read-tools/2","symbol":"TLspShapeLayerBuilder"}` |
-| `get_record` | Read the full docs or sample code for record IDs | `{"contractVersion":"read-tools/2","recordIds":["<id>"],"includeContent":true}` |
+| `get_record` | Read saved documentation, code or guide sections for record IDs | `{"contractVersion":"read-tools/2","recordIds":["<id>"],"includeContent":true}` |
 | `get_relationships` | Supertypes, implementations, param/return types; sample code using an API | `{"contractVersion":"read-tools/2","seed":"ILcdModel","direction":"IN"}` |
 | `check_symbols` | Verify up to 50 names at once before presenting code | `{"contractVersion":"read-tools/2","symbols":["ILcdShape#contains2D(double,double)"]}` |
 | `index_status` | Which SDK version and build the answers come from | `{"contractVersion":"read-tools/2"}` |
 
 Full request fields, response shapes and limits: [references/tools.md](references/tools.md).
+
+Available content depends on the active build; do not assume samples or guides are present.
 
 ## Workflows
 
@@ -58,6 +60,16 @@ Full request fields, response shapes and limits: [references/tools.md](reference
 - Only guide sections chosen for the build are ingested; a missing guide hit is not proof the
   SDK documentation says nothing on the topic.
 
+**Use guide or training material**
+
+- Start with ordinary search. When the task calls for a particular source, pass optional
+  `sourceKind`: `guide` (written guides), `pdf`, or `slide-deck` (PPTX). Omit it to search all content.
+- Fetch relevant sections with `get_record`. Labelled `NOTE` blocks named `notes` are informal
+  speaker annotations, weighted below slide text in search. Keep that distinction in the answer;
+  a training example or note does not establish an API's exact signature or tested behavior.
+- Follow a guide's `SEE_ALSO` links to catalog records and fetch the relevant Javadoc before
+  using an API in code. Preserve unresolved names; do not silently correct OCR or source typos.
+
 **Fix a Luciad compile error** — `check_symbols` the names in the error, `resolve_symbol` the
 failing one to see real overloads and owner, then `search_knowledge` / samples for correct usage.
 
@@ -83,6 +95,11 @@ Cite what you used, compactly, e.g. `TLspShapeLayerBuilder` (Javadoc
 `com/luciad/view/lightspeed/layer/shape/TLspShapeLayerBuilder.html`, SDK 2024.0) or sample
 `samples/lightspeed/grid/GeorefGridStyleFactory.java` lines 269–290. Paths are relative to the
 SDK's docs/samples folders, not URLs; never invent anchors or links.
+
+For converted documents, cite the returned locator's `original.relativePath` and
+`original.range.first`–`last` as PDF pages or presentation slides, according to `sourceKind`,
+with the actual source SDK/build. Keep Markdown path/lines as retained evidence positions;
+they are not PDF pages. If original provenance is absent, cite only the position actually returned.
 
 ## When the tools are unavailable
 
