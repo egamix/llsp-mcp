@@ -61,7 +61,6 @@ class ReadToolsBoundaryTest {
    assertThrows(IllegalArgumentException.class,()->Wire.parse("{\"x\":1,\"x\":2}".getBytes()));
   }
  }
- /** Follows get_record continuations to the end; returns section ids read per record, and checks every page against the final budget. */
  @Test void fiftyKnownTypesCompleteInOrderAndExplicitWorkAndTimeRemainHonest() throws Exception {
   Path db=temp.resolve("batch.sqlite"),lexical=temp.resolve("batch-lexical");
   var names=new ArrayList<String>();
@@ -95,6 +94,7 @@ class ReadToolsBoundaryTest {
    assertEquals("INCOMPLETE_EVIDENCE",explicit.path("proof").asText());assertTrue(explicit.path("truncated").asBoolean());
   }
  }
+ /** Follows get_record continuations to the end; returns section ids read per record, and checks every page against the final budget. */
  static Map<String,List<String>> readAll(ReadTools tools,List<String> ids,int bytes) { return readAll(tools,ids,bytes,10); }
  static Map<String,List<String>> readAll(ReadTools tools,List<String> ids,int bytes,int pageSize) {
   var read=new LinkedHashMap<String,List<String>>();for(String id:ids)read.put(id,new ArrayList<>());

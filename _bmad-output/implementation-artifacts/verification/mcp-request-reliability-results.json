@@ -1,0 +1,588 @@
+[
+  {
+    "phase": "baseline",
+    "sdkVersion": "2024.0",
+    "buildId": "b-33844215c3cd503c1554b33c82c051d3e330b6d0f9ceaa451da3d7c23f15a1de",
+    "startupMs": 54595.6785,
+    "startupUsedHeapBytes": 209993088,
+    "endUsedHeapBytes": 197699840,
+    "bundleBytesUnchanged": true,
+    "assetSha256": {
+      "bundle.json": "5035bf3a0189a95d2ef2784095a024e79fae178094868e574d2a0b057e6663b1",
+      "catalog.sqlite": "9e3b80bae4deda704488ab55f31e2969569f6165e72f20eadf7615d75eda7744",
+      "ingestion-report.json": "773640f577f224b46a69f61c3448ed04a8f80bb63d7fb42decb8247f19b4740a",
+      "lexical-index\\_0.cfe": "e3c8473f794e11e0986da1d64bf7108d2494b7e2568d12975c5d0051fc5d72e0",
+      "lexical-index\\_0.cfs": "ab6072bebbaa625bf6321747cc9922fccfbd87f66cce2c7f8bdb30d55f165ee3",
+      "lexical-index\\_0.si": "7e63f0d6a6f9dd0a55ba88249e3643c7358e2c5021005be0c76c3f3383b1269d",
+      "lexical-index\\_1.cfe": "351d8fd41cc60ad66e3cfd028a92840bed13d0dffe2b097c4db3c42004cd7a34",
+      "lexical-index\\_1.cfs": "1e618f7d7ed05e66079b04dc3056c3671e8bc04d349d267ea6575c949e048632",
+      "lexical-index\\_1.si": "d196f2f0125080860190d1deec5ce231c8a21f5f0c6dfd138d22e8ab84c593b9",
+      "lexical-index\\_2.cfe": "5ba9b9429a111ceb7a0b0c3436111c69e8eedd4d92baad8e593754b099db0bdd",
+      "lexical-index\\_2.cfs": "8a46950f0873b374dd9d998e5f4da2054222180ce9fb96767eacd1b128c7d10c",
+      "lexical-index\\_2.si": "d665c6c0e29d14c774ead085139db541feb870b12c1766c3fbbbf7bcea4359d7",
+      "lexical-index\\_3.cfe": "0f07153f057cacecf790faea324e69ba60fca5494f0e5e0b5eb14d46da12ab46",
+      "lexical-index\\_3.cfs": "a7df5d643b6b75ab6127aed99735656ef9dab116ab99d1511befc6f55843cece",
+      "lexical-index\\_3.si": "bd31642e944625e913e576f725c59f108136c952f20c22b175b92e264760992e",
+      "lexical-index\\_4.cfe": "8b4612ec32a4520f9ac620e30a48bc73df661bd021b38a72704c5def1a753075",
+      "lexical-index\\_4.cfs": "f7ee241fe23bfadfdce19f18cda3ea2e280527b9b186e560c2d57a45a1a306a7",
+      "lexical-index\\_4.si": "4b493385a64b26bfe70150895ab59d67aadfd6a7c90dcdd345c402a1fe913b69",
+      "lexical-index\\_5.cfe": "ed9f913f8d17a42e034c724cd917a53897eb1fc94a03c39d9ce521807537d81d",
+      "lexical-index\\_5.cfs": "602ad746f64bf893b751c9fca56d6a6f8f77807d84a574f18555484f799dd423",
+      "lexical-index\\_5.si": "58e5f6dd92a284a503875edcfe19dd1a7e2fde0e6442094124229498e9f45b4b",
+      "lexical-index\\_6.cfe": "01454e1ec8c9b31b82a5ffacf700bba3903cbcdc4bce15eb7aff5dcdd780e9ed",
+      "lexical-index\\_6.cfs": "eed7305d76c8a6a417e39965e2dbb50e41156751c275b69a929cb85ea99d6b17",
+      "lexical-index\\_6.si": "94265d404a7ab2f74ffb9056a171dca0447f433663e702182e247244a6425b0b",
+      "lexical-index\\_7.cfe": "66d78dfd10f048948d5fe41948c1af0ddac40e884ca577df8867abd43067d42d",
+      "lexical-index\\_7.cfs": "961dbd230a2058b6060b322a3d7cf675d37bb262cc84ac9012502986359527d8",
+      "lexical-index\\_7.si": "baa92cb311c05a55957030d5045614629d313c941879a44de1647508ba2b7aa3",
+      "lexical-index\\segments_1": "4921bf5e007461123ba45f1812e187e11009eed83d90603568141891bba637c2",
+      "lexical-index\\write.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "manifest.json": "bf4461461dad6d4a59a14f9476dde1eb5961229337610e6fb2ac0aa2a48bfa83"
+    },
+    "records": [
+      {
+        "probe": "broad-search-cold",
+        "elapsedMs": 587.0919,
+        "proof": "UNKNOWN_IN_SCOPE",
+        "truncated": true,
+        "error": null,
+        "verdictCount": 0,
+        "hits": 15
+      },
+      {
+        "probe": "broad-search-warm",
+        "elapsedMs": 144.4088,
+        "proof": "UNKNOWN_IN_SCOPE",
+        "truncated": true,
+        "error": null,
+        "verdictCount": 0,
+        "hits": 15
+      },
+      {
+        "probe": "21-symbol-batch-0",
+        "elapsedMs": 1057.9228,
+        "proof": "INCOMPLETE_EVIDENCE",
+        "truncated": true,
+        "error": null,
+        "verdictCount": 21,
+        "hits": 0
+      },
+      {
+        "probe": "21-symbol-batch-1",
+        "elapsedMs": 1040.0676,
+        "proof": "INCOMPLETE_EVIDENCE",
+        "truncated": true,
+        "error": null,
+        "verdictCount": 21,
+        "hits": 0
+      },
+      {
+        "probe": "50-known-types",
+        "elapsedMs": 12.1628,
+        "proof": "EXACT",
+        "truncated": false,
+        "error": null,
+        "verdictCount": 50,
+        "hits": 0
+      },
+      {
+        "probe": "six-call-burst",
+        "elapsedMs": 239.1208,
+        "proof": "EXACT",
+        "truncated": false,
+        "error": null,
+        "verdictCount": 0,
+        "hits": 0
+      },
+      {
+        "probe": "six-call-burst",
+        "elapsedMs": 239.156,
+        "proof": "EXACT",
+        "truncated": false,
+        "error": null,
+        "verdictCount": 0,
+        "hits": 0
+      },
+      {
+        "probe": "six-call-burst",
+        "elapsedMs": 126.5287,
+        "proof": "EXACT",
+        "truncated": false,
+        "error": null,
+        "verdictCount": 0,
+        "hits": 0
+      },
+      {
+        "probe": "six-call-burst",
+        "elapsedMs": 11.8753,
+        "proof": "NOT_APPLICABLE",
+        "truncated": false,
+        "error": {
+          "code": "WORK_LIMIT",
+          "message": "WORK_LIMIT",
+          "retryable": true
+        },
+        "verdictCount": 0,
+        "hits": 0
+      },
+      {
+        "probe": "six-call-burst",
+        "elapsedMs": 236.6266,
+        "proof": "EXACT",
+        "truncated": false,
+        "error": null,
+        "verdictCount": 0,
+        "hits": 0
+      },
+      {
+        "probe": "six-call-burst",
+        "elapsedMs": 11.4425,
+        "proof": "NOT_APPLICABLE",
+        "truncated": false,
+        "error": {
+          "code": "WORK_LIMIT",
+          "message": "WORK_LIMIT",
+          "retryable": true
+        },
+        "verdictCount": 0,
+        "hits": 0
+      },
+      {
+        "probe": "six-call-burst",
+        "elapsedMs": 4.6789,
+        "proof": "NOT_APPLICABLE",
+        "truncated": false,
+        "error": {
+          "code": "WORK_LIMIT",
+          "message": "WORK_LIMIT",
+          "retryable": true
+        },
+        "verdictCount": 0,
+        "hits": 0
+      },
+      {
+        "probe": "six-call-burst",
+        "elapsedMs": 185.8486,
+        "proof": "EXACT",
+        "truncated": false,
+        "error": null,
+        "verdictCount": 0,
+        "hits": 0
+      },
+      {
+        "probe": "six-call-burst",
+        "elapsedMs": 238.8099,
+        "proof": "EXACT",
+        "truncated": false,
+        "error": null,
+        "verdictCount": 0,
+        "hits": 0
+      },
+      {
+        "probe": "six-call-burst",
+        "elapsedMs": 186.0686,
+        "proof": "EXACT",
+        "truncated": false,
+        "error": null,
+        "verdictCount": 0,
+        "hits": 0
+      },
+      {
+        "probe": "six-call-burst",
+        "elapsedMs": 5.2337,
+        "proof": "NOT_APPLICABLE",
+        "truncated": false,
+        "error": {
+          "code": "WORK_LIMIT",
+          "message": "WORK_LIMIT",
+          "retryable": true
+        },
+        "verdictCount": 0,
+        "hits": 0
+      },
+      {
+        "probe": "six-call-burst",
+        "elapsedMs": 70.6087,
+        "proof": "EXACT",
+        "truncated": false,
+        "error": null,
+        "verdictCount": 0,
+        "hits": 0
+      },
+      {
+        "probe": "six-call-burst",
+        "elapsedMs": 3.6452,
+        "proof": "NOT_APPLICABLE",
+        "truncated": false,
+        "error": {
+          "code": "WORK_LIMIT",
+          "message": "WORK_LIMIT",
+          "retryable": true
+        },
+        "verdictCount": 0,
+        "hits": 0
+      },
+      {
+        "probe": "six-call-burst",
+        "elapsedMs": 229.9739,
+        "proof": "EXACT",
+        "truncated": false,
+        "error": null,
+        "verdictCount": 0,
+        "hits": 0
+      },
+      {
+        "probe": "six-call-burst",
+        "elapsedMs": 230.2475,
+        "proof": "EXACT",
+        "truncated": false,
+        "error": null,
+        "verdictCount": 0,
+        "hits": 0
+      },
+      {
+        "probe": "six-call-burst",
+        "elapsedMs": 283.8447,
+        "proof": "EXACT",
+        "truncated": false,
+        "error": null,
+        "verdictCount": 0,
+        "hits": 0
+      },
+      {
+        "probe": "six-call-burst",
+        "elapsedMs": 283.3607,
+        "proof": "EXACT",
+        "truncated": false,
+        "error": null,
+        "verdictCount": 0,
+        "hits": 0
+      },
+      {
+        "probe": "six-call-burst",
+        "elapsedMs": 3.4393,
+        "proof": "NOT_APPLICABLE",
+        "truncated": false,
+        "error": {
+          "code": "WORK_LIMIT",
+          "message": "WORK_LIMIT",
+          "retryable": true
+        },
+        "verdictCount": 0,
+        "hits": 0
+      },
+      {
+        "probe": "explicit-budget",
+        "elapsedMs": 4.1177,
+        "proof": "INCOMPLETE_EVIDENCE",
+        "truncated": true,
+        "error": null,
+        "verdictCount": 21,
+        "hits": 0
+      },
+      {
+        "probe": "explicit-budget",
+        "elapsedMs": 72.7598,
+        "proof": "INCOMPLETE_EVIDENCE",
+        "truncated": true,
+        "error": null,
+        "verdictCount": 21,
+        "hits": 0
+      },
+      {
+        "probe": "explicit-search-budget",
+        "elapsedMs": 64.7485,
+        "proof": "NOT_APPLICABLE",
+        "truncated": false,
+        "error": {
+          "code": "DEADLINE",
+          "message": "DEADLINE",
+          "retryable": true
+        },
+        "verdictCount": 0,
+        "hits": 0
+      }
+    ]
+  },
+  {
+    "phase": "candidate",
+    "sdkVersion": "2024.0",
+    "buildId": "b-33844215c3cd503c1554b33c82c051d3e330b6d0f9ceaa451da3d7c23f15a1de",
+    "startupMs": 55039.7066,
+    "startupUsedHeapBytes": 278284960,
+    "endUsedHeapBytes": 328865248,
+    "bundleBytesUnchanged": true,
+    "assetSha256": {
+      "bundle.json": "5035bf3a0189a95d2ef2784095a024e79fae178094868e574d2a0b057e6663b1",
+      "catalog.sqlite": "9e3b80bae4deda704488ab55f31e2969569f6165e72f20eadf7615d75eda7744",
+      "ingestion-report.json": "773640f577f224b46a69f61c3448ed04a8f80bb63d7fb42decb8247f19b4740a",
+      "lexical-index\\_0.cfe": "e3c8473f794e11e0986da1d64bf7108d2494b7e2568d12975c5d0051fc5d72e0",
+      "lexical-index\\_0.cfs": "ab6072bebbaa625bf6321747cc9922fccfbd87f66cce2c7f8bdb30d55f165ee3",
+      "lexical-index\\_0.si": "7e63f0d6a6f9dd0a55ba88249e3643c7358e2c5021005be0c76c3f3383b1269d",
+      "lexical-index\\_1.cfe": "351d8fd41cc60ad66e3cfd028a92840bed13d0dffe2b097c4db3c42004cd7a34",
+      "lexical-index\\_1.cfs": "1e618f7d7ed05e66079b04dc3056c3671e8bc04d349d267ea6575c949e048632",
+      "lexical-index\\_1.si": "d196f2f0125080860190d1deec5ce231c8a21f5f0c6dfd138d22e8ab84c593b9",
+      "lexical-index\\_2.cfe": "5ba9b9429a111ceb7a0b0c3436111c69e8eedd4d92baad8e593754b099db0bdd",
+      "lexical-index\\_2.cfs": "8a46950f0873b374dd9d998e5f4da2054222180ce9fb96767eacd1b128c7d10c",
+      "lexical-index\\_2.si": "d665c6c0e29d14c774ead085139db541feb870b12c1766c3fbbbf7bcea4359d7",
+      "lexical-index\\_3.cfe": "0f07153f057cacecf790faea324e69ba60fca5494f0e5e0b5eb14d46da12ab46",
+      "lexical-index\\_3.cfs": "a7df5d643b6b75ab6127aed99735656ef9dab116ab99d1511befc6f55843cece",
+      "lexical-index\\_3.si": "bd31642e944625e913e576f725c59f108136c952f20c22b175b92e264760992e",
+      "lexical-index\\_4.cfe": "8b4612ec32a4520f9ac620e30a48bc73df661bd021b38a72704c5def1a753075",
+      "lexical-index\\_4.cfs": "f7ee241fe23bfadfdce19f18cda3ea2e280527b9b186e560c2d57a45a1a306a7",
+      "lexical-index\\_4.si": "4b493385a64b26bfe70150895ab59d67aadfd6a7c90dcdd345c402a1fe913b69",
+      "lexical-index\\_5.cfe": "ed9f913f8d17a42e034c724cd917a53897eb1fc94a03c39d9ce521807537d81d",
+      "lexical-index\\_5.cfs": "602ad746f64bf893b751c9fca56d6a6f8f77807d84a574f18555484f799dd423",
+      "lexical-index\\_5.si": "58e5f6dd92a284a503875edcfe19dd1a7e2fde0e6442094124229498e9f45b4b",
+      "lexical-index\\_6.cfe": "01454e1ec8c9b31b82a5ffacf700bba3903cbcdc4bce15eb7aff5dcdd780e9ed",
+      "lexical-index\\_6.cfs": "eed7305d76c8a6a417e39965e2dbb50e41156751c275b69a929cb85ea99d6b17",
+      "lexical-index\\_6.si": "94265d404a7ab2f74ffb9056a171dca0447f433663e702182e247244a6425b0b",
+      "lexical-index\\_7.cfe": "66d78dfd10f048948d5fe41948c1af0ddac40e884ca577df8867abd43067d42d",
+      "lexical-index\\_7.cfs": "961dbd230a2058b6060b322a3d7cf675d37bb262cc84ac9012502986359527d8",
+      "lexical-index\\_7.si": "baa92cb311c05a55957030d5045614629d313c941879a44de1647508ba2b7aa3",
+      "lexical-index\\segments_1": "4921bf5e007461123ba45f1812e187e11009eed83d90603568141891bba637c2",
+      "lexical-index\\write.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "manifest.json": "bf4461461dad6d4a59a14f9476dde1eb5961229337610e6fb2ac0aa2a48bfa83"
+    },
+    "records": [
+      {
+        "probe": "broad-search-cold",
+        "elapsedMs": 522.5121,
+        "proof": "UNKNOWN_IN_SCOPE",
+        "truncated": true,
+        "error": null,
+        "verdictCount": 0,
+        "hits": 15
+      },
+      {
+        "probe": "broad-search-warm",
+        "elapsedMs": 71.0558,
+        "proof": "UNKNOWN_IN_SCOPE",
+        "truncated": true,
+        "error": null,
+        "verdictCount": 0,
+        "hits": 15
+      },
+      {
+        "probe": "21-symbol-batch-0",
+        "elapsedMs": 44.5795,
+        "proof": "EXACT",
+        "truncated": false,
+        "error": null,
+        "verdictCount": 21,
+        "hits": 0
+      },
+      {
+        "probe": "21-symbol-batch-1",
+        "elapsedMs": 18.4676,
+        "proof": "EXACT",
+        "truncated": false,
+        "error": null,
+        "verdictCount": 21,
+        "hits": 0
+      },
+      {
+        "probe": "50-known-types",
+        "elapsedMs": 16.6645,
+        "proof": "EXACT",
+        "truncated": false,
+        "error": null,
+        "verdictCount": 50,
+        "hits": 0
+      },
+      {
+        "probe": "six-call-burst",
+        "elapsedMs": 17.79,
+        "proof": "EXACT",
+        "truncated": false,
+        "error": null,
+        "verdictCount": 0,
+        "hits": 0
+      },
+      {
+        "probe": "six-call-burst",
+        "elapsedMs": 16.8295,
+        "proof": "EXACT",
+        "truncated": false,
+        "error": null,
+        "verdictCount": 0,
+        "hits": 0
+      },
+      {
+        "probe": "six-call-burst",
+        "elapsedMs": 16.7416,
+        "proof": "EXACT",
+        "truncated": false,
+        "error": null,
+        "verdictCount": 0,
+        "hits": 0
+      },
+      {
+        "probe": "six-call-burst",
+        "elapsedMs": 16.081,
+        "proof": "EXACT",
+        "truncated": false,
+        "error": null,
+        "verdictCount": 0,
+        "hits": 0
+      },
+      {
+        "probe": "six-call-burst",
+        "elapsedMs": 14.874,
+        "proof": "EXACT",
+        "truncated": false,
+        "error": null,
+        "verdictCount": 0,
+        "hits": 0
+      },
+      {
+        "probe": "six-call-burst",
+        "elapsedMs": 15.2402,
+        "proof": "EXACT",
+        "truncated": false,
+        "error": null,
+        "verdictCount": 0,
+        "hits": 0
+      },
+      {
+        "probe": "six-call-burst",
+        "elapsedMs": 8.7247,
+        "proof": "EXACT",
+        "truncated": false,
+        "error": null,
+        "verdictCount": 0,
+        "hits": 0
+      },
+      {
+        "probe": "six-call-burst",
+        "elapsedMs": 8.1006,
+        "proof": "EXACT",
+        "truncated": false,
+        "error": null,
+        "verdictCount": 0,
+        "hits": 0
+      },
+      {
+        "probe": "six-call-burst",
+        "elapsedMs": 8.6841,
+        "proof": "EXACT",
+        "truncated": false,
+        "error": null,
+        "verdictCount": 0,
+        "hits": 0
+      },
+      {
+        "probe": "six-call-burst",
+        "elapsedMs": 8.2113,
+        "proof": "EXACT",
+        "truncated": false,
+        "error": null,
+        "verdictCount": 0,
+        "hits": 0
+      },
+      {
+        "probe": "six-call-burst",
+        "elapsedMs": 8.7974,
+        "proof": "EXACT",
+        "truncated": false,
+        "error": null,
+        "verdictCount": 0,
+        "hits": 0
+      },
+      {
+        "probe": "six-call-burst",
+        "elapsedMs": 8.6565,
+        "proof": "EXACT",
+        "truncated": false,
+        "error": null,
+        "verdictCount": 0,
+        "hits": 0
+      },
+      {
+        "probe": "six-call-burst",
+        "elapsedMs": 7.8605,
+        "proof": "EXACT",
+        "truncated": false,
+        "error": null,
+        "verdictCount": 0,
+        "hits": 0
+      },
+      {
+        "probe": "six-call-burst",
+        "elapsedMs": 8.5737,
+        "proof": "EXACT",
+        "truncated": false,
+        "error": null,
+        "verdictCount": 0,
+        "hits": 0
+      },
+      {
+        "probe": "six-call-burst",
+        "elapsedMs": 8.2272,
+        "proof": "EXACT",
+        "truncated": false,
+        "error": null,
+        "verdictCount": 0,
+        "hits": 0
+      },
+      {
+        "probe": "six-call-burst",
+        "elapsedMs": 8.1896,
+        "proof": "EXACT",
+        "truncated": false,
+        "error": null,
+        "verdictCount": 0,
+        "hits": 0
+      },
+      {
+        "probe": "six-call-burst",
+        "elapsedMs": 7.8988,
+        "proof": "EXACT",
+        "truncated": false,
+        "error": null,
+        "verdictCount": 0,
+        "hits": 0
+      },
+      {
+        "probe": "six-call-burst",
+        "elapsedMs": 7.9404,
+        "proof": "EXACT",
+        "truncated": false,
+        "error": null,
+        "verdictCount": 0,
+        "hits": 0
+      },
+      {
+        "probe": "explicit-budget",
+        "elapsedMs": 7.2392,
+        "proof": "INCOMPLETE_EVIDENCE",
+        "truncated": true,
+        "error": null,
+        "verdictCount": 21,
+        "hits": 0
+      },
+      {
+        "probe": "explicit-budget",
+        "elapsedMs": 7.5736,
+        "proof": "INCOMPLETE_EVIDENCE",
+        "truncated": true,
+        "error": null,
+        "verdictCount": 21,
+        "hits": 0
+      },
+      {
+        "probe": "explicit-search-budget",
+        "elapsedMs": 22.6777,
+        "proof": "NOT_APPLICABLE",
+        "truncated": false,
+        "error": {
+          "code": "DEADLINE",
+          "message": "DEADLINE",
+          "retryable": true
+        },
+        "verdictCount": 0,
+        "hits": 0
+      }
+    ]
+  }
+]
