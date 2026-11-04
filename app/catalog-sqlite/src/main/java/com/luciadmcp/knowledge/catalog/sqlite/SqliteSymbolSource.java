@@ -11,6 +11,8 @@ public final class SqliteSymbolSource implements SymbolSource, DocumentationSour
     private static final String COLUMNS="record_id,sdk_version,canonical_key,kind,type_fqn,simple_name,relative_path,anchor";
     private final Connection db;
     private final SymbolSourceBinding binding;
+    private final Map<String,List<StoredCatalogRecord>> simpleNames;
+    private boolean closed;
 
     public SqliteSymbolSource(Path path) { this(path,BuildValidator.Operation.STARTUP); }
     public SqliteSymbolSource(Path path,BuildValidator.Operation operation) {
@@ -33,6 +35,13 @@ public final class SqliteSymbolSource implements SymbolSource, DocumentationSour
             if(!validation.valid())throw new SymbolSourceException(BUILD_INVALID,"BUILD_INVALID: "+validation.reasons());
             // Check citation eligibility at admission rather than inventing locators while resolving.
             for(var record:records) locator(record.record());
+            var names=new HashMap<String,List<StoredCatalogRecord>>();
+            for(var record:records) {
+                if(record.record().sdkVersion().equals(sdk))
+                    names.computeIfAbsent(record.record().simpleName(),ignored->new ArrayList<>()).add(record);
+            }
+            names.replaceAll((name,matches)->matches.stream().sorted(Comparator.comparing(StoredCatalogRecord::recordId)).toList());
+            simpleNames=Map.copyOf(names);
             binding=new SymbolSourceBinding(sdk,build,capabilities);
             db=opened;
         } catch(SQLException | RuntimeException failure) {
@@ -63,7 +72,9 @@ public final class SqliteSymbolSource implements SymbolSource, DocumentationSour
     @Override public synchronized Optional<List<StoredCatalogRecord>> bySimpleName(String name,int limit) {
         ExactSymbolQuery.text(name);
         if(limit<1 || limit>10000)throw new IllegalArgumentException("bounded batch required");
-        return Optional.of(rows("SELECT "+COLUMNS+" FROM records WHERE sdk_version=? AND simple_name=? ORDER BY record_id LIMIT ?",name,limit));
+        if(closed)throw new SymbolSourceException(BUILD_UNAVAILABLE,"Pinned source closed");
+        var matches=simpleNames.getOrDefault(name,List.of());
+        return Optional.of(matches.subList(0,Math.min(limit,matches.size())));
     }
     @Override public synchronized List<StoredCatalogRecord> after(String recordId,int limit) {
         if(recordId==null || limit<1 || limit>256)throw new IllegalArgumentException("bounded cursor and batch required");
@@ -130,6 +141,7 @@ public final class SqliteSymbolSource implements SymbolSource, DocumentationSour
         } catch(SQLException e) { throw new SymbolSourceException(BUILD_UNAVAILABLE,"Pinned page read failed",e); }
     }
     @Override public synchronized void close() {
+        closed=true;
         try { db.close(); }catch(SQLException e) { throw new SymbolSourceException(BUILD_UNAVAILABLE,"Source close failed",e); }
     }
 }

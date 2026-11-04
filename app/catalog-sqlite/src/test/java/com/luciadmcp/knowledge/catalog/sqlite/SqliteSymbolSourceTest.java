@@ -42,10 +42,28 @@ class SqliteSymbolSourceTest {
             try(var source=new SqliteSymbolSource(path)) {
                 s.executeUpdate("DELETE FROM records");
                 assertTrue(source.canonical("test.Widget").isPresent());
+                assertEquals(1,source.bySimpleName("Widget",1).orElseThrow().size());
                 assertEquals(1,source.after("",1).size());
                 assertThrows(IllegalArgumentException.class,()->source.after("",257));
             }
         }
+    }
+    @Test void aliasesMatchOrderedRowsRespectLimitsAndRejectAfterCloseWithoutWriting() throws Exception {
+        Path path=catalog("aliases.sqlite");
+        try(var store=new SqliteCatalogStore(path)) {
+            for(String key:List.of("other.Widget","test.Widget#Widget()","test.Widget#Widget(int)"))
+                store.put(new CatalogRecord("2023.5",key,key.contains("#")?"CONSTRUCTOR":"TYPE","test.Widget","Widget","test/Widget.html",""));
+        }
+        byte[] before=Files.readAllBytes(path);
+        var source=new SqliteSymbolSource(path);
+        var expected=source.after("",256);
+        assertEquals(expected,source.bySimpleName("Widget",10000).orElseThrow());
+        assertEquals(expected.subList(0,2),source.bySimpleName("Widget",2).orElseThrow());
+        assertEquals(List.of(),source.bySimpleName("missing",1).orElseThrow());
+        assertThrows(IllegalArgumentException.class,()->source.bySimpleName("Widget",10001));
+        source.close();
+        assertEquals(SymbolSourceException.Code.BUILD_UNAVAILABLE,assertThrows(SymbolSourceException.class,()->source.bySimpleName("Widget",1)).code());
+        assertArrayEquals(before,Files.readAllBytes(path));
     }
 }
 
