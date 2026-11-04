@@ -35,8 +35,8 @@ this operation. Each source is at most 8 MiB; admitted source bytes total at mos
 
 ## Grouping profiles and partial coverage
 
-`luciad-import-reachability/1` replaces the original folder-based `luciad-launch-index/1`
-profile. An inspected launch entry such as `<sample main="samples.encoder.geojson.Main"/>`
+`luciad-import-reachability/2` extends the import-based `/1` profile with literal reflective
+dependencies; both replace the original folder-based `luciad-launch-index/1` profile. An inspected launch entry such as `<sample main="samples.encoder.geojson.Main"/>`
 identifies `src/samples/encoder/geojson/Main.java`. Each retained launch package/root keeps its
 application identity; multiple indexed entry classes in that root are seeds of the same application.
 From those seeds, preparation follows non-static `samples.*` imports transitively. Wildcards cover
@@ -55,10 +55,27 @@ Missing main sources, unusable seeds, unresolved sample imports and ambiguous so
 explicit issues. Shared-source hints include direct imported shared files and same-package peers;
 they are structural hints, not semantic/API proof.
 
-This is a conservative source-import approximation, not Java symbol solving. Static-only imports,
-fully-qualified-only usages, additional top-level types whose name differs from the source filename,
-reflection, configured plugins and resource loading may require explicit layout overrides or later
-analysis. XML still matches only the inspected bounded launch-entry form; no XML entities, DTDs or
+Literal `Class.forName("samples.pkg.Type")` and `java.lang.Class.forName` calls add source
+edges, including the three-argument form, binary nested names (`Outer$Inner`) and object-array
+names (`[Lsamples.pkg.Type;`). AST inspection excludes comments, plain strings and unrelated
+receivers. Targets must match retained local declarations; no classes are loaded or executed.
+Computed names, unsupported overloads and missing targets yield `UNRESOLVED_SAMPLE_REFLECTION`
+with source/line and reason. At most 10,000 recognized references are retained per file; these
+references and their edges share the existing grouping budgets.
+
+Unqualified `Class` calls use syntax-based lexical binding checks for declarations, parameters,
+local statements, named/anonymous/enum/record fields, try resources, common Java 21 pattern
+branches/guards and switch entries. Known competing imports or same-package/wildcard Class
+bindings suppress those receivers. An explicit `java.lang.Class` import wins over package/wildcard
+bindings; qualified calls check the `java` root binding. These checks do not provide full inherited
+or classpath-based Java binding/flow resolution. Only actual top-level/member declarations enter
+an exact binary-name index, including additional top-level types in another-named source file;
+colliding binary names remain ambiguous. Local/anonymous compiler-generated class names are not
+guessed. Both per-file declared types and recognized references are limited to 10,000.
+
+Static-only imports, fully-qualified-only ordinary type usages, extra top-level types in ordinary
+import resolution, computed/other reflection APIs, configured plugins and resource loading
+may require explicit layout overrides or later analysis. XML still matches only the inspected bounded launch-entry form; no XML entities, DTDs or
 external resources are resolved. Source/application IDs remain stable; the new profile/recipe and
 changed membership produce new context digests. Reprepare before analyzing; stale analysis bound to
 an older context cannot be reused. Existing context/1 bundles remain readable, with no format migration.
@@ -92,7 +109,7 @@ This verifies that profile against this installation, **not complete application
 guide extraction, semantic correctness, compilation, runtime compatibility of samples, or
 held-out evaluation. Tests also use wholly synthetic layouts; no proprietary source is checked in.
 
-The import-profile rerun (2026-11-04) retains the same 1,162 units and 1,141 Java sources.
+The initial import `/1` rerun (2026-11-04) retains the same 1,162 units and 1,141 Java sources.
 Across 142 seeded roots, 485 Java sources belong uniquely to applications, 539 are shared and 117
 remain unassigned (down from 295). There are 117 distinct application IDs among uniquely owned
 Java units; roots whose files are entirely shared are still seeded, not missing. The `application` membership
@@ -102,6 +119,12 @@ field alone cannot enumerate such roots. Retained `index.xml` evidence and the m
 units remain unassigned. All 46 missing indexed main sources remain reported. Identical replay
 preserved the context digest and manifest bytes/timestamp. See the
 [grouping verification](../../_bmad-output/implementation-artifacts/verification/PRE-3-9-IMPORT-GROUPING.md).
+
+The literal-reflection `/2` rerun retains the same sources and example identities, with 485
+unique members, 544 shared and **112 unassigned Java files**. Five advanced time-toolbar sources
+moved from unassigned to shared through the retained `TimeToolbarFactory` reflective call.
+There are 6,507 shared-source hints; 46 missing main sources and one computed reflective name
+remain explicit. Deterministic replay passed. See the [reflection verification](../../_bmad-output/implementation-artifacts/verification/PRE-3-9-LITERAL-REFLECTION.md).
 
 ## Context and evidence contract
 
@@ -141,7 +164,7 @@ timestamps, credentials, or an active build ID.
   Unit fields are ID, path, source hash, decimal bytes, decimal lines, kind, package, membership,
   application; arrays `imports`, `records`, `shared`, `entries`; then descriptor array `hierarchy`,
   page, slide, section, notes. The recipe digest uses `context-recipe/1` with `java-parser/21`,
-  `luciad-import-reachability/1`, `no-exact-proof` for the automatic import profile; explicit
+  `luciad-import-reachability/2`, `no-exact-proof` for the automatic import/reflection profile; explicit
   overrides and unknown layouts retain the original `launch-index/1` recipe component.
 * Analysis: domain `analysis-package/1`, context digest, provider name, model, configuration
   digest, analysis recipe digest, claim count. Each claim contributes ID, classification,

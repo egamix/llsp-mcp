@@ -2,7 +2,7 @@
 title: 'Follow literal reflective sample dependencies'
 type: 'bugfix'
 created: '2026-11-04'
-status: 'in-progress'
+status: 'done'
 route: 'oneshot'
 baseline_commit: 'e1034cc7351c12132e6ffd2dc2e72781818b927f'
 context: ['{project-root}/AGENTS.md', '{project-root}/_bmad-output/implementation-artifacts/epic-3-context.md']
@@ -66,3 +66,5 @@ independently, and preserve existing commits.
 - medium, patch — Follow-up found lost anonymous-body fields. Inspect applicable anonymous bodies,
   enum-constant bodies and record components without leaking into constructor arguments or outer
   scopes; regressions passed. Independent follow-up verified both final fixes without a new defect.
+
+- Final real-install replay after all fixes preserved context `f048bd30f627fb8bd2d34077afcf56d0430cdcf1f1a0b1325ad64f7b80878d3a`, raw source/example identities, 485 unique members, 544 shared and 112 unassigned Java files; elapsed 8.529 s. Implementation/test commit: `0badced024531a2b15b8063f6dc44adc5e2b534e`. Five contextual Python tests and 136 contract checks passed. See [verification](verification/PRE-3-9-LITERAL-REFLECTION.md). Configuration/other reflection support and full Story 3.9 analysis remain separate.

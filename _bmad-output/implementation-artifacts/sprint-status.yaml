@@ -251,7 +251,7 @@ pre_start_checks:
     check: "Replace 3.7's folder-based sample grouping with import-based grouping (shared = reached by 2+ applications) and rerun on the real install before 3.9 analysis starts."
     reason: "Folder rule leaves lightspeed/common, gxy/common and other shared code unassigned (295 of 1,141 Java files on 2024.1.10)."
     satisfied_at: 2026-11-04
-    evidence: "verification/PRE-3-9-IMPORT-GROUPING.md; 485 unique members, 539 shared, 117 unassigned of 1,141 Java sources; 46 missing indexed mains remain explicit."
+    evidence: "verification/PRE-3-9-IMPORT-GROUPING.md; Literal reflection follow-up: 485 unique members, 544 shared, 112 unassigned of 1,141 Java sources; 46 missing indexed mains and one computed reflective name remain explicit. See verification/PRE-3-9-LITERAL-REFLECTION.md."
     details: "epics.md 'Grouping prerequisite completed 2026-11-04'; semantic analysis remains backlog"
 
 planning_application:
