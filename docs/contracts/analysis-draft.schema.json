@@ -1,0 +1,365 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "analysis-draft.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "claims",
+    "associations",
+    "issues"
+  ],
+  "properties": {
+    "version": {
+      "const": "analysis-draft/1"
+    },
+    "claims": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "classification",
+          "concept",
+          "explanation",
+          "evidence",
+          "apiMentions"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 4096,
+            "minLength": 1
+          },
+          "classification": {
+            "enum": [
+              "CONCEPT_CANDIDATE",
+              "EXPLANATION_CANDIDATE"
+            ]
+          },
+          "concept": {
+            "type": "string",
+            "maxLength": 4096,
+            "minLength": 1
+          },
+          "explanation": {
+            "type": "string",
+            "maxLength": 4096,
+            "minLength": 1
+          },
+          "evidence": {
+            "type": "array",
+            "maxItems": 10000,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "sourceId",
+                "sourceHash",
+                "first",
+                "last",
+                "descriptor"
+              ],
+              "properties": {
+                "sourceId": {
+                  "type": "string",
+                  "pattern": "^s-[0-9a-f]{64}$"
+                },
+                "sourceHash": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "first": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "last": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "descriptor": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "hierarchy",
+                    "page",
+                    "slide",
+                    "section",
+                    "notes"
+                  ],
+                  "properties": {
+                    "hierarchy": {
+                      "type": "array",
+                      "maxItems": 10000,
+                      "items": {
+                        "type": "string",
+                        "maxLength": 4096
+                      }
+                    },
+                    "page": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 1
+                    },
+                    "slide": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 1
+                    },
+                    "section": {
+                      "type": "string",
+                      "maxLength": 4096
+                    },
+                    "notes": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            },
+            "minItems": 1
+          },
+          "apiMentions": {
+            "type": "array",
+            "maxItems": 10000,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "token",
+                "evidence"
+              ],
+              "properties": {
+                "token": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1024
+                },
+                "evidence": {
+                  "type": "array",
+                  "maxItems": 10000,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "sourceId",
+                      "sourceHash",
+                      "first",
+                      "last",
+                      "descriptor"
+                    ],
+                    "properties": {
+                      "sourceId": {
+                        "type": "string",
+                        "pattern": "^s-[0-9a-f]{64}$"
+                      },
+                      "sourceHash": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "first": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "last": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "descriptor": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "hierarchy",
+                          "page",
+                          "slide",
+                          "section",
+                          "notes"
+                        ],
+                        "properties": {
+                          "hierarchy": {
+                            "type": "array",
+                            "maxItems": 10000,
+                            "items": {
+                              "type": "string",
+                              "maxLength": 4096
+                            }
+                          },
+                          "page": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "minimum": 1
+                          },
+                          "slide": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "minimum": 1
+                          },
+                          "section": {
+                            "type": "string",
+                            "maxLength": 4096
+                          },
+                          "notes": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "minItems": 1
+                }
+              }
+            }
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "associations": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "fromClaim",
+          "targetSourceId",
+          "evidence"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "EXPLAINS",
+              "APPLICATION_MEMBER",
+              "SHARED_IMPORT",
+              "USES_API_CANDIDATE"
+            ]
+          },
+          "fromClaim": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "targetSourceId": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "evidence": {
+            "type": "array",
+            "maxItems": 10000,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "sourceId",
+                "sourceHash",
+                "first",
+                "last",
+                "descriptor"
+              ],
+              "properties": {
+                "sourceId": {
+                  "type": "string",
+                  "pattern": "^s-[0-9a-f]{64}$"
+                },
+                "sourceHash": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "first": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "last": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "descriptor": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "hierarchy",
+                    "page",
+                    "slide",
+                    "section",
+                    "notes"
+                  ],
+                  "properties": {
+                    "hierarchy": {
+                      "type": "array",
+                      "maxItems": 10000,
+                      "items": {
+                        "type": "string",
+                        "maxLength": 4096
+                      }
+                    },
+                    "page": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 1
+                    },
+                    "slide": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 1
+                    },
+                    "section": {
+                      "type": "string",
+                      "maxLength": 4096
+                    },
+                    "notes": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            },
+            "minItems": 1
+          }
+        }
+      }
+    },
+    "issues": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "type": "string",
+        "maxLength": 4096
+      }
+    }
+  },
+  "$defs": {
+    "selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceIds"
+      ],
+      "properties": {
+        "sourceIds": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10000,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^s-[0-9a-f]{64}$"
+          }
+        }
+      }
+    }
+  }
+}

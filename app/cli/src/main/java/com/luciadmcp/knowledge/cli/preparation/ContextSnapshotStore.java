@@ -17,8 +17,16 @@ public final class ContextSnapshotStore implements ContextStore {
             .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION).build())
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
             .enable(DeserializationFeature.FAIL_ON_NUMBERS_FOR_ENUMS)
+            .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT)
             .disable(MapperFeature.ALLOW_COERCION_OF_SCALARS)
             .enable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES).enable(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES);
+    static {
+        // Jackson's scalar flag excludes String targets: explicitly reject numbers/booleans as text.
+        var text=JSON.coercionConfigFor(com.fasterxml.jackson.databind.type.LogicalType.Textual);
+        for(var shape:List.of(com.fasterxml.jackson.databind.cfg.CoercionInputShape.Integer,
+                com.fasterxml.jackson.databind.cfg.CoercionInputShape.Float,com.fasterxml.jackson.databind.cfg.CoercionInputShape.Boolean))
+            text.setCoercion(shape,com.fasterxml.jackson.databind.cfg.CoercionAction.Fail);
+    }
     private final Path directory;
     private final PreparationContext context;
     private ContextSnapshotStore(Path directory,PreparationContext context) { this.directory=directory;this.context=context; }

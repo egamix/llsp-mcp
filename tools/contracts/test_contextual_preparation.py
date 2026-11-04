@@ -126,6 +126,48 @@ class ContextualPreparationTest(unittest.TestCase):
             with self.assertRaises(jsonschema.ValidationError):
                 jsonschema.validate(bad, self.schemas["context"])
 
+    def test_agent_draft_schema_and_independent_acceptance_identity(self):
+        schema = json.loads((CONTRACTS / "analysis-draft.schema.json").read_text())
+        jsonschema.Draft202012Validator.check_schema(schema)
+        draft, selection, expected = (load(name) for name in (
+            "analysis-draft.example.json", "analysis-selection.example.json", "acceptance.expected.json"))
+        jsonschema.validate(draft, schema)
+        jsonschema.validate(selection, schema["$defs"]["selection"])
+        ids = sorted(selection["sourceIds"])
+        configuration = digest("analysis-acceptance-configuration/1", ["synthetic", "unknown", str(len(ids))] + ids)
+        recipe = hashlib.sha256((FIXTURES / "agent-analysis-recipe.txt").read_bytes()).hexdigest()
+        self.assertEqual(configuration, expected["configurationDigest"])
+        self.assertEqual(recipe, expected["recipeDigest"])
+        fields = [CONTEXT_DIGEST, "synthetic", "unknown", configuration, recipe, str(len(draft["claims"]))]
+        for claim in draft["claims"]:
+            fields += [claim[k] for k in ("id", "classification", "concept", "explanation")] + [str(len(claim["evidence"]))]
+            for ref in claim["evidence"]:
+                fields += evidence_fields(ref)
+            fields += [str(len(claim["apiMentions"]))]
+            for mention in claim["apiMentions"]:
+                fields += [mention["token"], str(len(mention["evidence"]))]
+                for ref in mention["evidence"]:
+                    fields += evidence_fields(ref)
+        fields += [str(len(draft["associations"]))]
+        for association in draft["associations"]:
+            fields += [association[k] for k in ("type", "fromClaim", "targetSourceId")] + [str(len(association["evidence"]))]
+            for ref in association["evidence"]:
+                fields += evidence_fields(ref)
+        self.assertEqual(digest("analysis-package/1", fields + frame("issues", draft["issues"])), expected["digest"])
+        for extra in ("approval", "approved", "provider", "contextDigest", "digest", "usage"):
+            bad = copy.deepcopy(draft)
+            bad[extra] = True
+            with self.assertRaises(jsonschema.ValidationError):
+                jsonschema.validate(bad, schema)
+        for key in draft:
+            bad = copy.deepcopy(draft)
+            del bad[key]
+            with self.assertRaises(jsonschema.ValidationError):
+                jsonschema.validate(bad, schema)
+        for invalid in ([], [ids[0], ids[0]], ["foreign"]):
+            with self.assertRaises(jsonschema.ValidationError):
+                jsonschema.validate({"sourceIds": invalid}, schema["$defs"]["selection"])
+
 
 if __name__ == "__main__":
     unittest.main()
