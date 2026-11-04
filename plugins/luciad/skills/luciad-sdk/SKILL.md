@@ -5,6 +5,9 @@ description: Answer questions about and write, review or debug code for the Luci
 
 # Luciad SDK
 
+If the user explicitly selects `luciad-local` or a file-only comparison, this MCP workflow
+does not apply; follow the selected direct-file skill instead.
+
 Luciad's API is large (100k+ members) and changes between versions. Do not write Luciad
 class or method names from memory. Look them up with the `luciad` MCP tools, base the answer
 or code on what they return, and cite it.
