@@ -176,4 +176,86 @@ class SampleContextExtractorTest {
         traversal.put("src/samples/bridge/Root.java",b("package samples.bridge; import samples.helpers.*; class Root {}"));
         assertEquals("GROUPING_WORK_LIMIT",assertThrows(IllegalArgumentException.class,()->new SampleContextExtractor().extract("v1",traversal,null)).getMessage());
     }
+    @Test void literalReflectionReachesNestedSharedTargetsAndTheirImportedHelpers() {
+        var sources=new TreeMap<String,byte[]>();
+        sources.put("index.xml",b("<index><sample main=\"samples.alpha.Main\"/><sample main=\"samples.beta.Main\"/></index>"));
+        sources.put("src/samples/alpha/Main.java",b("package samples.alpha; class Main {void x() throws Exception {Class.forName(\"samples.hidden.Target\");}}"));
+        sources.put("src/samples/beta/Main.java",b("package samples.beta; class Main {void x() throws Exception {java.lang.Class.forName(\"samples.hidden.Target$Inner\",false,null);}}"));
+        sources.put("src/samples/hidden/Target.java",b("package samples.hidden; import samples.helpers.Helper; class Target {static class Inner {}}"));
+        sources.put("src/samples/helpers/Helper.java",b("package samples.helpers; class Helper {}"));
+        var c=new SampleContextExtractor().extract("v1",sources,null).context();
+        assertEquals("luciad-import-reachability/2",c.profile());
+        for(String path:List.of("samples/hidden/Target.java","samples/helpers/Helper.java"))assertEquals(PreparationContext.Membership.SHARED,unit(c,path).membership());
+        assertTrue(unit(c,"samples/alpha/Main.java").imports().isEmpty());
+        assertTrue(unit(c,"samples/alpha/Main.java").sharedSourceIds().contains(unit(c,"samples/hidden/Target.java").id()));
+        assertTrue(c.issues().isEmpty(),c.issues().toString());
+        var reverse=new LinkedHashMap<String,byte[]>();sources.descendingMap().forEach(reverse::put);
+        assertEquals(c,new SampleContextExtractor().extract("v1",reverse,null).context());
+        var expected=new JavaExampleExtractor().extract("v1","samples/alpha/Main.java",sources.get("src/samples/alpha/Main.java"));
+        assertEquals(expected.examples().stream().map(e->e.record().id()).toList(),unit(c,"samples/alpha/Main.java").recordIds());
+    }
+    @Test void reflectionArrayTargetsResolveButMissingNestedOrComputedTargetsDoNot() {
+        var sources=Map.of(
+            "index.xml",b("<index><sample main=\"samples.alpha.Main\"/></index>"),
+            "src/samples/alpha/Main.java",b("""
+                package samples.alpha;
+                class Main {void x(String name) throws Exception {
+                    Class.forName("[Lsamples.arrays.Element;");
+                    Class.forName("samples.absent.Missing");
+                    Class.forName("samples.hidden.Target$Ghost");
+                    Class.forName(name);
+                }}
+                """),
+            "src/samples/arrays/Element.java",b("package samples.arrays; class Element {}"),
+            "src/samples/hidden/Target.java",b("package samples.hidden; class Target {}"));
+        var c=new SampleContextExtractor().extract("v1",sources,null).context();
+        assertEquals(PreparationContext.Membership.APPLICATION,unit(c,"samples/arrays/Element.java").membership());
+        assertEquals(PreparationContext.Membership.UNASSIGNED,unit(c,"samples/hidden/Target.java").membership());
+        assertEquals(3,c.issues().stream().filter(i->i.startsWith("UNRESOLVED_SAMPLE_REFLECTION:")).count());
+        var override=new SampleContextExtractor.Layout("sample-layout/1",List.of("src/samples/alpha"),List.of());
+        var manual=new SampleContextExtractor().extract("v1",sources,override).context();
+        assertEquals(PreparationContext.Membership.UNASSIGNED,unit(manual,"samples/arrays/Element.java").membership());
+        assertTrue(manual.issues().stream().noneMatch(i->i.startsWith("UNRESOLVED_SAMPLE_REFLECTION:")));
+    }
+    @Test void samePackageCustomClassReceiverDoesNotLinkReflectionTargets() {
+        var sources=Map.of(
+            "index.xml",b("<index><sample main=\"samples.alpha.Main\"/></index>"),
+            "src/samples/alpha/Main.java",b("package samples.alpha; class Main {void x(){Class.forName(\"samples.hidden.Target\");}}"),
+            "src/samples/alpha/Class.java",b("package samples.alpha; class Class {static Object forName(String s){return null;}}"),
+            "src/samples/hidden/Target.java",b("package samples.hidden; class Target {}"));
+        var c=new SampleContextExtractor().extract("v1",sources,null).context();
+        assertEquals(PreparationContext.Membership.UNASSIGNED,unit(c,"samples/hidden/Target.java").membership());
+    }
+    @Test void reflectionUsesBinaryNamesAndEveryDeclaredTopLevelTypeRatherThanFileStems() {
+        var sources=Map.of(
+            "index.xml",b("<index><sample main=\"samples.alpha.Main\"/></index>"),
+            "src/samples/alpha/Main.java",b("""
+                package samples.alpha;
+                class Main {void x() throws Exception {
+                    Class.forName("samples.hidden.Target.Inner");
+                    Class.forName("samples.extra.Helper");
+                    Class.forName("samples.money.Cash$Value");
+                    Class.forName("samples.extra.Primary$1Local");
+                }}
+                """),
+            "src/samples/hidden/Target.java",b("package samples.hidden; class Target {static class Inner {}}"),
+            "src/samples/extra/Primary.java",b("package samples.extra; class Primary {void x(){class Local{}}} class Helper {}"),
+            "src/samples/money/Cash$Value.java",b("package samples.money; class Cash$Value {}"));
+        var c=new SampleContextExtractor().extract("v1",sources,null).context();
+        assertEquals(PreparationContext.Membership.UNASSIGNED,unit(c,"samples/hidden/Target.java").membership());
+        assertEquals(PreparationContext.Membership.APPLICATION,unit(c,"samples/extra/Primary.java").membership());
+        assertEquals(PreparationContext.Membership.APPLICATION,unit(c,"samples/money/Cash$Value.java").membership());
+        assertEquals(2,c.issues().stream().filter(i->i.startsWith("UNRESOLVED_SAMPLE_REFLECTION:")).count());
+    }
+    @Test void collidingBinaryNamesRemainAmbiguousRatherThanSelectingASource() {
+        var sources=Map.of(
+            "index.xml",b("<index><sample main=\"samples.alpha.Main\"/></index>"),
+            "src/samples/alpha/Main.java",b("package samples.alpha; class Main {void x() throws Exception {Class.forName(\"samples.collision.Outer$Inner\");}}"),
+            "src/samples/collision/Outer.java",b("package samples.collision; class Outer {static class Inner {}}"),
+            "src/samples/collision/Outer$Inner.java",b("package samples.collision; class Outer$Inner {}"));
+        var c=new SampleContextExtractor().extract("v1",sources,null).context();
+        assertEquals(PreparationContext.Membership.UNASSIGNED,unit(c,"samples/collision/Outer.java").membership());
+        assertEquals(PreparationContext.Membership.UNASSIGNED,unit(c,"samples/collision/Outer$Inner.java").membership());
+        assertTrue(c.issues().stream().anyMatch(i->i.contains("AMBIGUOUS_BINARY_NAME")));
+    }
 }

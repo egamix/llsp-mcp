@@ -8,7 +8,7 @@ import static com.luciadmcp.knowledge.domain.PreparationContext.*;
 
 /** Syntax-only grouping; imports retain evidence links and never coalesce application roots. */
 public final class SampleContextExtractor {
-    public static final String INDEX_PROFILE="luciad-import-reachability/1", OVERRIDE_PROFILE="explicit-roots/1", UNKNOWN_PROFILE="unassigned/1";
+    public static final String INDEX_PROFILE="luciad-import-reachability/2", OVERRIDE_PROFILE="explicit-roots/1", UNKNOWN_PROFILE="unassigned/1";
     private static final int MAX_GROUPING_EDGES=100_000, MAX_GROUPING_WORK=1_000_000;
     public record Layout(String version,List<String> roots,List<String> shared) {
         public Layout {
@@ -61,7 +61,7 @@ public final class SampleContextExtractor {
             if(valid)eligible.add(path);
             memberships.put(path,membership);applications.put(path,membership==Membership.APPLICATION?applicationId(sdk,root):"");
         }
-        var grouping=INDEX_PROFILE.equals(profile)?group(sdk,parsed,eligible,hints,memberships,applications,issues):new Grouping(Map.of(),0);
+        var grouping=INDEX_PROFILE.equals(profile)?group(sdk,sources,parsed,eligible,hints,memberships,applications,issues):new Grouping(Map.of(),0);
         var dependencies=grouping.dependencies();
         var sharedPackages=new HashMap<String,List<String>>();
         if(INDEX_PROFILE.equals(profile))for(String path:eligible)if(memberships.get(path)==Membership.SHARED)
@@ -100,7 +100,7 @@ public final class SampleContextExtractor {
                 ContentHashes.digest("context-recipe/1",List.of("java-parser/21",INDEX_PROFILE.equals(profile)?INDEX_PROFILE:"launch-index/1","no-exact-proof")),units,issues));
     }
     private record Grouping(Map<String,Set<String>> dependencies,int work) {}
-    private static Grouping group(String sdk,Map<String,JavaExampleExtractor.Result> parsed,Set<String> eligible,
+    private static Grouping group(String sdk,Map<String,byte[]> sources,Map<String,JavaExampleExtractor.Result> parsed,Set<String> eligible,
             Map<String,List<String>> hints,Map<String,Membership> memberships,Map<String,String> applications,List<String> issues) {
         var types=new TreeMap<String,List<String>>();
         for(String path:eligible)types.computeIfAbsent(typeName(path,parsed.get(path).packageName()),k->new ArrayList<>()).add(path);
@@ -112,6 +112,21 @@ public final class SampleContextExtractor {
             String pkg=parsed.get(path).packageName();packages.computeIfAbsent(pkg,k->new ArrayList<>()).add(path);
             var ids=new HashSet<String>();parsed.get(path).examples().forEach(e->ids.add(e.record().id()));declarations.put(path,ids);
             if(declared(sdk,path,typeName(path,pkg),declarations))singleTypes.put(typeName(path,pkg),path);
+        }
+        var classPackages=new HashSet<String>();
+        for(String path:eligible)if(declared(sdk,path,parsed.get(path).packageName()+".Class",declarations))classPackages.add(parsed.get(path).packageName());
+        var reflection=new ReflectiveSampleReferences();
+        var syntax=new HashMap<String,ReflectiveSampleReferences.Inspection>();
+        var reflectedTypes=new HashMap<String,String>();var ambiguousBinary=new HashSet<String>();int referenceWork=0;
+        for(String path:eligible) {
+            var inspection=reflection.inspect(sources.get(path),classPackages);syntax.put(path,inspection);
+            for(var type:inspection.types()) {
+                if(++referenceWork>MAX_GROUPING_WORK)throw invalid("GROUPING_WORK_LIMIT");
+                if(!declared(sdk,path,type.canonicalName(),declarations)||ambiguousBinary.contains(type.binaryName()))continue;
+                if(reflectedTypes.putIfAbsent(type.binaryName(),path)!=null) {
+                    reflectedTypes.remove(type.binaryName());ambiguousBinary.add(type.binaryName());
+                }
+            }
         }
         var dependencies=new TreeMap<String,Set<String>>();int edges=0;
         for(String path:eligible) {
@@ -126,10 +141,18 @@ public final class SampleContextExtractor {
                     else issues.add("UNRESOLVED_SAMPLE_IMPORT: "+path+" -> "+imp);
                 }
             }
+            for(var ref:syntax.get(path).references()) {
+                if(++referenceWork>MAX_GROUPING_WORK)throw invalid("GROUPING_WORK_LIMIT");
+                String target=ref.problem().isEmpty()?reflectedTypes.get(ref.target()):null;
+                if(target!=null)targets.add(target);
+                else issues.add("UNRESOLVED_SAMPLE_REFLECTION: "+path+":"+ref.line()+" "+(!ref.problem().isEmpty()?ref.problem():
+                        ambiguousBinary.contains(ref.target())?"AMBIGUOUS_BINARY_NAME "+ref.target():ref.target()));
+                if(issues.size()>MAX_UNITS)throw invalid("UNIT_LIMIT");
+            }
             targets.remove(path);edges+=targets.size();if(edges>MAX_GROUPING_EDGES)throw invalid("GROUPING_EDGE_LIMIT");
             dependencies.put(path,targets);
         }
-        var firstOwner=new HashMap<String,String>();var shared=new HashSet<String>();int work=0;
+        var firstOwner=new HashMap<String,String>();var shared=new HashSet<String>();int work=referenceWork;
         for(var application:hints.entrySet()) {
             String id=applicationId(sdk,application.getKey());var seen=new HashSet<String>();var expandedPackages=new HashSet<String>();
             var queue=new ArrayDeque<String>();
