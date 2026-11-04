@@ -7,7 +7,6 @@ import io.modelcontextprotocol.json.jackson3.JacksonMcpJsonMapper;
 import org.eclipse.jetty.server.*;
 import org.eclipse.jetty.ee11.servlet.*;
 import java.util.*;
-import java.util.concurrent.Semaphore;
 import java.util.function.BiFunction;
 import java.time.Duration;
 
@@ -15,7 +14,7 @@ import java.time.Duration;
 public final class McpEndpoint implements AutoCloseable {
     private final Server http;
     private final List<McpSyncServer> servers=new ArrayList<>();
-    private final Semaphore admission=new Semaphore(4);
+    private final ToolAdmission admission=new ToolAdmission();
     public McpEndpoint(int port,boolean stdio,BiFunction<String,Map<String,Object>,Map<String,Object>> dispatcher) {
         var mapper=new BoundedMcpMapper(new JacksonMcpJsonMapper(tools.jackson.databind.json.JsonMapper.builder()
             .enable(tools.jackson.core.StreamReadFeature.STRICT_DUPLICATE_DETECTION)
@@ -26,7 +25,8 @@ public final class McpEndpoint implements AutoCloseable {
                 Wire.schemaMap(name+".request"),Wire.schemaMap(name+".response"),new McpSchema.ToolAnnotations(name,true,false,true,false,false),Map.of());
             specs.add(new McpServerFeatures.SyncToolSpecification(tool,(exchange,request)-> {
                 Map<String,Object> result;
-                if(!admission.tryAcquire())result=ReadTools.error(name,request.arguments(),"WORK_LIMIT");
+                var outcome=admission.acquire();
+                if(outcome!=ToolAdmission.Outcome.ADMITTED)result=ReadTools.error(name,request.arguments(),outcome.name());
                 else try { result=dispatcher.apply(name,request.arguments()); }
                 catch(RuntimeException e) { result=ReadTools.error(name,request.arguments(),"INTERNAL_ERROR"); }
                 finally { admission.release(); }
@@ -50,6 +50,7 @@ public final class McpEndpoint implements AutoCloseable {
         }
     }
     public void start() { try { http.start(); }catch(Exception e) { close();throw new IllegalStateException("HTTP_START_FAILED"); } }
+    int waitingAdmissions() { return admission.waiting(); }
     public void join() { try { http.join(); }catch(InterruptedException e) { Thread.currentThread().interrupt(); } }
-    public void close() { for(var server:servers)server.closeGracefully();try { http.stop(); }catch(Exception e) { throw new IllegalStateException("HTTP_STOP_FAILED"); } }
+    public void close() { admission.close();for(var server:servers)server.closeGracefully();try { http.stop(); }catch(Exception e) { throw new IllegalStateException("HTTP_STOP_FAILED"); } }
 }

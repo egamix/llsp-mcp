@@ -24,7 +24,12 @@ class McpEndpointAdmissionTest {
     client.initialize();var q=Map.<String,Object>of("contractVersion","read-tools/2","symbol","Widget");var futures=new ArrayList<Future<?>>();
     for(int i=0;i<4;i++)futures.add(workers.submit(()->client.callTool(new McpSchema.CallToolRequest("resolve_symbol",q))));
     try {
-     assertTrue(entered.await(5,TimeUnit.SECONDS));var excess=client.callTool(new McpSchema.CallToolRequest("resolve_symbol",q));
+     assertTrue(entered.await(5,TimeUnit.SECONDS));
+     for(int i=0;i<2;i++)futures.add(workers.submit(()->client.callTool(new McpSchema.CallToolRequest("resolve_symbol",q))));
+     long end=System.nanoTime()+TimeUnit.SECONDS.toNanos(1);
+     while(endpoint.waitingAdmissions()!=2 && System.nanoTime()<end)Thread.onSpinWait();
+     assertEquals(2,endpoint.waitingAdmissions());
+     var excess=client.callTool(new McpSchema.CallToolRequest("resolve_symbol",q));
      assertEquals("WORK_LIMIT",Wire.JSON.valueToTree(excess.structuredContent()).path("error").path("code").asText());
     }finally { release.countDown(); }
     for(var f:futures)f.get(10,TimeUnit.SECONDS);
@@ -41,5 +46,20 @@ class McpEndpointAdmissionTest {
    var oversized=http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+"/mcp")).header("Content-Type","application/json").header("Accept","application/json, text/event-stream")
      .POST(HttpRequest.BodyPublishers.ofByteArray(new byte[8*1024*1024+1])).build(),HttpResponse.BodyHandlers.ofString());assertEquals(413,oversized.statusCode());
   }finally { release.countDown(); }
+ }
+ @Test void dispatcherFailureReleasesCapacity() throws Exception {
+  int port;try(var socket=new ServerSocket(0)) { port=socket.getLocalPort(); }
+  var calls=new java.util.concurrent.atomic.AtomicInteger();
+  try(var endpoint=new McpEndpoint(port,false,(name,q)-> { calls.incrementAndGet();throw new IllegalStateException("test"); })) {
+   endpoint.start();
+   try(var client=McpClient.sync(HttpClientStreamableHttpTransport.builder("http://127.0.0.1:"+port).endpoint("/mcp").build()).build()) {
+    client.initialize();
+    for(int i=0;i<8;i++) {
+     var result=client.callTool(new McpSchema.CallToolRequest("resolve_symbol",Map.of("contractVersion","read-tools/2","symbol","Widget")));
+     assertEquals("INTERNAL_ERROR",Wire.JSON.valueToTree(result.structuredContent()).path("error").path("code").asText());
+    }
+    assertEquals(8,calls.get());
+   }
+  }
  }
 }
