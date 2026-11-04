@@ -46,7 +46,7 @@ heap immediately after admission/startup was 209,993,088 B versus 278,284,960 B 
 68,291,872 B); after replay it was 197,699,840 B versus 328,865,248 B. These are single-run,
 uncollected heap observations with normal GC and filesystem-cache variability, not a retained
 map-size estimate or peak-memory guarantee. The immutable map retains validated catalog
-records and remains bounded by admission's 100,000-record/16-MiB catalog-text limits; it has
+records and remains bounded by the existing catalog record/text admission limits; it has
 no per-query cache. Startup requires no new database or stored index.
 
 Verification passed:
@@ -75,5 +75,17 @@ for the old distribution). Quote the entire `-D...` argument in PowerShell. The 
 requires free port 18766 and never changes the active pointer. Use the existing Gradle cache
 and Java socket-directory settings from the spec when rebuilding.
 
-Final live-server restart belongs to the parent after independent review. The remaining
-operational limitation is startup validation cost; this change does not remove it.
+Independent review found no high-confidence defects. After review, the parent rebuilt the
+installed distribution, replaced the old process and confirmed the live endpoint at
+`http://127.0.0.1:8766/mcp` is ACTIVE on the same SDK/build. Live connector replay:
+
+- Original 21-symbol batch: 53 / 30 ms, both complete with 21 EXACT verdicts.
+- Six concurrent lookups: all six EXACT without errors, 109–114 ms including connector overhead.
+- Original broad search: 306 ms, 15 hits, no error, honest LOWER_BOUND/truncation retained.
+- All 30 published asset hashes still match the pre-change inventory after deployment.
+
+Live measurements are in `app/build/request-reliability/live-results.json`; startup logs
+are beside that file. The remaining operational limitation is startup validation cost;
+this change does not remove it. Existing implementation commits were preserved; for
+cherry-picking, admission commit `c8a6fb6` and budget commit `fb711b2` must be taken together
+because the former's default-budget test references the helper introduced by the latter.

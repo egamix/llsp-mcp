@@ -2,7 +2,7 @@
 title: 'Make normal MCP coding requests reliable without retries'
 type: 'bugfix'
 created: '2026-11-04'
-status: 'in-progress'
+status: 'done'
 baseline_commit: '52d723d492665982cfd9046532fb6eb7d02348f3'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -73,6 +73,12 @@ Operational facts: published index is app/build/story-9-2-index (SDK 2024.0); it
 ## Spec Change Log
 
 ## Review Triage Log
+
+Independent verification-gap review completed with no high-confidence findings. Parent
+audited the diff, confirmed all 212 selected tests passed (one existing skip), checked replay
+evidence and deployed the verified distribution against the unchanged published build.
+No runtime issue was deferred. Existing admission/budget commits must be cherry-picked
+together because a test in the former uses a helper introduced in the latter.
 
 ## Verification
 
