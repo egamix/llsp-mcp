@@ -710,7 +710,7 @@ As a corpus owner, I want related source files and document sections represented
 
 ### Story 3.8: Prepare analysis with the current coding agent
 
-**Planning disposition:** Owner rescope approved 2026-11-04; current-agent handoff and offline acceptance implemented pending workflow review. The stable tracker key remains `3-8-run-configurable-analysis-providers`.
+**Planning disposition:** Owner rescope approved 2026-11-04; current-agent handoff and offline acceptance implemented, verified and independently reviewed. The stable tracker key remains `3-8-run-configurable-analysis-providers`.
 
 As a corpus owner, I want my current coding agent to write evidence-cited candidate analysis, so the backend can validate and retain it without an automated provider integration.
 

@@ -1,7 +1,6 @@
 # Story 3.8 verification — 2026-11-04
 
-Implementation is complete for the owner-approved current-agent handoff. Parent acceptance audit
-and independent review are pending. Automated provider adapters remain deferred.
+Implementation is complete for the owner-approved current-agent handoff. Parent acceptance and matrix audits passed. Independent focused review found no high-confidence defects. Automated provider adapters remain deferred.
 
 ## Executed checks
 
@@ -88,4 +87,6 @@ Semantic quality/import-reachability grouping belong to 3.9, reviewed publicatio
 resumable orchestration to 3.11. The former automated-adapter requirements are preserved in
 `deferred-work.md`; none is claimed complete by this handoff.
 
-Implementation/test commit: `0fe14af`. Documentation and verification are recorded separately.
+Implementation/test commit: `0fe14af0aa0d45c27b2044628c426aa2615b7c26`. Documentation/planning commit: `81fbfbc77ae536a09be0c0cf5eddf7e512798c00`. Parent verified the committed diff against the spec and actual JUnit XML results: 33 domain tests, 150 CLI tests, zero failures/errors, one preexisting unrelated skip; all 11 new acceptance tests ran and passed. Independent review traced parsing, evidence/scope, identity, paths, locking and replay and reported no high-confidence findings. No review patch was required.
+
+Synthetic candidate, measurement JSON and command logs were retained under `app/build/story38-verification/` after completion; the `.tmp` locations above record the original demonstration commands. No proprietary source, active index or live service was changed.

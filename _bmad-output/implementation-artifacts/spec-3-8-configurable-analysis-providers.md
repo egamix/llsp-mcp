@@ -2,7 +2,7 @@
 title: 'Prepare analysis with the current coding agent'
 type: 'feature'
 created: '2026-11-04'
-status: 'review'
+status: 'done'
 route: 'dispatch'
 story_key: '3-8-run-configurable-analysis-providers'
 baseline_commit: '47932d28cbb5052d5afcd2e2910f02b191ad32d0'
@@ -67,7 +67,7 @@ Given a selected frozen bundle, when an agent's valid draft is accepted, then it
 
 - Implemented the reusable offline acceptance service and thin CLI adapter with strict draft/selection admission, selected-source checks, recipe/configuration identity, immutable atomic persistence and validated replay. Ratified output formats and runtime/MCP boundaries are unchanged.
 - Added synthetic fixtures, independent known answers, the draft authoring schema, 11 acceptance tests, copyable current-agent instructions and the approved planning/deferred-work reconciliation.
-- Implementation/test commit: `0fe14af`; parent acceptance audit and independent review remain pending.
+- Implementation/test commit: `0fe14af0aa0d45c27b2044628c426aa2615b7c26`. Documentation/planning commit: `81fbfbc77ae536a09be0c0cf5eddf7e512798c00`. Parent acceptance and matrix audit passed; independent review found no high-confidence defects.
 
 ## Spec Change Log
 
@@ -75,8 +75,10 @@ Given a selected frozen bundle, when an agent's valid draft is accepted, then it
 
 ## Review Triage Log
 
+- 2026-11-04 — Independent focused review traced parsing, scope/evidence validation, metadata, containment, locking, atomic persistence and replay. No high-confidence findings; no review fixes or additional deferrals. Parent inspected the diff and confirmed all 11 matrix tests ran successfully without skips.
+
 ## Verification
 
 From `app/`: `./gradlew :domain:test :cli:test checkDependencyDirection` using host loopback settings from existing story verification. Run contextual Python checks and contract verifier. Demonstrate documented commands against synthetic fixtures. Review independently, fix findings, commit cohesive verified changes on the current feature branch (no squash/push), and refresh with `graft build`.
 
-Implementation verification: required offline Java checks passed (33 domain; 150 CLI, one preexisting skip), new acceptance suite 11/11 with no skips, contextual Python 5/5, contract checks 136/136, and measured synthetic CLI/replay passed. See [STORY-3-8-VERIFICATION.md](verification/STORY-3-8-VERIFICATION.md) for commands, matrix, identities and limitations. Parent review is pending.
+Implementation verification: required offline Java checks passed (33 domain; 150 CLI, one preexisting skip), new acceptance suite 11/11 with no skips, contextual Python 5/5, contract checks 136/136, and measured synthetic CLI/replay passed. See [STORY-3-8-VERIFICATION.md](verification/STORY-3-8-VERIFICATION.md) for commands, matrix, identities and limitations. Parent acceptance audit and independent review passed. Automated adapters remain deferred by the owner-approved scope; no feature-owned finding remains open.
