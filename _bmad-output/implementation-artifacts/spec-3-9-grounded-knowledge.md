@@ -2,7 +2,7 @@
 title: 'Produce grounded concept and implementation knowledge'
 type: 'feature'
 created: '2026-11-06'
-status: 'in-progress'
+status: 'in-review'
 baseline_commit: 'e8be8db23690ed6b5605da2f6d912ff3c727e900'
 route: 'dispatch'
 story_key: '3-9-produce-grounded-concept-and-implementation-knowledge'
@@ -89,6 +89,9 @@ Tests for the ledger must cover: a concept-only or deck-only package leaves appl
 | Coverage all-or-nothing per unit; concept/deck claims mark whole apps and decks COVERED | high | `AnalysisLedger.java:139-140` counts a unit covered on any grounded claim; real-slice `status.txt` shows the 4,019-line deck COVERED from ~90 cited lines. Routed bad_spec (coverage rule not defined in spec). |
 | Cited shared helper or guide change does not make the application STALE | medium | `GroundingCheckService.unitId` returns null for SHARED, so `sourcesDigest` omits shared and guide sources; rubric `routes-interaction` cites `helpers/ViewSupport.java`. Routed bad_spec. |
 | Listed reanalysis sources fail `accept-analysis` selection | medium | Ledger lists member IDs only; `AnalysisAcceptanceService` rejects evidence outside the selection; test reanalysis selects all units, hiding it. Routed bad_spec. |
+| Loop 1: APPLICATION METADATA members (e.g. `.cfg`) left out of unit members, fingerprint, selection, mixed-app check | high | `GroundingCheckService.java:132,228` filter on `Kind.JAVA`; real slice has 122 such files in 28 apps. Routed patch. |
+| Loop 1: `new X(..)` and `X#<init>(..)` constructor mentions resolve UNRESOLVED | medium | Resolver strips `new` then fallback rejects tokens with `(`/`#` (`:420-437`); catalog stores constructors as `Owner#Owner(..)`. Routed patch. |
+| Loop 1: owner of a qualified mention never checked against cited lines; wrong owner resolves EXACT | high | `occurs()` checks only last segment (`:289-303`); frozen rule says a token absent from cited lines is UNSUPPORTED. Routed patch (owner simple name must occur in mention evidence). |
 
 ## Verification
 

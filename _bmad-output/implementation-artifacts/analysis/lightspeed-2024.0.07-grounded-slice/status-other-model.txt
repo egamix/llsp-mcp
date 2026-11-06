@@ -1,7 +1,7 @@
 MISSING APPLICATION a-042526fa49d8aa94219c0d83bf8f4cc469a5a7dbf68ebc61623e9cc1d53b09c5 samples.lightspeed.ruler.MainPanel
 MISSING APPLICATION a-042f00f6acf63e3bfec6964bfbd07f0444b176639855485b76bcf308591b09c4 samples.lucy.heightprovider.Main
 MISSING APPLICATION a-061f32810b221d5ff67e9a3f0f7008d3b3e22bfd24f82b9379bdf0dca8ad3dd1 samples.decoder.netcdf.lightspeed.MainPanel
-STALE APPLICATION a-06672b56ac2b107c4c7004893a3f83a9812b044a999592e94986d9dc0fb9d560 samples.lightspeed.customization.style.handles.MainPanel 7e435de7141b11619335cf8d3e60b37265109a95ec62ff8d50649d227b646920 MODEL_CHANGED
+MISSING APPLICATION a-06672b56ac2b107c4c7004893a3f83a9812b044a999592e94986d9dc0fb9d560 samples.lightspeed.customization.style.handles.MainPanel
 MISSING APPLICATION a-069f210fccf7011bd5c76cfc4e20f5e52b2650ab1598f0faac80489738e75901 samples.tea.lightspeed.viewshed.positional.MainPanel
 MISSING APPLICATION a-06f07f909e823cffb64a76dde6762fd8293a8456594c41283c28e29c1e4879b1 samples.decoder.binz.BinzConverter
 MISSING APPLICATION a-082d72583b7a8681f6ef688a4edf39512ca4b00309741d2d91d78e79aef612f0 samples.encoder.mssql.Main
@@ -599,4 +599,4 @@ MISSING GUIDE_SECTION s-447bc1f0602b61bd311404b15496b948942f2f3d31c0b8cd7c5e3db9
 MISSING GUIDE_SECTION s-447bc1f0602b61bd311404b15496b948942f2f3d31c0b8cd7c5e3db97b6de20f#fdce254bf0488968be81ab1852a2511425a0269eb97e8f462b42c6323730ba8a LuciadLightspeed Training (with notes).md :: LuciadLightspeed Training (with notes) > Step 1: Create a create controller model lines 3083-3089
 MISSING GUIDE_SECTION s-447bc1f0602b61bd311404b15496b948942f2f3d31c0b8cd7c5e3db97b6de20f#ff5fd16851611d13c281d8e338bdf6c462fadccd3fe1d288aae92e64bf335bad LuciadLightspeed Training (with notes).md :: LuciadLightspeed Training (with notes) > Paint state lines 1978-1985
 MISSING GUIDE_SECTION s-447bc1f0602b61bd311404b15496b948942f2f3d31c0b8cd7c5e3db97b6de20f#ffda37d35f20adb85e7d7e72220822422789e99c2c9352b9c3e107bc259de32a LuciadLightspeed Training (with notes).md :: LuciadLightspeed Training (with notes) > View → model: Shortcut lines 3523-3532
-covered=0 stale=16 missing=585 unchecked=0
+covered=0 stale=15 missing=586 unchecked=0

@@ -50,14 +50,16 @@ mention statuses, evidence context (section, page/slide, notes) and unit attribu
 
 | Result | Value |
 |---|---|
-| Facts scored | 108 of 108 match |
-| Positive cases | 9, all `GROUNDED`: two application explanations, component roles, ordered interaction, a guide+sample concept, deck procedure, deck notes caveat, deck prerequisite, HTML article caveat |
-| Negative cases | 7: blank location and out-of-range location (`INVENTED_LOCATION`), foreign mention (`UNSUPPORTED_MENTION`), misattributed application, mixed applications, one-sided guide link, all `WITHHELD`; usage without mentions `INCOMPLETE` |
+| Facts scored | 120 of 120 match |
+| Positive cases | 10, all `GROUNDED`: two application explanations (routes cites its launch-script METADATA member), component roles, ordered interaction, a guide+sample concept, deck procedure, deck notes caveat, deck prerequisite, HTML article caveat, constructor mentions `new TLspDemoEditor(boolean)` and `com.luciad.demo.TLspDemoEditor#<init>(boolean)` both `EXACT` |
+| Negative cases | 8: blank location and out-of-range location (`INVENTED_LOCATION`), foreign mention and wrong owner (`TLspDemoLayerBuilder#build()` cited on a `TLspDemoLineStyle` line; both `UNSUPPORTED_MENTION`), misattributed application, mixed applications, one-sided guide link, all `WITHHELD`; usage without mentions `INCOMPLETE` |
 | Mention statuses | `EXACT`, `AMBIGUOUS` (owner-less `bodyEditable`), `UNRESOLVED` (`FooBar`), `INCOMPLETE`, `UNSUPPORTED` all exercised |
 | Rejections | wrong catalog SDK, stale context and invalid options exit 2 without a report |
 | Determinism | repeated checks produce identical report bytes |
 
 `AnalysisStatusCommandTest` (8 units: 2 applications, 3 deck sections, 3 article sections) covers:
+the routes launch script (`METADATA`) as an application member in the listed selection and editing
+it making routes `STALE`;
 a deck-only package covering only its one cited section with both applications `MISSING`; concept,
 component and interaction claims without an application claim leaving the application `MISSING`;
 withheld application claims covering nothing; unchecked candidates; `MODEL_CHANGED` and
@@ -114,33 +116,49 @@ All three accepted (exit 0).
 cli check-analysis --context <bundle> --analysis <candidates>/<digest>.json --catalog D:/tmp/luciad-full/luciad-index
 ```
 
-The three checks ran in parallel; each took 226 s, almost all of it opening and validating the
-full published build.
+The first grading (2026-11-07, before review loop 2) found 41 of 41 claims grounded. Review loop 2
+added three checker rules: application members include retained metadata (e.g. `.cfg`), constructor
+mentions (`new X(..)`, `X#<init>(..)`) are rewritten to the catalog form `X#X(..)`, and a member
+mention's owner simple name must also occur in its cited lines. The three packages were regraded
+unchanged (278-280 s each, run in parallel); drafts and packages were not edited.
 
 | Package | Claims | Grounded | Withheld | Incomplete | EXACT | AMBIGUOUS | UNRESOLVED | INCOMPLETE | UNSUPPORTED |
 |---|---|---|---|---|---|---|---|---|---|
-| applications-1 | 17 | 17 | 0 | 0 | 45 | 2 | 1 | 0 | 0 |
-| applications-2 | 17 | 17 | 0 | 0 | 46 | 0 | 1 | 3 | 0 |
+| applications-1 | 17 | 11 | 6 | 0 | 34 | 0 | 1 | 0 | 13 |
+| applications-2 | 17 | 8 | 9 | 0 | 36 | 0 | 0 | 1 | 13 |
 | deck | 7 | 7 | 0 | 0 | 12 | 0 | 1 | 4 | 0 |
-| Total | 41 | 41 | 0 | 0 | 103 | 2 | 3 | 7 | 0 |
+| Total | 41 | 26 | 15 | 0 | 82 | 0 | 2 | 5 | 26 |
 
-Claim kinds: 8 application, 8 component, 8 interaction, 6 concept (2 linking the deck and samples),
-3 procedure, 5 caveat, 3 uncertainty. Every application has an application explanation, component
-roles and an ordered interaction claim. Every deck citation carries its section path and page range;
-the notes-only caveat (page 58) is reported with `notes: only`.
+Grounded by kind: 7 of 8 application, 3 of 8 component, 3 of 8 interaction, 2 of 6 concept, and all
+3 procedure, 5 caveat and 3 uncertainty claims. Every deck citation carries its section path and
+page range; the notes-only caveat (page 58) is reported with `notes: only`.
 
-Non-exact mentions, checked against the 2024.0.07 Javadoc:
+All 15 withheld claims are `UNSUPPORTED_MENTION` from the owner rule: the drafts cite only the use
+line (`printable.setDPI(...)`, `fireStyleChangeEvent()`), not a line naming the owner type
+(`TLspViewComponentPrintable`, `ALspStyler`). The evidence cannot show the receiver's type, so the
+claims are withheld until a redraft cites the owner's declaration or import line, as the updated
+instructions require. Before the rule these mentions resolved `EXACT` (21), `AMBIGUOUS` (2),
+`INCOMPLETE` (2) or `UNRESOLVED` (1, the inherited-member case below); resolution alone does not
+prove the cited receiver has that type.
+The withheld claims: datamodel/printing/mapoverview components, mapoverview interaction and concept,
+geoid concept, paintrepresentation and animated and thematic interactions, animated components,
+thematic concept, and the handles application, components, interaction and concept. The handles
+application claim (`ILspController#getNextController()`) is the only withheld application claim.
+
+Non-exact mentions remaining on grounded claims, checked against the 2024.0.07 Javadoc:
 
 | Mention | Status | Cause |
 |---|---|---|
 | `TLspViewComponentPrintable#createViewComponent(ILspAWTView)` | UNRESOLVED | Draft error: the parameter is `ILspView`. Correctly not resolved. |
 | `ILspView#addModel` (deck page 62) | UNRESOLVED | The deck names a method absent from 2024.0 `ILspView` (`addLayersFor` exists). True finding about the deck. |
-| `ALspEditHandle#getStyleTargetProviders(TLspHandleGeometryType)` | UNRESOLVED | Method is declared on superclass `ALspHandle`; the resolver keys members by declaring owner, so inherited members do not resolve. Resolver limit. |
-| `ALspViewXYZWorldTransformation#viewPoint2WorldSFCT`, `TLspViewXYZWorldTransformation2D#lookAt` | AMBIGUOUS | Overloaded; the mention has no parameter list. |
-| `TLspPaintRepresentation#getInstance`, `TLspEditController#setHandleLabelStyler`, `ALspComplexStroke#append`, `ILspView#addLayer`, `ILspView#setLayerFactory`, `ILspLayerFactory#canCreateLayers` (twice) | INCOMPLETE | Member without a parameter list. |
+| `TLspPaintRepresentation#getInstance`, `ILspView#addLayer`, `ILspView#setLayerFactory`, `ILspLayerFactory#canCreateLayers` (twice) | INCOMPLETE | Member without a parameter list. |
 
-Mention-level problems do not withhold a claim; only invented locations, unsupported mentions and
-membership violations do. No claim needed withholding in this slice.
+Earlier-reported resolver limits now sit on withheld claims: `ALspEditHandle#getStyleTargetProviders`
+(declared on superclass `ALspHandle`, inherited members do not resolve) and the overloaded
+`viewPoint2WorldSFCT`/`lookAt` mentions without parameter lists.
+
+Ambiguous, unresolved and incomplete mentions do not withhold a claim; only invented locations,
+unsupported mentions and membership violations do.
 
 ### Status
 
@@ -149,28 +167,26 @@ cli analysis-status --context <bundle> --candidates D:/tmp/story39/candidates `
   --recipe recipe.txt --provider claude-code --model claude-opus-5-5 [--format json]
 ```
 
-Review loop 1 changed the report's `units` field, so the three packages were regraded with the
-same command (226-228 s each, run in parallel). Every report field except `units` is identical to
-the first grading (41/41 grounded, same mention counts); the package files are unchanged.
-
 The bundle has 601 units: 177 applications, 278 LuciadLightspeed deck sections and 146 Lucy deck
-sections.
+sections. 28 applications have retained metadata members (122 files, e.g. `print_sample_lsp.cfg`);
+none of the 8 analyzed applications has one.
 
 | Run | Result |
 |---|---|
-| First run | `covered=16 stale=0 missing=585 unchecked=0`: the 8 analyzed applications (each through its application claim citing all member files) and the 8 deck sections the deck package cites (pages 58-63, 73, 141-145); 169 applications, 270 other LuciadLightspeed sections and all 146 Lucy sections `MISSING` |
+| First run | `covered=15 stale=0 missing=586 unchecked=0`: 7 analyzed applications (each through its grounded application claim citing all member files) and the 8 deck sections the deck package cites (pages 58-63, 73, 141-145); handles (application claim withheld), 169 other applications, 270 other LuciadLightspeed sections and all 146 Lucy sections `MISSING` |
 | Second run | byte-identical output; nothing written; covered units would be skipped |
-| `--model other-model` | `covered=0 stale=16 missing=585 unchecked=0`, every covered unit `STALE` with `MODEL_CHANGED` |
-| Bundle reprepared with one deck line edited (line 2060, section "Style collector") | `covered=8 stale=8 missing=585 unchecked=0`: the 8 covered deck sections `STALE` with `SOURCES_CHANGED` (the deck is their member file); the 8 applications stay `COVERED` because their covering claims do not cite the deck |
+| `--model other-model` | `covered=0 stale=15 missing=586 unchecked=0`, every covered unit `STALE` with `MODEL_CHANGED` |
+| Bundle reprepared with one deck line edited (line 2060, section "Style collector") | `covered=7 stale=8 missing=586 unchecked=0`: the 8 covered deck sections `STALE` with `SOURCES_CHANGED` (the deck is their member file); the 7 applications stay `COVERED` because their covering claims do not cite the deck |
 
 The deck package's two concept claims that link the deck to the geoid, animated and thematic
 samples do not cover those applications (no application claim in that package); before review
 loop 1 they would have.
 
-Reanalysis lists: for each of the 8 covered applications, the listed `sourceIds` (members, shared
-helpers such as `LspDataUtil.java`, `SampleData.java`, `LightspeedSample.java`, `ToolBar.java`) were
-used as the `accept-analysis` selection for that application's claims extracted from the
-original drafts. All 8 accepted (exit 0), including interaction claims citing shared helpers.
+Reanalysis lists: for each of the 8 analyzed applications (7 covered, handles missing), the listed
+`sourceIds` (members, shared helpers such as `LspDataUtil.java`, `SampleData.java`,
+`LightspeedSample.java`, `ToolBar.java`) were used as the `accept-analysis` selection for that
+application's claims extracted from the original drafts. All 8 accepted (exit 0), including
+interaction claims citing shared helpers.
 
 Saved as `status.txt`, `status.json`, `status-other-model.txt` and `status-guide-edited.txt`
 (the edited-deck bundle itself is outside the repository). Status runs take about 2 s; text and
