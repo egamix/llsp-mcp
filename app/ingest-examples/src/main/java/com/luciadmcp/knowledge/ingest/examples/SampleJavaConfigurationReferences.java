@@ -27,14 +27,14 @@ final class SampleJavaConfigurationReferences {
         duplicateConstants.forEach(constants::remove);
         // Constructor defaults are literal arguments or constants declared in this compilation unit.
         for(var invocation:unit.findAll(ExplicitConstructorInvocationStmt.class))if(frontendOwner(invocation,unit,frontends))for(var arg:invocation.getArguments()) {
-            String value=literal(arg,constants);if(configuration(value))resources.add(new Resource(value,role(value),line(arg)));
+            String value=literal(arg);if(configuration(value))resources.add(new Resource(value,role(value),line(arg)));
             else if(arg.isNameExpr() && (constants.containsKey(arg.asNameExpr().getNameAsString())||duplicateConstants.contains(arg.asNameExpr().getNameAsString())))problems.add(new Problem(line(arg),"NON_LITERAL_CONFIGURATION_DEFAULT"));
         }
         // Recognized default fields are evidence even when passed through a local frontend constructor.
         for(var field:unit.findAll(FieldDeclaration.class))if(field.isStatic() && field.isFinal() && frontendOwner(field,unit,frontends))for(var v:field.getVariables()) {
-            String value=constants.getOrDefault(v.getNameAsString(),"");
+            String value=v.getInitializer().filter(Expression::isStringLiteralExpr).map(i->i.asStringLiteralExpr().asString()).orElse("");
             if(Set.of("DEFAULT_ADD_ONS_FILE","DEFAULT_CONFIG_FILE").contains(v.getNameAsString())) {
-                boolean uncertainUse=unit.findAll(NameExpr.class).stream().anyMatch(use->use.getNameAsString().equals(v.getNameAsString()) && literal(use,constants).isEmpty()
+                boolean uncertainUse=unit.findAll(NameExpr.class).stream().anyMatch(use->use.getNameAsString().equals(v.getNameAsString()) && literal(use).isEmpty()
                         && (use.getParentNode().orElse(null) instanceof ExplicitConstructorInvocationStmt c && frontendOwner(c,unit,frontends)
                             || use.getParentNode().orElse(null) instanceof MethodCallExpr call && lucyLauncher(call,unit)));
                 if(configuration(value)&&!uncertainUse)resources.add(new Resource(value,role(value),line(v)));
@@ -44,7 +44,7 @@ final class SampleJavaConfigurationReferences {
         // Literal launch options on the known Lucy launcher, not arbitrary method/string occurrences.
         for(var call:unit.findAll(MethodCallExpr.class))if(lucyLauncher(call,unit)) {
             for(int i=0;i+1<call.getArguments().size();i++) {
-                String option=literal(call.getArgument(i),constants), value=literal(call.getArgument(i+1),constants);
+                String option=literal(call.getArgument(i)), value=literal(call.getArgument(i+1));
                 if(Set.of("-addons","-config").contains(option)) {
                     if(configuration(value))resources.add(new Resource(value,option.equals("-addons")?"addons":"config",line(call.getArgument(i+1))));
                     else problems.add(new Problem(line(call.getArgument(i+1)),"NON_LITERAL_CONFIGURATION_RESOURCE"));
@@ -60,7 +60,7 @@ final class SampleJavaConfigurationReferences {
             var a=assignment(block.getStatement(at-2));var b=assignment(block.getStatement(at-1));
             if(a==null || b==null || !a.getTarget().isArrayAccessExpr() || !b.getTarget().isArrayAccessExpr())continue;
             var left=a.getTarget().asArrayAccessExpr();var right=b.getTarget().asArrayAccessExpr();
-            String option=literal(a.getValue(),constants),value=literal(b.getValue(),constants);
+            String option=literal(a.getValue()),value=literal(b.getValue());
             if(!Set.of("-addons","-config").contains(option) || !left.getName().equals(call.getArgument(0)) || !right.getName().equals(call.getArgument(0)))continue;
             if(consecutive(left.getIndex(),right.getIndex(),call.getArgument(0)) && configuration(value))
                 resources.add(new Resource(value,option.equals("-addons")?"addons":"config",line(b)));
@@ -105,18 +105,21 @@ final class SampleJavaConfigurationReferences {
         // Same-package resolution is checked against admitted declarations by the caller.
         return unit.getPackageDeclaration().map(p->p.getNameAsString()+".").orElse("")+name;
     }
-    private static String literal(Expression e,Map<String,String> constants) {
+    private static String literal(Expression e) {
         if(e.isStringLiteralExpr())return e.asStringLiteralExpr().asString();
         if(!e.isNameExpr())return "";
         String name=e.asNameExpr().getNameAsString();
         // A syntax-only constant lookup cannot cross a local/parameter binding or another type.
-        TypeDeclaration<?> owner=e.findAncestor(TypeDeclaration.class).orElse(null);if(owner==null || owner.getFields().stream()
-                .flatMap(f->f.getVariables().stream()).noneMatch(v->v.getNameAsString().equals(name)))return "";
+        TypeDeclaration<?> owner=e.findAncestor(TypeDeclaration.class).orElse(null);if(owner==null)return "";
+        var fields=owner.getFields().stream().flatMap(f->f.getVariables().stream()).filter(v->v.getNameAsString().equals(name)).toList();
+        if(fields.size()!=1)return "";
+        var variable=fields.getFirst();var declaration=(FieldDeclaration)variable.getParentNode().orElseThrow();
+        if(!declaration.isStatic()||!declaration.isFinal())return "";
         var callable=e.findAncestor(CallableDeclaration.class);
         if(callable.isPresent() && (callable.get().findAll(Parameter.class).stream().anyMatch(p->p.getNameAsString().equals(name))
                 || callable.get().findAll(VariableDeclarator.class).stream().filter(v->!(v.getParentNode().orElse(null) instanceof FieldDeclaration))
                         .anyMatch(v->v.getNameAsString().equals(name))))return "";
-        return constants.getOrDefault(name,"");
+        return variable.getInitializer().filter(Expression::isStringLiteralExpr).map(i->i.asStringLiteralExpr().asString()).orElse("");
     }
     private static AssignExpr assignment(Statement statement) {
         if(!statement.isExpressionStmt() || !statement.asExpressionStmt().getExpression().isAssignExpr())return null;

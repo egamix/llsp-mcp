@@ -39,4 +39,13 @@ class SampleJavaConfigurationReferencesTest {
         var cop=inspect("class Main {public static void main(String[] aArgs){String[] new_args=new String[aArgs.length+2];System.arraycopy(aArgs,0,new_args,0,aArgs.length);new_args[new_args.length-2]=\"-addons\";new_args[new_args.length-1]=\"samples/cop/addons_cop_sample.xml\";samples.lucy.frontend.mapcentric.Main.main(new_args);}}");
         assertEquals("samples/cop/addons_cop_sample.xml",cop.resources().getFirst().name());
     }
+
+    @Test void runtimeOwnerFieldsCannotBorrowAnotherTypesLiteralConstant() {
+        var runtime=inspect("class Main {String FILE=System.getProperty(\"file\"); void run(){TLcyMain.main(new String[0],\"-addons\",FILE);}} class Helper {static final String FILE=\"samples/never.xml\";}");
+        assertTrue(runtime.resources().isEmpty());assertTrue(runtime.problems().stream().anyMatch(p->p.reason().equals("NON_LITERAL_CONFIGURATION_RESOURCE")));
+        var definite=inspect("class Main {static final String FILE=\"samples/yes.xml\"; void run(){TLcyMain.main(new String[0],\"-addons\",FILE);}} class Helper {static final String FILE=\"samples/never.xml\";}");
+        assertEquals("samples/yes.xml",definite.resources().getFirst().name());
+        var runtimeDefault=inspect("class Main extends TLcyMain {static final String DEFAULT_ADD_ONS_FILE=System.getProperty(\"file\");} class Helper {static final String DEFAULT_ADD_ONS_FILE=\"samples/never.xml\";}");
+        assertTrue(runtimeDefault.resources().isEmpty());assertTrue(runtimeDefault.problems().stream().anyMatch(p->p.reason().equals("NON_LITERAL_CONFIGURATION_DEFAULT")));
+    }
 }
