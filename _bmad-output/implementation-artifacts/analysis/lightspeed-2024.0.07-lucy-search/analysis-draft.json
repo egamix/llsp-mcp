@@ -1,0 +1,1360 @@
+{
+  "version": "analysis-draft/1",
+  "claims": [
+    {
+      "id": "lucy-search-overview",
+      "classification": "CONCEPT_CANDIDATE",
+      "concept": "Lucy search separates per-map orchestration from search providers",
+      "explanation": "The sample SearchAddOn connects a search field to a SearchManager created for each map component. Search providers implement ISearchService; they create ISearchTask instances, supply result renderers and decide what selecting a result does. The manager owns task execution and exposes the results through a table model, while SearchFieldFactory adapts query entry and result selection to that manager. This separation lets coordinate, model-data and place-name searches participate in the same search UI without putting their domain-specific search logic in the UI.",
+      "evidence": [
+        {
+          "sourceId": "s-eb046f668490f9dae17763917c6dfd35ff0a687b7d7548098e9c3fb9bd41ba69",
+          "sourceHash": "2f1210411c829f1798fa1ab846ad1de2ba7571673e74fa0a8253e271cfc50a59",
+          "first": 167,
+          "last": 191,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-fd6453a45ff1e4b2cc83159c9a639db8774a676b9de92096cae06a1521e8d25a",
+          "sourceHash": "f34768bd844ce169517deb479f55ef75b8a4e9e5ef563c0adfed7bea662475d9",
+          "first": 62,
+          "last": 123,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-66fc9e219d5bef1dd7f9255b03eb398a0f5e15a7523b94599b3af751d0ed85b2",
+          "sourceHash": "2071df23973f3543100bd7ace2c990f02d741e45bc865ffd4141a55a6772040c",
+          "first": 59,
+          "last": 109,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        }
+      ],
+      "apiMentions": []
+    },
+    {
+      "id": "lucy-search-setup",
+      "classification": "EXPLANATION_CANDIDATE",
+      "concept": "Installing per-map search and sharing the worker pool",
+      "explanation": "On plugInto, SearchAddOn registers the enabled default service factories, creates one executor and installs a map-added listener. It also registers GXY and Lightspeed search-result layer factories. For a map, addSearchBoxToMap creates a SearchBoxAction with its own SearchManager and inserts the action into configured action bars. Each manager is constructed with services created for that map by registered ISearchServiceFactory instances; null service results are filtered out. The default executor has five low-priority daemon threads and permits core-thread timeout. Unplugging the add-on shuts down that executor. These are the observed sample lifecycle operations; this does not establish that every existing manager is explicitly disposed during unplugging.",
+      "evidence": [
+        {
+          "sourceId": "s-eb046f668490f9dae17763917c6dfd35ff0a687b7d7548098e9c3fb9bd41ba69",
+          "sourceHash": "2f1210411c829f1798fa1ab846ad1de2ba7571673e74fa0a8253e271cfc50a59",
+          "first": 108,
+          "last": 142,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-eb046f668490f9dae17763917c6dfd35ff0a687b7d7548098e9c3fb9bd41ba69",
+          "sourceHash": "2f1210411c829f1798fa1ab846ad1de2ba7571673e74fa0a8253e271cfc50a59",
+          "first": 167,
+          "last": 191,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-5a3c7c8736c7788b989020edd633a9ac6a9ca1388321848bb5502da875393900",
+          "sourceHash": "1573450df06805da7fff6e7d86ecaefb04b7f94e9246535f12498f7fc657b4f4",
+          "first": 44,
+          "last": 62,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        }
+      ],
+      "apiMentions": [
+        {
+          "token": "com.luciad.lucy.ILcyLucyEnv",
+          "evidence": [
+            {
+              "sourceId": "s-eb046f668490f9dae17763917c6dfd35ff0a687b7d7548098e9c3fb9bd41ba69",
+              "sourceHash": "2f1210411c829f1798fa1ab846ad1de2ba7571673e74fa0a8253e271cfc50a59",
+              "first": 39,
+              "last": 39,
+              "descriptor": {
+                "hierarchy": [],
+                "page": null,
+                "slide": null,
+                "section": "",
+                "notes": false
+              }
+            }
+          ]
+        },
+        {
+          "token": "com.luciad.lucy.util.TLcyGenericComposite",
+          "evidence": [
+            {
+              "sourceId": "s-eb046f668490f9dae17763917c6dfd35ff0a687b7d7548098e9c3fb9bd41ba69",
+              "sourceHash": "2f1210411c829f1798fa1ab846ad1de2ba7571673e74fa0a8253e271cfc50a59",
+              "first": 46,
+              "last": 46,
+              "descriptor": {
+                "hierarchy": [],
+                "page": null,
+                "slide": null,
+                "section": "",
+                "notes": false
+              }
+            }
+          ]
+        },
+        {
+          "token": "com.luciad.lucy.gui.TLcyActionBarUtil",
+          "evidence": [
+            {
+              "sourceId": "s-eb046f668490f9dae17763917c6dfd35ff0a687b7d7548098e9c3fb9bd41ba69",
+              "sourceHash": "2f1210411c829f1798fa1ab846ad1de2ba7571673e74fa0a8253e271cfc50a59",
+              "first": 42,
+              "last": 42,
+              "descriptor": {
+                "hierarchy": [],
+                "page": null,
+                "slide": null,
+                "section": "",
+                "notes": false
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lucy-search-query",
+      "classification": "EXPLANATION_CANDIDATE",
+      "concept": "From search-field input to background search tasks",
+      "explanation": "SearchFieldFactory installs a popup backend that sends entered text to SearchManager.search, reads its result table and sends selected entries back to handleResult. It supplies a 750 ms input delay to the popup. SearchManager.search must run on the Swing Event Dispatch Thread; it cancels existing tasks and schedules the previous result container to clear. A nonempty query becomes a case-insensitive literal Pattern, so query characters are not interpreted as regular-expression syntax. The manager asks each service for tasks, sorts them with SearchTaskComparator and submits SwingWorker-based wrappers to the shared executor. Each wrapper calls the task search method on a worker thread and exposes exceptions through get() in done(). The separate task-order caveat below describes the actual comparator order.",
+      "evidence": [
+        {
+          "sourceId": "s-66fc9e219d5bef1dd7f9255b03eb398a0f5e15a7523b94599b3af751d0ed85b2",
+          "sourceHash": "2071df23973f3543100bd7ace2c990f02d741e45bc865ffd4141a55a6772040c",
+          "first": 43,
+          "last": 47,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-66fc9e219d5bef1dd7f9255b03eb398a0f5e15a7523b94599b3af751d0ed85b2",
+          "sourceHash": "2071df23973f3543100bd7ace2c990f02d741e45bc865ffd4141a55a6772040c",
+          "first": 59,
+          "last": 106,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85",
+          "sourceHash": "b24c497bcc838841e675da78ca73549bf52fd60c82acd54b63dad9700884c655",
+          "first": 167,
+          "last": 177,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85",
+          "sourceHash": "b24c497bcc838841e675da78ca73549bf52fd60c82acd54b63dad9700884c655",
+          "first": 338,
+          "last": 417,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-d111626e9ec10010306193f86cd38d73a036d6472a376649365b20036f138de9",
+          "sourceHash": "5f17ab53cc1023e7e5b0bcdff5cc0a2dbe7b8eb18d73a2ce33145e8c1e7067f4",
+          "first": 39,
+          "last": 55,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        }
+      ],
+      "apiMentions": []
+    },
+    {
+      "id": "lucy-search-results",
+      "classification": "EXPLANATION_CANDIDATE",
+      "concept": "Batching and federating asynchronous search results",
+      "explanation": "Tasks publish through the supplied ResultCollector. The manager stores pending results under a lock and restarts a Swing timer configured with a 200 ms delay; the constructor makes it coalescing and nonrepeating. On the Event Dispatch Thread, updateResultContainer performs a pending clear, drains the pending batch and hands it to SearchResultContainer. The container groups results by their originating service, orders services by increasing priority value, lets each service sort its own results, allocates a display budget of 50 and federates the best results from the services. Its federation step first takes up to two top hits from every service. Treat 50 as the sample allocation budget rather than a proven unconditional cap for arbitrary provider combinations. The manager cancels running tasks when a received batch brings the accumulated count to at least 500; this threshold is checked after adding a batch, so it is not a strict bound on accepted batch size.",
+      "evidence": [
+        {
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85",
+          "sourceHash": "b24c497bcc838841e675da78ca73549bf52fd60c82acd54b63dad9700884c655",
+          "first": 67,
+          "last": 92,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85",
+          "sourceHash": "b24c497bcc838841e675da78ca73549bf52fd60c82acd54b63dad9700884c655",
+          "first": 103,
+          "last": 111,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85",
+          "sourceHash": "b24c497bcc838841e675da78ca73549bf52fd60c82acd54b63dad9700884c655",
+          "first": 180,
+          "last": 192,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85",
+          "sourceHash": "b24c497bcc838841e675da78ca73549bf52fd60c82acd54b63dad9700884c655",
+          "first": 315,
+          "last": 335,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85",
+          "sourceHash": "b24c497bcc838841e675da78ca73549bf52fd60c82acd54b63dad9700884c655",
+          "first": 423,
+          "last": 453,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-b3d17f803d43758a75c19ff9dc2903c20ef5fb6cd103f8c02e0cb4ee8e81aebf",
+          "sourceHash": "524c6db54347b6deb56015e86c4b11525072a34babfc1bda3164ce3be1b57d2a",
+          "first": 37,
+          "last": 79,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-b3d17f803d43758a75c19ff9dc2903c20ef5fb6cd103f8c02e0cb4ee8e81aebf",
+          "sourceHash": "524c6db54347b6deb56015e86c4b11525072a34babfc1bda3164ce3be1b57d2a",
+          "first": 95,
+          "last": 155,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-b3d17f803d43758a75c19ff9dc2903c20ef5fb6cd103f8c02e0cb4ee8e81aebf",
+          "sourceHash": "524c6db54347b6deb56015e86c4b11525072a34babfc1bda3164ce3be1b57d2a",
+          "first": 181,
+          "last": 189,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        }
+      ],
+      "apiMentions": []
+    },
+    {
+      "id": "lucy-search-selection",
+      "classification": "EXPLANATION_CANDIDATE",
+      "concept": "Distinguishing result selection, popup hiding and explicit clearing",
+      "explanation": "Selecting an entry routes it to the service that produced it through result.getSearchService().onResultChosen, then cancels running tasks and schedules result-container clearing. Hiding the popup invokes stopOngoingSearch; the implementation also cancels and schedules a clear, but does not call the services onClearSearchBox callbacks. Explicit cancellation through the search field invokes cancelAndClearCurrentSearchResults, which additionally calls onClearSearchBox on every service. Cancellation marks the collector cancelled as well as cancelling the SwingWorker, clears pending results under the same lock and ends progress. The collector rejects subsequent addResult calls once marked cancelled. dispose cancels and clears, immediately flushes the result container and stops its timer. Keeping these entry points separate matters because only explicit clear invokes provider cleanup.",
+      "evidence": [
+        {
+          "sourceId": "s-66fc9e219d5bef1dd7f9255b03eb398a0f5e15a7523b94599b3af751d0ed85b2",
+          "sourceHash": "2071df23973f3543100bd7ace2c990f02d741e45bc865ffd4141a55a6772040c",
+          "first": 61,
+          "last": 65,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-66fc9e219d5bef1dd7f9255b03eb398a0f5e15a7523b94599b3af751d0ed85b2",
+          "sourceHash": "2071df23973f3543100bd7ace2c990f02d741e45bc865ffd4141a55a6772040c",
+          "first": 85,
+          "last": 106,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85",
+          "sourceHash": "b24c497bcc838841e675da78ca73549bf52fd60c82acd54b63dad9700884c655",
+          "first": 214,
+          "last": 249,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85",
+          "sourceHash": "b24c497bcc838841e675da78ca73549bf52fd60c82acd54b63dad9700884c655",
+          "first": 271,
+          "last": 304,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85",
+          "sourceHash": "b24c497bcc838841e675da78ca73549bf52fd60c82acd54b63dad9700884c655",
+          "first": 393,
+          "last": 396,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85",
+          "sourceHash": "b24c497bcc838841e675da78ca73549bf52fd60c82acd54b63dad9700884c655",
+          "first": 430,
+          "last": 453,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        }
+      ],
+      "apiMentions": []
+    },
+    {
+      "id": "lucy-search-extension",
+      "classification": "EXPLANATION_CANDIDATE",
+      "concept": "Extending Lucy search through a registered service factory",
+      "explanation": "The extension point is SearchAddOn.ISearchServiceFactory, registered as a service on the Lucy environment. SearchAddOn collects registered factories through TLcyGenericComposite when constructing the services for a map, calls each factory with that map and environment, and omits null returns. A service supplies tasks, result rendering, selection handling, clear handling, priority and result sorting. Tasks receive the manager-provided collector rather than implementing that collector themselves. GARSSearchAddOn is a concrete extension example: its plugInto registers a factory returning CoordinateSearchService with GARSAreaFormat. This supports describing the extension pattern from existing code; the examined spans do not establish a mechanism for hot-adding factories to managers that were already constructed.",
+      "evidence": [
+        {
+          "sourceId": "s-eb046f668490f9dae17763917c6dfd35ff0a687b7d7548098e9c3fb9bd41ba69",
+          "sourceHash": "2f1210411c829f1798fa1ab846ad1de2ba7571673e74fa0a8253e271cfc50a59",
+          "first": 186,
+          "last": 191,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-eb046f668490f9dae17763917c6dfd35ff0a687b7d7548098e9c3fb9bd41ba69",
+          "sourceHash": "2f1210411c829f1798fa1ab846ad1de2ba7571673e74fa0a8253e271cfc50a59",
+          "first": 211,
+          "last": 224,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-fd6453a45ff1e4b2cc83159c9a639db8774a676b9de92096cae06a1521e8d25a",
+          "sourceHash": "f34768bd844ce169517deb479f55ef75b8a4e9e5ef563c0adfed7bea662475d9",
+          "first": 57,
+          "last": 159,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-d111626e9ec10010306193f86cd38d73a036d6472a376649365b20036f138de9",
+          "sourceHash": "5f17ab53cc1023e7e5b0bcdff5cc0a2dbe7b8eb18d73a2ce33145e8c1e7067f4",
+          "first": 91,
+          "last": 115,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-1cd220ebb8f60be5dc10feca7afec781ffe6e4bd7faaadbff2568f66e95593e7",
+          "sourceHash": "df946929bb46c36925eafe3495314444b81a895424038c1d4312e010114d61cb",
+          "first": 62,
+          "last": 70,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        }
+      ],
+      "apiMentions": [
+        {
+          "token": "com.luciad.lucy.ILcyLucyEnv",
+          "evidence": [
+            {
+              "sourceId": "s-eb046f668490f9dae17763917c6dfd35ff0a687b7d7548098e9c3fb9bd41ba69",
+              "sourceHash": "2f1210411c829f1798fa1ab846ad1de2ba7571673e74fa0a8253e271cfc50a59",
+              "first": 39,
+              "last": 39,
+              "descriptor": {
+                "hierarchy": [],
+                "page": null,
+                "slide": null,
+                "section": "",
+                "notes": false
+              }
+            }
+          ]
+        },
+        {
+          "token": "com.luciad.lucy.util.TLcyGenericComposite",
+          "evidence": [
+            {
+              "sourceId": "s-eb046f668490f9dae17763917c6dfd35ff0a687b7d7548098e9c3fb9bd41ba69",
+              "sourceHash": "2f1210411c829f1798fa1ab846ad1de2ba7571673e74fa0a8253e271cfc50a59",
+              "first": 46,
+              "last": 46,
+              "descriptor": {
+                "hierarchy": [],
+                "page": null,
+                "slide": null,
+                "section": "",
+                "notes": false
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lucy-search-location",
+      "classification": "EXPLANATION_CANDIDATE",
+      "concept": "Showing and clearing a chosen geographic search result",
+      "explanation": "AbstractLocationSearchService handles a selected shape result by obtaining or creating a search-result model, cloning the result shape, replacing the model contents under a write lock and firing collected changes afterward. It makes the result layer visible and uses TLcyGenericMapUtil to fit the map to the result bounds and reference; an out-of-bounds fit produces a warning. A newly created result model is given the result reference and a SearchResultModelDescriptor, then added to the main view. onClearSearchBox removes the search-result model from the view when the result layer exists. The manager selection path invokes onResultChosen but does not itself call onClearSearchBox, whereas explicit search-box clearing does. This explains how a selected map marker can remain visible after popup results are cleared.",
+      "evidence": [
+        {
+          "sourceId": "s-ae73ce9e08dadce0bf9d4edc82f3b42c50eec841fbc693c79ccf38c172b79a34",
+          "sourceHash": "f2d5733bf2fce457ba856826dcb30f6b80cc91cf1940f07ebf1bd8315ea720f1",
+          "first": 86,
+          "last": 118,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-ae73ce9e08dadce0bf9d4edc82f3b42c50eec841fbc693c79ccf38c172b79a34",
+          "sourceHash": "f2d5733bf2fce457ba856826dcb30f6b80cc91cf1940f07ebf1bd8315ea720f1",
+          "first": 120,
+          "last": 165,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85",
+          "sourceHash": "b24c497bcc838841e675da78ca73549bf52fd60c82acd54b63dad9700884c655",
+          "first": 214,
+          "last": 249,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        }
+      ],
+      "apiMentions": [
+        {
+          "token": "com.luciad.lucy.map.TLcyGenericMapUtil",
+          "evidence": [
+            {
+              "sourceId": "s-ae73ce9e08dadce0bf9d4edc82f3b42c50eec841fbc693c79ccf38c172b79a34",
+              "sourceHash": "f2d5733bf2fce457ba856826dcb30f6b80cc91cf1940f07ebf1bd8315ea720f1",
+              "first": 35,
+              "last": 35,
+              "descriptor": {
+                "hierarchy": [],
+                "page": null,
+                "slide": null,
+                "section": "",
+                "notes": false
+              }
+            }
+          ]
+        },
+        {
+          "token": "com.luciad.util.concurrent.TLcdLockUtil",
+          "evidence": [
+            {
+              "sourceId": "s-ae73ce9e08dadce0bf9d4edc82f3b42c50eec841fbc693c79ccf38c172b79a34",
+              "sourceHash": "f2d5733bf2fce457ba856826dcb30f6b80cc91cf1940f07ebf1bd8315ea720f1",
+              "first": 48,
+              "last": 48,
+              "descriptor": {
+                "hierarchy": [],
+                "page": null,
+                "slide": null,
+                "section": "",
+                "notes": false
+              }
+            }
+          ]
+        },
+        {
+          "token": "com.luciad.model.ILcdModel",
+          "evidence": [
+            {
+              "sourceId": "s-ae73ce9e08dadce0bf9d4edc82f3b42c50eec841fbc693c79ccf38c172b79a34",
+              "sourceHash": "f2d5733bf2fce457ba856826dcb30f6b80cc91cf1940f07ebf1bd8315ea720f1",
+              "first": 37,
+              "last": 37,
+              "descriptor": {
+                "hierarchy": [],
+                "page": null,
+                "slide": null,
+                "section": "",
+                "notes": false
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lucy-search-caveats",
+      "classification": "EXPLANATION_CANDIDATE",
+      "concept": "Two source comments disagree with the search implementation",
+      "explanation": "Do not repeat two comments as verified behavior. First, ISearchTask documents FAST tasks as executing first, but its FROM_FAST_TO_SLOW comparator compares relative durations in reversed order: FAST is 100 and SLOW is 1000. SearchTaskComparator delegates directly to that comparator and startNewSearch sorts using it, so the examined implementation orders SLOW before FAST. This describes submission order, not guaranteed concurrent completion order. Second, stopOngoingSearch is documented as preserving results, but its body calls clearResultContainerLater. The deferred update subsequently clears the container. These are source-level discrepancies in the examined 2024.0.07 sample, retained as interpretation caveats; no sample code was changed or run.",
+      "evidence": [
+        {
+          "sourceId": "s-d111626e9ec10010306193f86cd38d73a036d6472a376649365b20036f138de9",
+          "sourceHash": "5f17ab53cc1023e7e5b0bcdff5cc0a2dbe7b8eb18d73a2ce33145e8c1e7067f4",
+          "first": 57,
+          "last": 87,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85",
+          "sourceHash": "b24c497bcc838841e675da78ca73549bf52fd60c82acd54b63dad9700884c655",
+          "first": 338,
+          "last": 361,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85",
+          "sourceHash": "b24c497bcc838841e675da78ca73549bf52fd60c82acd54b63dad9700884c655",
+          "first": 456,
+          "last": 463,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85",
+          "sourceHash": "b24c497bcc838841e675da78ca73549bf52fd60c82acd54b63dad9700884c655",
+          "first": 222,
+          "last": 232,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85",
+          "sourceHash": "b24c497bcc838841e675da78ca73549bf52fd60c82acd54b63dad9700884c655",
+          "first": 315,
+          "last": 335,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        }
+      ],
+      "apiMentions": []
+    }
+  ],
+  "associations": [
+    {
+      "type": "EXPLAINS",
+      "fromClaim": "lucy-search-overview",
+      "targetSourceId": "s-eb046f668490f9dae17763917c6dfd35ff0a687b7d7548098e9c3fb9bd41ba69",
+      "evidence": [
+        {
+          "sourceId": "s-eb046f668490f9dae17763917c6dfd35ff0a687b7d7548098e9c3fb9bd41ba69",
+          "sourceHash": "2f1210411c829f1798fa1ab846ad1de2ba7571673e74fa0a8253e271cfc50a59",
+          "first": 167,
+          "last": 191,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        }
+      ]
+    },
+    {
+      "type": "EXPLAINS",
+      "fromClaim": "lucy-search-overview",
+      "targetSourceId": "s-fd6453a45ff1e4b2cc83159c9a639db8774a676b9de92096cae06a1521e8d25a",
+      "evidence": [
+        {
+          "sourceId": "s-fd6453a45ff1e4b2cc83159c9a639db8774a676b9de92096cae06a1521e8d25a",
+          "sourceHash": "f34768bd844ce169517deb479f55ef75b8a4e9e5ef563c0adfed7bea662475d9",
+          "first": 62,
+          "last": 123,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        }
+      ]
+    },
+    {
+      "type": "EXPLAINS",
+      "fromClaim": "lucy-search-overview",
+      "targetSourceId": "s-66fc9e219d5bef1dd7f9255b03eb398a0f5e15a7523b94599b3af751d0ed85b2",
+      "evidence": [
+        {
+          "sourceId": "s-66fc9e219d5bef1dd7f9255b03eb398a0f5e15a7523b94599b3af751d0ed85b2",
+          "sourceHash": "2071df23973f3543100bd7ace2c990f02d741e45bc865ffd4141a55a6772040c",
+          "first": 59,
+          "last": 109,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        }
+      ]
+    },
+    {
+      "type": "EXPLAINS",
+      "fromClaim": "lucy-search-setup",
+      "targetSourceId": "s-eb046f668490f9dae17763917c6dfd35ff0a687b7d7548098e9c3fb9bd41ba69",
+      "evidence": [
+        {
+          "sourceId": "s-eb046f668490f9dae17763917c6dfd35ff0a687b7d7548098e9c3fb9bd41ba69",
+          "sourceHash": "2f1210411c829f1798fa1ab846ad1de2ba7571673e74fa0a8253e271cfc50a59",
+          "first": 108,
+          "last": 142,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-eb046f668490f9dae17763917c6dfd35ff0a687b7d7548098e9c3fb9bd41ba69",
+          "sourceHash": "2f1210411c829f1798fa1ab846ad1de2ba7571673e74fa0a8253e271cfc50a59",
+          "first": 167,
+          "last": 191,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        }
+      ]
+    },
+    {
+      "type": "EXPLAINS",
+      "fromClaim": "lucy-search-setup",
+      "targetSourceId": "s-5a3c7c8736c7788b989020edd633a9ac6a9ca1388321848bb5502da875393900",
+      "evidence": [
+        {
+          "sourceId": "s-5a3c7c8736c7788b989020edd633a9ac6a9ca1388321848bb5502da875393900",
+          "sourceHash": "1573450df06805da7fff6e7d86ecaefb04b7f94e9246535f12498f7fc657b4f4",
+          "first": 44,
+          "last": 62,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        }
+      ]
+    },
+    {
+      "type": "EXPLAINS",
+      "fromClaim": "lucy-search-query",
+      "targetSourceId": "s-66fc9e219d5bef1dd7f9255b03eb398a0f5e15a7523b94599b3af751d0ed85b2",
+      "evidence": [
+        {
+          "sourceId": "s-66fc9e219d5bef1dd7f9255b03eb398a0f5e15a7523b94599b3af751d0ed85b2",
+          "sourceHash": "2071df23973f3543100bd7ace2c990f02d741e45bc865ffd4141a55a6772040c",
+          "first": 43,
+          "last": 47,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-66fc9e219d5bef1dd7f9255b03eb398a0f5e15a7523b94599b3af751d0ed85b2",
+          "sourceHash": "2071df23973f3543100bd7ace2c990f02d741e45bc865ffd4141a55a6772040c",
+          "first": 59,
+          "last": 106,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        }
+      ]
+    },
+    {
+      "type": "EXPLAINS",
+      "fromClaim": "lucy-search-query",
+      "targetSourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85",
+      "evidence": [
+        {
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85",
+          "sourceHash": "b24c497bcc838841e675da78ca73549bf52fd60c82acd54b63dad9700884c655",
+          "first": 167,
+          "last": 177,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85",
+          "sourceHash": "b24c497bcc838841e675da78ca73549bf52fd60c82acd54b63dad9700884c655",
+          "first": 338,
+          "last": 417,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        }
+      ]
+    },
+    {
+      "type": "EXPLAINS",
+      "fromClaim": "lucy-search-query",
+      "targetSourceId": "s-d111626e9ec10010306193f86cd38d73a036d6472a376649365b20036f138de9",
+      "evidence": [
+        {
+          "sourceId": "s-d111626e9ec10010306193f86cd38d73a036d6472a376649365b20036f138de9",
+          "sourceHash": "5f17ab53cc1023e7e5b0bcdff5cc0a2dbe7b8eb18d73a2ce33145e8c1e7067f4",
+          "first": 39,
+          "last": 55,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        }
+      ]
+    },
+    {
+      "type": "EXPLAINS",
+      "fromClaim": "lucy-search-results",
+      "targetSourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85",
+      "evidence": [
+        {
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85",
+          "sourceHash": "b24c497bcc838841e675da78ca73549bf52fd60c82acd54b63dad9700884c655",
+          "first": 67,
+          "last": 92,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85",
+          "sourceHash": "b24c497bcc838841e675da78ca73549bf52fd60c82acd54b63dad9700884c655",
+          "first": 103,
+          "last": 111,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85",
+          "sourceHash": "b24c497bcc838841e675da78ca73549bf52fd60c82acd54b63dad9700884c655",
+          "first": 180,
+          "last": 192,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85",
+          "sourceHash": "b24c497bcc838841e675da78ca73549bf52fd60c82acd54b63dad9700884c655",
+          "first": 315,
+          "last": 335,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85",
+          "sourceHash": "b24c497bcc838841e675da78ca73549bf52fd60c82acd54b63dad9700884c655",
+          "first": 423,
+          "last": 453,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        }
+      ]
+    },
+    {
+      "type": "EXPLAINS",
+      "fromClaim": "lucy-search-results",
+      "targetSourceId": "s-b3d17f803d43758a75c19ff9dc2903c20ef5fb6cd103f8c02e0cb4ee8e81aebf",
+      "evidence": [
+        {
+          "sourceId": "s-b3d17f803d43758a75c19ff9dc2903c20ef5fb6cd103f8c02e0cb4ee8e81aebf",
+          "sourceHash": "524c6db54347b6deb56015e86c4b11525072a34babfc1bda3164ce3be1b57d2a",
+          "first": 37,
+          "last": 79,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-b3d17f803d43758a75c19ff9dc2903c20ef5fb6cd103f8c02e0cb4ee8e81aebf",
+          "sourceHash": "524c6db54347b6deb56015e86c4b11525072a34babfc1bda3164ce3be1b57d2a",
+          "first": 95,
+          "last": 155,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-b3d17f803d43758a75c19ff9dc2903c20ef5fb6cd103f8c02e0cb4ee8e81aebf",
+          "sourceHash": "524c6db54347b6deb56015e86c4b11525072a34babfc1bda3164ce3be1b57d2a",
+          "first": 181,
+          "last": 189,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        }
+      ]
+    },
+    {
+      "type": "EXPLAINS",
+      "fromClaim": "lucy-search-selection",
+      "targetSourceId": "s-66fc9e219d5bef1dd7f9255b03eb398a0f5e15a7523b94599b3af751d0ed85b2",
+      "evidence": [
+        {
+          "sourceId": "s-66fc9e219d5bef1dd7f9255b03eb398a0f5e15a7523b94599b3af751d0ed85b2",
+          "sourceHash": "2071df23973f3543100bd7ace2c990f02d741e45bc865ffd4141a55a6772040c",
+          "first": 61,
+          "last": 65,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-66fc9e219d5bef1dd7f9255b03eb398a0f5e15a7523b94599b3af751d0ed85b2",
+          "sourceHash": "2071df23973f3543100bd7ace2c990f02d741e45bc865ffd4141a55a6772040c",
+          "first": 85,
+          "last": 106,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        }
+      ]
+    },
+    {
+      "type": "EXPLAINS",
+      "fromClaim": "lucy-search-selection",
+      "targetSourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85",
+      "evidence": [
+        {
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85",
+          "sourceHash": "b24c497bcc838841e675da78ca73549bf52fd60c82acd54b63dad9700884c655",
+          "first": 214,
+          "last": 249,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85",
+          "sourceHash": "b24c497bcc838841e675da78ca73549bf52fd60c82acd54b63dad9700884c655",
+          "first": 271,
+          "last": 304,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85",
+          "sourceHash": "b24c497bcc838841e675da78ca73549bf52fd60c82acd54b63dad9700884c655",
+          "first": 393,
+          "last": 396,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85",
+          "sourceHash": "b24c497bcc838841e675da78ca73549bf52fd60c82acd54b63dad9700884c655",
+          "first": 430,
+          "last": 453,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        }
+      ]
+    },
+    {
+      "type": "EXPLAINS",
+      "fromClaim": "lucy-search-extension",
+      "targetSourceId": "s-eb046f668490f9dae17763917c6dfd35ff0a687b7d7548098e9c3fb9bd41ba69",
+      "evidence": [
+        {
+          "sourceId": "s-eb046f668490f9dae17763917c6dfd35ff0a687b7d7548098e9c3fb9bd41ba69",
+          "sourceHash": "2f1210411c829f1798fa1ab846ad1de2ba7571673e74fa0a8253e271cfc50a59",
+          "first": 186,
+          "last": 191,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-eb046f668490f9dae17763917c6dfd35ff0a687b7d7548098e9c3fb9bd41ba69",
+          "sourceHash": "2f1210411c829f1798fa1ab846ad1de2ba7571673e74fa0a8253e271cfc50a59",
+          "first": 211,
+          "last": 224,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        }
+      ]
+    },
+    {
+      "type": "EXPLAINS",
+      "fromClaim": "lucy-search-extension",
+      "targetSourceId": "s-fd6453a45ff1e4b2cc83159c9a639db8774a676b9de92096cae06a1521e8d25a",
+      "evidence": [
+        {
+          "sourceId": "s-fd6453a45ff1e4b2cc83159c9a639db8774a676b9de92096cae06a1521e8d25a",
+          "sourceHash": "f34768bd844ce169517deb479f55ef75b8a4e9e5ef563c0adfed7bea662475d9",
+          "first": 57,
+          "last": 159,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        }
+      ]
+    },
+    {
+      "type": "EXPLAINS",
+      "fromClaim": "lucy-search-extension",
+      "targetSourceId": "s-d111626e9ec10010306193f86cd38d73a036d6472a376649365b20036f138de9",
+      "evidence": [
+        {
+          "sourceId": "s-d111626e9ec10010306193f86cd38d73a036d6472a376649365b20036f138de9",
+          "sourceHash": "5f17ab53cc1023e7e5b0bcdff5cc0a2dbe7b8eb18d73a2ce33145e8c1e7067f4",
+          "first": 91,
+          "last": 115,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        }
+      ]
+    },
+    {
+      "type": "EXPLAINS",
+      "fromClaim": "lucy-search-extension",
+      "targetSourceId": "s-1cd220ebb8f60be5dc10feca7afec781ffe6e4bd7faaadbff2568f66e95593e7",
+      "evidence": [
+        {
+          "sourceId": "s-1cd220ebb8f60be5dc10feca7afec781ffe6e4bd7faaadbff2568f66e95593e7",
+          "sourceHash": "df946929bb46c36925eafe3495314444b81a895424038c1d4312e010114d61cb",
+          "first": 62,
+          "last": 70,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        }
+      ]
+    },
+    {
+      "type": "EXPLAINS",
+      "fromClaim": "lucy-search-location",
+      "targetSourceId": "s-ae73ce9e08dadce0bf9d4edc82f3b42c50eec841fbc693c79ccf38c172b79a34",
+      "evidence": [
+        {
+          "sourceId": "s-ae73ce9e08dadce0bf9d4edc82f3b42c50eec841fbc693c79ccf38c172b79a34",
+          "sourceHash": "f2d5733bf2fce457ba856826dcb30f6b80cc91cf1940f07ebf1bd8315ea720f1",
+          "first": 86,
+          "last": 118,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-ae73ce9e08dadce0bf9d4edc82f3b42c50eec841fbc693c79ccf38c172b79a34",
+          "sourceHash": "f2d5733bf2fce457ba856826dcb30f6b80cc91cf1940f07ebf1bd8315ea720f1",
+          "first": 120,
+          "last": 165,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        }
+      ]
+    },
+    {
+      "type": "EXPLAINS",
+      "fromClaim": "lucy-search-location",
+      "targetSourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85",
+      "evidence": [
+        {
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85",
+          "sourceHash": "b24c497bcc838841e675da78ca73549bf52fd60c82acd54b63dad9700884c655",
+          "first": 214,
+          "last": 249,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        }
+      ]
+    },
+    {
+      "type": "EXPLAINS",
+      "fromClaim": "lucy-search-caveats",
+      "targetSourceId": "s-d111626e9ec10010306193f86cd38d73a036d6472a376649365b20036f138de9",
+      "evidence": [
+        {
+          "sourceId": "s-d111626e9ec10010306193f86cd38d73a036d6472a376649365b20036f138de9",
+          "sourceHash": "5f17ab53cc1023e7e5b0bcdff5cc0a2dbe7b8eb18d73a2ce33145e8c1e7067f4",
+          "first": 57,
+          "last": 87,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        }
+      ]
+    },
+    {
+      "type": "EXPLAINS",
+      "fromClaim": "lucy-search-caveats",
+      "targetSourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85",
+      "evidence": [
+        {
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85",
+          "sourceHash": "b24c497bcc838841e675da78ca73549bf52fd60c82acd54b63dad9700884c655",
+          "first": 338,
+          "last": 361,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85",
+          "sourceHash": "b24c497bcc838841e675da78ca73549bf52fd60c82acd54b63dad9700884c655",
+          "first": 456,
+          "last": 463,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85",
+          "sourceHash": "b24c497bcc838841e675da78ca73549bf52fd60c82acd54b63dad9700884c655",
+          "first": 222,
+          "last": 232,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        },
+        {
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85",
+          "sourceHash": "b24c497bcc838841e675da78ca73549bf52fd60c82acd54b63dad9700884c655",
+          "first": 315,
+          "last": 335,
+          "descriptor": {
+            "hierarchy": [],
+            "page": null,
+            "slide": null,
+            "section": "",
+            "notes": false
+          }
+        }
+      ]
+    }
+  ],
+  "issues": [
+    "Bounded first knowledge batch: nine core Lucy search sources are selected; the other feature providers and all other groups remain unanalyzed by this batch.",
+    "These are source-grounded interpretation candidates. Structural acceptance checks hashes, IDs and locators; it grants no owner approval, semantic certification, publication or runtime validation.",
+    "Luciad API mentions preserve source-authored type tokens. Exact catalog identities and overloads are not selected by the agent.",
+    "Source/code discrepancies are cited in lucy-search-caveats; do not silently normalize them to the comments."
+  ]
+}

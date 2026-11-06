@@ -1,0 +1,320 @@
+{
+  "sdkVersion": "2024.0.07",
+  "contextDigest": "87d9ad1dd23ec4cce473233998c312275b2463b8b4156da4a08d8c71b625a6e5",
+  "sourceGroup": "g-lucy-search",
+  "groupingFile": "../lightspeed-2024.0.07-semantic-groups/groups.json",
+  "selectedSourceCount": 9,
+  "claimCount": 8,
+  "scope": [
+    "Bounded first knowledge batch: nine core Lucy search sources are selected; the other feature providers and all other groups remain unanalyzed by this batch.",
+    "These are source-grounded interpretation candidates. Structural acceptance checks hashes, IDs and locators; it grants no owner approval, semantic certification, publication or runtime validation.",
+    "Luciad API mentions preserve source-authored type tokens. Exact catalog identities and overloads are not selected by the agent.",
+    "Source/code discrepancies are cited in lucy-search-caveats; do not silently normalize them to the comments."
+  ],
+  "claims": [
+    {
+      "id": "lucy-search-overview",
+      "name": "Lucy search separates per-map orchestration from search providers",
+      "explanation": "The sample SearchAddOn connects a search field to a SearchManager created for each map component. Search providers implement ISearchService; they create ISearchTask instances, supply result renderers and decide what selecting a result does. The manager owns task execution and exposes the results through a table model, while SearchFieldFactory adapts query entry and result selection to that manager. This separation lets coordinate, model-data and place-name searches participate in the same search UI without putting their domain-specific search logic in the UI.",
+      "sources": [
+        {
+          "path": "src/samples/lucy/search/SearchAddOn.java",
+          "first": 167,
+          "last": 191,
+          "sourceId": "s-eb046f668490f9dae17763917c6dfd35ff0a687b7d7548098e9c3fb9bd41ba69"
+        },
+        {
+          "path": "src/samples/lucy/search/ISearchService.java",
+          "first": 62,
+          "last": 123,
+          "sourceId": "s-fd6453a45ff1e4b2cc83159c9a639db8774a676b9de92096cae06a1521e8d25a"
+        },
+        {
+          "path": "src/samples/lucy/search/ui/SearchFieldFactory.java",
+          "first": 59,
+          "last": 109,
+          "sourceId": "s-66fc9e219d5bef1dd7f9255b03eb398a0f5e15a7523b94599b3af751d0ed85b2"
+        }
+      ],
+      "apiTokens": []
+    },
+    {
+      "id": "lucy-search-setup",
+      "name": "Installing per-map search and sharing the worker pool",
+      "explanation": "On plugInto, SearchAddOn registers the enabled default service factories, creates one executor and installs a map-added listener. It also registers GXY and Lightspeed search-result layer factories. For a map, addSearchBoxToMap creates a SearchBoxAction with its own SearchManager and inserts the action into configured action bars. Each manager is constructed with services created for that map by registered ISearchServiceFactory instances; null service results are filtered out. The default executor has five low-priority daemon threads and permits core-thread timeout. Unplugging the add-on shuts down that executor. These are the observed sample lifecycle operations; this does not establish that every existing manager is explicitly disposed during unplugging.",
+      "sources": [
+        {
+          "path": "src/samples/lucy/search/SearchAddOn.java",
+          "first": 108,
+          "last": 142,
+          "sourceId": "s-eb046f668490f9dae17763917c6dfd35ff0a687b7d7548098e9c3fb9bd41ba69"
+        },
+        {
+          "path": "src/samples/lucy/search/SearchAddOn.java",
+          "first": 167,
+          "last": 191,
+          "sourceId": "s-eb046f668490f9dae17763917c6dfd35ff0a687b7d7548098e9c3fb9bd41ba69"
+        },
+        {
+          "path": "src/samples/lucy/search/SearchExecutorServiceFactory.java",
+          "first": 44,
+          "last": 62,
+          "sourceId": "s-5a3c7c8736c7788b989020edd633a9ac6a9ca1388321848bb5502da875393900"
+        }
+      ],
+      "apiTokens": [
+        "com.luciad.lucy.ILcyLucyEnv",
+        "com.luciad.lucy.util.TLcyGenericComposite",
+        "com.luciad.lucy.gui.TLcyActionBarUtil"
+      ]
+    },
+    {
+      "id": "lucy-search-query",
+      "name": "From search-field input to background search tasks",
+      "explanation": "SearchFieldFactory installs a popup backend that sends entered text to SearchManager.search, reads its result table and sends selected entries back to handleResult. It supplies a 750 ms input delay to the popup. SearchManager.search must run on the Swing Event Dispatch Thread; it cancels existing tasks and schedules the previous result container to clear. A nonempty query becomes a case-insensitive literal Pattern, so query characters are not interpreted as regular-expression syntax. The manager asks each service for tasks, sorts them with SearchTaskComparator and submits SwingWorker-based wrappers to the shared executor. Each wrapper calls the task search method on a worker thread and exposes exceptions through get() in done(). The separate task-order caveat below describes the actual comparator order.",
+      "sources": [
+        {
+          "path": "src/samples/lucy/search/ui/SearchFieldFactory.java",
+          "first": 43,
+          "last": 47,
+          "sourceId": "s-66fc9e219d5bef1dd7f9255b03eb398a0f5e15a7523b94599b3af751d0ed85b2"
+        },
+        {
+          "path": "src/samples/lucy/search/ui/SearchFieldFactory.java",
+          "first": 59,
+          "last": 106,
+          "sourceId": "s-66fc9e219d5bef1dd7f9255b03eb398a0f5e15a7523b94599b3af751d0ed85b2"
+        },
+        {
+          "path": "src/samples/lucy/search/SearchManager.java",
+          "first": 167,
+          "last": 177,
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85"
+        },
+        {
+          "path": "src/samples/lucy/search/SearchManager.java",
+          "first": 338,
+          "last": 417,
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85"
+        },
+        {
+          "path": "src/samples/lucy/search/ISearchTask.java",
+          "first": 39,
+          "last": 55,
+          "sourceId": "s-d111626e9ec10010306193f86cd38d73a036d6472a376649365b20036f138de9"
+        }
+      ],
+      "apiTokens": []
+    },
+    {
+      "id": "lucy-search-results",
+      "name": "Batching and federating asynchronous search results",
+      "explanation": "Tasks publish through the supplied ResultCollector. The manager stores pending results under a lock and restarts a Swing timer configured with a 200 ms delay; the constructor makes it coalescing and nonrepeating. On the Event Dispatch Thread, updateResultContainer performs a pending clear, drains the pending batch and hands it to SearchResultContainer. The container groups results by their originating service, orders services by increasing priority value, lets each service sort its own results, allocates a display budget of 50 and federates the best results from the services. Its federation step first takes up to two top hits from every service. Treat 50 as the sample allocation budget rather than a proven unconditional cap for arbitrary provider combinations. The manager cancels running tasks when a received batch brings the accumulated count to at least 500; this threshold is checked after adding a batch, so it is not a strict bound on accepted batch size.",
+      "sources": [
+        {
+          "path": "src/samples/lucy/search/SearchManager.java",
+          "first": 67,
+          "last": 92,
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85"
+        },
+        {
+          "path": "src/samples/lucy/search/SearchManager.java",
+          "first": 103,
+          "last": 111,
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85"
+        },
+        {
+          "path": "src/samples/lucy/search/SearchManager.java",
+          "first": 180,
+          "last": 192,
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85"
+        },
+        {
+          "path": "src/samples/lucy/search/SearchManager.java",
+          "first": 315,
+          "last": 335,
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85"
+        },
+        {
+          "path": "src/samples/lucy/search/SearchManager.java",
+          "first": 423,
+          "last": 453,
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85"
+        },
+        {
+          "path": "src/samples/lucy/search/SearchResultContainer.java",
+          "first": 37,
+          "last": 79,
+          "sourceId": "s-b3d17f803d43758a75c19ff9dc2903c20ef5fb6cd103f8c02e0cb4ee8e81aebf"
+        },
+        {
+          "path": "src/samples/lucy/search/SearchResultContainer.java",
+          "first": 95,
+          "last": 155,
+          "sourceId": "s-b3d17f803d43758a75c19ff9dc2903c20ef5fb6cd103f8c02e0cb4ee8e81aebf"
+        },
+        {
+          "path": "src/samples/lucy/search/SearchResultContainer.java",
+          "first": 181,
+          "last": 189,
+          "sourceId": "s-b3d17f803d43758a75c19ff9dc2903c20ef5fb6cd103f8c02e0cb4ee8e81aebf"
+        }
+      ],
+      "apiTokens": []
+    },
+    {
+      "id": "lucy-search-selection",
+      "name": "Distinguishing result selection, popup hiding and explicit clearing",
+      "explanation": "Selecting an entry routes it to the service that produced it through result.getSearchService().onResultChosen, then cancels running tasks and schedules result-container clearing. Hiding the popup invokes stopOngoingSearch; the implementation also cancels and schedules a clear, but does not call the services onClearSearchBox callbacks. Explicit cancellation through the search field invokes cancelAndClearCurrentSearchResults, which additionally calls onClearSearchBox on every service. Cancellation marks the collector cancelled as well as cancelling the SwingWorker, clears pending results under the same lock and ends progress. The collector rejects subsequent addResult calls once marked cancelled. dispose cancels and clears, immediately flushes the result container and stops its timer. Keeping these entry points separate matters because only explicit clear invokes provider cleanup.",
+      "sources": [
+        {
+          "path": "src/samples/lucy/search/ui/SearchFieldFactory.java",
+          "first": 61,
+          "last": 65,
+          "sourceId": "s-66fc9e219d5bef1dd7f9255b03eb398a0f5e15a7523b94599b3af751d0ed85b2"
+        },
+        {
+          "path": "src/samples/lucy/search/ui/SearchFieldFactory.java",
+          "first": 85,
+          "last": 106,
+          "sourceId": "s-66fc9e219d5bef1dd7f9255b03eb398a0f5e15a7523b94599b3af751d0ed85b2"
+        },
+        {
+          "path": "src/samples/lucy/search/SearchManager.java",
+          "first": 214,
+          "last": 249,
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85"
+        },
+        {
+          "path": "src/samples/lucy/search/SearchManager.java",
+          "first": 271,
+          "last": 304,
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85"
+        },
+        {
+          "path": "src/samples/lucy/search/SearchManager.java",
+          "first": 393,
+          "last": 396,
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85"
+        },
+        {
+          "path": "src/samples/lucy/search/SearchManager.java",
+          "first": 430,
+          "last": 453,
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85"
+        }
+      ],
+      "apiTokens": []
+    },
+    {
+      "id": "lucy-search-extension",
+      "name": "Extending Lucy search through a registered service factory",
+      "explanation": "The extension point is SearchAddOn.ISearchServiceFactory, registered as a service on the Lucy environment. SearchAddOn collects registered factories through TLcyGenericComposite when constructing the services for a map, calls each factory with that map and environment, and omits null returns. A service supplies tasks, result rendering, selection handling, clear handling, priority and result sorting. Tasks receive the manager-provided collector rather than implementing that collector themselves. GARSSearchAddOn is a concrete extension example: its plugInto registers a factory returning CoordinateSearchService with GARSAreaFormat. This supports describing the extension pattern from existing code; the examined spans do not establish a mechanism for hot-adding factories to managers that were already constructed.",
+      "sources": [
+        {
+          "path": "src/samples/lucy/search/SearchAddOn.java",
+          "first": 186,
+          "last": 191,
+          "sourceId": "s-eb046f668490f9dae17763917c6dfd35ff0a687b7d7548098e9c3fb9bd41ba69"
+        },
+        {
+          "path": "src/samples/lucy/search/SearchAddOn.java",
+          "first": 211,
+          "last": 224,
+          "sourceId": "s-eb046f668490f9dae17763917c6dfd35ff0a687b7d7548098e9c3fb9bd41ba69"
+        },
+        {
+          "path": "src/samples/lucy/search/ISearchService.java",
+          "first": 57,
+          "last": 159,
+          "sourceId": "s-fd6453a45ff1e4b2cc83159c9a639db8774a676b9de92096cae06a1521e8d25a"
+        },
+        {
+          "path": "src/samples/lucy/search/ISearchTask.java",
+          "first": 91,
+          "last": 115,
+          "sourceId": "s-d111626e9ec10010306193f86cd38d73a036d6472a376649365b20036f138de9"
+        },
+        {
+          "path": "src/samples/lucy/search/gars/GARSSearchAddOn.java",
+          "first": 62,
+          "last": 70,
+          "sourceId": "s-1cd220ebb8f60be5dc10feca7afec781ffe6e4bd7faaadbff2568f66e95593e7"
+        }
+      ],
+      "apiTokens": [
+        "com.luciad.lucy.ILcyLucyEnv",
+        "com.luciad.lucy.util.TLcyGenericComposite"
+      ]
+    },
+    {
+      "id": "lucy-search-location",
+      "name": "Showing and clearing a chosen geographic search result",
+      "explanation": "AbstractLocationSearchService handles a selected shape result by obtaining or creating a search-result model, cloning the result shape, replacing the model contents under a write lock and firing collected changes afterward. It makes the result layer visible and uses TLcyGenericMapUtil to fit the map to the result bounds and reference; an out-of-bounds fit produces a warning. A newly created result model is given the result reference and a SearchResultModelDescriptor, then added to the main view. onClearSearchBox removes the search-result model from the view when the result layer exists. The manager selection path invokes onResultChosen but does not itself call onClearSearchBox, whereas explicit search-box clearing does. This explains how a selected map marker can remain visible after popup results are cleared.",
+      "sources": [
+        {
+          "path": "src/samples/lucy/search/service/location/AbstractLocationSearchService.java",
+          "first": 86,
+          "last": 118,
+          "sourceId": "s-ae73ce9e08dadce0bf9d4edc82f3b42c50eec841fbc693c79ccf38c172b79a34"
+        },
+        {
+          "path": "src/samples/lucy/search/service/location/AbstractLocationSearchService.java",
+          "first": 120,
+          "last": 165,
+          "sourceId": "s-ae73ce9e08dadce0bf9d4edc82f3b42c50eec841fbc693c79ccf38c172b79a34"
+        },
+        {
+          "path": "src/samples/lucy/search/SearchManager.java",
+          "first": 214,
+          "last": 249,
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85"
+        }
+      ],
+      "apiTokens": [
+        "com.luciad.lucy.map.TLcyGenericMapUtil",
+        "com.luciad.util.concurrent.TLcdLockUtil",
+        "com.luciad.model.ILcdModel"
+      ]
+    },
+    {
+      "id": "lucy-search-caveats",
+      "name": "Two source comments disagree with the search implementation",
+      "explanation": "Do not repeat two comments as verified behavior. First, ISearchTask documents FAST tasks as executing first, but its FROM_FAST_TO_SLOW comparator compares relative durations in reversed order: FAST is 100 and SLOW is 1000. SearchTaskComparator delegates directly to that comparator and startNewSearch sorts using it, so the examined implementation orders SLOW before FAST. This describes submission order, not guaranteed concurrent completion order. Second, stopOngoingSearch is documented as preserving results, but its body calls clearResultContainerLater. The deferred update subsequently clears the container. These are source-level discrepancies in the examined 2024.0.07 sample, retained as interpretation caveats; no sample code was changed or run.",
+      "sources": [
+        {
+          "path": "src/samples/lucy/search/ISearchTask.java",
+          "first": 57,
+          "last": 87,
+          "sourceId": "s-d111626e9ec10010306193f86cd38d73a036d6472a376649365b20036f138de9"
+        },
+        {
+          "path": "src/samples/lucy/search/SearchManager.java",
+          "first": 338,
+          "last": 361,
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85"
+        },
+        {
+          "path": "src/samples/lucy/search/SearchManager.java",
+          "first": 456,
+          "last": 463,
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85"
+        },
+        {
+          "path": "src/samples/lucy/search/SearchManager.java",
+          "first": 222,
+          "last": 232,
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85"
+        },
+        {
+          "path": "src/samples/lucy/search/SearchManager.java",
+          "first": 315,
+          "last": 335,
+          "sourceId": "s-a2f8f6499d03f6e13ce5ad65eace1f426700bce9c8497704a39428cb77972e85"
+        }
+      ],
+      "apiTokens": []
+    }
+  ],
+  "analysisPackage": "b828a50cdaac0006cf93526a27b7255ae2847cc2ea5f311740c90a9aaf0296ec.json"
+}
