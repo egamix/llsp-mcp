@@ -152,4 +152,27 @@ class PrepareContextCommandTest {
         try { assertThrows(RuntimeException.class,()->prepare(root,"out"));assertFalse(Files.exists(temp.resolve("out"))); }
         finally { Files.deleteIfExists(root.resolve("escape.java"));Files.deleteIfExists(root.resolve("escape-dir")); }
     }
+
+    @Test void configurationResourcesRetainEvidenceAndCliServiceReplayWithoutOriginals() throws Exception {
+        Path root=Files.createDirectory(temp.resolve("configured"));
+        Files.createDirectories(root.resolve("src/samples/app"));Files.createDirectories(root.resolve("src/samples/addon"));Files.createDirectories(root.resolve("resources/samples"));
+        Files.writeString(root.resolve("index.xml"),"<index><sample main=\"samples.app.Main\"/></index>");
+        Files.writeString(root.resolve("src/samples/app/Main.java"),"package samples.app; class Main extends com.luciad.lucy.TLcyMain {static final String DEFAULT_ADD_ONS_FILE=\"samples/root.xml\";}");
+        Files.writeString(root.resolve("src/samples/addon/Addon.java"),"package samples.addon; class Addon {}");
+        Files.writeString(root.resolve("resources/samples/root.xml"),"<addonConfiguration><addons><addon><class>samples.addon.Addon</class><configFile>samples/root.cfg</configFile></addon></addons></addonConfiguration>");
+        Files.writeString(root.resolve("resources/samples/root.cfg"),"includeConfig=lucy/missing.cfg\n");
+        Files.writeString(root.resolve("resources/samples/unrelated.properties"),"label=hello");
+        var service=prepare(root,"configured-service");var output=new ByteArrayOutputStream();
+        assertEquals(0,CliMain.run(new String[]{"prepare-context","--samples",root.toString(),"--out",temp.resolve("configured-cli").toString(),"--sdk-version","v1"},new PrintStream(output),System.err));
+        var cli=ContextSnapshotStore.open(Path.of(output.toString().trim()));assertEquals(service.context(),cli.context());
+        var cfg=cli.context().units().stream().filter(u->u.path().equals("resources/samples/root.cfg")).findFirst().orElseThrow();
+        assertEquals(Kind.METADATA,cfg.kind());assertEquals(Membership.APPLICATION,cfg.membership());
+        var old=service.context();Files.writeString(root.resolve("resources/samples/root.cfg"),"includeConfig=lucy/changed.cfg\n");
+        assertNotEquals(old.digest(),prepare(root,"changed-config").context().digest());
+        Files.move(root,temp.resolve("moved-configured"));
+        assertTrue(ContextSnapshotStore.open(cli.directory()).content(new Evidence(cfg.id(),cfg.sourceHash(),1,cfg.lines(),cfg.descriptor()),4096).contains("lucy/missing.cfg"));
+        Path bad=Files.createDirectory(temp.resolve("hostile"));Files.createDirectories(bad.resolve("resources/samples"));
+        Files.writeString(bad.resolve("resources/samples/unused.xml"),"<!DOCTYPE x SYSTEM 'https://example.com/x'><x/>");
+        assertThrows(IllegalArgumentException.class,()->prepare(bad,"rejected-config"));assertFalse(Files.exists(temp.resolve("rejected-config")));
+    }
 }

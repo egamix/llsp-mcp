@@ -3,7 +3,7 @@
 Start here. This page replaces reading `sprint-status.yaml`, `epics.md`, the deferred-work log and
 the old proposals for status. Those files still exist because the BMAD tooling reads them; this
 page is the plain version. **Update it whenever a Work Item changes state.**
-Last documentation refresh: 2026-11-03. Guides (3.5), Docling conversion (9.1), and sample context preparation (3.7) are complete. Model analysis and contextual publication (3.8–3.11) remain approved backlog.
+Last documentation refresh: 2026-11-06. Guides (3.5), Docling conversion (9.1), and sample context preparation (3.7) are complete. Story 3.8 implements a current-agent draft handoff and offline acceptance. The Lightspeed sample catalogue covers all 2,038 Java files; grounded implementation analysis and contextual publication/workflow (3.9–3.11) remain backlog. Automated provider adapters are deferred.
 
 ## What it is
 
@@ -37,8 +37,8 @@ Decided 2026-10-29:
 Decided 2026-11-02:
 
 - Ingestion should retain what guides teach and how sample applications implement concepts across files and APIs.
-- Existing sample folders/package layout supply grouping; the analysis model explains that structure.
-- Choose a paid coding agent or local/self-hosted LLM through configurable adapters, including LiteLLM/Ollama options.
+- The original folder-based grouping decision is superseded by the verified 2026-11-04 import-reachability prerequisite. Launch roots seed application identities; imports, same-package peers and supported source/configuration references determine membership. The 2026-11-06 grouping fix retains Lucy defaults within the existing sample-preparation boundary. The analysis model explains the retained structure.
+- The original paid-agent and LiteLLM/Ollama adapter requirements are retained as deferred work. On 2026-11-04 the owner chose the current coding agent directly for the initial handoff; 3.8 provides common draft instructions and offline `accept-analysis` instead of automated adapters.
 - Generated explanations are reviewed in a batch before publication. Their source evidence and derived status remain visible.
 - Preparation may use the selected provider. Deterministic compilation and serving stay offline and need no model/provider credentials.
 - The contextual-ingestion amendment excludes webpage work. The owner subsequently restored the webpage as a separate deferred feature (11), without changing pipeline delivery. Docling conversion (9.1) remains done.
@@ -48,12 +48,11 @@ The `context/1` and `analysis-package/1` technical formats were owner-ratified o
 
 Noted 2026-11-02:
 
-- **Before starting 3.8** (contextual analysis with a model): ask the owner whether to run a small first round of the
-  real-task check (10.1) first. 3.8–3.11 are the expensive part, and nobody has measured yet
-  whether the ingested guides and samples help agents. Details: `epics.md`, "Before starting
-  Story 3.8".
+- **3.8 pre-start check satisfied 2026-11-04:** the owner counted existing agent comparisons as the initial check and directed proceeding. Formal evaluation (10.1) remains incomplete. The owner also approved the current-agent handoff scope; automated provider requirements remain deferred.
 
 ## Next, in this order
+
+The current grouping deliverable is the [unified Lightspeed 2024.0.07 catalogue](../_bmad-output/implementation-artifacts/analysis/lightspeed-2024.0.07-catalogue/catalogue.md): 218 applications, 34 feature/helper groups and 62 shared-helper groups, with purposes, member files and retained dependencies. All 2,038 Java files appear in named groups. The 175 launcher-unassigned files remain visible as that separate ownership status. This catalogue is validated preparation data; MCP serving does not consume it yet.
 
 1. **Guides, PDFs and slide decks** (3.5 and Feature 9). A docling step converts PDF and PPTX
    files to markdown before ingest, recording the source file and page or slide for citations
@@ -63,7 +62,7 @@ Noted 2026-11-02:
    (9.3). Built: the conversion worker (9.1, `tools/docling-convert/`) and the guides ingester
    (3.5, allowlisted HTML and converted markdown). Not built: 9.2 (source kind, page/slide
    citations) and 9.3. Approval metadata (3.3) can proceed alongside this source work.
-2. **Contextual understanding** (3.7–3.11). Sample context preparation and frozen contracts (3.7) are complete. Provider adapters, analysis, stored retrieval and the complete resumable workflow (3.8–3.11) follow: preserve sample/application and guide context, analyze it, review frozen output, then store concepts and cross-file implementation explanations with code/API/section citations. Search, record fetch and relationships use the existing six tools. Import-reachability grouping is planned before 3.9; current grouping uses launch-index roots and package layout. Javadoc supplies API facts; the model does not invent verified APIs. This is normal guide/sample ingestion, not an optional detached utility. Partial/failing/review-waiting analysis must remain visible; Javadoc-only ingestion stays model-free.
+2. **Contextual understanding** (3.7–3.11). Sample context preparation and frozen contracts (3.7) are complete. The current-agent handoff and offline draft acceptance (3.8) are implemented; grounded analysis, stored retrieval and the complete resumable workflow (3.9–3.11) follow: preserve sample/application and guide context, analyze it, review frozen output, then store concepts and cross-file implementation explanations with code/API/section citations. Search, record fetch and relationships use the existing six tools. Configuration-aware grouping is verified on the owner-confirmed Lightspeed 2024.0.07 samples: 175 of 2,038 Java files remain unassigned, down from the correct 296-file baseline. All Java bytes, source IDs and example IDs are preserved; 195 XML/CFG/properties resources are newly retained (221 metadata total). Literal reflection, exact local type references and supported Lucy defaults contribute source evidence. Every membership change and the missing/ambiguous/unsupported configuration limits are recorded in [the verification](../_bmad-output/implementation-artifacts/verification/PRE-3-9-LUCY-CONFIGURATION.md). Providers, servlets and non-launcher context models remain separate; semantic analysis is still 3.9. Javadoc supplies API facts; the model does not invent verified APIs. This is normal guide/sample ingestion, not an optional detached utility. Partial/failing/review-waiting analysis must remain visible; Javadoc-only ingestion stays model-free.
 3. **Approved practices and workflows** (3.3, 3.4, 3.6). "How we do it here" notes, written as
    markdown in git, approved by a person, then ingested with a quality label. Agents never write
    into the live index.
@@ -119,7 +118,7 @@ Recorded in code reviews and not rechecked since, so some may be fixed.
 |---|---|---|
 | 1 | Project skeleton, ingest command | Done |
 | 2 | Javadoc extraction and storage | Done |
-| 3 | Samples, guides, contextual knowledge, workflows, practices | Samples, guides (3.5), and ratified/verified context preparation (3.7) done; 3.8–3.11 remain backlog; next steps 1–3 |
+| 3 | Samples, guides, contextual knowledge, workflows, practices | Samples, guides (3.5), and ratified/verified context preparation (3.7) done; 3.8 current-agent handoff implemented; 3.9–3.11 remain backlog; automated adapters deferred; next steps 1–3 |
 | 4 | Search (exact + keyword) | Done; vector part parked |
 | 5 | The MCP tools | Six tools work; some Work Items open for polish |
 | 6 | Builds and activation | Minimum slice works; 6.1, 6.2, 6.5 not closed; 6.3, 6.4 left |
@@ -152,4 +151,4 @@ Recorded in code reviews and not rechecked since, so some may be fixed.
 The dated proposals and reports are history, not competing specifications. `_bmad/` and
 `.agents/` hold workflow tooling.
 
-Story 9.2 implements validated converted-Guide provenance, source-kind search/display, lower-weight informal notes, and retained Markdown context for 3.9. Extraction coverage does not establish contextual analysis or enrichment completion. Schema/4 and content/2 require rebuilds; technical format review remains pending. Provider execution and orchestration remain with Stories 3.8-3.11; offline converter packaging remains Story 9.3.
+Story 9.2 implements validated converted-Guide provenance, source-kind search/display, lower-weight informal notes, and retained Markdown context for 3.9. Extraction coverage does not establish contextual analysis or enrichment completion. Schema/4 and content/2 require rebuilds; technical format review remains pending. Current-agent draft acceptance is 3.8; semantic analysis/publication/orchestration remain 3.9-3.11 and automated provider execution is deferred; offline converter packaging remains Story 9.3.

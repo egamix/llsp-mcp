@@ -14,7 +14,7 @@ cli prepare-context --samples <project> --out <preparation-dir> --sdk-version 20
 The command prints `<preparation-dir>/<context-digest>`. The reusable operation is
 `ContextPreparationService.prepare(samples, sdk, layout, BundleWriter)`; the command is only an
 argument adapter. `ContextSnapshotStore.writer(out, samples)` implements its storage port.
-Future workflow coordination can call this operation directly. Provider execution is 3.8,
+Future workflow coordination can call this operation directly. Current-agent draft acceptance is 3.8,
 contextual publication through existing stores is 3.10, and workflow integration is 3.11.
 
 A bundle contains `manifest.json` and `sources/<raw-sha256>` files, deduplicated **within that
@@ -35,15 +35,50 @@ this operation. Each source is at most 8 MiB; admitted source bytes total at mos
 
 ## Grouping profiles and partial coverage
 
-`luciad-launch-index/1` was established by inspecting the installed LuciadFusion 2024.1.10 sample
-tree, its `index.xml`, `encoder.geojson.bat`, and `src/samples` folders on 2026-11-02. An index
-entry such as `<sample main="samples.encoder.geojson.Main"/>` identifies the existing
-`src/samples/encoder/geojson/Main.java`. Its package directory is an application root. The
-longest matching declared root owns nested packages. Different roots stay distinct even when
-they import the same helper. `src/samples/common` is shared **only in this inspected profile**;
-there is no general rule that arbitrary folders named `common` are shared. Entry classes are
-hints, not a claim that a sample builds or runs. XML is scanned for this exact bounded form;
-no XML entities, DTDs or external resources are resolved. Missing entry source is reported.
+`luciad-import-reachability/2` extends the import-based `/1` profile with literal reflective
+dependencies; both replace the original folder-based `luciad-launch-index/1` profile. An inspected launch entry such as `<sample main="samples.encoder.geojson.Main"/>`
+identifies `src/samples/encoder/geojson/Main.java`. Each retained launch package/root keeps its
+application identity; multiple indexed entry classes in that root are seeds of the same application.
+From those seeds, preparation follows non-static `samples.*` imports transitively. Wildcards cover
+an exact package, nested-type imports reach their retained outer source, and implicit same-package
+references include peer files. A source reached by one application is `APPLICATION`, by multiple
+applications is `SHARED`, and by none is `UNASSIGNED`. Folder names such as `common` confer no status.
+Nested packages require reachable imports; being under an application folder alone is insufficient.
+
+Cycles terminate through visited-source/package sets. At most 100,000 explicit dependency edges,
+1,000,000 traversal steps and 100,000 retained shared-source references are allowed; exhaustion
+rejects with `GROUPING_EDGE_LIMIT` or `GROUPING_WORK_LIMIT` instead of emitting partial membership.
+Invalid/partially parsed sources and duplicate package/file type identities do not enter the graph.
+Seeds and imported type names must match locally declared type records, including nested types; a
+matching filename alone cannot establish a launch class or a nested member.
+Missing main sources, unusable seeds, unresolved sample imports and ambiguous source types remain
+explicit issues. Shared-source hints include direct imported shared files and same-package peers;
+they are structural hints, not semantic/API proof.
+
+Literal `Class.forName("samples.pkg.Type")` and `java.lang.Class.forName` calls add source
+edges, including the three-argument form, binary nested names (`Outer$Inner`) and object-array
+names (`[Lsamples.pkg.Type;`). AST inspection excludes comments, plain strings and unrelated
+receivers. Targets must match retained local declarations; no classes are loaded or executed.
+Computed names, unsupported overloads and missing targets yield `UNRESOLVED_SAMPLE_REFLECTION`
+with source/line and reason. At most 10,000 recognized references are retained per file; these
+references and their edges share the existing grouping budgets.
+
+Unqualified `Class` calls use syntax-based lexical binding checks for declarations, parameters,
+local statements, named/anonymous/enum/record fields, try resources, common Java 21 pattern
+branches/guards and switch entries. Known competing imports or same-package/wildcard Class
+bindings suppress those receivers. An explicit `java.lang.Class` import wins over package/wildcard
+bindings; qualified calls check the `java` root binding. These checks do not provide full inherited
+or classpath-based Java binding/flow resolution. Only actual top-level/member declarations enter
+an exact binary-name index, including additional top-level types in another-named source file;
+colliding binary names remain ambiguous. Local/anonymous compiler-generated class names are not
+guessed. Both per-file declared types and recognized references are limited to 10,000.
+
+Static-only imports, fully-qualified-only ordinary type usages, extra top-level types in ordinary
+import resolution, computed/other reflection APIs, configured plugins and resource loading
+may require explicit layout overrides or later analysis. XML still matches only the inspected bounded launch-entry form; no XML entities, DTDs or
+external resources are resolved. Source/application IDs remain stable; the new profile/recipe and
+changed membership produce new context digests. Reprepare before analyzing; stale analysis bound to
+an older context cannot be reused. Existing context/1 bundles remain readable, with no format migration.
 
 For this enclosing `samples` root, retained source paths include `src/`, while `recordIds` use
 the canonical paths relative to `samples/src`, matching the existing documented example ingest
@@ -56,6 +91,9 @@ grouping, and needs explicit roots for membership. No record association claims 
 {"version":"sample-layout/1","roots":["apps/first","apps/second"],"shared":["helpers"]}
 ```
 
+The new automatic-profile work/edge budgets do not change explicit-override admission; existing
+unit, per-unit reference and snapshot bounds still apply.
+
 Nested declared application roots use the longest match; roots and shared directories cannot
 overlap. Unmatched sources remain `UNASSIGNED`. Missing roots, parse issues, source/package
 mismatches and missing launch sources remain visible in `issues`. With no recognized index or
@@ -64,12 +102,29 @@ unrecognized layout. A package declaration must agree with its source path suffi
 default package does not assert package hierarchy. Structural membership and non-static shared
 import hints never merge applications or establish exact API identity.
 
-The real installation smoke retained 1,162 units (1,141 Java), found 142 application groups,
+The historical folder-profile smoke (2026-11-02) retained 1,162 units (1,141 Java), found 142 application groups,
 665 application members and 181 shared units, and left 316 units unassigned (including launch
 metadata). Its 341 issues comprised 46 missing launch sources and 295 unassigned Java sources.
 This verifies that profile against this installation, **not complete application coverage**,
 guide extraction, semantic correctness, compilation, runtime compatibility of samples, or
 held-out evaluation. Tests also use wholly synthetic layouts; no proprietary source is checked in.
+
+The initial import `/1` rerun (2026-11-04) retains the same 1,162 units and 1,141 Java sources.
+Across 142 seeded roots, 485 Java sources belong uniquely to applications, 539 are shared and 117
+remain unassigned (down from 295). There are 117 distinct application IDs among uniquely owned
+Java units; roots whose files are entirely shared are still seeded, not missing. The `application` membership
+field alone cannot enumerate such roots. Retained `index.xml` evidence and the main units'
+`entryHints` preserve the root/entry association; application IDs can be derived with the existing
+`PreparationContext.applicationId(sdk, root)` function. The 21 metadata
+units remain unassigned. All 46 missing indexed main sources remain reported. Identical replay
+preserved the context digest and manifest bytes/timestamp. See the
+[grouping verification](../../_bmad-output/implementation-artifacts/verification/PRE-3-9-IMPORT-GROUPING.md).
+
+The literal-reflection `/2` rerun retains the same sources and example identities, with 485
+unique members, 544 shared and **112 unassigned Java files**. Five advanced time-toolbar sources
+moved from unassigned to shared through the retained `TimeToolbarFactory` reflective call.
+There are 6,507 shared-source hints; 46 missing main sources and one computed reflective name
+remain explicit. Deterministic replay passed. See the [reflection verification](../../_bmad-output/implementation-artifacts/verification/PRE-3-9-LITERAL-REFLECTION.md).
 
 ## Context and evidence contract
 
@@ -109,7 +164,8 @@ timestamps, credentials, or an active build ID.
   Unit fields are ID, path, source hash, decimal bytes, decimal lines, kind, package, membership,
   application; arrays `imports`, `records`, `shared`, `entries`; then descriptor array `hierarchy`,
   page, slide, section, notes. The recipe digest uses `context-recipe/1` with `java-parser/21`,
-  `launch-index/1`, `no-exact-proof`.
+  `luciad-import-reachability/2`, `no-exact-proof` for the automatic import/reflection profile; explicit
+  overrides and unknown layouts retain the original `launch-index/1` recipe component.
 * Analysis: domain `analysis-package/1`, context digest, provider name, model, configuration
   digest, analysis recipe digest, claim count. Each claim contributes ID, classification,
   concept, explanation, evidence count and references, then API-mention count; each mention
@@ -162,3 +218,59 @@ because these offline formats were added.
 `GuideContextPreparationService.prepare(guides, sdk, out)` retains allowlisted frozen Markdown in an independent `ContextSnapshotStore`. It performs bounded offline extraction and never reads PDF/PPTX originals or executes a provider. The existing context/1 format and validation remain unchanged: one GUIDE unit per file, original raw Markdown SHA-256, canonical guide record IDs, and a file descriptor. Maximum retained Markdown file size is 1 MiB, aggregate source bytes 256 MiB, unit count 10,000, and manifest 16 MiB. Oversized inputs reject preparation.
 
 `GuideContextExtractor.sections(store, sourceId, maxBytes)` selects verified retained evidence and returns ordered sections, original provenance/ranges, Markdown line ranges, and separate NOTE blocks labelled `notes`. Section metadata is separate from context/1 descriptors; notes are informal evidence. Raw Markdown hashes survive CRLF normalization during selection. Reopening and selection reject missing/altered blobs. Analysis-only changes reuse this retained bundle and require no reconversion. Extraction issues are preserved; extraction alone establishes no analysis, approval or enriched-workflow completion. Workflow/CLI orchestration remains Story 3.11.
+
+
+## Accept an agent draft (Story 3.8)
+
+The operator runs their current coding agent with the [copyable handoff instructions](../agent-analysis-instructions.md).
+`analysis-draft/1` is an authoring input, not a replacement for the ratified `analysis-package/1`.
+[analysis-draft.schema.json](analysis-draft.schema.json) requires exactly `version`, nonempty
+`claims`, `associations` and `issues`; nested claim, API-mention, association and evidence fields
+reuse the ratified package contract. The same file's `$defs.selection` describes the separate
+`{"sourceIds":[...]}` input: nonempty, unique, valid IDs from the admitted context. Every claim,
+API-mention and association reference and every association target must be within this selection.
+Selected blobs must exist and verify. The backend opens the entire admitted bundle, so corrupt
+unselected retained evidence also invalidates the bundle.
+
+Draft/selection admission rejects unknown/missing/duplicate fields, trailing JSON, unsupported
+versions, coercion (including numeric text and fractional integer fields), empty claims/selection,
+invalid evidence and unselected targets. Arrays have at most 10,000 entries, JSON depth 32 and
+input/output JSON at most 16 MiB. Text is at most 4,096 characters, API tokens 1,024; recipe bytes
+are at most 1 MiB. Recipe bytes may be empty but must be the actual instruction recipe used.
+Provider/model labels are required nonblank strings (4,096 characters maximum); explicitly use
+`unknown` when unavailable. No provider/network is called; usage and cost remain unknown.
+
+Acceptance hashes raw recipe bytes with SHA-256. The configuration digest uses the existing
+UTF-8 length framing with domain `analysis-acceptance-configuration/1`, provider name, model,
+decimal selected-source count, then selected source IDs sorted lexically. Paths and selection
+file ordering are excluded. Java creates/validates the existing package and verifies actual
+blob-backed evidence. It writes a separate digest-named artifact atomically and reopens it.
+Replay checks the existing package and bytes; conflicting files reject without overwrite.
+A create-new `.accept-analysis.lock` serializes cooperating writers in an output directory;
+concurrent attempts fail `OUTPUT_BUSY`, and a crash may require operator removal of the stale
+lock after checking that no writer remains. Atomic-move failure rejects without a fallback.
+Output within the context, linked/junction paths (including input ancestors), and UNC/network
+paths reject before candidate writes. Acceptance does not modify sources or active stores.
+
+From the repository root, after `./app/gradlew.bat -p app --offline :cli:installDist`, this complete
+synthetic example needs no model, download or proprietary input:
+
+```powershell
+$taskFixtures=(Resolve-Path docs/contracts/fixtures/contextual).Path
+$taskContext=Join-Path $taskFixtures 'ab095fc52f9767a86ed7910107734119510768e3984cad6aa568ead5e40473c1'
+$taskOutput=Join-Path (Get-Location) '.tmp/story38-candidates'
+& ./app/cli/build/install/cli/bin/cli.bat accept-analysis `
+  --context $taskContext --draft (Join-Path $taskFixtures 'analysis-draft.example.json') `
+  --sources (Join-Path $taskFixtures 'analysis-selection.example.json') `
+  --provider synthetic --model unknown --recipe (Join-Path $taskFixtures 'agent-analysis-recipe.txt') `
+  --out $taskOutput
+if ($LASTEXITCODE -ne 0) { throw 'Synthetic draft rejected' }
+```
+
+Run the same command again to validate immutable offline replay. The expected output filename
+is `19ba12713c7b08d6cb319ff95bb79b8e1875645e86d75863bd1feb60ae3da1cb.json`.
+`acceptance.expected.json` records independently calculated configuration/recipe/output digests;
+`python -m unittest discover -s tools/contracts -p test_contextual_preparation.py` recomputes them.
+The synthetic claim cites both Java and guide-note evidence. Acceptance checks structural grounding
+and actual bytes, not semantic truth or an approval. Automated provider adapters are deferred;
+3.9 owns semantic quality, 3.10 publication, and 3.11 orchestration. Its import-grouping prerequisite is verified separately.

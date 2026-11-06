@@ -17,7 +17,7 @@ public final class ContextPreparationService {
             var files=SourceAdmission.enumerateContained(samples);var sources=new TreeMap<String,byte[]>();long total=0;
             for(Path file:files) {
                 String path=SourceAdmission.relative(root,file);
-                if(!(path.endsWith(".java") || path.equals("index.xml") || path.endsWith(".bat") || path.endsWith(".sh") || path.equals("readme.txt")))continue;
+                if(!(path.endsWith(".java") || path.equals("index.xml") || path.endsWith(".bat") || path.endsWith(".sh") || path.equals("readme.txt") || LucyConfigurationResolver.admitted(path)))continue;
                 if(sources.size()>=PreparationContext.MAX_UNITS)throw PreparationContext.invalid("UNIT_LIMIT");
                 byte[] bytes=SourceAdmission.read(file);total+=bytes.length;
                 if(total>MAX_SOURCE_BYTES)throw PreparationContext.invalid("SOURCE_BYTES_LIMIT");sources.put(path,bytes);
