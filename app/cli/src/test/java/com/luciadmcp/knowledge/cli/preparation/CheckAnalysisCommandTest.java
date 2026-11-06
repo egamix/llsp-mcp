@@ -80,9 +80,11 @@ class CheckAnalysisCommandTest {
         assertEquals(report.claims().size(),report.summary().claims());
         assertEquals(report.summary().claims(),report.summary().grounded()+report.summary().withheld()+report.summary().incomplete());
         assertNotNull(ContextSnapshotStore.readAnalysis(accepted,store));
-        var units=report.units().stream().collect(java.util.stream.Collectors.toMap(GroundingCheckService.UnitCoverage::unit,u->u));
-        assertEquals(4,units.size(),"two applications and two guides; the shared helper is no unit");
-        assertTrue(units.values().stream().allMatch(u->u.grounded()>0));
+        // Units: both applications and only the guide sections whose lines grounded claims cite; the shared helper is no unit.
+        var units=report.units().stream().collect(java.util.stream.Collectors.toMap(GroundingCheckService.UnitCoverage::label,
+                GroundingCheckService.UnitCoverage::covered,(a,b)->a,TreeMap::new));
+        assertEquals(Map.of("apps/routes",true,"apps/tracks",true,"layers-deck.md :: Demo layers > Creating a layer",true,
+                "layers-deck.md :: Demo layers > Prerequisites",true,"styling-article.html :: Styling demo layers > Line styles",true),units);
         assertTrue(EgressGuard.violations().isEmpty(),EgressGuard.violations().toString());
     }
 

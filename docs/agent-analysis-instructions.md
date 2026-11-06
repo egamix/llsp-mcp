@@ -153,8 +153,11 @@ take minutes. Fix withheld claims in a new draft; never edit the package or the 
   --recipe recipe.txt --provider <name-or-unknown> --model <name-or-unknown> [--format json]
 ```
 
-Units are the bundle's applications and guide files. `COVERED` units have a checked candidate with
-a grounded claim citing them, unchanged member sources and the same recipe bytes and labels; skip
-them. `STALE` names the changed input; `MISSING` units have no grounded coverage. Select the
-listed unit's sources (`--format json` lists them) for the next agent run, accept and check that
-draft, and rerun the status. Unchecked candidates are counted and cover nothing.
+Units are the bundle's applications and guide sections. An application is covered only by a
+grounded `application:` claim that cites every member file; a guide section only by grounded claims
+citing lines inside it. `COVERED` units also need unchanged members, shared helpers and cited
+sources (guides included) and the same recipe bytes and labels; skip them. `STALE` names the
+changed input; `MISSING` units have no grounded coverage. Use the unit's listed `sourceIds`
+(`--format json`) as the selection for the next agent run (it includes shared helpers and previously
+cited sources), accept and check that draft, and rerun the status. Unchecked candidates are counted
+and cover nothing.

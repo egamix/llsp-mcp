@@ -21,8 +21,10 @@ grades each claim offline against the bundle and a published catalog build and w
 `<digest>.grounding.json` beside the package: claims are `GROUNDED`, `WITHHELD` or `INCOMPLETE`,
 API mentions `EXACT`, `AMBIGUOUS`, `UNRESOLVED`, `INCOMPLETE` or `UNSUPPORTED`. Opening a full build
 takes a few minutes. `cli analysis-status --context <bundle> --candidates <candidates> --recipe recipe.txt --provider <name> --model <name> [--format json]`
-lists each application and guide as `COVERED`, `STALE` or `MISSING` so only changed or missing units
-are reanalyzed. See [the agent instructions](agent-analysis-instructions.md). Publication and the
+lists each application and guide section as `COVERED`, `STALE` or `MISSING` so only changed or
+missing units are reanalyzed. An application counts as covered only through a grounded
+`application:` claim citing all its member files; editing a member, a shared helper or a cited guide
+makes it stale. See [the agent instructions](agent-analysis-instructions.md). Publication and the
 resumable full-SDK workflow remain 3.10/3.11.
 
 Automatic sample preparation uses `luciad-configuration-reachability/3`. It freezes XML,

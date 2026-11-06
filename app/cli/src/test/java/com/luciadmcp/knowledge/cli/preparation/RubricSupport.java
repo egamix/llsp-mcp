@@ -65,9 +65,14 @@ final class RubricSupport {
     }
     /** Accepts the chosen non-forged cases through the real acceptance operation. */
     static Path accept(ContextSnapshotStore store,Predicate<JsonNode> include,Path work,String model,String recipeText) throws IOException {
+        return accept(store,include,work,model,recipeText,null);
+    }
+    /** As above, but with an explicit source selection (null selects every retained source). */
+    static Path accept(ContextSnapshotStore store,Predicate<JsonNode> include,Path work,String model,String recipeText,List<String> sourceIds) throws IOException {
         Files.createDirectories(work);
         Path draft=work.resolve("draft.json"),selection=work.resolve("selection.json"),recipe=work.resolve("recipe.txt");
         draft(store,c->!c.get("forged").asBoolean() && include.test(c),draft,selection);Files.writeString(recipe,recipeText);
+        if(sourceIds!=null)Files.write(selection,ContextSnapshotStore.bytes(Map.of("sourceIds",sourceIds)));
         return new AnalysisAcceptanceService().accept(store.directory(),draft,selection,"rubric",model,recipe,work.resolve("candidates"));
     }
     /** Forged cases cite locations acceptance rejects; the package is written directly to exercise the checker. */

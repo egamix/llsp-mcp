@@ -253,7 +253,8 @@ without a report. Regrading replaces only the sidecar; output is deterministic (
    "evidence":[{"sourceId":"s-...","path":"...","kind":"GUIDE","membership":"UNASSIGNED","application":null,
      "first":15,"last":16,"verified":true,"section":"Deck > Section","locator":{"unit":"slide","first":2,"last":2},"notes":"none"}],
    "mentions":[{"token":"...","status":"EXACT","recordKey":"com.luciad...","candidates":null}]}],
- "units":[{"unit":"a-...","kind":"APPLICATION","sourcesDigest":"...","claims":["..."],"grounded":1}],
+ "units":[{"unit":"a-...","kind":"APPLICATION","label":"apps/routes","first":null,"last":null,"covered":true,
+   "claims":["..."],"memberSourceIds":["s-..."],"sharedSourceIds":["s-..."],"citedSourceIds":["s-..."],"sourcesDigest":"..."}],
  "summary":{"claims":1,"grounded":1,"withheld":0,"incomplete":0,"mentionsByStatus":{...},"claimsByKind":{...}}}
 ```
 
@@ -284,9 +285,11 @@ Any of the first four reason groups makes the claim `WITHHELD`; otherwise `USAGE
 makes it `INCOMPLETE`; otherwise it is `GROUNDED`. Ambiguous and unresolved mentions are reported,
 not withheld. Guide evidence carries the overlapping section title, the page/slide range of its
 cited lines and `notes` (`none`, `some`, `only`) for converted decks, from retained bytes only.
-`units` lists each application (by application ID) and guide file (by source ID) the claims cite,
-with `sourcesDigest` = domain `analysis-unit-sources/1` over the unit's member source IDs and
-hashes in ID order. Shared and unassigned Java sources are not units.
+`units` lists each application (claim evidence on a member file) and guide section (claim evidence
+overlapping its lines; `GUIDE_SECTION`, with `first`/`last`) that any claim cites, with the GROUNDED
+claims citing it, whether it is `covered` (see [Analysis status](#analysis-status-story-39)), its
+member, shared and cited source IDs and its `sourcesDigest` fingerprint. Shared and unassigned Java
+sources are not units.
 
 The synthetic rubric in [fixtures/contextual/rubric](fixtures/contextual/rubric) (two multi-file
 applications sharing one helper, a converted deck with notes and an HTML article) lists 9 positive
@@ -297,15 +300,33 @@ context. `CheckAnalysisCommandTest` prepares it, accepts it, grades it and requi
 
 `analysis-status --context <bundle> --candidates <dir> --recipe <file> --provider <p> --model <m>
 [--format text|json]` (`AnalysisLedger.status`) is read-only. Units are the bundle's applications
-and guide files. For each `<digest>.json` package in the directory whose `<digest>.grounding.json`
-names that package and context, a unit with at least one grounded claim is covered by it. The unit
-is `COVERED` when the current `sourcesDigest`, recipe bytes (SHA-256) and provider/model labels match
-that package, `STALE` with `SOURCES_CHANGED`, `RECIPE_CHANGED`, `PROVIDER_CHANGED` or
-`MODEL_CHANGED` when only mismatching coverage exists, and `MISSING` otherwise. Packages without a
-valid report are counted as `unchecked`. Packages bound to an older context still count, so a
-reprepared bundle shows exactly the changed units as stale. JSON output (`analysis-status/1`) lists
-each unit's source IDs so the next agent run can select only missing or stale units. Applications
-whose files are all shared have no `APPLICATION` member and are not listed as units.
+(by application ID) and guide **sections**: one per `GuideContextExtractor.sections()` entry, keyed
+`<guide source ID>#<section record ID>` (the record ID derives from the heading/anchor key, so a
+section keeps its unit when lines shift) and listed with its retained line range. For each
+`<digest>.json` package in the directory whose `<digest>.grounding.json` names that package and its
+context, only the report's `covered` units count:
+
+* an application is covered only by a `GROUNDED` `application:` claim whose evidence cites every
+  member file; concept, component, interaction or guide claims alone never cover it;
+* a guide section is covered when `GROUNDED` claims cite lines inside it; other sections of the same
+  deck or article stay `MISSING`.
+
+The unit is `COVERED` when its fingerprint, recomputed against the current bundle, recipe bytes
+(SHA-256) and provider/model labels all match that package; `STALE` with `SOURCES_CHANGED`,
+`RECIPE_CHANGED`, `PROVIDER_CHANGED` or `MODEL_CHANGED` when only mismatching coverage exists; and
+`MISSING` otherwise. The fingerprint (domain `analysis-unit-sources/2`) frames the labelled arrays
+`members`, `shared` (the application's `sharedSourceIds`) and `cited` (every claim, mention and
+association source of the GROUNDED claims citing the unit), each as a count and sorted (source ID,
+hash) pairs, with hash `absent` for a source no longer in the bundle. Editing a member, a shared
+helper or a cited guide therefore makes the application `STALE`. Packages without a valid report
+are counted as `unchecked`. Packages bound to an older context still count, so a reprepared bundle
+shows exactly the changed units as stale.
+
+JSON output (`analysis-status/1`) lists each unit's `sourceIds`: its members, shared sources and the
+sources previously cited by the coverage it was judged against, restricted to the current bundle.
+That list is a valid `accept-analysis` selection for reanalysing only that unit, including claims
+that cite its shared helpers or linked guide. Applications whose files are all shared have no
+`APPLICATION` member and are not listed as units.
 
 ## Accept an agent draft (Story 3.8)
 

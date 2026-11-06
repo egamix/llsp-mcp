@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
  */
 public final class GroundingCheckService {
     public static final String VERSION="grounding-report/1";
-    public static final String UNIT_SOURCES_DOMAIN="analysis-unit-sources/1";
+    public static final String UNIT_SOURCES_DOMAIN="analysis-unit-sources/2";
     public static final String REPORT_SUFFIX=".grounding.json";
 
     public enum Code { INVALID_OPTIONS, INVALID_INPUT, STALE_CONTEXT, WRONG_CATALOG, CATALOG_UNAVAILABLE, SOURCE_ESCAPE, IO_FAILURE }
@@ -50,9 +50,26 @@ public final class GroundingCheckService {
             List<EvidenceResult> evidence,List<MentionResult> mentions) {
         public ClaimResult { reasons=List.copyOf(reasons);evidence=List.copyOf(evidence);mentions=List.copyOf(mentions); }
     }
-    /** An analysis unit (application or guide file) cited by claims, with its source fingerprint at check time. */
-    public record UnitCoverage(String unit,String kind,String sourcesDigest,List<String> claims,int grounded) {
-        public UnitCoverage { claims=List.copyOf(claims); }
+    /**
+     * An analysis unit cited by claims: an application (by application ID) or a guide section (guide source ID, '#',
+     * section record ID). {@code claims} are the GROUNDED claims citing it; {@code covered} follows the coverage rule.
+     * The fingerprint frames the unit's members, the application's shared sources and every source those claims cite.
+     */
+    public record UnitCoverage(String unit,String kind,String label,Integer first,Integer last,boolean covered,List<String> claims,
+            List<String> memberSourceIds,List<String> sharedSourceIds,List<String> citedSourceIds,String sourcesDigest) {
+        public UnitCoverage {
+            claims=List.copyOf(claims);memberSourceIds=List.copyOf(memberSourceIds);sharedSourceIds=List.copyOf(sharedSourceIds);
+            citedSourceIds=List.copyOf(citedSourceIds);PreparationContext.hash(sourcesDigest);
+        }
+    }
+    public enum UnitKind { APPLICATION, GUIDE_SECTION }
+    /**
+     * A unit of the current bundle. Applications group APPLICATION-membership Java by application ID; guide sections
+     * are one per {@link GuideContextExtractor#sections} entry with their retained line range (null when unlocated).
+     */
+    public record UnitDefinition(String unit,UnitKind kind,String label,Integer first,Integer last,List<String> members,List<String> shared) {
+        public UnitDefinition { members=List.copyOf(members);shared=List.copyOf(shared); }
+        boolean located() { return first!=null && last!=null; }
     }
     public record Summary(int claims,int grounded,int withheld,int incomplete,Map<String,Integer> mentionsByStatus,Map<String,Integer> claimsByKind) {}
     public record Report(String version,String packageDigest,String contextDigest,String catalogBuildId,String catalogSdkVersion,
@@ -103,8 +120,7 @@ public final class GroundingCheckService {
         if(!catalog.binding().sdkVersion().equals(context.sdkVersion()))throw new Failure(Code.WRONG_CATALOG,"SDK_MISMATCH");
         var units=new HashMap<String,PreparationContext.Unit>();context.units().forEach(u->units.put(u.id(),u));
         var guides=new GuideIndex(store);var resolver=new MentionResolver(catalog);
-        var claims=new ArrayList<ClaimResult>();
-        var coverage=new TreeMap<String,List<String>>();var grounded=new TreeMap<String,Integer>();
+        var claims=new ArrayList<ClaimResult>();var graded=new ArrayList<Graded>();
         for(var claim:analysis.claims()) {
             Kind kind=kind(claim.concept());var reasons=EnumSet.noneOf(Reason.class);
             var evidence=new ArrayList<EvidenceResult>();var kinds=EnumSet.noneOf(PreparationContext.Kind.class);var applications=new TreeSet<String>();
@@ -148,19 +164,46 @@ public final class GroundingCheckService {
             Verdict verdict=reasons.stream().anyMatch(WITHHOLDING::contains)?Verdict.WITHHELD:reasons.isEmpty()?Verdict.GROUNDED:Verdict.INCOMPLETE;
             claims.add(new ClaimResult(claim.id(),kind.name(),claim.concept(),verdict.name(),reasons.stream().map(Enum::name).toList(),evidence,mentions));
             var cited=new TreeSet<String>();
-            for(var ref:claim.evidence()) { var unit=units.get(ref.sourceId());if(unit!=null && unitId(unit)!=null)cited.add(unitId(unit)); }
-            for(String unit:cited) {
-                coverage.computeIfAbsent(unit,k->new ArrayList<>()).add(claim.id());
-                grounded.merge(unit,verdict==Verdict.GROUNDED?1:0,Integer::sum);
+            claim.evidence().forEach(r->cited.add(r.sourceId()));
+            claim.apiMentions().forEach(m->m.evidence().forEach(r->cited.add(r.sourceId())));
+            for(var association:analysis.associations())if(association.fromClaim().equals(claim.id())) {
+                cited.add(association.targetSourceId());association.evidence().forEach(r->cited.add(r.sourceId()));
             }
-        }
-        var coverageList=new ArrayList<UnitCoverage>();
-        for(var e:coverage.entrySet()) {
-            String unit=e.getKey();
-            coverageList.add(new UnitCoverage(unit,unit.startsWith("a-")?"APPLICATION":"GUIDE",sourcesDigest(context,unit),e.getValue(),grounded.get(unit)));
+            cited.retainAll(units.keySet());
+            graded.add(new Graded(claim,kind,verdict==Verdict.GROUNDED,cited));
         }
         return new Report(VERSION,analysis.digest(),context.digest(),catalog.binding().buildId(),catalog.binding().sdkVersion(),analysis.recipeDigest(),
-                analysis.provider().name(),analysis.provider().model(),claims,coverageList,summary(claims));
+                analysis.provider().name(),analysis.provider().model(),claims,coverage(context,units(store,guides),graded),summary(claims));
+    }
+    private record Graded(AnalysisPackage.Claim claim,Kind kind,boolean grounded,Set<String> cited) {}
+
+    /**
+     * Units the claims cite. An application is covered only by a GROUNDED application claim whose evidence cites every
+     * member file; its claims are all GROUNDED claims citing a member. A guide section is covered when GROUNDED claims
+     * cite lines inside it.
+     */
+    private static List<UnitCoverage> coverage(PreparationContext context,List<UnitDefinition> definitions,List<Graded> graded) {
+        var out=new ArrayList<UnitCoverage>();
+        for(var unit:definitions) {
+            var citing=graded.stream().filter(g->cites(unit,g.claim())).toList();
+            if(citing.isEmpty())continue;
+            var grounded=citing.stream().filter(Graded::grounded).toList();
+            boolean covered=unit.kind()==UnitKind.GUIDE_SECTION?!grounded.isEmpty():grounded.stream().anyMatch(g->g.kind()==Kind.APPLICATION
+                    && g.claim().evidence().stream().map(PreparationContext.Evidence::sourceId).toList().containsAll(unit.members()));
+            var cited=new TreeSet<String>();grounded.forEach(g->cited.addAll(g.cited()));
+            out.add(new UnitCoverage(unit.unit(),unit.kind().name(),unit.label(),unit.first(),unit.last(),covered,
+                    grounded.stream().map(g->g.claim().id()).toList(),unit.members(),unit.shared(),List.copyOf(cited),
+                    sourcesDigest(context,unit.members(),unit.shared(),cited)));
+        }
+        return out;
+    }
+    /** Applications are cited by claim evidence on a member file; guide sections by claim evidence overlapping their lines. */
+    private static boolean cites(UnitDefinition unit,AnalysisPackage.Claim claim) {
+        for(var ref:claim.evidence()) {
+            if(unit.kind()==UnitKind.APPLICATION) { if(unit.members().contains(ref.sourceId()))return true; }
+            else if(unit.located() && unit.members().getFirst().equals(ref.sourceId()) && ref.first()<=unit.last() && ref.last()>=unit.first())return true;
+        }
+        return false;
     }
 
     private static Summary summary(List<ClaimResult> claims) {
@@ -174,15 +217,56 @@ public final class GroundingCheckService {
         return new Summary(claims.size(),grounded,withheld,incomplete,mentions,kinds);
     }
 
-    /** Application units are keyed by application ID; guide units by their source ID. Shared/unassigned Java is no unit. */
-    static String unitId(PreparationContext.Unit unit) {
-        if(unit.kind()==PreparationContext.Kind.GUIDE)return unit.id();
-        return unit.membership()==PreparationContext.Membership.APPLICATION?unit.application():null;
+    /**
+     * Every application and guide section of the bundle: applications in application-ID order, then sections in unit-ID
+     * order. Shared and unassigned Java are no unit; an application whose files are all shared has no member and no unit.
+     */
+    public static List<UnitDefinition> units(ContextStore store) { return units(store,new GuideIndex(store)); }
+    private static List<UnitDefinition> units(ContextStore store,GuideIndex guides) {
+        var context=store.context();
+        var members=new TreeMap<String,List<PreparationContext.Unit>>();
+        for(var u:context.units())if(u.kind()==PreparationContext.Kind.JAVA && u.membership()==PreparationContext.Membership.APPLICATION)
+            members.computeIfAbsent(u.application(),k->new ArrayList<>()).add(u);
+        var out=new ArrayList<UnitDefinition>();
+        for(var e:members.entrySet()) {
+            var sources=e.getValue();var shared=new TreeSet<String>();sources.forEach(u->shared.addAll(u.sharedSourceIds()));
+            // Labelled by the launch entry when the bundle records one, else by the members' common folder.
+            String entry=sources.stream().flatMap(u->u.entryHints().stream()).sorted().findFirst().orElse(null);
+            out.add(new UnitDefinition(e.getKey(),UnitKind.APPLICATION,entry!=null?entry:commonDirectory(sources),null,null,
+                    sources.stream().map(PreparationContext.Unit::id).sorted().toList(),List.copyOf(shared)));
+        }
+        var sections=new ArrayList<UnitDefinition>();
+        for(var u:context.units()) {
+            if(u.kind()!=PreparationContext.Kind.GUIDE)continue;
+            for(var s:guides.all(u))sections.add(new UnitDefinition(u.id()+"#"+s.recordId(),UnitKind.GUIDE_SECTION,u.path()+" :: "+s.title(),
+                    s.first()>0?s.first():null,s.first()>0?s.last():null,List.of(u.id()),List.of()));
+        }
+        sections.sort(Comparator.comparing(UnitDefinition::unit));out.addAll(sections);
+        return out;
     }
-    /** Fingerprint of every source that belongs to the unit in this context, so any member change marks it stale. */
-    static String sourcesDigest(PreparationContext context,String unit) {
+    private static String commonDirectory(List<PreparationContext.Unit> sources) {
+        String common=null;
+        for(var u:sources) {
+            String dir=u.path().contains("/")?u.path().substring(0,u.path().lastIndexOf('/')):"";
+            if(common==null)common=dir;
+            while(!(dir.equals(common) || dir.startsWith(common+"/")) && !common.isEmpty())
+                common=common.contains("/")?common.substring(0,common.lastIndexOf('/')):"";
+        }
+        return common==null || common.isEmpty()?".":common;
+    }
+    /**
+     * Fingerprint of a unit against a context: domain {@code analysis-unit-sources/2}, then the labelled arrays
+     * {@code members}, {@code shared} and {@code cited}, each a decimal count and sorted (source ID, source hash) pairs;
+     * a source absent from the context frames the hash {@code absent}. A change to a member, a shared helper or any
+     * cited source (a guide included) changes the digest.
+     */
+    static String sourcesDigest(PreparationContext context,Collection<String> members,Collection<String> shared,Collection<String> cited) {
+        var hashes=new HashMap<String,String>();context.units().forEach(u->hashes.put(u.id(),u.sourceHash()));
         var fields=new ArrayList<String>();
-        for(var u:context.units())if(unit.equals(unitId(u))) { fields.add(u.id());fields.add(u.sourceHash()); }
+        for(var part:List.of(Map.entry("members",members),Map.entry("shared",shared),Map.entry("cited",cited))) {
+            var ids=new TreeSet<>(part.getValue());fields.add(part.getKey());fields.add(""+ids.size());
+            for(String id:ids) { fields.add(id);fields.add(hashes.getOrDefault(id,"absent")); }
+        }
         return ContentHashes.digest(UNIT_SOURCES_DOMAIN,fields);
     }
 
@@ -239,10 +323,11 @@ public final class GroundingCheckService {
     }
 
     /** Section, page/slide and notes context of cited guide lines, from the retained bytes only. */
-    private static final class GuideIndex {
+    static final class GuideIndex {
         private record Context(String section,Locator locator,String notes) {}
         private record Line(int page,String unit,boolean notes) {}
-        private record Section(int first,int last,String title) {}
+        /** One extracted section; {@code first}/{@code last} are 0 when its lines cannot be located in the retained bytes. */
+        record Section(int first,int last,String title,String recordId) {}
         private static final Pattern MARKER=Pattern.compile("^<!--\\s*(page|slide)\\s*:\\s*(\\d{1,9})\\s*-->$");
         private static final Pattern NOTES_OPEN=Pattern.compile("^<!--\\s*notes\\s*-->$"),NOTES_CLOSE=Pattern.compile("^<!--\\s*/notes\\s*-->$");
         private final ContextStore store;
@@ -252,8 +337,7 @@ public final class GroundingCheckService {
 
         Context context(PreparationContext.Unit unit,int first,int last) {
             var perLine=lines.computeIfAbsent(unit.id(),id->scan(unit));
-            var titled=sections.computeIfAbsent(unit.id(),id->sections(unit));
-            String section=titled.stream().filter(s->s.first()<=last && s.last()>=first).map(Section::title).findFirst().orElse(null);
+            String section=all(unit).stream().filter(s->s.first()>0 && s.first()<=last && s.last()>=first).map(Section::title).findFirst().orElse(null);
             int low=0,high=0;String kind=null;int cited=0,inNotes=0;
             for(int i=first;i<=last && i<=perLine.size();i++) {
                 var line=perLine.get(i-1);
@@ -264,6 +348,8 @@ public final class GroundingCheckService {
             String notes=unit.path().endsWith(".md")?(inNotes==0?"none":inNotes==cited?"only":"some"):null;
             return new Context(section,kind==null?null:new Locator(kind,low,high),notes);
         }
+        /** Every section of the guide: located ones in their original order, then any whose lines were not found. */
+        List<Section> all(PreparationContext.Unit unit) { return sections.computeIfAbsent(unit.id(),id->sections(unit)); }
         private String text(PreparationContext.Unit unit) {
             return store.content(new PreparationContext.Evidence(unit.id(),unit.sourceHash(),1,unit.lines(),unit.descriptor()),PreparationContext.MAX_READ_BYTES);
         }
@@ -288,28 +374,40 @@ public final class GroundingCheckService {
             catch(RuntimeException e) { return List.of(); }
             var out=new ArrayList<Section>();
             if(unit.path().endsWith(".md")) {
+                var unlocated=new ArrayList<Section>();
                 for(var s:result.sections()) {
-                    var range=s.record().locator().lines();
-                    if(range.isPresent())out.add(new Section(range.get().first(),range.get().last(),s.payload().sections().getFirst().title()));
+                    var range=s.record().locator().lines();String title=s.payload().sections().getFirst().title();
+                    if(range.isPresent())out.add(new Section(range.get().first(),range.get().last(),title,s.record().id()));
+                    else unlocated.add(new Section(0,0,title,s.record().id()));
                 }
+                out.addAll(unlocated);
                 return out;
             }
-            String[] raw=text(unit).split("\n",-1);var starts=new ArrayList<int[]>();var titles=new ArrayList<String>();
-            String preamble=null;
+            String[] raw=text(unit).split("\n",-1);var starts=new ArrayList<Integer>();var titles=new ArrayList<String>();var ids=new ArrayList<String>();
+            String preamble=null,preambleId=null;var unlocated=new ArrayList<Section>();
             for(var s:result.sections()) {
                 String title=s.payload().sections().getFirst().title();var anchor=s.record().locator().anchor();
-                if(anchor.isEmpty()) { if(preamble==null)preamble=title;continue; }
-                var id=Pattern.compile("\\bid\\s*=\\s*[\"']"+Pattern.quote(anchor.get())+"[\"']");
-                for(int i=0;i<raw.length;i++)if(id.matcher(raw[i]).find()) { starts.add(new int[]{i+1});titles.add(title);break; }
+                if(anchor.isEmpty()) {
+                    if(preamble==null) { preamble=title;preambleId=s.record().id(); } else unlocated.add(new Section(0,0,title,s.record().id()));
+                    continue;
+                }
+                var id=Pattern.compile("\\bid\\s*=\\s*[\"']"+Pattern.quote(anchor.get())+"[\"']");int found=-1;
+                for(int i=0;i<raw.length && found<0;i++)if(id.matcher(raw[i]).find())found=i+1;
+                if(found<0) { unlocated.add(new Section(0,0,title,s.record().id()));continue; }
+                starts.add(found);titles.add(title);ids.add(s.record().id());
             }
             var order=new ArrayList<Integer>();for(int i=0;i<starts.size();i++)order.add(i);
-            order.sort(Comparator.comparingInt(i->starts.get(i)[0]));
-            if(preamble!=null && (order.isEmpty() || starts.get(order.getFirst())[0]>1))
-                out.add(new Section(1,order.isEmpty()?raw.length:starts.get(order.getFirst())[0]-1,preamble));
-            for(int k=0;k<order.size();k++) {
-                int start=starts.get(order.get(k))[0],end=k+1<order.size()?starts.get(order.get(k+1))[0]-1:raw.length;
-                out.add(new Section(start,Math.max(start,end),titles.get(order.get(k))));
+            order.sort(Comparator.comparingInt(starts::get));
+            if(preamble!=null) {
+                if(order.isEmpty() || starts.get(order.getFirst())>1)
+                    out.add(new Section(1,order.isEmpty()?raw.length:starts.get(order.getFirst())-1,preamble,preambleId));
+                else unlocated.add(new Section(0,0,preamble,preambleId));
             }
+            for(int k=0;k<order.size();k++) {
+                int start=starts.get(order.get(k)),end=k+1<order.size()?starts.get(order.get(k+1))-1:raw.length;
+                out.add(new Section(start,Math.max(start,end),titles.get(order.get(k)),ids.get(order.get(k))));
+            }
+            out.addAll(unlocated);
             return out;
         }
     }
