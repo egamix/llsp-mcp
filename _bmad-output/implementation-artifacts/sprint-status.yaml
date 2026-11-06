@@ -154,7 +154,7 @@ development_status:
   # Epic 9: PDF and Slide-Deck Conversion into Guides (replaced 2026-10-29; training-record design retired)
   epic-9: in-progress
   9-1-convert-pdf-and-pptx-files-to-guide-markdown-with-docling: done
-  9-2-ingest-converted-documents-as-cited-linked-guide-records: review
+  9-2-ingest-converted-documents-as-cited-linked-guide-records: done  # Owner approved contract exemption 2026-11-06.
   9-3-package-the-conversion-step-and-its-models-for-the-offline-host: backlog
   epic-9-retrospective: optional
 
@@ -333,7 +333,7 @@ contextual_ingestion_planning:
   implementation: "3.7 complete; 3.8 current-agent handoff verified and independently reviewed; 3.9-3.11 backlog. Import grouping prerequisite verified 2026-11-04; semantic quality, publication and orchestration remain separate."
   scheduling: "Sample-only 3.9 development may start early; guide/converted paths required for full acceptance"
   network_boundary: "Current-agent execution is user-controlled; accept-analysis, deterministic compiler/serve and Docling remain offline. No provider/MCP config added."
-  docling: "9.1 remains done; 9.2 and 9.3 remain backlog"
+  docling: "9.1 and 9.2 done; 9.3 backlog"
 
 product_quality_planning:
   authorized_at: 2026-10-21
