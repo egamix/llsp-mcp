@@ -8,7 +8,7 @@ import static com.luciadmcp.knowledge.domain.PreparationContext.*;
 
 /** Syntax-only grouping; imports retain evidence links and never coalesce application roots. */
 public final class SampleContextExtractor {
-    public static final String INDEX_PROFILE="luciad-import-reachability/2", OVERRIDE_PROFILE="explicit-roots/1", UNKNOWN_PROFILE="unassigned/1";
+    public static final String INDEX_PROFILE="luciad-configuration-reachability/3", OVERRIDE_PROFILE="explicit-roots/1", UNKNOWN_PROFILE="unassigned/1";
     private static final int MAX_GROUPING_EDGES=100_000, MAX_GROUPING_WORK=1_000_000;
     public record Layout(String version,List<String> roots,List<String> shared) {
         public Layout {
@@ -22,6 +22,7 @@ public final class SampleContextExtractor {
     }
     public record Extraction(PreparationContext context) {}
     public Extraction extract(String sdk,Map<String,byte[]> sources,Layout override) {
+        LucyConfigurationResolver.validate(sources);
         var parser=new JavaExampleExtractor();var parsed=new TreeMap<String,JavaExampleExtractor.Result>();var issues=new ArrayList<String>();
         var hints=new TreeMap<String,List<String>>();
         // Match only the inspected launch-index format. No XML parser, external entities, or remote resolution.
@@ -78,7 +79,7 @@ public final class SampleContextExtractor {
                     if(memberships.get(target)==Membership.SHARED)shared.add(sourceId(sdk,target));
                 }
                 // Same-package use is implicit in Java; retain these structural hints as well.
-                for(String target:sharedPackages.getOrDefault(p.packageName(),List.of())) {
+                for(String target:sharedPackages.getOrDefault(p==null?"":p.packageName(),List.of())) {
                     if(++groupingWork>MAX_GROUPING_WORK)throw invalid("GROUPING_WORK_LIMIT");
                     if(!target.equals(path))shared.add(sourceId(sdk,target));
                 }
@@ -128,6 +129,11 @@ public final class SampleContextExtractor {
                 }
             }
         }
+        var configurationSyntax=new TreeMap<String,SampleJavaConfigurationReferences.Inspection>();
+        var sourceParents=new TreeMap<String,Set<String>>();var configurationParser=new SampleJavaConfigurationReferences();
+        for(String path:eligible) {
+            var inspection=configurationParser.inspect(sources.get(path));configurationSyntax.put(path,inspection);sourceParents.putAll(inspection.parents());
+        }
         var dependencies=new TreeMap<String,Set<String>>();int edges=0;
         for(String path:eligible) {
             var targets=new TreeSet<String>();
@@ -149,6 +155,12 @@ public final class SampleContextExtractor {
                         ambiguousBinary.contains(ref.target())?"AMBIGUOUS_BINARY_NAME "+ref.target():ref.target()));
                 if(issues.size()>MAX_UNITS)throw invalid("UNIT_LIMIT");
             }
+            for(String name:configurationSyntax.get(path).types()) {
+                if(++referenceWork>MAX_GROUPING_WORK)throw invalid("GROUPING_WORK_LIMIT");
+                String owner=name;
+                while(!singleTypes.containsKey(owner)&&owner.contains("."))owner=owner.substring(0,owner.lastIndexOf('.'));
+                if(singleTypes.containsKey(owner)&&declared(sdk,singleTypes.get(owner),name,declarations))targets.add(singleTypes.get(owner));
+            }
             targets.remove(path);edges+=targets.size();if(edges>MAX_GROUPING_EDGES)throw invalid("GROUPING_EDGE_LIMIT");
             dependencies.put(path,targets);
         }
@@ -161,6 +173,10 @@ public final class SampleContextExtractor {
                 if(eligible.contains(seed) && declared(sdk,seed,main,declarations)) { if(seen.add(seed))queue.add(seed); }
                 else issues.add("UNUSABLE_ENTRY_SOURCE: "+main);
             }
+            var defaults=new TreeMap<String,Set<String>>();
+            for(String seed:new TreeSet<>(seen))for(var resource:configurationSyntax.get(seed).resources())
+                defaults.computeIfAbsent(resource.role(),k->new TreeSet<>()).add(resource.name());
+            var handledResources=new HashSet<SampleJavaConfigurationReferences.Resource>();
             while(!queue.isEmpty()) {
                 String path=queue.remove();String previous=firstOwner.putIfAbsent(path,id);
                 if(previous!=null && !previous.equals(id))shared.add(path);
@@ -173,9 +189,37 @@ public final class SampleContextExtractor {
                     if(++work>MAX_GROUPING_WORK)throw invalid("GROUPING_WORK_LIMIT");
                     if(seen.add(dependency))queue.add(dependency);
                 }
+                var roots=new ArrayList<SampleJavaConfigurationReferences.Resource>();
+                for(var resource:configurationSyntax.get(path).resources()) {
+                    var chosen=defaults.get(resource.role());
+                    if(chosen!=null && (!chosen.contains(resource.name()) || chosen.size()!=1)) {
+                        if(chosen.size()!=1)issues.add("AMBIGUOUS_CONFIGURATION_DEFAULT: "+id+" "+path+":"+resource.line());
+                        continue;
+                    }
+                    if(handledResources.add(resource)) {
+                        roots.add(resource);issues.add("CONFIGURATION_DEFAULT: "+id+" "+path+":"+resource.line()+" -> "+resource.name());
+                    }
+                }
+                if(!roots.isEmpty()) {
+                    var resolved=new LucyConfigurationResolver(sources,sourceParents).resolve(roots);issues.addAll(resolved.issues());
+                    work+=resolved.work();if(work>MAX_GROUPING_WORK)throw invalid("GROUPING_WORK_LIMIT");
+                    for(String metadata:resolved.resources()) {
+                        if(++work>MAX_GROUPING_WORK)throw invalid("GROUPING_WORK_LIMIT");
+                        String old=firstOwner.putIfAbsent(metadata,id);if(old!=null&&!old.equals(id))shared.add(metadata);
+                    }
+                    for(var reference:resolved.classes())if(reference.name().startsWith("samples.")) {
+                        if(++work>MAX_GROUPING_WORK)throw invalid("GROUPING_WORK_LIMIT");
+                        String target=singleTypes.get(reference.name());
+                        if(target!=null) {
+                            issues.add("CONFIGURATION_SOURCE: "+id+" "+reference.path()+":"+reference.line()+" -> "+target);
+                            if(seen.add(target))queue.add(target);
+                        } else issues.add("UNRESOLVED_CONFIGURATION_TYPE: "+reference.path()+":"+reference.line()+" -> "+reference.name());
+                    }
+                    if(issues.size()>MAX_UNITS)throw invalid("UNIT_LIMIT");
+                }
             }
         }
-        for(String path:eligible)if(firstOwner.containsKey(path)) {
+        for(String path:sources.keySet())if(firstOwner.containsKey(path)) {
             memberships.put(path,shared.contains(path)?Membership.SHARED:Membership.APPLICATION);
             applications.put(path,shared.contains(path)?"":firstOwner.get(path));
         }

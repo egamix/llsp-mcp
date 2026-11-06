@@ -47,7 +47,7 @@ class SampleContextExtractorTest {
         assertTrue(context.units().stream().filter(u->!u.path().equals(collision.path())).allMatch(u->u.membership()==PreparationContext.Membership.APPLICATION));
     }
     private static PreparationContext.Unit unit(PreparationContext c,String suffix) {
-        return c.units().stream().filter(u->u.path().equals("src/"+suffix)).findFirst().orElseThrow();
+        return c.units().stream().filter(u->u.path().equals("src/"+suffix)||u.path().equals(suffix)).findFirst().orElseThrow();
     }
     @Test void transitiveReachabilityClassifiesSharedAndSingleUseHelpersWithoutFolderRules() {
         var sources=new TreeMap<String,byte[]>();
@@ -184,7 +184,7 @@ class SampleContextExtractorTest {
         sources.put("src/samples/hidden/Target.java",b("package samples.hidden; import samples.helpers.Helper; class Target {static class Inner {}}"));
         sources.put("src/samples/helpers/Helper.java",b("package samples.helpers; class Helper {}"));
         var c=new SampleContextExtractor().extract("v1",sources,null).context();
-        assertEquals("luciad-import-reachability/2",c.profile());
+        assertEquals(SampleContextExtractor.INDEX_PROFILE,c.profile());
         for(String path:List.of("samples/hidden/Target.java","samples/helpers/Helper.java"))assertEquals(PreparationContext.Membership.SHARED,unit(c,path).membership());
         assertTrue(unit(c,"samples/alpha/Main.java").imports().isEmpty());
         assertTrue(unit(c,"samples/alpha/Main.java").sharedSourceIds().contains(unit(c,"samples/hidden/Target.java").id()));
@@ -257,5 +257,33 @@ class SampleContextExtractorTest {
         assertEquals(PreparationContext.Membership.UNASSIGNED,unit(c,"samples/collision/Outer.java").membership());
         assertEquals(PreparationContext.Membership.UNASSIGNED,unit(c,"samples/collision/Outer$Inner.java").membership());
         assertTrue(c.issues().stream().anyMatch(i->i.contains("AMBIGUOUS_BINARY_NAME")));
+    }
+
+    @Test void configurationMembershipIsPerApplicationAndFrontendDefaultsDoNotUndoExclusions() {
+        var files=new TreeMap<String,byte[]>();
+        files.put("index.xml",b("<index><sample main=\"samples.cop.Main\"/><sample main=\"samples.show.Main\"/></index>"));
+        files.put("src/samples/cop/Main.java",b("package samples.cop; class Main {static final String DEFAULT_ADD_ONS_FILE=\"samples/cop.xml\"; void x(){samples.front.Main.main();}}"));
+        files.put("src/samples/show/Main.java",b("package samples.show; class Main {static final String DEFAULT_ADD_ONS_FILE=\"samples/show.xml\"; void x(){samples.front.Main.main();}}"));
+        files.put("src/samples/front/Main.java",b("package samples.front; class Main {static final String DEFAULT_ADD_ONS_FILE=\"samples/base.xml\"; static void main(){}}"));
+        files.put("src/samples/only/Excluded.java",b("package samples.only; class Excluded {}"));
+        files.put("src/samples/shared/Used.java",b("package samples.shared; class Used {}"));
+        files.put("resources/samples/base.xml",b("<addonConfiguration><addons><addon><class>samples.only.Excluded</class></addon><addon><class>samples.shared.Used</class></addon></addons></addonConfiguration>"));
+        files.put("resources/samples/cop.xml",b("<addonConfiguration><addons><include>samples/base.xml</include><addon><class>samples.only.Excluded</class><exclude/></addon></addons></addonConfiguration>"));
+        files.put("resources/samples/show.xml",b("<addonConfiguration><addons><include>samples/base.xml</include></addons></addonConfiguration>"));
+        var context=new SampleContextExtractor().extract("v1",files,null).context();
+        assertEquals(PreparationContext.applicationId("v1","src/samples/show"),unit(context,"samples/only/Excluded.java").application());
+        assertEquals(PreparationContext.Membership.SHARED,unit(context,"samples/shared/Used.java").membership());
+        assertEquals(PreparationContext.Membership.SHARED,unit(context,"resources/samples/base.xml").membership());
+        assertEquals(PreparationContext.Kind.METADATA,unit(context,"resources/samples/cop.xml").kind());
+        assertTrue(context.issues().stream().noneMatch(i->i.startsWith("CONFIGURATION_SOURCE")&&i.contains(PreparationContext.applicationId("v1","src/samples/cop"))&&i.endsWith("only/Excluded.java")));
+        var reverse=new LinkedHashMap<String,byte[]>();files.descendingMap().forEach(reverse::put);
+        assertEquals(context,new SampleContextExtractor().extract("v1",reverse,null).context());
+    }
+    @Test void commentsStringsAndShadowedQualifiedReceiversDoNotCreateTypeEdges() {
+        var files=Map.of("index.xml",b("<index><sample main=\"samples.app.Main\"/></index>"),
+                "src/samples/app/Main.java",b("package samples.app; class Main {String s=\"samples.target.Hidden\"; void x(Object samples){samples.target.Hidden.run();} /* samples.target.Hidden */}"),
+                "src/samples/target/Hidden.java",b("package samples.target; class Hidden {}"));
+        var context=new SampleContextExtractor().extract("v1",files,null).context();
+        assertEquals(PreparationContext.Membership.UNASSIGNED,unit(context,"samples/target/Hidden.java").membership());
     }
 }
