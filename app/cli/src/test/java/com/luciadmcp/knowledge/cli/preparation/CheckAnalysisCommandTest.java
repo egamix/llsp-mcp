@@ -142,8 +142,9 @@ class CheckAnalysisCommandTest {
             var e=(java.util.function.BiFunction<Integer,Integer,PreparationContext.Evidence>)(a,b)->new PreparationContext.Evidence(u.id(),u.sourceHash(),a,b,u.descriptor());
             var claim=new AnalysisPackage.Claim("use",AnalysisPackage.Classification.EXPLANATION_CANDIDATE,
                     "component: Widget user","Use calls doThing and contains on a Widget.",List.of(e.apply(5,9)),
-                    List.of(new AnalysisPackage.ApiMention("Widget",List.of(e.apply(6,6))),new AnalysisPackage.ApiMention("Widget#contains",List.of(e.apply(8,8))),
-                            new AnalysisPackage.ApiMention("com.example.Widget#doThing(int,String)",List.of(e.apply(7,7)))));
+                    // Member mentions also cite the line declaring their owner (Widget w), as instructed.
+                    List.of(new AnalysisPackage.ApiMention("Widget",List.of(e.apply(6,6))),new AnalysisPackage.ApiMention("Widget#contains",List.of(e.apply(6,6),e.apply(8,8))),
+                            new AnalysisPackage.ApiMention("com.example.Widget#doThing(int,String)",List.of(e.apply(6,6),e.apply(7,7)))));
             Path work=Files.createDirectories(temp.resolve("work-"+sdk));
             Files.write(work.resolve("draft.json"),ContextSnapshotStore.bytes(Map.of("version","analysis-draft/1","claims",List.of(claim),"associations",List.of(),"issues",List.of())));
             Files.write(work.resolve("selection.json"),ContextSnapshotStore.bytes(Map.of("sourceIds",List.of(u.id()))));

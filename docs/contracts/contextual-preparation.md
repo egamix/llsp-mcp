@@ -265,14 +265,18 @@ Rules, applied per claim:
 * Every claim, mention and association reference must read as retained evidence with at least one
   nonblank line, and every association target must exist; otherwise `INVENTED_LOCATION`.
 * A mention's identifier (last name segment; a constructor by its type) must occur as a whole word
-  in its cited lines, else the mention is `UNSUPPORTED` and the claim gets `UNSUPPORTED_MENTION`.
+  in its cited lines, and so must the simple name of the owner it names (before `#`, or before the
+  last `.` when that segment starts upper case); else the mention is `UNSUPPORTED` and the claim gets
+  `UNSUPPORTED_MENTION`. The agent cites the owner's declaration or import line as extra evidence.
+* Constructor mentions `new Owner(args)`, `Owner#<init>(args)` and `Owner.<init>(args)` are rewritten
+  to the catalog's stored form `Owner#Owner(args)` before resolution.
 * Supported mentions resolve through `ExactSymbolResolver` over the catalog: `EXACT` (with
   `recordKey`), `AMBIGUOUS`, `INCOMPLETE` (insufficient signature) or, for unknown names, a
   guide-linker-equivalent fallback: a qualified type name by FQN, a bare type name by simple name
   (one is `EXACT`, several `AMBIGUOUS`), and a bare member name without its owner `AMBIGUOUS` for
   several candidates or `INCOMPLETE` for one. Anything else is `UNRESOLVED`; third-party names stay
   unresolved. The model never selects a record.
-* Grouping comes from the bundle: application/component/interaction claims citing Java of more than
+* Grouping comes from the bundle: application/component/interaction claims citing application members (Java or retained metadata) of more than
   one application get `MIXED_APPLICATIONS`; an `APPLICATION_MEMBER` target that is not an
   application member of the claim's application, or a `SHARED_IMPORT` target that is not `SHARED`,
   gets `MISATTRIBUTED_APPLICATION`.
@@ -292,15 +296,15 @@ member, shared and cited source IDs and its `sourcesDigest` fingerprint. Shared 
 sources are not units.
 
 The synthetic rubric in [fixtures/contextual/rubric](fixtures/contextual/rubric) (two multi-file
-applications sharing one helper, a converted deck with notes and an HTML article) lists 9 positive
-and 7 negative cases with expected verdicts, reasons, mention statuses and guide section/slide
+applications sharing one helper, one with a launch-script METADATA member, a converted deck with
+notes and an HTML article) lists 10 positive and 8 negative cases with expected verdicts, reasons, mention statuses and guide section/slide
 context. `CheckAnalysisCommandTest` prepares it, accepts it, grades it and requires every fact.
 
 ## Analysis status (Story 3.9)
 
 `analysis-status --context <bundle> --candidates <dir> --recipe <file> --provider <p> --model <m>
 [--format text|json]` (`AnalysisLedger.status`) is read-only. Units are the bundle's applications
-(by application ID) and guide **sections**: one per `GuideContextExtractor.sections()` entry, keyed
+(by application ID; members are every APPLICATION-membership unit, Java or METADATA such as launch scripts and `.cfg` files) and guide **sections**: one per `GuideContextExtractor.sections()` entry, keyed
 `<guide source ID>#<section record ID>` (the record ID derives from the heading/anchor key, so a
 section keeps its unit when lines shift) and listed with its retained line range. For each
 `<digest>.json` package in the directory whose `<digest>.grounding.json` names that package and its

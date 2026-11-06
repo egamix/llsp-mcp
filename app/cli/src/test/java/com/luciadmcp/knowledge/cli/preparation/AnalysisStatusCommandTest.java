@@ -78,11 +78,13 @@ class AnalysisStatusCommandTest {
         check(store,accept(store,ids("misattributed-application","mixed-applications"),"unknown",null));
         assertEquals("MISSING",statuses(status(store,"unknown")).get(ROUTES));
 
-        // The listed sources of a missing application, used as the selection, accept a draft whose interaction cites the
-        // shared helper; once graded, the application is covered.
+        // The listed sources of a missing application (including its launch-script METADATA member), used as the selection,
+        // accept a draft whose application claim cites the script and whose interaction cites the shared helper; once
+        // graded, the application is covered.
+        assertEquals("METADATA",RubricSupport.unit(store,"apps/routes/run-routes.sh").kind().name());
         var routes=entry(status(store,"unknown"),ROUTES);
         assertEquals(Set.of(RubricSupport.unit(store,"apps/routes/Main.java").id(),RubricSupport.unit(store,"apps/routes/RouteLayerFactory.java").id(),
-                RubricSupport.unit(store,"helpers/ViewSupport.java").id()),Set.copyOf(routes.sourceIds()));
+                RubricSupport.unit(store,"apps/routes/run-routes.sh").id(),RubricSupport.unit(store,"helpers/ViewSupport.java").id()),Set.copyOf(routes.sourceIds()));
         check(store,accept(store,c->c.get("id").asText().startsWith("routes-"),"unknown",routes.sourceIds()));
         var covered=status(store,"unknown");
         assertEquals(expect("COVERED",ROUTES,CREATING),statuses(covered));
@@ -123,6 +125,12 @@ class AnalysisStatusCommandTest {
         assertEquals(List.of("SOURCES_CHANGED"),entry(afterGuide,CREATING).reasons());
         assertEquals("MISSING",entry(afterGuide,PREREQUISITES).status());
 
+        // Editing the application's launch-script METADATA member makes it stale too.
+        var script=reprepare("script","samples/apps/routes/run-routes.sh","apps.routes.Main","apps.routes.Main --demo");
+        var afterScript=status(script,"unknown");
+        assertEquals(List.of("SOURCES_CHANGED"),entry(afterScript,ROUTES).reasons());
+        assertEquals("COVERED",entry(afterScript,CREATING).status());
+
         // Editing another application leaves routes covered.
         var tracks=reprepare("tracks","samples/apps/tracks/TrackStyler.java","scale(1.5)","scale(2.5)");
         assertEquals(expect("COVERED",ROUTES,CREATING),statuses(status(tracks,"unknown")));
@@ -131,7 +139,7 @@ class AnalysisStatusCommandTest {
         // reanalysing only this unit, including the interaction through the shared helper and the deck link.
         routes=entry(status(helper,"unknown"),ROUTES);
         var expected=new TreeSet<String>();
-        for(String path:List.of("apps/routes/Main.java","apps/routes/RouteLayerFactory.java","helpers/ViewSupport.java","layers-deck.md"))
+        for(String path:List.of("apps/routes/Main.java","apps/routes/RouteLayerFactory.java","apps/routes/run-routes.sh","helpers/ViewSupport.java","layers-deck.md"))
             expected.add(RubricSupport.unit(helper,path).id());
         assertEquals(List.copyOf(expected),routes.sourceIds());
         check(helper,accept(helper,ids("routes-application","routes-components","routes-interaction","layer-builder-concept"),"unknown",routes.sourceIds()));

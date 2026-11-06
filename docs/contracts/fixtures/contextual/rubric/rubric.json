@@ -1,7 +1,7 @@
 {
  "version": "grounding-rubric/1",
  "sdkVersion": "rubric-1",
- "description": "Synthetic grounding rubric: two multi-file applications sharing one helper, one converted deck with notes and one HTML article. Positives must be GROUNDED; negatives WITHHELD or INCOMPLETE. Paths are bundle unit paths; evidence is [path, first, last]. Forged cases bypass acceptance to test locations acceptance would reject.",
+ "description": "Synthetic grounding rubric: two multi-file applications (one with a launch-script member) sharing one helper, one converted deck with notes and one HTML article. Positives must be GROUNDED; negatives WITHHELD or INCOMPLETE. Paths are bundle unit paths; evidence is [path, first, last]. Forged cases bypass acceptance to test locations acceptance would reject.",
  "cases": [
   {
    "id": "routes-application",
@@ -10,7 +10,7 @@
    "claim": {
     "classification": "EXPLANATION_CANDIDATE",
     "concept": "application: Route editor sample",
-    "explanation": "Main builds a demo view, applies the shared view configuration and adds the editable route layer that RouteLayerFactory creates; the two files form one application.",
+    "explanation": "Main builds a demo view, applies the shared view configuration and adds the editable route layer that RouteLayerFactory creates; the launch script starts Main. The three files form one application.",
     "evidence": [
      [
       "apps/routes/Main.java",
@@ -21,6 +21,11 @@
       "apps/routes/RouteLayerFactory.java",
       7,
       15
+     ],
+     [
+      "apps/routes/run-routes.sh",
+      2,
+      3
      ]
     ],
     "apiMentions": [
@@ -37,6 +42,11 @@
      {
       "token": "ILspDemoView#addLayer(ILspDemoLayer)",
       "evidence": [
+       [
+        "apps/routes/Main.java",
+        10,
+        10
+       ],
        [
         "apps/routes/Main.java",
         12,
@@ -184,6 +194,11 @@
      {
       "token": "ILspDemoView#setBackground(int)",
       "evidence": [
+       [
+        "helpers/ViewSupport.java",
+        7,
+        7
+       ],
        [
         "helpers/ViewSupport.java",
         8,
@@ -339,6 +354,11 @@
      {
       "token": "TLspDemoLayerBuilder.build",
       "evidence": [
+       [
+        "apps/routes/RouteLayerFactory.java",
+        11,
+        11
+       ],
        [
         "apps/routes/RouteLayerFactory.java",
         14,
@@ -581,6 +601,61 @@
     "mentions": [
      {
       "token": "TLspDemoLineStyle",
+      "status": "EXACT"
+     }
+    ]
+   }
+  },
+  {
+   "id": "tracks-editor-constructor",
+   "polarity": "positive",
+   "forged": false,
+   "claim": {
+    "classification": "EXPLANATION_CANDIDATE",
+    "concept": "component: Track editor factory",
+    "explanation": "TrackStyler.editor creates an editable demo editor through its boolean constructor.",
+    "evidence": [
+     [
+      "apps/tracks/TrackStyler.java",
+      16,
+      18
+     ]
+    ],
+    "apiMentions": [
+     {
+      "token": "new TLspDemoEditor(boolean)",
+      "evidence": [
+       [
+        "apps/tracks/TrackStyler.java",
+        17,
+        17
+       ]
+      ]
+     },
+     {
+      "token": "com.luciad.demo.TLspDemoEditor#<init>(boolean)",
+      "evidence": [
+       [
+        "apps/tracks/TrackStyler.java",
+        17,
+        17
+       ]
+      ]
+     }
+    ]
+   },
+   "associations": [],
+   "expected": {
+    "verdict": "GROUNDED",
+    "kind": "COMPONENT",
+    "reasons": [],
+    "mentions": [
+     {
+      "token": "new TLspDemoEditor(boolean)",
+      "status": "EXACT"
+     },
+     {
+      "token": "com.luciad.demo.TLspDemoEditor#<init>(boolean)",
       "status": "EXACT"
      }
     ]
@@ -880,6 +955,49 @@
      {
       "token": "TLspDemoLayerBuilder",
       "status": "EXACT"
+     }
+    ]
+   }
+  },
+  {
+   "id": "wrong-owner",
+   "polarity": "negative",
+   "forged": false,
+   "claim": {
+    "classification": "EXPLANATION_CANDIDATE",
+    "concept": "component: Route line style",
+    "explanation": "RouteLayerFactory builds the route line style.",
+    "evidence": [
+     [
+      "apps/routes/RouteLayerFactory.java",
+      10,
+      10
+     ]
+    ],
+    "apiMentions": [
+     {
+      "token": "TLspDemoLayerBuilder#build()",
+      "evidence": [
+       [
+        "apps/routes/RouteLayerFactory.java",
+        10,
+        10
+       ]
+      ]
+     }
+    ]
+   },
+   "associations": [],
+   "expected": {
+    "verdict": "WITHHELD",
+    "kind": "COMPONENT",
+    "reasons": [
+     "UNSUPPORTED_MENTION"
+    ],
+    "mentions": [
+     {
+      "token": "TLspDemoLayerBuilder#build()",
+      "status": "UNSUPPORTED"
      }
     ]
    }

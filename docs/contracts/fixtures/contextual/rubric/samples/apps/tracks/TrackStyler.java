@@ -13,4 +13,7 @@ public class TrackStyler {
     TLspDemoIconStyle icon = TLspDemoIconStyle.newBuilder().scale(1.5).build();
     return TLspDemoLayerBuilder.newBuilder().bodyStyles(icon).build();
   }
+  static Object editor() {
+    return new com.luciad.demo.TLspDemoEditor(true);
+  }
 }

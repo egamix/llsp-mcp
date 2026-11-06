@@ -72,9 +72,13 @@ apiMentions lists the Luciad type/member tokens a claim relies on as actually wr
 each as {"token":"...","evidence":[...]}; use [] only when the claim relies on no API.
 Concept, component and interaction claims, and any claim with a USES_API_CANDIDATE association,
 must list at least one mention. Write a type as its simple or qualified name (TLspShapeLayerBuilder)
-and a member with its owner: Owner#member(ParamType,...) for methods/constructors, Owner#FIELD for
-fields. The member's or type's own name must appear in the mention's cited lines; cite the line
-where it is used, not a distant import. Keep names you cannot place (third-party types, unknown
+and a member with its owner: Owner#member(ParamType,...) for methods, Owner#FIELD for fields, and
+constructors as new Owner(ParamType,...) or Owner#<init>(ParamType,...). The member's or type's own
+name must appear in the mention's cited lines; cite the line where it is used, not a distant
+import. When a mention names an owner, the owner's simple name must also appear in its cited lines:
+if the use line does not show it (view.addLayer(...)), add the line declaring the receiver's type
+(ILspView view = ...) or the owner's import as a second evidence reference of that mention.
+Otherwise the mention is UNSUPPORTED and the claim withheld. Keep names you cannot place (third-party types, unknown
 owners) as written; they stay unresolved rather than guessed. Never select a catalog record, guess
 an overload, or certify SDK compatibility. A mention is a candidate for later deterministic
 resolution, not exact API proof.

@@ -129,7 +129,8 @@ public final class GroundingCheckService {
                 var unit=units.get(ref.sourceId());
                 if(unit!=null) {
                     kinds.add(unit.kind());
-                    if(unit.kind()==PreparationContext.Kind.JAVA && unit.membership()==PreparationContext.Membership.APPLICATION)applications.add(unit.application());
+                    // Every application member counts, Java or retained metadata (launch scripts, configuration).
+                    if(unit.membership()==PreparationContext.Membership.APPLICATION)applications.add(unit.application());
                 }
                 evidence.add(describe(unit,ref,verified,guides));
             }
@@ -225,7 +226,7 @@ public final class GroundingCheckService {
     private static List<UnitDefinition> units(ContextStore store,GuideIndex guides) {
         var context=store.context();
         var members=new TreeMap<String,List<PreparationContext.Unit>>();
-        for(var u:context.units())if(u.kind()==PreparationContext.Kind.JAVA && u.membership()==PreparationContext.Membership.APPLICATION)
+        for(var u:context.units())if(u.membership()==PreparationContext.Membership.APPLICATION)
             members.computeIfAbsent(u.application(),k->new ArrayList<>()).add(u);
         var out=new ArrayList<UnitDefinition>();
         for(var e:members.entrySet()) {
@@ -296,8 +297,29 @@ public final class GroundingCheckService {
         int cut=Math.max(t.lastIndexOf('#'),t.lastIndexOf('.'));String name=t.substring(cut+1);
         return name.matches(IDENTIFIER)?name:null;
     }
+    /**
+     * The owner type a member mention names, by simple name: the part before {@code #}, or before the last {@code .}
+     * when that segment is a type name (starts upper case). Null for type mentions, packages and constructors.
+     */
+    static String ownerName(String token) {
+        String t=token.strip();if(t.startsWith("new "))return null;
+        int open=t.indexOf('(');if(open>=0)t=t.substring(0,open);
+        t=erase(t);if(t==null)return null;
+        t=t.replace('$','.');
+        int hash=t.indexOf('#');String owner;
+        if(hash>=0) { if(t.substring(hash+1).equals("<init>"))return null;owner=t.substring(0,hash); }
+        else { int dot=t.lastIndexOf('.');if(dot<0)return null;owner=t.substring(0,dot); }
+        String simple=owner.substring(owner.lastIndexOf('.')+1);
+        if(!simple.matches(IDENTIFIER) || hash<0 && !Character.isUpperCase(simple.charAt(0)))return null;
+        return simple;
+    }
+    /** The mention's name, and the owner it names (if any), must each occur as a whole word in its cited lines. */
     private static boolean occurs(String token,List<String> texts) {
         String name=evidenceName(token);if(name==null)return false;
+        String owner=ownerName(token);
+        return word(name,texts) && (owner==null || owner.equals(name) || word(owner,texts));
+    }
+    private static boolean word(String name,List<String> texts) {
         var word=Pattern.compile("(?<![\\p{javaJavaIdentifierPart}])"+Pattern.quote(name)+"(?![\\p{javaJavaIdentifierPart}])");
         return texts.stream().anyMatch(t->word.matcher(t).find());
     }
@@ -417,7 +439,8 @@ public final class GroundingCheckService {
         private final SymbolSource source;private final ExactSymbolResolver resolver;
         MentionResolver(SymbolSource source) { this.source=source;this.resolver=new ExactSymbolResolver(source); }
         MentionResult resolve(String token) {
-            String t=token.strip();if(t.startsWith("new "))t=t.substring(4).strip();
+            String t=token.strip();boolean created=t.startsWith("new ");if(created)t=t.substring(4).strip();
+            t=constructor(t,created);
             ExactSymbolResult result;
             try { result=resolver.resolve(new ExactSymbolQuery(t)); }
             catch(IllegalArgumentException invalid) { return new MentionResult(token,MentionStatus.UNRESOLVED.name(),null,null); }
@@ -427,6 +450,19 @@ public final class GroundingCheckService {
                 case INCOMPLETE_EVIDENCE -> new MentionResult(token,MentionStatus.INCOMPLETE.name(),null,result.candidatesMatched());
                 case UNKNOWN_IN_SCOPE -> fallback(token,t);
             };
+        }
+        /**
+         * Constructors in the catalog's stored form {@code Owner#Owner(args)}: {@code new Owner(args)},
+         * {@code Owner#<init>(args)} and {@code Owner.<init>(args)} are rewritten; anything else is returned unchanged.
+         */
+        static String constructor(String t,boolean created) {
+            String owner,rest;int init=t.indexOf("#<init>");if(init<0)init=t.lastIndexOf(".<init>");
+            if(init>=0) { owner=t.substring(0,init);rest=t.substring(init+7); }
+            else if(created && t.indexOf('(')>0) { owner=t.substring(0,t.indexOf('('));rest=t.substring(t.indexOf('(')); }
+            else return t;
+            String erased=erase(owner);if(erased==null || erased.isEmpty())return t;
+            String simple=erased.substring(Math.max(erased.lastIndexOf('.'),erased.lastIndexOf('$'))+1);
+            return erased+"#"+simple+rest.strip();
         }
         private String key(String recordId) { return source.byRecordId(recordId).map(r->r.record().canonicalKey()).orElse(recordId); }
         /**
