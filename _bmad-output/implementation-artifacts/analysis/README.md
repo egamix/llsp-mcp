@@ -10,3 +10,10 @@ the Markdown catalogue is the readable entry point.
 
 This is preparation data. MCP integration and grounded implementation explanations
 remain separate work.
+
+# Grounded slice (Story 3.9)
+
+[lightspeed-2024.0.07-grounded-slice](lightspeed-2024.0.07-grounded-slice/) holds the agent-written
+drafts, selections, recipe, accepted packages, grounding reports and status output for 8 Lightspeed
+applications and the LuciadLightspeed deck. See
+[the verification](../verification/STORY-3-9-VERIFICATION.md) for commands and counts.

@@ -1,0 +1,693 @@
+{
+ "version": "analysis-draft/1",
+ "claims": [
+  {
+   "id": "deck-procedure-workflow",
+   "classification": "EXPLANATION_CANDIDATE",
+   "concept": "procedure: Decode, create a layer, add it to a view",
+   "explanation": "The deck's summary on page 63 orders the steps: decode data to a model with a model decoder, create a layer for the model with a layer factory, then add the layer to a view. Page 62 adds that a view can instead create layers from added models through its own layer factory (ILspView#setLayerFactory, ILspView#addModel).",
+   "evidence": [
+    {
+     "sourceId": "s-447bc1f0602b61bd311404b15496b948942f2f3d31c0b8cd7c5e3db97b6de20f",
+     "sourceHash": "2275878d11b829844d0c3302431b970c12ecf6cdeb8b2504d0eccde1fcd4826e",
+     "first": 909,
+     "last": 927,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    }
+   ],
+   "apiMentions": [
+    {
+     "token": "ILspView#addLayer",
+     "evidence": [
+      {
+       "sourceId": "s-447bc1f0602b61bd311404b15496b948942f2f3d31c0b8cd7c5e3db97b6de20f",
+       "sourceHash": "2275878d11b829844d0c3302431b970c12ecf6cdeb8b2504d0eccde1fcd4826e",
+       "first": 913,
+       "last": 913,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "ILspView#setLayerFactory",
+     "evidence": [
+      {
+       "sourceId": "s-447bc1f0602b61bd311404b15496b948942f2f3d31c0b8cd7c5e3db97b6de20f",
+       "sourceHash": "2275878d11b829844d0c3302431b970c12ecf6cdeb8b2504d0eccde1fcd4826e",
+       "first": 916,
+       "last": 916,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "ILspView#addModel",
+     "evidence": [
+      {
+       "sourceId": "s-447bc1f0602b61bd311404b15496b948942f2f3d31c0b8cd7c5e3db97b6de20f",
+       "sourceHash": "2275878d11b829844d0c3302431b970c12ecf6cdeb8b2504d0eccde1fcd4826e",
+       "first": 917,
+       "last": 917,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "deck-procedure-layerfactory",
+   "classification": "EXPLANATION_CANDIDATE",
+   "concept": "procedure: Implementing a layer factory",
+   "explanation": "Page 73 lists the two methods to implement: canCreateLayers, by checking the provided model's descriptor (each format usually has its own descriptor type), and createLayers, with TLspRasterLayerBuilder for raster data or TLspShapeLayerBuilder for vector data.",
+   "evidence": [
+    {
+     "sourceId": "s-447bc1f0602b61bd311404b15496b948942f2f3d31c0b8cd7c5e3db97b6de20f",
+     "sourceHash": "2275878d11b829844d0c3302431b970c12ecf6cdeb8b2504d0eccde1fcd4826e",
+     "first": 1024,
+     "last": 1034,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    }
+   ],
+   "apiMentions": [
+    {
+     "token": "ILspLayerFactory#canCreateLayers",
+     "evidence": [
+      {
+       "sourceId": "s-447bc1f0602b61bd311404b15496b948942f2f3d31c0b8cd7c5e3db97b6de20f",
+       "sourceHash": "2275878d11b829844d0c3302431b970c12ecf6cdeb8b2504d0eccde1fcd4826e",
+       "first": 1027,
+       "last": 1027,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "TLspRasterLayerBuilder",
+     "evidence": [
+      {
+       "sourceId": "s-447bc1f0602b61bd311404b15496b948942f2f3d31c0b8cd7c5e3db97b6de20f",
+       "sourceHash": "2275878d11b829844d0c3302431b970c12ecf6cdeb8b2504d0eccde1fcd4826e",
+       "first": 1033,
+       "last": 1033,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "TLspShapeLayerBuilder",
+     "evidence": [
+      {
+       "sourceId": "s-447bc1f0602b61bd311404b15496b948942f2f3d31c0b8cd7c5e3db97b6de20f",
+       "sourceHash": "2275878d11b829844d0c3302431b970c12ecf6cdeb8b2504d0eccde1fcd4826e",
+       "first": 1034,
+       "last": 1034,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "deck-notes-layerfactory",
+   "classification": "EXPLANATION_CANDIDATE",
+   "concept": "caveat: Layer factories are developer code",
+   "explanation": "The speaker notes of 'Step 2: Create a layer for a model' (page 58; informal notes, not slide text) say a layer factory is not officially part of the API, unlike the decoder, and that a data format does not dictate how its data is visualized.",
+   "evidence": [
+    {
+     "sourceId": "s-447bc1f0602b61bd311404b15496b948942f2f3d31c0b8cd7c5e3db97b6de20f",
+     "sourceHash": "2275878d11b829844d0c3302431b970c12ecf6cdeb8b2504d0eccde1fcd4826e",
+     "first": 866,
+     "last": 869,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    }
+   ],
+   "apiMentions": []
+  },
+  {
+   "id": "deck-procedure-styler",
+   "classification": "EXPLANATION_CANDIDATE",
+   "concept": "procedure: Styling with a custom styler",
+   "explanation": "Pages 141-145 give the steps: implement a custom styler, build a styled layer, add it to the view. ILspStyler applies styles to objects through style(Collection, ALspStyleCollector, TLspContext), and extending ALspStyler leaves only style() to implement.",
+   "evidence": [
+    {
+     "sourceId": "s-447bc1f0602b61bd311404b15496b948942f2f3d31c0b8cd7c5e3db97b6de20f",
+     "sourceHash": "2275878d11b829844d0c3302431b970c12ecf6cdeb8b2504d0eccde1fcd4826e",
+     "first": 2033,
+     "last": 2047,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    },
+    {
+     "sourceId": "s-447bc1f0602b61bd311404b15496b948942f2f3d31c0b8cd7c5e3db97b6de20f",
+     "sourceHash": "2275878d11b829844d0c3302431b970c12ecf6cdeb8b2504d0eccde1fcd4826e",
+     "first": 2106,
+     "last": 2111,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    }
+   ],
+   "apiMentions": [
+    {
+     "token": "ILspStyler",
+     "evidence": [
+      {
+       "sourceId": "s-447bc1f0602b61bd311404b15496b948942f2f3d31c0b8cd7c5e3db97b6de20f",
+       "sourceHash": "2275878d11b829844d0c3302431b970c12ecf6cdeb8b2504d0eccde1fcd4826e",
+       "first": 2043,
+       "last": 2043,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "ALspStyler",
+     "evidence": [
+      {
+       "sourceId": "s-447bc1f0602b61bd311404b15496b948942f2f3d31c0b8cd7c5e3db97b6de20f",
+       "sourceHash": "2275878d11b829844d0c3302431b970c12ecf6cdeb8b2504d0eccde1fcd4826e",
+       "first": 2047,
+       "last": 2047,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "ALspStyleCollector",
+     "evidence": [
+      {
+       "sourceId": "s-447bc1f0602b61bd311404b15496b948942f2f3d31c0b8cd7c5e3db97b6de20f",
+       "sourceHash": "2275878d11b829844d0c3302431b970c12ecf6cdeb8b2504d0eccde1fcd4826e",
+       "first": 2045,
+       "last": 2045,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "deck-caveat-submit",
+   "classification": "EXPLANATION_CANDIDATE",
+   "concept": "caveat: Submit every style collector chain",
+   "explanation": "Page 143: the style collector assigns styles to a group of objects or to single objects, and the slide warns not to forget calling submit().",
+   "evidence": [
+    {
+     "sourceId": "s-447bc1f0602b61bd311404b15496b948942f2f3d31c0b8cd7c5e3db97b6de20f",
+     "sourceHash": "2275878d11b829844d0c3302431b970c12ecf6cdeb8b2504d0eccde1fcd4826e",
+     "first": 2057,
+     "last": 2072,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    }
+   ],
+   "apiMentions": [
+    {
+     "token": "ALspStyleCollector",
+     "evidence": [
+      {
+       "sourceId": "s-447bc1f0602b61bd311404b15496b948942f2f3d31c0b8cd7c5e3db97b6de20f",
+       "sourceHash": "2275878d11b829844d0c3302431b970c12ecf6cdeb8b2504d0eccde1fcd4826e",
+       "first": 2059,
+       "last": 2059,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "concept-styler-deck-and-samples",
+   "classification": "CONCEPT_CANDIDATE",
+   "concept": "concept: Custom ALspStyler as taught and as implemented",
+   "explanation": "The deck teaches extending ALspStyler and submitting styles through ALspStyleCollector, for a group or per object (pages 142-144). The thematic CountryStyler implements the per-object form (one style list per country, then submit), and the animated AnimatedAreaStyler combines both: the animated object alone and the remaining objects as a group.",
+   "evidence": [
+    {
+     "sourceId": "s-447bc1f0602b61bd311404b15496b948942f2f3d31c0b8cd7c5e3db97b6de20f",
+     "sourceHash": "2275878d11b829844d0c3302431b970c12ecf6cdeb8b2504d0eccde1fcd4826e",
+     "first": 2043,
+     "last": 2047,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    },
+    {
+     "sourceId": "s-447bc1f0602b61bd311404b15496b948942f2f3d31c0b8cd7c5e3db97b6de20f",
+     "sourceHash": "2275878d11b829844d0c3302431b970c12ecf6cdeb8b2504d0eccde1fcd4826e",
+     "first": 2059,
+     "last": 2071,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    },
+    {
+     "sourceId": "s-17f0afc8e05e6a4f5d130f2da1acd1fbb704afd456bf0b5ef715f7047b4f2e9b",
+     "sourceHash": "15cf70d904bccc37db3c8c753e6c5e1137dba282aec06b59d4e6bb38cd3830e9",
+     "first": 73,
+     "last": 78,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    },
+    {
+     "sourceId": "s-22203c49a3981d715c4127c2e1ea2bc301ae83db87d8353d90de31731c39c3d2",
+     "sourceHash": "79aecdf4245241fe0f17a78116fd1e10b85f5d745ec7c452ef1d767b1b496881",
+     "first": 137,
+     "last": 160,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    }
+   ],
+   "apiMentions": [
+    {
+     "token": "ALspStyler",
+     "evidence": [
+      {
+       "sourceId": "s-447bc1f0602b61bd311404b15496b948942f2f3d31c0b8cd7c5e3db97b6de20f",
+       "sourceHash": "2275878d11b829844d0c3302431b970c12ecf6cdeb8b2504d0eccde1fcd4826e",
+       "first": 2047,
+       "last": 2047,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      },
+      {
+       "sourceId": "s-17f0afc8e05e6a4f5d130f2da1acd1fbb704afd456bf0b5ef715f7047b4f2e9b",
+       "sourceHash": "15cf70d904bccc37db3c8c753e6c5e1137dba282aec06b59d4e6bb38cd3830e9",
+       "first": 46,
+       "last": 46,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "ALspStyleCollector",
+     "evidence": [
+      {
+       "sourceId": "s-447bc1f0602b61bd311404b15496b948942f2f3d31c0b8cd7c5e3db97b6de20f",
+       "sourceHash": "2275878d11b829844d0c3302431b970c12ecf6cdeb8b2504d0eccde1fcd4826e",
+       "first": 2059,
+       "last": 2059,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      },
+      {
+       "sourceId": "s-17f0afc8e05e6a4f5d130f2da1acd1fbb704afd456bf0b5ef715f7047b4f2e9b",
+       "sourceHash": "15cf70d904bccc37db3c8c753e6c5e1137dba282aec06b59d4e6bb38cd3830e9",
+       "first": 74,
+       "last": 74,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "concept-layerfactory-deck-and-samples",
+   "classification": "CONCEPT_CANDIDATE",
+   "concept": "concept: canCreateLayers checks the model descriptor",
+   "explanation": "The deck says to implement canCreateLayers by checking the model descriptor and to build layers with TLspRasterLayerBuilder or TLspShapeLayerBuilder (page 73). GeoidLayerFactory accepts models whose descriptor is an ILcdImageModelDescriptor and builds a raster layer; the thematic LayerFactory accepts TLcdSHPModelDescriptor models whose source name ends with the countries data path and builds a shape layer.",
+   "evidence": [
+    {
+     "sourceId": "s-447bc1f0602b61bd311404b15496b948942f2f3d31c0b8cd7c5e3db97b6de20f",
+     "sourceHash": "2275878d11b829844d0c3302431b970c12ecf6cdeb8b2504d0eccde1fcd4826e",
+     "first": 1026,
+     "last": 1034,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    },
+    {
+     "sourceId": "s-4790a269691d8aa8e7b4b0e761843e31111c144e90e0db1d1cc1b65b275916a7",
+     "sourceHash": "aa458d41ad7c0810c51f361ccb01aa294dc622a029609e750f6df22b7300a952",
+     "first": 76,
+     "last": 79,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    },
+    {
+     "sourceId": "s-4790a269691d8aa8e7b4b0e761843e31111c144e90e0db1d1cc1b65b275916a7",
+     "sourceHash": "aa458d41ad7c0810c51f361ccb01aa294dc622a029609e750f6df22b7300a952",
+     "first": 48,
+     "last": 51,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    },
+    {
+     "sourceId": "s-6778c057f0c1f66f76e25a1ab40e166a9c6e2d0079a79924074a8f8ef11f969e",
+     "sourceHash": "c1680cc52bf78e1356b8c7512f59b267ad07822c52773cc4a637cae455731846",
+     "first": 46,
+     "last": 50,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    },
+    {
+     "sourceId": "s-6778c057f0c1f66f76e25a1ab40e166a9c6e2d0079a79924074a8f8ef11f969e",
+     "sourceHash": "c1680cc52bf78e1356b8c7512f59b267ad07822c52773cc4a637cae455731846",
+     "first": 62,
+     "last": 68,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    }
+   ],
+   "apiMentions": [
+    {
+     "token": "ILspLayerFactory#canCreateLayers",
+     "evidence": [
+      {
+       "sourceId": "s-447bc1f0602b61bd311404b15496b948942f2f3d31c0b8cd7c5e3db97b6de20f",
+       "sourceHash": "2275878d11b829844d0c3302431b970c12ecf6cdeb8b2504d0eccde1fcd4826e",
+       "first": 1027,
+       "last": 1027,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "ILcdImageModelDescriptor",
+     "evidence": [
+      {
+       "sourceId": "s-4790a269691d8aa8e7b4b0e761843e31111c144e90e0db1d1cc1b65b275916a7",
+       "sourceHash": "aa458d41ad7c0810c51f361ccb01aa294dc622a029609e750f6df22b7300a952",
+       "first": 78,
+       "last": 78,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "TLcdSHPModelDescriptor",
+     "evidence": [
+      {
+       "sourceId": "s-6778c057f0c1f66f76e25a1ab40e166a9c6e2d0079a79924074a8f8ef11f969e",
+       "sourceHash": "c1680cc52bf78e1356b8c7512f59b267ad07822c52773cc4a637cae455731846",
+       "first": 48,
+       "last": 48,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "TLspRasterLayerBuilder",
+     "evidence": [
+      {
+       "sourceId": "s-447bc1f0602b61bd311404b15496b948942f2f3d31c0b8cd7c5e3db97b6de20f",
+       "sourceHash": "2275878d11b829844d0c3302431b970c12ecf6cdeb8b2504d0eccde1fcd4826e",
+       "first": 1033,
+       "last": 1033,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      },
+      {
+       "sourceId": "s-4790a269691d8aa8e7b4b0e761843e31111c144e90e0db1d1cc1b65b275916a7",
+       "sourceHash": "aa458d41ad7c0810c51f361ccb01aa294dc622a029609e750f6df22b7300a952",
+       "first": 48,
+       "last": 48,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "TLspShapeLayerBuilder",
+     "evidence": [
+      {
+       "sourceId": "s-447bc1f0602b61bd311404b15496b948942f2f3d31c0b8cd7c5e3db97b6de20f",
+       "sourceHash": "2275878d11b829844d0c3302431b970c12ecf6cdeb8b2504d0eccde1fcd4826e",
+       "first": 1034,
+       "last": 1034,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      },
+      {
+       "sourceId": "s-6778c057f0c1f66f76e25a1ab40e166a9c6e2d0079a79924074a8f8ef11f969e",
+       "sourceHash": "c1680cc52bf78e1356b8c7512f59b267ad07822c52773cc4a637cae455731846",
+       "first": 63,
+       "last": 63,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "associations": [
+  {
+   "type": "EXPLAINS",
+   "fromClaim": "concept-styler-deck-and-samples",
+   "targetSourceId": "s-447bc1f0602b61bd311404b15496b948942f2f3d31c0b8cd7c5e3db97b6de20f",
+   "evidence": [
+    {
+     "sourceId": "s-447bc1f0602b61bd311404b15496b948942f2f3d31c0b8cd7c5e3db97b6de20f",
+     "sourceHash": "2275878d11b829844d0c3302431b970c12ecf6cdeb8b2504d0eccde1fcd4826e",
+     "first": 2041,
+     "last": 2047,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    }
+   ]
+  },
+  {
+   "type": "USES_API_CANDIDATE",
+   "fromClaim": "concept-styler-deck-and-samples",
+   "targetSourceId": "s-17f0afc8e05e6a4f5d130f2da1acd1fbb704afd456bf0b5ef715f7047b4f2e9b",
+   "evidence": [
+    {
+     "sourceId": "s-17f0afc8e05e6a4f5d130f2da1acd1fbb704afd456bf0b5ef715f7047b4f2e9b",
+     "sourceHash": "15cf70d904bccc37db3c8c753e6c5e1137dba282aec06b59d4e6bb38cd3830e9",
+     "first": 74,
+     "last": 77,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    }
+   ]
+  },
+  {
+   "type": "EXPLAINS",
+   "fromClaim": "concept-layerfactory-deck-and-samples",
+   "targetSourceId": "s-447bc1f0602b61bd311404b15496b948942f2f3d31c0b8cd7c5e3db97b6de20f",
+   "evidence": [
+    {
+     "sourceId": "s-447bc1f0602b61bd311404b15496b948942f2f3d31c0b8cd7c5e3db97b6de20f",
+     "sourceHash": "2275878d11b829844d0c3302431b970c12ecf6cdeb8b2504d0eccde1fcd4826e",
+     "first": 1024,
+     "last": 1034,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    }
+   ]
+  }
+ ],
+ "issues": [
+  "Scope: selected sections of 'LuciadLightspeed Training (with notes).md' (pages 58-63, 73 and 141-145); the rest of the deck and the Lucy deck are not covered.",
+  "Guide-sample concept links cite only the thematic, animated and geoid applications."
+ ]
+}
