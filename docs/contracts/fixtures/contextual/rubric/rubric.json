@@ -1,0 +1,888 @@
+{
+ "version": "grounding-rubric/1",
+ "sdkVersion": "rubric-1",
+ "description": "Synthetic grounding rubric: two multi-file applications sharing one helper, one converted deck with notes and one HTML article. Positives must be GROUNDED; negatives WITHHELD or INCOMPLETE. Paths are bundle unit paths; evidence is [path, first, last]. Forged cases bypass acceptance to test locations acceptance would reject.",
+ "cases": [
+  {
+   "id": "routes-application",
+   "polarity": "positive",
+   "forged": false,
+   "claim": {
+    "classification": "EXPLANATION_CANDIDATE",
+    "concept": "application: Route editor sample",
+    "explanation": "Main builds a demo view, applies the shared view configuration and adds the editable route layer that RouteLayerFactory creates; the two files form one application.",
+    "evidence": [
+     [
+      "apps/routes/Main.java",
+      7,
+      14
+     ],
+     [
+      "apps/routes/RouteLayerFactory.java",
+      7,
+      15
+     ]
+    ],
+    "apiMentions": [
+     {
+      "token": "TLspDemoViewBuilder#newBuilder()",
+      "evidence": [
+       [
+        "apps/routes/Main.java",
+        10,
+        10
+       ]
+      ]
+     },
+     {
+      "token": "ILspDemoView#addLayer(ILspDemoLayer)",
+      "evidence": [
+       [
+        "apps/routes/Main.java",
+        12,
+        12
+       ]
+      ]
+     }
+    ]
+   },
+   "associations": [
+    {
+     "type": "APPLICATION_MEMBER",
+     "target": "apps/routes/RouteLayerFactory.java",
+     "evidence": [
+      [
+       "apps/routes/RouteLayerFactory.java",
+       8,
+       8
+      ]
+     ]
+    }
+   ],
+   "expected": {
+    "verdict": "GROUNDED",
+    "kind": "APPLICATION",
+    "reasons": [],
+    "mentions": [
+     {
+      "token": "TLspDemoViewBuilder#newBuilder()",
+      "status": "EXACT"
+     },
+     {
+      "token": "ILspDemoView#addLayer(ILspDemoLayer)",
+      "status": "EXACT"
+     }
+    ]
+   }
+  },
+  {
+   "id": "routes-components",
+   "polarity": "positive",
+   "forged": false,
+   "claim": {
+    "classification": "EXPLANATION_CANDIDATE",
+    "concept": "component: Route sample roles",
+    "explanation": "Main owns the view and its startup; RouteLayerFactory owns layer construction and returns an ILspDemoLayer built with TLspDemoLayerBuilder.",
+    "evidence": [
+     [
+      "apps/routes/Main.java",
+      9,
+      12
+     ],
+     [
+      "apps/routes/RouteLayerFactory.java",
+      9,
+      14
+     ]
+    ],
+    "apiMentions": [
+     {
+      "token": "TLspDemoLayerBuilder",
+      "evidence": [
+       [
+        "apps/routes/RouteLayerFactory.java",
+        11,
+        11
+       ]
+      ]
+     },
+     {
+      "token": "ILspDemoLayer",
+      "evidence": [
+       [
+        "apps/routes/RouteLayerFactory.java",
+        9,
+        9
+       ]
+      ]
+     }
+    ]
+   },
+   "associations": [],
+   "expected": {
+    "verdict": "GROUNDED",
+    "kind": "COMPONENT",
+    "reasons": [],
+    "mentions": [
+     {
+      "token": "TLspDemoLayerBuilder",
+      "status": "EXACT"
+     },
+     {
+      "token": "ILspDemoLayer",
+      "status": "EXACT"
+     }
+    ]
+   }
+  },
+  {
+   "id": "routes-interaction",
+   "polarity": "positive",
+   "forged": false,
+   "claim": {
+    "classification": "EXPLANATION_CANDIDATE",
+    "concept": "interaction: Route sample startup order",
+    "explanation": "1. Main builds the view. 2. The shared ViewSupport.configure sets the background. 3. RouteLayerFactory styles a line, enables body editing and builds the layer. 4. Main adds that layer to the view.",
+    "evidence": [
+     [
+      "apps/routes/Main.java",
+      10,
+      12
+     ],
+     [
+      "helpers/ViewSupport.java",
+      7,
+      8
+     ],
+     [
+      "apps/routes/RouteLayerFactory.java",
+      10,
+      14
+     ]
+    ],
+    "apiMentions": [
+     {
+      "token": "TLspDemoLineStyle",
+      "evidence": [
+       [
+        "apps/routes/RouteLayerFactory.java",
+        10,
+        10
+       ]
+      ]
+     },
+     {
+      "token": "bodyEditable",
+      "evidence": [
+       [
+        "apps/routes/RouteLayerFactory.java",
+        13,
+        13
+       ]
+      ]
+     },
+     {
+      "token": "ILspDemoView#setBackground(int)",
+      "evidence": [
+       [
+        "helpers/ViewSupport.java",
+        8,
+        8
+       ]
+      ]
+     }
+    ]
+   },
+   "associations": [
+    {
+     "type": "SHARED_IMPORT",
+     "target": "helpers/ViewSupport.java",
+     "evidence": [
+      [
+       "apps/routes/Main.java",
+       11,
+       11
+      ]
+     ]
+    }
+   ],
+   "expected": {
+    "verdict": "GROUNDED",
+    "kind": "INTERACTION",
+    "reasons": [],
+    "mentions": [
+     {
+      "token": "TLspDemoLineStyle",
+      "status": "EXACT"
+     },
+     {
+      "token": "bodyEditable",
+      "status": "AMBIGUOUS"
+     },
+     {
+      "token": "ILspDemoView#setBackground(int)",
+      "status": "EXACT"
+     }
+    ]
+   }
+  },
+  {
+   "id": "tracks-application",
+   "polarity": "positive",
+   "forged": false,
+   "claim": {
+    "classification": "EXPLANATION_CANDIDATE",
+    "concept": "application: Track display sample",
+    "explanation": "Main builds a demo view and adds the track layer that TrackStyler creates with an icon style; TrackStyler also schedules work through Swing and names a placeholder FooBar.",
+    "evidence": [
+     [
+      "apps/tracks/Main.java",
+      7,
+      14
+     ],
+     [
+      "apps/tracks/TrackStyler.java",
+      8,
+      16
+     ]
+    ],
+    "apiMentions": [
+     {
+      "token": "TLspDemoIconStyle",
+      "evidence": [
+       [
+        "apps/tracks/TrackStyler.java",
+        13,
+        13
+       ]
+      ]
+     },
+     {
+      "token": "SwingUtilities",
+      "evidence": [
+       [
+        "apps/tracks/TrackStyler.java",
+        12,
+        12
+       ]
+      ]
+     },
+     {
+      "token": "FooBar",
+      "evidence": [
+       [
+        "apps/tracks/TrackStyler.java",
+        11,
+        11
+       ]
+      ]
+     }
+    ]
+   },
+   "associations": [],
+   "expected": {
+    "verdict": "GROUNDED",
+    "kind": "APPLICATION",
+    "reasons": [],
+    "mentions": [
+     {
+      "token": "TLspDemoIconStyle",
+      "status": "AMBIGUOUS"
+     },
+     {
+      "token": "SwingUtilities",
+      "status": "UNRESOLVED"
+     },
+     {
+      "token": "FooBar",
+      "status": "UNRESOLVED"
+     }
+    ]
+   }
+  },
+  {
+   "id": "layer-builder-concept",
+   "polarity": "positive",
+   "forged": false,
+   "claim": {
+    "classification": "CONCEPT_CANDIDATE",
+    "concept": "concept: Building a layer with a layer builder",
+    "explanation": "The deck teaches creating a TLspDemoLayerBuilder, setting body styles and calling build(); RouteLayerFactory implements exactly that sequence.",
+    "evidence": [
+     [
+      "layers-deck.md",
+      15,
+      16
+     ],
+     [
+      "apps/routes/RouteLayerFactory.java",
+      11,
+      14
+     ]
+    ],
+    "apiMentions": [
+     {
+      "token": "TLspDemoLayerBuilder",
+      "evidence": [
+       [
+        "layers-deck.md",
+        15,
+        15
+       ],
+       [
+        "apps/routes/RouteLayerFactory.java",
+        11,
+        11
+       ]
+      ]
+     },
+     {
+      "token": "TLspDemoLayerBuilder.build",
+      "evidence": [
+       [
+        "apps/routes/RouteLayerFactory.java",
+        14,
+        14
+       ]
+      ]
+     }
+    ]
+   },
+   "associations": [
+    {
+     "type": "EXPLAINS",
+     "target": "layers-deck.md",
+     "evidence": [
+      [
+       "layers-deck.md",
+       15,
+       16
+      ]
+     ]
+    },
+    {
+     "type": "USES_API_CANDIDATE",
+     "target": "apps/routes/RouteLayerFactory.java",
+     "evidence": [
+      [
+       "apps/routes/RouteLayerFactory.java",
+       11,
+       11
+      ]
+     ]
+    }
+   ],
+   "expected": {
+    "verdict": "GROUNDED",
+    "kind": "CONCEPT",
+    "reasons": [],
+    "evidence": [
+     {
+      "path": "layers-deck.md",
+      "first": 15,
+      "last": 16,
+      "section": "Demo layers > Creating a layer",
+      "locator": "slide 2-2",
+      "notes": "none"
+     }
+    ],
+    "mentions": [
+     {
+      "token": "TLspDemoLayerBuilder",
+      "status": "EXACT"
+     },
+     {
+      "token": "TLspDemoLayerBuilder.build",
+      "status": "INCOMPLETE"
+     }
+    ]
+   }
+  },
+  {
+   "id": "deck-procedure",
+   "polarity": "positive",
+   "forged": false,
+   "claim": {
+    "classification": "EXPLANATION_CANDIDATE",
+    "concept": "procedure: Create and add a layer",
+    "explanation": "Slide 2 orders the steps: create the layer builder, set body styles and build, then add the layer to the view.",
+    "evidence": [
+     [
+      "layers-deck.md",
+      14,
+      17
+     ]
+    ],
+    "apiMentions": [
+     {
+      "token": "TLspDemoLayerBuilder",
+      "evidence": [
+       [
+        "layers-deck.md",
+        15,
+        15
+       ]
+      ]
+     }
+    ]
+   },
+   "associations": [],
+   "expected": {
+    "verdict": "GROUNDED",
+    "kind": "PROCEDURE",
+    "reasons": [],
+    "evidence": [
+     {
+      "path": "layers-deck.md",
+      "first": 14,
+      "last": 17,
+      "section": "Demo layers > Creating a layer",
+      "locator": "slide 2-2",
+      "notes": "none"
+     }
+    ],
+    "mentions": [
+     {
+      "token": "TLspDemoLayerBuilder",
+      "status": "EXACT"
+     }
+    ]
+   }
+  },
+  {
+   "id": "deck-notes-caveat",
+   "polarity": "positive",
+   "forged": false,
+   "claim": {
+    "classification": "EXPLANATION_CANDIDATE",
+    "concept": "caveat: Set editability before building",
+    "explanation": "The speaker notes (informal, not slide text) warn that bodyEditable must be set before build.",
+    "evidence": [
+     [
+      "layers-deck.md",
+      19,
+      19
+     ]
+    ],
+    "apiMentions": [
+     {
+      "token": "bodyEditable",
+      "evidence": [
+       [
+        "layers-deck.md",
+        19,
+        19
+       ]
+      ]
+     }
+    ]
+   },
+   "associations": [],
+   "expected": {
+    "verdict": "GROUNDED",
+    "kind": "CAVEAT",
+    "reasons": [],
+    "evidence": [
+     {
+      "path": "layers-deck.md",
+      "first": 19,
+      "last": 19,
+      "section": "Demo layers > Creating a layer",
+      "locator": "slide 2-2",
+      "notes": "only"
+     }
+    ],
+    "mentions": [
+     {
+      "token": "bodyEditable",
+      "status": "AMBIGUOUS"
+     }
+    ]
+   }
+  },
+  {
+   "id": "deck-prerequisite",
+   "polarity": "positive",
+   "forged": false,
+   "claim": {
+    "classification": "EXPLANATION_CANDIDATE",
+    "concept": "prerequisite: A view exists before layers are added",
+    "explanation": "Slide 3 states that a view must exist before layers are added.",
+    "evidence": [
+     [
+      "layers-deck.md",
+      23,
+      23
+     ]
+    ],
+    "apiMentions": []
+   },
+   "associations": [],
+   "expected": {
+    "verdict": "GROUNDED",
+    "kind": "PREREQUISITE",
+    "reasons": [],
+    "evidence": [
+     {
+      "path": "layers-deck.md",
+      "first": 23,
+      "last": 23,
+      "section": "Demo layers > Prerequisites",
+      "locator": "slide 3-3",
+      "notes": "none"
+     }
+    ],
+    "mentions": []
+   }
+  },
+  {
+   "id": "article-caveat",
+   "polarity": "positive",
+   "forged": false,
+   "claim": {
+    "classification": "EXPLANATION_CANDIDATE",
+    "concept": "caveat: Wide lines slow painting",
+    "explanation": "The line-style section of the article warns that very wide lines slow down painting.",
+    "evidence": [
+     [
+      "styling-article.html",
+      17,
+      17
+     ]
+    ],
+    "apiMentions": [
+     {
+      "token": "TLspDemoLineStyle",
+      "evidence": [
+       [
+        "styling-article.html",
+        17,
+        17
+       ]
+      ]
+     }
+    ]
+   },
+   "associations": [],
+   "expected": {
+    "verdict": "GROUNDED",
+    "kind": "CAVEAT",
+    "reasons": [],
+    "evidence": [
+     {
+      "path": "styling-article.html",
+      "first": 17,
+      "last": 17,
+      "section": "Styling demo layers > Line styles",
+      "locator": null,
+      "notes": null
+     }
+    ],
+    "mentions": [
+     {
+      "token": "TLspDemoLineStyle",
+      "status": "EXACT"
+     }
+    ]
+   }
+  },
+  {
+   "id": "invented-blank-location",
+   "polarity": "negative",
+   "forged": false,
+   "claim": {
+    "classification": "EXPLANATION_CANDIDATE",
+    "concept": "component: Route factory imports",
+    "explanation": "RouteLayerFactory depends on the layer builder.",
+    "evidence": [
+     [
+      "apps/routes/RouteLayerFactory.java",
+      6,
+      6
+     ]
+    ],
+    "apiMentions": [
+     {
+      "token": "TLspDemoLayerBuilder",
+      "evidence": [
+       [
+        "apps/routes/RouteLayerFactory.java",
+        4,
+        4
+       ]
+      ]
+     }
+    ]
+   },
+   "associations": [],
+   "expected": {
+    "verdict": "WITHHELD",
+    "kind": "COMPONENT",
+    "reasons": [
+     "INVENTED_LOCATION"
+    ],
+    "mentions": [
+     {
+      "token": "TLspDemoLayerBuilder",
+      "status": "EXACT"
+     }
+    ]
+   }
+  },
+  {
+   "id": "invented-range",
+   "polarity": "negative",
+   "forged": true,
+   "claim": {
+    "classification": "EXPLANATION_CANDIDATE",
+    "concept": "application: Route editor sample",
+    "explanation": "Cites lines that the retained Main.java does not have.",
+    "evidence": [
+     [
+      "apps/routes/Main.java",
+      40,
+      42
+     ]
+    ],
+    "apiMentions": []
+   },
+   "associations": [],
+   "expected": {
+    "verdict": "WITHHELD",
+    "kind": "APPLICATION",
+    "reasons": [
+     "INVENTED_LOCATION"
+    ],
+    "mentions": []
+   }
+  },
+  {
+   "id": "foreign-mention",
+   "polarity": "negative",
+   "forged": false,
+   "claim": {
+    "classification": "EXPLANATION_CANDIDATE",
+    "concept": "component: Track icon styling",
+    "explanation": "TrackStyler styles tracks with a line style.",
+    "evidence": [
+     [
+      "apps/tracks/TrackStyler.java",
+      13,
+      14
+     ]
+    ],
+    "apiMentions": [
+     {
+      "token": "TLspDemoLineStyle",
+      "evidence": [
+       [
+        "apps/tracks/TrackStyler.java",
+        13,
+        14
+       ]
+      ]
+     }
+    ]
+   },
+   "associations": [],
+   "expected": {
+    "verdict": "WITHHELD",
+    "kind": "COMPONENT",
+    "reasons": [
+     "UNSUPPORTED_MENTION"
+    ],
+    "mentions": [
+     {
+      "token": "TLspDemoLineStyle",
+      "status": "UNSUPPORTED"
+     }
+    ]
+   }
+  },
+  {
+   "id": "misattributed-application",
+   "polarity": "negative",
+   "forged": false,
+   "claim": {
+    "classification": "EXPLANATION_CANDIDATE",
+    "concept": "application: Route editor draws tracks",
+    "explanation": "Claims that TrackStyler is part of the route editor application.",
+    "evidence": [
+     [
+      "apps/routes/Main.java",
+      7,
+      14
+     ]
+    ],
+    "apiMentions": [
+     {
+      "token": "TLspDemoViewBuilder",
+      "evidence": [
+       [
+        "apps/routes/Main.java",
+        10,
+        10
+       ]
+      ]
+     }
+    ]
+   },
+   "associations": [
+    {
+     "type": "APPLICATION_MEMBER",
+     "target": "apps/tracks/TrackStyler.java",
+     "evidence": [
+      [
+       "apps/tracks/TrackStyler.java",
+       9,
+       9
+      ]
+     ]
+    }
+   ],
+   "expected": {
+    "verdict": "WITHHELD",
+    "kind": "APPLICATION",
+    "reasons": [
+     "MISATTRIBUTED_APPLICATION"
+    ],
+    "mentions": [
+     {
+      "token": "TLspDemoViewBuilder",
+      "status": "EXACT"
+     }
+    ]
+   }
+  },
+  {
+   "id": "mixed-applications",
+   "polarity": "negative",
+   "forged": false,
+   "claim": {
+    "classification": "EXPLANATION_CANDIDATE",
+    "concept": "application: Combined route and track sample",
+    "explanation": "Describes the route and track samples as one application.",
+    "evidence": [
+     [
+      "apps/routes/Main.java",
+      7,
+      14
+     ],
+     [
+      "apps/tracks/TrackStyler.java",
+      9,
+      15
+     ]
+    ],
+    "apiMentions": [
+     {
+      "token": "TLspDemoViewBuilder",
+      "evidence": [
+       [
+        "apps/routes/Main.java",
+        10,
+        10
+       ]
+      ]
+     }
+    ]
+   },
+   "associations": [],
+   "expected": {
+    "verdict": "WITHHELD",
+    "kind": "APPLICATION",
+    "reasons": [
+     "MIXED_APPLICATIONS"
+    ],
+    "mentions": [
+     {
+      "token": "TLspDemoViewBuilder",
+      "status": "EXACT"
+     }
+    ]
+   }
+  },
+  {
+   "id": "usage-without-mention",
+   "polarity": "negative",
+   "forged": false,
+   "claim": {
+    "classification": "EXPLANATION_CANDIDATE",
+    "concept": "component: Route layer factory",
+    "explanation": "RouteLayerFactory builds an editable layer with a line style.",
+    "evidence": [
+     [
+      "apps/routes/RouteLayerFactory.java",
+      9,
+      14
+     ]
+    ],
+    "apiMentions": []
+   },
+   "associations": [],
+   "expected": {
+    "verdict": "INCOMPLETE",
+    "kind": "COMPONENT",
+    "reasons": [
+     "USAGE_WITHOUT_MENTION"
+    ],
+    "mentions": []
+   }
+  },
+  {
+   "id": "one-sided-link",
+   "polarity": "negative",
+   "forged": false,
+   "claim": {
+    "classification": "CONCEPT_CANDIDATE",
+    "concept": "concept: Layer builders as taught in the deck",
+    "explanation": "Links the deck to RouteLayerFactory while citing only the sample.",
+    "evidence": [
+     [
+      "apps/routes/RouteLayerFactory.java",
+      11,
+      14
+     ]
+    ],
+    "apiMentions": [
+     {
+      "token": "TLspDemoLayerBuilder",
+      "evidence": [
+       [
+        "apps/routes/RouteLayerFactory.java",
+        11,
+        11
+       ]
+      ]
+     }
+    ]
+   },
+   "associations": [
+    {
+     "type": "EXPLAINS",
+     "target": "layers-deck.md",
+     "evidence": [
+      [
+       "layers-deck.md",
+       15,
+       15
+      ]
+     ]
+    }
+   ],
+   "expected": {
+    "verdict": "WITHHELD",
+    "kind": "CONCEPT",
+    "reasons": [
+     "ONE_SIDED_LINK"
+    ],
+    "mentions": [
+     {
+      "token": "TLspDemoLayerBuilder",
+      "status": "EXACT"
+     }
+    ]
+   }
+  }
+ ]
+}

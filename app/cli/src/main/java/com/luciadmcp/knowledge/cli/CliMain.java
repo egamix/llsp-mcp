@@ -57,6 +57,8 @@ public final class CliMain {
                 case "ingest" -> new IngestCommand().run(rest);
                 case "prepare-context" -> new com.luciadmcp.knowledge.cli.preparation.PrepareContextCommand().run(rest,out);
                 case "accept-analysis" -> new com.luciadmcp.knowledge.cli.preparation.AcceptAnalysisCommand().run(rest,out);
+                case "check-analysis" -> new com.luciadmcp.knowledge.cli.preparation.CheckAnalysisCommand().run(rest,out);
+                case "analysis-status" -> new com.luciadmcp.knowledge.cli.preparation.AnalysisStatusCommand().run(rest,out);
                 case "serve","validate","activate","publish-staged","query" -> RuntimeCommands.run(subcommand,rest,out);
                 default -> throw new CliException(CliError.of(
                         CliErrorCode.UNKNOWN_SUBCOMMAND, "unknown subcommand; expected: ingest",

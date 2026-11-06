@@ -110,7 +110,7 @@ public final class AnalysisAcceptanceService {
     }
 
     /** Reject link/junction aliases, including dangling output targets, before following any input. */
-    private static Path unlinked(Path path) throws IOException {
+    static Path unlinked(Path path) throws IOException {
         Path absolute=path.toAbsolutePath().normalize();
         if(absolute.toString().startsWith("\\\\") || absolute.toString().startsWith("//"))
             throw new Failure(Code.SOURCE_ESCAPE,"NON_LOCAL_PATH");
