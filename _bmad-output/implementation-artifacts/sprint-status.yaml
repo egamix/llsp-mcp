@@ -87,7 +87,7 @@ development_status:
   3-7-preserve-application-context-and-freeze-contextual-contracts: done
   # 3.7 code review, Gradle-host verification and owner format ratification complete (2026-11-03).
   3-8-run-configurable-analysis-providers: done  # Implementation verified; parent acceptance and independent review passed; owner closed 2026-11-06. Owner rescope 2026-11-04: current-agent draft handoff; automated adapters deferred.
-  3-9-produce-grounded-concept-and-implementation-knowledge: backlog
+  3-9-produce-grounded-concept-and-implementation-knowledge: in-progress
   3-10-store-and-retrieve-contextual-knowledge: backlog
   3-11-complete-resumable-contextual-ingestion: backlog
   epic-3-retrospective: optional

@@ -2,7 +2,8 @@
 title: 'Produce grounded concept and implementation knowledge'
 type: 'feature'
 created: '2026-11-06'
-status: 'ready-for-dev'
+status: 'in-progress'
+baseline_commit: 'e8be8db23690ed6b5605da2f6d912ff3c727e900'
 route: 'dispatch'
 story_key: '3-9-produce-grounded-concept-and-implementation-knowledge'
 review_loop_iteration: 0
