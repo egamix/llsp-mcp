@@ -81,7 +81,7 @@ Review fixes recorded in commits 01a39b3d05ed0ea889756fefb7ed5f2e0b9ee38a and e9
 
 Implementation verification (2026-11-03): Gradle `test checkDependencyDirection` passed (59 tasks; 371 tests, 2 skipped, no failures/errors). Contract verification passed 136 schema/example/adverse checks; Python unittest discovery passed 22 tests with one existing opt-in integration skip. Synthetic PDF/PPTX fixtures cover malformed provenance/markers, repeated headings, original range citations, source-kind filtering, notes ordering/ranking, exact/ambiguous/unresolved linking and report counts, deletion/reopen, deterministic portability snapshots and corrupted retained evidence.
 
-Follow-up verification on 2026-11-03 passed against both actual training decks and the full installed Javadoc: 424 sections, 97 notes blocks, 103 code blocks, 543 exact links and 11 explicit unresolved references. All original hashes/page ranges and read-tool checks passed. See [actual-deck verification](verification/STORY-9-2-REAL-DECK-VERIFICATION.md). No proprietary content was committed. Technical owner review remains pending in `docs/contracts/sign-offs.json`.
+Follow-up verification on 2026-11-03 passed against both actual training decks and the full installed Javadoc: 424 sections, 97 notes blocks, 103 code blocks, 543 exact links and 11 explicit unresolved references. All original hashes/page ranges and read-tool checks passed. See [actual-deck verification](verification/STORY-9-2-REAL-DECK-VERIFICATION.md). No proprietary content was committed. Owner approved the contract exemption on 2026-11-06 in `docs/contracts/sign-offs.json`.
 
 
 - `./app/gradlew -p app test checkDependencyDirection` — module/regression checks pass.

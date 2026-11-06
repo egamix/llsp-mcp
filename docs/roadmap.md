@@ -14,7 +14,7 @@ guidance, with citations, so it stops inventing APIs. No network at serve time.
 
 - **Javadoc** is ingested: classes, methods, overloads, package text, relationships.
 - **Java sample code** is ingested and linked to the API symbols it uses.
-- **Allowlisted HTML guides and converted Markdown** are ingested and linked to APIs. Complete PDF/page and deck/slide citations in served records remain 9.2.
+- **Allowlisted HTML guides and converted Markdown** are ingested and linked to APIs. Converted PDFs and slide decks are served as Guide records with original page/slide citations (9.2).
 - **Sample context preparation** freezes retained source evidence and application/package structure in self-contained bundles. Grouping can be partial; it does not yet run model analysis.
 - **Docling conversion** runs separately before ingest, converting PDF/PPTX to Markdown with local models. Offline worker packaging remains 9.3.
 - **Six tools** over HTTP or stdio: `search_knowledge`, `resolve_symbol`, `get_record`,
@@ -60,8 +60,8 @@ The current grouping deliverable is the [unified Lightspeed 2024.0.07 catalogue]
    the API symbols they mention, the way samples are linked (9.2). Docling's models are
    downloaded once; conversion then runs offline as its own worker, never in the serving image
    (9.3). Built: the conversion worker (9.1, `tools/docling-convert/`) and the guides ingester
-   (3.5, allowlisted HTML and converted markdown). Not built: 9.2 (source kind, page/slide
-   citations) and 9.3. Approval metadata (3.3) can proceed alongside this source work.
+   (3.5, allowlisted HTML and converted markdown) and converted-guide source kind and page/slide
+   citations (9.2). Not built: 9.3. Approval metadata (3.3) can proceed alongside this source work.
 2. **Contextual understanding** (3.7–3.11). Sample context preparation and frozen contracts (3.7) are complete. The current-agent handoff and offline draft acceptance (3.8) are implemented; grounded analysis, stored retrieval and the complete resumable workflow (3.9–3.11) follow: preserve sample/application and guide context, analyze it, review frozen output, then store concepts and cross-file implementation explanations with code/API/section citations. Search, record fetch and relationships use the existing six tools. Configuration-aware grouping is verified on the owner-confirmed Lightspeed 2024.0.07 samples: 175 of 2,038 Java files remain unassigned, down from the correct 296-file baseline. All Java bytes, source IDs and example IDs are preserved; 195 XML/CFG/properties resources are newly retained (221 metadata total). Literal reflection, exact local type references and supported Lucy defaults contribute source evidence. Every membership change and the missing/ambiguous/unsupported configuration limits are recorded in [the verification](../_bmad-output/implementation-artifacts/verification/PRE-3-9-LUCY-CONFIGURATION.md). Providers, servlets and non-launcher context models remain separate; semantic analysis is still 3.9. Javadoc supplies API facts; the model does not invent verified APIs. This is normal guide/sample ingestion, not an optional detached utility. Partial/failing/review-waiting analysis must remain visible; Javadoc-only ingestion stays model-free.
 3. **Approved practices and workflows** (3.3, 3.4, 3.6). "How we do it here" notes, written as
    markdown in git, approved by a person, then ingested with a quality label. Agents never write
@@ -124,7 +124,7 @@ Recorded in code reviews and not rechecked since, so some may be fixed.
 | 6 | Builds and activation | Minimum slice works; 6.1, 6.2, 6.5 not closed; 6.3, 6.4 left |
 | 7 | Agent skill and citations | Skill and plugin shipped; citation guarantee left |
 | 8 | Packaging for release | Not started |
-| 9 | PDF and slide-deck conversion | 9.1 conversion worker done; 9.2 and 9.3 left |
+| 9 | PDF and slide-deck conversion | 9.1 conversion worker and 9.2 guide citations done; 9.3 left |
 | 10 | Measure it on real tasks | Not started |
 | 11 | Local ingestion console and knowledge viewer | Separate deferred feature; refine before scheduling |
 
@@ -151,4 +151,4 @@ Recorded in code reviews and not rechecked since, so some may be fixed.
 The dated proposals and reports are history, not competing specifications. `_bmad/` and
 `.agents/` hold workflow tooling.
 
-Story 9.2 implements validated converted-Guide provenance, source-kind search/display, lower-weight informal notes, and retained Markdown context for 3.9. Extraction coverage does not establish contextual analysis or enrichment completion. Schema/4 and content/2 require rebuilds; technical format review remains pending. Current-agent draft acceptance is 3.8; semantic analysis/publication/orchestration remain 3.9-3.11 and automated provider execution is deferred; offline converter packaging remains Story 9.3.
+Story 9.2 implements validated converted-Guide provenance, source-kind search/display, lower-weight informal notes, and retained Markdown context for 3.9. Extraction coverage does not establish contextual analysis or enrichment completion. Schema/4 and content/2 require rebuilds; the owner approved the format on 2026-11-06. Current-agent draft acceptance is 3.8; semantic analysis/publication/orchestration remain 3.9-3.11 and automated provider execution is deferred; offline converter packaging remains Story 9.3.

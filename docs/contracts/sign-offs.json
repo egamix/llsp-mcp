@@ -34,29 +34,33 @@
     {
       "date": "2026-10-23",
       "change": "Additive recordType EXAMPLE for Story 3.1 sample-code records",
-      "approver": null,
-      "status": "PENDING_OWNER_REVIEW",
+      "approver": "eric",
+      "status": "APPROVED",
+      "approvalEvidence": "2026-11-06: owner approved as implemented on master (606124d).",
       "reason": "Applied under the owner's 2026-10-23 usable-first direction; additive response enum value, no request or storage schema change"
     },
     {
       "date": "2026-10-29",
       "change": "Additive get_relationships data.nodeSummaries: per-node stored record summary (record ID, type, kind, capped signature and first sentence, citation locator)",
-      "approver": null,
-      "status": "PENDING_OWNER_REVIEW",
+      "approver": "eric",
+      "status": "APPROVED",
+      "approvalEvidence": "2026-11-06: owner approved as implemented on master (606124d).",
       "reason": "Owner decision 2026-10-29 (spec-relationship-node-summaries): additive response field next to unchanged data.nodes; no request, edge, cursor or storage schema change"
     },
     {
       "date": "2026-11-02",
       "change": "Additive recordType GUIDE for Story 3.5 guide-section records, SEE_ALSO edges and reference evidence from guide records, and an optional ingestion-report guides object",
-      "approver": null,
-      "status": "PENDING_OWNER_REVIEW",
+      "approver": "eric",
+      "status": "APPROVED",
+      "approvalEvidence": "2026-11-06: owner approved as implemented on master (606124d).",
       "reason": "Follows the EXAMPLE exemption precedent (spec-3-5-guides-ingester): additive response enum value and report field; no request, tool, relationship type or storage schema change"
     },
     {
       "date": "2026-11-03",
       "change": "Story 9.2 schema/4, content/2, runtime/index fingerprints, original-document locators and sourceKind search/display",
-      "approver": null,
-      "status": "PENDING_OWNER_REVIEW",
+      "approver": "eric",
+      "status": "APPROVED",
+      "approvalEvidence": "2026-11-06: owner approved as implemented on master (606124d).",
       "reason": "Converted Guide provenance and informal notes; identity/1 and guide/1 unchanged. Requires rebuild, no migration."
     }
   ],
