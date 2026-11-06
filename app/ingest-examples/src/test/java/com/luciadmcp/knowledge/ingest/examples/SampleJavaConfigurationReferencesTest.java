@@ -48,4 +48,13 @@ class SampleJavaConfigurationReferencesTest {
         var runtimeDefault=inspect("class Main extends TLcyMain {static final String DEFAULT_ADD_ONS_FILE=System.getProperty(\"file\");} class Helper {static final String DEFAULT_ADD_ONS_FILE=\"samples/never.xml\";}");
         assertTrue(runtimeDefault.resources().isEmpty());assertTrue(runtimeDefault.problems().stream().anyMatch(p->p.reason().equals("NON_LITERAL_CONFIGURATION_DEFAULT")));
     }
+
+    @Test void initializerAndAnonymousOwnerBoundariesWithholdNamedTypeConstants() {
+        for(String body:new String[]{
+                "class Main {static final String FILE=\"samples/never.xml\"; static {String FILE=System.getProperty(\"file\");TLcyMain.main(new String[0],\"-addons\",FILE);}}",
+                "class Main {static final String FILE=\"samples/never.xml\"; Object value=new Object(){String FILE=System.getProperty(\"file\"); void run(){TLcyMain.main(new String[0],\"-addons\",FILE);}};}"}) {
+            var result=inspect(body);assertTrue(result.resources().isEmpty());
+            assertTrue(result.problems().stream().anyMatch(p->p.reason().equals("NON_LITERAL_CONFIGURATION_RESOURCE")));
+        }
+    }
 }

@@ -116,7 +116,8 @@ final class SampleJavaConfigurationReferences {
         var variable=fields.getFirst();var declaration=(FieldDeclaration)variable.getParentNode().orElseThrow();
         if(!declaration.isStatic()||!declaration.isFinal())return "";
         var callable=e.findAncestor(CallableDeclaration.class);
-        if(callable.isPresent() && (callable.get().findAll(Parameter.class).stream().anyMatch(p->p.getNameAsString().equals(name))
+        if(callable.isEmpty() || callable.get().getParentNode().orElse(null)!=owner)return "";
+        if((callable.get().findAll(Parameter.class).stream().anyMatch(p->p.getNameAsString().equals(name))
                 || callable.get().findAll(VariableDeclarator.class).stream().filter(v->!(v.getParentNode().orElse(null) instanceof FieldDeclaration))
                         .anyMatch(v->v.getNameAsString().equals(name))))return "";
         return variable.getInitializer().filter(Expression::isStringLiteralExpr).map(i->i.asStringLiteralExpr().asString()).orElse("");
