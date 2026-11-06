@@ -68,4 +68,15 @@ class LucyConfigurationResolverTest {
                 .resolve(List.of(new SampleJavaConfigurationReferences.Resource("samples/root.xml","addons",1)));
         assertEquals(2,result.classes().size());assertTrue(result.issues().stream().noneMatch(i->i.startsWith("CONFLICTING_SUBCLASS")));
     }
+
+    @Test void indirectSiblingReplacementsWithholdBothClassesAndTheirConfigurationBranches() {
+        var files=Map.of("resources/samples/root.xml",b(xml(addon("samples.a.A","<configFile>samples/a.cfg</configFile>")
+                +addon("samples.b.B","<configFile>samples/b.cfg</configFile>")+addon("samples.base.Base","<configFile>samples/base.cfg</configFile>"))),
+                "resources/samples/a.cfg",b("Factory=samples.a.Factory"),"resources/samples/b.cfg",b("Factory=samples.b.Factory"),"resources/samples/base.cfg",b("Factory=samples.base.Factory"));
+        var parents=Map.of("samples.a.A",Set.of("samples.x.X"),"samples.x.X",Set.of("samples.base.Base"),
+                "samples.b.B",Set.of("samples.y.Y"),"samples.y.Y",Set.of("samples.base.Base"));
+        var result=new LucyConfigurationResolver(files,parents).resolve(List.of(new SampleJavaConfigurationReferences.Resource("samples/root.xml","addons",1)));
+        assertTrue(result.classes().isEmpty());assertEquals(Set.of("resources/samples/root.xml"),result.resources());
+        assertTrue(result.issues().stream().anyMatch(i->i.startsWith("CONFLICTING_SUBCLASS")));
+    }
 }

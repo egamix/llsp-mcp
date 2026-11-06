@@ -4,7 +4,7 @@ import com.github.javaparser.*;
 import com.github.javaparser.ast.*;
 import com.github.javaparser.ast.body.*;
 import com.github.javaparser.ast.expr.*;
-import com.github.javaparser.ast.stmt.ExplicitConstructorInvocationStmt;
+import com.github.javaparser.ast.stmt.*;
 import com.github.javaparser.ast.type.ClassOrInterfaceType;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
@@ -28,12 +28,16 @@ final class SampleJavaConfigurationReferences {
         // Constructor defaults are literal arguments or constants declared in this compilation unit.
         for(var invocation:unit.findAll(ExplicitConstructorInvocationStmt.class))if(frontendOwner(invocation,unit,frontends))for(var arg:invocation.getArguments()) {
             String value=literal(arg,constants);if(configuration(value))resources.add(new Resource(value,role(value),line(arg)));
+            else if(arg.isNameExpr() && (constants.containsKey(arg.asNameExpr().getNameAsString())||duplicateConstants.contains(arg.asNameExpr().getNameAsString())))problems.add(new Problem(line(arg),"NON_LITERAL_CONFIGURATION_DEFAULT"));
         }
         // Recognized default fields are evidence even when passed through a local frontend constructor.
         for(var field:unit.findAll(FieldDeclaration.class))if(field.isStatic() && field.isFinal() && frontendOwner(field,unit,frontends))for(var v:field.getVariables()) {
             String value=constants.getOrDefault(v.getNameAsString(),"");
             if(Set.of("DEFAULT_ADD_ONS_FILE","DEFAULT_CONFIG_FILE").contains(v.getNameAsString())) {
-                if(configuration(value))resources.add(new Resource(value,role(value),line(v)));
+                boolean uncertainUse=unit.findAll(NameExpr.class).stream().anyMatch(use->use.getNameAsString().equals(v.getNameAsString()) && literal(use,constants).isEmpty()
+                        && (use.getParentNode().orElse(null) instanceof ExplicitConstructorInvocationStmt c && frontendOwner(c,unit,frontends)
+                            || use.getParentNode().orElse(null) instanceof MethodCallExpr call && lucyLauncher(call,unit)));
+                if(configuration(value)&&!uncertainUse)resources.add(new Resource(value,role(value),line(v)));
                 else problems.add(new Problem(line(v),"NON_LITERAL_CONFIGURATION_DEFAULT"));
             }
         }
@@ -47,14 +51,20 @@ final class SampleJavaConfigurationReferences {
                 }
             }
         }
-        // Literal -addons/-config option plus an adjacent literal array assignment, as in COP Main.
-        var assignments=unit.findAll(AssignExpr.class);
-        for(int i=0;i+1<assignments.size();i++) {
-            var a=assignments.get(i);var b=assignments.get(i+1);String option=literal(a.getValue(),constants),value=literal(b.getValue(),constants);
-            if(Set.of("-addons","-config").contains(option) && a.getTarget().isArrayAccessExpr() && b.getTarget().isArrayAccessExpr()
-                    && a.getTarget().asArrayAccessExpr().getName().equals(b.getTarget().asArrayAccessExpr().getName()) && configuration(value)
-                    && unit.findAll(MethodCallExpr.class).stream().anyMatch(call->lucyLauncher(call,unit) && call.getArguments().stream().anyMatch(arg->arg.equals(a.getTarget().asArrayAccessExpr().getName()))))
+        // Only the immediately consumed, straight-line COP shape establishes array defaults.
+        for(var call:unit.findAll(MethodCallExpr.class))if(lucyLauncher(call,unit) && call.getArguments().size()==1
+                && call.getArgument(0).isNameExpr() && call.getParentNode().orElse(null) instanceof ExpressionStmt statement
+                && statement.getParentNode().orElse(null) instanceof BlockStmt block) {
+            int at=block.getStatements().indexOf(statement);
+            if(at<2)continue;
+            var a=assignment(block.getStatement(at-2));var b=assignment(block.getStatement(at-1));
+            if(a==null || b==null || !a.getTarget().isArrayAccessExpr() || !b.getTarget().isArrayAccessExpr())continue;
+            var left=a.getTarget().asArrayAccessExpr();var right=b.getTarget().asArrayAccessExpr();
+            String option=literal(a.getValue(),constants),value=literal(b.getValue(),constants);
+            if(!Set.of("-addons","-config").contains(option) || !left.getName().equals(call.getArgument(0)) || !right.getName().equals(call.getArgument(0)))continue;
+            if(consecutive(left.getIndex(),right.getIndex(),call.getArgument(0)) && configuration(value))
                 resources.add(new Resource(value,option.equals("-addons")?"addons":"config",line(b)));
+            else problems.add(new Problem(line(b),"UNSUPPORTED_CONFIGURATION_ARRAY"));
         }
         for(var t:unit.findAll(ClassOrInterfaceType.class)) {
             String name=qualify(t.getNameWithScope(),unit);if(name.startsWith("samples.")&&!shadowed(unit,"samples"))types.add(name);
@@ -96,7 +106,37 @@ final class SampleJavaConfigurationReferences {
         return unit.getPackageDeclaration().map(p->p.getNameAsString()+".").orElse("")+name;
     }
     private static String literal(Expression e,Map<String,String> constants) {
-        return e.isStringLiteralExpr()?e.asStringLiteralExpr().asString():e.isNameExpr()?constants.getOrDefault(e.asNameExpr().getNameAsString(),""):"";
+        if(e.isStringLiteralExpr())return e.asStringLiteralExpr().asString();
+        if(!e.isNameExpr())return "";
+        String name=e.asNameExpr().getNameAsString();
+        // A syntax-only constant lookup cannot cross a local/parameter binding or another type.
+        TypeDeclaration<?> owner=e.findAncestor(TypeDeclaration.class).orElse(null);if(owner==null || owner.getFields().stream()
+                .flatMap(f->f.getVariables().stream()).noneMatch(v->v.getNameAsString().equals(name)))return "";
+        var callable=e.findAncestor(CallableDeclaration.class);
+        if(callable.isPresent() && (callable.get().findAll(Parameter.class).stream().anyMatch(p->p.getNameAsString().equals(name))
+                || callable.get().findAll(VariableDeclarator.class).stream().filter(v->!(v.getParentNode().orElse(null) instanceof FieldDeclaration))
+                        .anyMatch(v->v.getNameAsString().equals(name))))return "";
+        return constants.getOrDefault(name,"");
+    }
+    private static AssignExpr assignment(Statement statement) {
+        if(!statement.isExpressionStmt() || !statement.asExpressionStmt().getExpression().isAssignExpr())return null;
+        var value=statement.asExpressionStmt().getExpression().asAssignExpr();return value.getOperator()==AssignExpr.Operator.ASSIGN?value:null;
+    }
+    private static boolean consecutive(Expression first,Expression second,Expression array) {
+        if(first.isIntegerLiteralExpr() && second.isIntegerLiteralExpr()) {
+            try {long a=first.asIntegerLiteralExpr().asNumber().longValue(),b=second.asIntegerLiteralExpr().asNumber().longValue();return a>=0&&b==a+1;}
+            catch(NumberFormatException e) {return false;}
+        }
+        // COP appends its defaults in the final two slots of the exact launcher array.
+        if(first.isBinaryExpr() && second.isBinaryExpr()) {
+            var a=first.asBinaryExpr();var b=second.asBinaryExpr();
+            return a.getOperator()==BinaryExpr.Operator.MINUS && b.getOperator()==BinaryExpr.Operator.MINUS
+                    && a.getLeft().isFieldAccessExpr() && b.getLeft().equals(a.getLeft())
+                    && a.getLeft().asFieldAccessExpr().getNameAsString().equals("length") && a.getLeft().asFieldAccessExpr().getScope().equals(array)
+                    && a.getRight().isIntegerLiteralExpr() && a.getRight().asIntegerLiteralExpr().getValue().equals("2")
+                    && b.getRight().isIntegerLiteralExpr() && b.getRight().asIntegerLiteralExpr().getValue().equals("1");
+        }
+        return false;
     }
     private static boolean configuration(String name) {return name.endsWith(".xml")||name.endsWith(".cfg")||name.endsWith(".properties");}
     private static String role(String name) {return name.endsWith(".xml")?"addons":"config";}

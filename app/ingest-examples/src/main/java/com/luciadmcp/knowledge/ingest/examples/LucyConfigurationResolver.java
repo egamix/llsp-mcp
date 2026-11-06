@@ -44,8 +44,8 @@ final class LucyConfigurationResolver {
                 for(var a:addons.values())if(!a.excluded())for(var b:addons.values())if(!a.type().equals(b.type()) && extendsType(a.type(),b.type(),new HashSet<>()))removed.add(b.type());
                 for(var a:addons.values())if(!a.excluded())for(var b:addons.values())if(!b.excluded() && a.type().compareTo(b.type())<0
                         && !extendsType(a.type(),b.type(),new HashSet<>()) && !extendsType(b.type(),a.type(),new HashSet<>())) {
-                    var common=new HashSet<>(parents.getOrDefault(a.type(),Set.of()));common.retainAll(parents.getOrDefault(b.type(),Set.of()));common.retainAll(addons.keySet());
-                    if(!common.isEmpty()) {conflicting.add(a.type());conflicting.add(b.type());issue("CONFLICTING_SUBCLASS",a.path(),a.line());}
+                    boolean common=false;for(String base:removed)if(extendsType(a.type(),base,new HashSet<>()) && extendsType(b.type(),base,new HashSet<>())) {common=true;break;}
+                    if(common) {conflicting.add(a.type());conflicting.add(b.type());issue("CONFLICTING_SUBCLASS",a.path(),a.line());}
                 }
                 for(var a:addons.values())if(!a.excluded()&&!removed.contains(a.type())&&!conflicting.contains(a.type())) {
                     classes.add(new Reference(a.type(),a.path(),a.line()));
