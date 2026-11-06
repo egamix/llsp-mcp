@@ -1,0 +1,6 @@
+Create descriptive, overlapping groups for the 175 Java units whose launcher ownership is UNASSIGNED in Lightspeed 2024.0.07 context 87d9ad1dd23ec4cce473233998c312275b2463b8b4156da4a08d8c71b625a6e5.
+Use the Graft index of a retained-source copy for source locations and relationships, then inspect declarations, package documentation and relevant implementations to name purposes.
+Author each group and its members explicitly. Keep existing application/shared ownership untouched. Use CONCEPT_CANDIDATE claims and EXPLAINS associations; each membership cites its own source definition. A source may support several concepts.
+Bind every evidence reference to the retained source ID, SHA-256, descriptor and line range. Confirm selected sources match the installed SDK and frozen context blobs.
+The groups.json file is a readable projection of these named claims and member paths. Its dependency list contains only directly evidenced ordinary imports of other retained Java sources; it is not a complete dependency graph.
+Validate the draft with the existing accept-analysis command. Do not create or imply an owner-approval record, publish the result or change ingestion code.
