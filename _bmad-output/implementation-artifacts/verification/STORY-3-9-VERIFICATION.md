@@ -12,8 +12,13 @@ known answers are unchanged.
   bundle. Markdown-only guide bundles keep the 9.2 recipe digest; HTML adds `html-article/1`.
 - `check-analysis`: grades a saved candidate against its bundle and a published catalog build
   offline and writes `<digest>.grounding.json` (`grounding-report/1`) beside the package.
-- `analysis-status`: lists each application and guide unit as `COVERED`, `STALE` (with the
-  changed input) or `MISSING`, and counts unchecked candidates. It is a pure read.
+- `analysis-status`: lists each application and guide section as `COVERED`, `STALE` (with the
+  changed input) or `MISSING`, and counts unchecked candidates. It is a pure read. Review loop 1
+  (2026-11-07) replaced the first ledger: an application is covered only by a grounded
+  `application:` claim citing all its member files; guide units are sections, covered only by
+  grounded claims citing lines inside them; the unit fingerprint (`analysis-unit-sources/2`)
+  includes members, shared helpers and every source the covering claims cite; and each unit lists a
+  reanalysis selection (members, shared, previously cited) that `accept-analysis` accepts.
 - Agent instructions: concept kind prefixes, one application per application/component/interaction
   claim, guide section/page/slide/notes context, stricter `apiMentions` rules, and the
   check/status loop.
@@ -25,7 +30,7 @@ From `app/` with `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=D:/tmp/jdk`:
 ```text
 ./gradlew --offline :domain:test :ingest-guides:test :cli:test checkDependencyDirection
 BUILD SUCCESSFUL
-domain 33 tests, ingest-guides 20 tests, cli 161 tests (1 pre-existing skip: IngestArgumentContractTest symlink), 0 failures
+domain 33 tests, ingest-guides 20 tests, cli 162 tests (1 pre-existing skip: IngestArgumentContractTest symlink), 0 failures
 ```
 
 From the repository root:
@@ -52,10 +57,16 @@ mention statuses, evidence context (section, page/slide, notes) and unit attribu
 | Rejections | wrong catalog SDK, stale context and invalid options exit 2 without a report |
 | Determinism | repeated checks produce identical report bytes |
 
-`AnalysisStatusCommandTest` covers missing/covered counts, unchecked candidates, withheld-only
-packages covering nothing, `MODEL_CHANGED`, `RECIPE_CHANGED`, a one-file source change making only
-that application `STALE` (`SOURCES_CHANGED`, with its two source IDs for scoped reanalysis), and
-coverage restored after reanalysis. `GuidePreparationTest` checks that the combined bundle equals
+`AnalysisStatusCommandTest` (8 units: 2 applications, 3 deck sections, 3 article sections) covers:
+a deck-only package covering only its one cited section with both applications `MISSING`; concept,
+component and interaction claims without an application claim leaving the application `MISSING`;
+withheld application claims covering nothing; unchecked candidates; `MODEL_CHANGED` and
+`RECIPE_CHANGED`; editing the cited shared helper making the application `STALE` while the deck
+section stays `COVERED`; editing the cited deck making the application and the cited section
+`STALE` while uncited sections stay `MISSING`; editing another application leaving it `COVERED`;
+and the listed sources of a missing and of a stale application, used as the `accept-analysis`
+selection, accepting a draft whose interaction cites the shared helper (and the deck link), after
+which the unit is `COVERED` again. The rerun is byte-identical and writes nothing. `GuidePreparationTest` checks that the combined bundle equals
 the sample-only units plus the guide-only units, HTML sections, replay identity and option rules.
 
 ## Real slice (LuciadLightspeed 2024.0.07)
@@ -138,13 +149,32 @@ cli analysis-status --context <bundle> --candidates D:/tmp/story39/candidates `
   --recipe recipe.txt --provider claude-code --model claude-opus-5-5 [--format json]
 ```
 
+Review loop 1 changed the report's `units` field, so the three packages were regraded with the
+same command (226-228 s each, run in parallel). Every report field except `units` is identical to
+the first grading (41/41 grounded, same mention counts); the package files are unchanged.
+
+The bundle has 601 units: 177 applications, 278 LuciadLightspeed deck sections and 146 Lucy deck
+sections.
+
 | Run | Result |
 |---|---|
-| First run | `covered=9 stale=0 missing=170 unchecked=0` (8 applications + LuciadLightspeed deck covered; 169 other applications and the Lucy deck missing) |
+| First run | `covered=16 stale=0 missing=585 unchecked=0`: the 8 analyzed applications (each through its application claim citing all member files) and the 8 deck sections the deck package cites (pages 58-63, 73, 141-145); 169 applications, 270 other LuciadLightspeed sections and all 146 Lucy sections `MISSING` |
 | Second run | byte-identical output; nothing written; covered units would be skipped |
-| `--model other-model` | `covered=0 stale=9 missing=170 unchecked=0`, every covered unit `STALE` with `MODEL_CHANGED` |
+| `--model other-model` | `covered=0 stale=16 missing=585 unchecked=0`, every covered unit `STALE` with `MODEL_CHANGED` |
+| Bundle reprepared with one deck line edited (line 2060, section "Style collector") | `covered=8 stale=8 missing=585 unchecked=0`: the 8 covered deck sections `STALE` with `SOURCES_CHANGED` (the deck is their member file); the 8 applications stay `COVERED` because their covering claims do not cite the deck |
 
-Saved as `status.txt`, `status.json` and `status-other-model.txt`. Status runs take about 2 s.
+The deck package's two concept claims that link the deck to the geoid, animated and thematic
+samples do not cover those applications (no application claim in that package); before review
+loop 1 they would have.
+
+Reanalysis lists: for each of the 8 covered applications, the listed `sourceIds` (members, shared
+helpers such as `LspDataUtil.java`, `SampleData.java`, `LightspeedSample.java`, `ToolBar.java`) were
+used as the `accept-analysis` selection for that application's claims extracted from the
+original drafts. All 8 accepted (exit 0), including interaction claims citing shared helpers.
+
+Saved as `status.txt`, `status.json`, `status-other-model.txt` and `status-guide-edited.txt`
+(the edited-deck bundle itself is outside the repository). Status runs take about 2 s; text and
+JSON are written as UTF-8 because deck titles contain non-ASCII characters.
 
 Replay: rerunning `check-analysis` on the deck package rewrote a byte-identical report
 (compared with `cmp`); the package file was not changed.
@@ -158,6 +188,12 @@ Replay: rerunning `check-analysis` on the deck package rewrote a byte-identical 
 - Claim kind comes from the concept prefix (`application:`, `component:`, …); claims without a
   prefix are `OTHER` and only count as usage claims when they cite Java.
 - Application roots whose files are all shared have no application unit and are not listed.
+- Guide section units are keyed by guide source ID and section record ID (derived from the heading
+  or anchor key), not by line range, so a section keeps its unit when lines shift; renaming a
+  heading makes it a new, missing unit. A section whose lines cannot be located in the retained
+  bytes (an HTML anchor not found) is listed but can never be covered.
+- Editing anything in a deck marks every covered section of that deck stale, since the deck file is
+  each section's member; finer, per-section hashing was not required.
 - The grounding check verifies locations, name presence, catalog resolution and application
   attribution. It does not judge whether an explanation is correct; that stays with review (3.10).
 - The full-SDK run, the Lucy deck and publication remain 3.10/3.11.

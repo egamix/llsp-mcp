@@ -87,7 +87,7 @@ development_status:
   3-7-preserve-application-context-and-freeze-contextual-contracts: done
   # 3.7 code review, Gradle-host verification and owner format ratification complete (2026-11-03).
   3-8-run-configurable-analysis-providers: done  # Implementation verified; parent acceptance and independent review passed; owner closed 2026-11-06. Owner rescope 2026-11-04: current-agent draft handoff; automated adapters deferred.
-  3-9-produce-grounded-concept-and-implementation-knowledge: review  # 2026-11-07 implemented on story/3-9-grounded-knowledge: guides in prepare-context, check-analysis, analysis-status; rubric 108/108; real slice 41/41 claims grounded, status 9 covered / 170 missing. See verification/STORY-3-9-VERIFICATION.md. Independent review and owner sign-off pending.
+  3-9-produce-grounded-concept-and-implementation-knowledge: review  # 2026-11-07 implemented on story/3-9-grounded-knowledge: guides in prepare-context, check-analysis, analysis-status; rubric 108/108; real slice 41/41 claims grounded, status 16 covered (8 applications, 8 deck sections) / 585 missing after review loop 1 (application-claim coverage, section units, shared/cited fingerprints, valid reanalysis selections). See verification/STORY-3-9-VERIFICATION.md. Independent review and owner sign-off pending.
   3-10-store-and-retrieve-contextual-knowledge: backlog
   3-11-complete-resumable-contextual-ingestion: backlog
   epic-3-retrospective: optional
