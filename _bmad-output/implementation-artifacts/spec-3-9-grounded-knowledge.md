@@ -2,7 +2,7 @@
 title: 'Produce grounded concept and implementation knowledge'
 type: 'feature'
 created: '2026-11-06'
-status: 'in-progress'
+status: 'review'
 baseline_commit: 'e8be8db23690ed6b5605da2f6d912ff3c727e900'
 route: 'dispatch'
 story_key: '3-9-produce-grounded-concept-and-implementation-knowledge'
@@ -58,13 +58,13 @@ Project root for this Work Item is the git worktree `D:/workspace/luciad-mcp-3-9
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `cli/preparation/{PrepareContextCommand,GuideContextPreparationService}.java` -- guide inputs (MD + HTML) into the bundle -- AC2 needs guides in context.
-- [ ] `cli/preparation/{GroundingCheckService,CheckAnalysisCommand}.java` -- resolve mentions, evidence-token check, INCOMPLETE/WITHHELD verdicts, per-claim and summary counts, report saved atomically next to the package -- AC4.
-- [ ] `cli/preparation/{AnalysisLedger,AnalysisStatusCommand}.java` -- units = applications + guides; COVERED/MISSING/STALE from package scope, source hashes, recipe and provider/model -- AC6.
-- [ ] `T/preparation/{CheckAnalysisCommandTest,AnalysisStatusCommandTest,GuidePreparationTest}.java` + `docs/contracts/fixtures/contextual/rubric/` -- every matrix row; synthetic rubric (2 apps, 1 guide, expected concepts/evidence; negatives: invented location, foreign mention, misattributed app, usage-without-mention) scored on grounding, not JSON validity -- AC5.
-- [ ] `docs/agent-analysis-instructions.md` -- application explanation, component roles, interaction order, guide procedures/prerequisites/caveats, page/slide context, apiMentions rules, uncertainty -- AC1-3.
-- [ ] Real slice: prepare 2024.0.07 bundle with guides, agent-written drafts, accept, check, status; record results in `_bmad-output/implementation-artifacts/verification/STORY-3-9-VERIFICATION.md`.
-- [ ] `docs/{server-guide,roadmap}.md`, `sprint-status.yaml` -- document commands; 3.9 status.
+- [x] `cli/preparation/{PrepareContextCommand,GuideContextPreparationService}.java` -- guide inputs (MD + HTML) into the bundle -- AC2 needs guides in context.
+- [x] `cli/preparation/{GroundingCheckService,CheckAnalysisCommand}.java` -- resolve mentions, evidence-token check, INCOMPLETE/WITHHELD verdicts, per-claim and summary counts, report saved atomically next to the package -- AC4.
+- [x] `cli/preparation/{AnalysisLedger,AnalysisStatusCommand}.java` -- units = applications + guides; COVERED/MISSING/STALE from package scope, source hashes, recipe and provider/model -- AC6.
+- [x] `T/preparation/{CheckAnalysisCommandTest,AnalysisStatusCommandTest,GuidePreparationTest}.java` + `docs/contracts/fixtures/contextual/rubric/` -- every matrix row; synthetic rubric (2 apps, 1 guide, expected concepts/evidence; negatives: invented location, foreign mention, misattributed app, usage-without-mention) scored on grounding, not JSON validity -- AC5.
+- [x] `docs/agent-analysis-instructions.md` -- application explanation, component roles, interaction order, guide procedures/prerequisites/caveats, page/slide context, apiMentions rules, uncertainty -- AC1-3.
+- [x] Real slice: prepare 2024.0.07 bundle with guides, agent-written drafts, accept, check, status; record results in `_bmad-output/implementation-artifacts/verification/STORY-3-9-VERIFICATION.md`.
+- [x] `docs/{server-guide,roadmap}.md`, `sprint-status.yaml` -- document commands; 3.9 status.
 
 **Acceptance Criteria:**
 - Given a multi-file sample application, when analyzed and checked, then the report shows an application explanation, concept implementations, component roles and ordered interaction, each with verified evidence.
