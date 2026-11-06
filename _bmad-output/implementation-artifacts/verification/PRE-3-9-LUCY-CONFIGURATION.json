@@ -1,0 +1,46 @@
+{
+  "sourceRoot": "D:\\Luciad Training\\1. Installation\\LuciadLightspeed_2024.0.07\\samples",
+  "baselineDigest": "d0f32bb4b80c916ce3548b489e925a22c3a8d1667c3bc37c1363f98588e26f33",
+  "contextDigest": "87d9ad1dd23ec4cce473233998c312275b2463b8b4156da4a08d8c71b625a6e5",
+  "profile": "luciad-configuration-reachability/3",
+  "inputDigest": "de12d830e65e9ad1aaad820e9953817c061eaafae96f8233c5cfdc075ba20ef9",
+  "recipeDigest": "14d542901ad647a40cc1283ed9167b730737e599fa732002aadb4dcc910e0308",
+  "javaBefore": {
+    "APPLICATION": 911,
+    "SHARED": 831,
+    "UNASSIGNED": 296
+  },
+  "javaAfter": {
+    "APPLICATION": 992,
+    "SHARED": 871,
+    "UNASSIGNED": 175
+  },
+  "metadataBefore": 26,
+  "metadataAfter": 221,
+  "javaMembershipChanges": 146,
+  "addedMetadata": 195,
+  "issues": {
+    "AMBIGUOUS_CONFIGURATION_DEFAULT": 7,
+    "CONFIGURATION_DEFAULT": 40,
+    "CONFIGURATION_SOURCE": 105,
+    "MISSING_CONFIGURATION": 75,
+    "UNASSIGNED_SOURCE": 175,
+    "UNKNOWN_CONFIGURATION_INHERITANCE": 79,
+    "UNRESOLVED_SAMPLE_REFLECTION": 2,
+    "UNSUPPORTED_XML_BRANCH": 6
+  },
+  "membershipInventorySha256": "44f15732dcf55a733f1bda1401e13fa3aee6697c681f09dbd7c3bf52c9a20e81",
+  "allJavaHashesIdsAndExampleIdsPreserved": true,
+  "allRetainedBytesMatchConfirmedInstall": true,
+  "javaTransitions": {
+    "APPLICATION->SHARED": 25,
+    "UNASSIGNED->APPLICATION": 106,
+    "UNASSIGNED->SHARED": 15
+  },
+  "confirmedCopFourAddonsAndShowcaseGraph": true,
+  "showcaseOnboardingConfigurationEdgeExcluded": true,
+  "sameRootReplayIdentical": true,
+  "relocatedRetainedInputReplayIdentical": true,
+  "reopenedAllMetadataUnits": 221,
+  "reopenedAllJavaUnits": 2038
+}

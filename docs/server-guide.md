@@ -14,6 +14,30 @@ The command validates selected frozen evidence and saves a candidate; it calls n
 grants no approval. Semantic analysis, publication and workflow integration remain 3.9/3.10/3.11;
 automated provider adapters are deferred. See the contract guide for an executable synthetic example.
 
+Automatic sample preparation uses `luciad-configuration-reachability/3`. It freezes XML,
+CFG and properties below `samples/resources/samples` as hashed `METADATA`, alongside Java and
+existing launch metadata. Classpath resource names resolve from the admitted `resources`
+directory. It never searches the SDK sibling resource tree, JARs, schemas or external entities.
+Missing SDK-level includes remain explicit partial issues.
+
+The grouper follows literal Lucy launcher options, supported frontend constructor/default
+fields, exact retained Java type references, addon XML includes, and CFG `includeConfig`.
+XML local entries replace included entries for the same class; `<exclude/>` removes their
+configuration edges. CFG local keys replace included values. Exact class values in class/factory
+properties and source-proven addon inheritance contribute structural evidence. Entry defaults
+stay scoped to each application; reused components and resources can become shared. Java
+references can independently retain an excluded source. `CONFIGURATION_DEFAULT` and
+`CONFIGURATION_SOURCE` diagnostics cite application IDs and retained file/line evidence;
+these describe defaults and never claim runtime activation or verified API use.
+
+Duplicate entries, conflicting includes/replacements, unknown inheritance, computed references,
+cycles and unsupported branches remain partial. DTDs/entities, XML namespace collisions,
+resource escapes and exhausted work/depth bounds reject before saving. Configuration recursion
+and source-inheritance traversal are bounded to 64 levels, with 100,000 resolver work steps and
+the existing aggregate grouping/admission limits. Explicit `--layout` assignment behavior is
+preserved. See the [Lightspeed 2024.0.07 verification](../_bmad-output/implementation-artifacts/verification/PRE-3-9-LUCY-CONFIGURATION.md)
+for exact counts, every changed membership and remaining limits.
+
 The luciad server loads your Luciad SDK's Javadoc and sample code and serves them to coding agents
 over MCP (Streamable HTTP, optionally stdio) at `http://127.0.0.1:8766/mcp`. Agents connect to it
 through the luciad plugin; see [Get started](../README.md#-get-started) for installing that.
