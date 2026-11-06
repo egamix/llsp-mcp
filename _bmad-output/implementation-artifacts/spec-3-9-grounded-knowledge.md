@@ -2,11 +2,11 @@
 title: 'Produce grounded concept and implementation knowledge'
 type: 'feature'
 created: '2026-11-06'
-status: 'review'
+status: 'in-progress'
 baseline_commit: 'e8be8db23690ed6b5605da2f6d912ff3c727e900'
 route: 'dispatch'
 story_key: '3-9-produce-grounded-concept-and-implementation-knowledge'
-review_loop_iteration: 0
+review_loop_iteration: 1
 context: ['{project-root}/AGENTS.md', '{project-root}/_bmad-output/implementation-artifacts/epic-3-context.md', '{project-root}/docs/contracts/contextual-preparation.md']
 ---
 
@@ -60,7 +60,7 @@ Project root for this Work Item is the git worktree `D:/workspace/luciad-mcp-3-9
 **Execution:**
 - [x] `cli/preparation/{PrepareContextCommand,GuideContextPreparationService}.java` -- guide inputs (MD + HTML) into the bundle -- AC2 needs guides in context.
 - [x] `cli/preparation/{GroundingCheckService,CheckAnalysisCommand}.java` -- resolve mentions, evidence-token check, INCOMPLETE/WITHHELD verdicts, per-claim and summary counts, report saved atomically next to the package -- AC4.
-- [x] `cli/preparation/{AnalysisLedger,AnalysisStatusCommand}.java` -- units = applications + guides; COVERED/MISSING/STALE from package scope, source hashes, recipe and provider/model -- AC6.
+- [ ] `cli/preparation/{AnalysisLedger,AnalysisStatusCommand}.java` + unit coverage in `GroundingCheckService` -- units are applications and guide **sections** (one unit per `GuideContextExtractor.sections()` entry, keyed by guide source ID + section anchor/line range). An application is COVERED only when a GROUNDED `application:` claim cites its member files; a guide section is COVERED only when GROUNDED claims cite lines inside it. A unit's fingerprint covers its member files, the application's `sharedSourceIds`, and every source cited by the grounded claims that cover it, so editing a cited shared helper or guide makes it STALE. The reanalysis source list for a unit includes members, shared sources and previously cited sources, and that list must pass `accept-analysis` selection. STALE also from recipe and provider/model -- AC6.
 - [x] `T/preparation/{CheckAnalysisCommandTest,AnalysisStatusCommandTest,GuidePreparationTest}.java` + `docs/contracts/fixtures/contextual/rubric/` -- every matrix row; synthetic rubric (2 apps, 1 guide, expected concepts/evidence; negatives: invented location, foreign mention, misattributed app, usage-without-mention) scored on grounding, not JSON validity -- AC5.
 - [x] `docs/agent-analysis-instructions.md` -- application explanation, component roles, interaction order, guide procedures/prerequisites/caveats, page/slide context, apiMentions rules, uncertainty -- AC1-3.
 - [x] Real slice: prepare 2024.0.07 bundle with guides, agent-written drafts, accept, check, status; record results in `_bmad-output/implementation-artifacts/verification/STORY-3-9-VERIFICATION.md`.
@@ -75,6 +75,20 @@ Project root for this Work Item is the git worktree `D:/workspace/luciad-mcp-3-9
 ## Design Notes
 
 Report shape (sidecar, not part of the package): `{version:"grounding-report/1", packageDigest, contextDigest, catalogBuildId, claims:[{id, verdict, mentions:[{token, status, recordKey?}]}], summary:{grounded, withheld, incomplete, mentionsByStatus}}`.
+
+Tests for the ledger must cover: a concept-only or deck-only package leaves applications MISSING; a deck with one cited section shows only that section COVERED; editing a cited shared helper or a cited guide makes the application STALE; the listed reanalysis sources, used as the `accept-analysis` selection, accept a draft whose interaction cites a shared helper.
+
+## Spec Change Log
+
+- 2026-11-07, review loop 1 -- Trigger: review found `analysis-status` marks whole applications/decks COVERED from any grounded claim (even a concept claim citing a few deck lines), ignores changes to cited shared helpers and guides, and lists reanalysis sources that `accept-analysis` rejects. Amended: the ledger task and test list above (application coverage needs a grounded `application:` claim; guide units are sections; fingerprints and reanalysis lists include shared and cited sources). Known-bad state avoided: status telling the operator to skip applications and decks that were never analyzed. Reverted only the ledger/status code and its tests and status artifacts; KEEP unchanged: guide preparation (MD+HTML, combined bundle recipe), `check-analysis` grading, verdicts, mention resolver and fallback, `grounding-report/1` claims/summary, rubric fixtures and `CheckAnalysisCommandTest`, `GuidePreparationTest`, agent instructions, the real-slice drafts, packages and grounding reports (rerun status only).
+
+## Review Triage Log
+
+| Finding | Verdict | Evidence |
+|---|---|---|
+| Coverage all-or-nothing per unit; concept/deck claims mark whole apps and decks COVERED | high | `AnalysisLedger.java:139-140` counts a unit covered on any grounded claim; real-slice `status.txt` shows the 4,019-line deck COVERED from ~90 cited lines. Routed bad_spec (coverage rule not defined in spec). |
+| Cited shared helper or guide change does not make the application STALE | medium | `GroundingCheckService.unitId` returns null for SHARED, so `sourcesDigest` omits shared and guide sources; rubric `routes-interaction` cites `helpers/ViewSupport.java`. Routed bad_spec. |
+| Listed reanalysis sources fail `accept-analysis` selection | medium | Ledger lists member IDs only; `AnalysisAcceptanceService` rejects evidence outside the selection; test reanalysis selects all units, hiding it. Routed bad_spec. |
 
 ## Verification
 
