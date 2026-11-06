@@ -96,7 +96,6 @@ Details for the last two: `_bmad-output/implementation-artifacts/deferred-work.m
 
 Recorded in code reviews and not rechecked since, so some may be fixed.
 
-- Checkpoint files can be torn by a crash, and two simultaneous ingests are not guarded.
 - Member anchors are rebuilt from names, not read from the Javadoc `id=`. Citations can point to
   the wrong spot, and it has never been tested against real Luciad pages.
 - Enum constants are stored as methods.

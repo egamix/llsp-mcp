@@ -2,14 +2,18 @@ package com.luciadmcp.knowledge.cli.pipeline;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Reads and writes the resume checkpoint for one build, inside its coordinator-owned staging
@@ -121,10 +125,25 @@ public final class CheckpointStore {
         for (PipelineStage stage : orderedCompleted()) {
             lines.add(STAGE_PREFIX + stage.name());
         }
+        // Write a temp file beside the checkpoint, flush it to disk, then rename it over the old one,
+        // so a crash leaves either the previous checkpoint or the new one, never a torn file.
+        Path temporary = null;
         try {
             Files.createDirectories(context.stagingDir());
-            Files.write(checkpointFile, lines, StandardCharsets.UTF_8);
+            temporary = context.stagingDir().resolve("." + CHECKPOINT_FILE + "-" + UUID.randomUUID() + ".tmp");
+            Files.write(temporary, lines, StandardCharsets.UTF_8, StandardOpenOption.CREATE_NEW);
+            try (FileChannel channel = FileChannel.open(temporary, StandardOpenOption.WRITE)) {
+                channel.force(true);
+            }
+            Files.move(temporary, checkpointFile, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         } catch (IOException e) {
+            if (temporary != null) {
+                try {
+                    Files.deleteIfExists(temporary);
+                } catch (IOException suppressed) {
+                    e.addSuppressed(suppressed);
+                }
+            }
             throw new UncheckedIOException("could not write checkpoint: " + checkpointFile, e);
         }
     }

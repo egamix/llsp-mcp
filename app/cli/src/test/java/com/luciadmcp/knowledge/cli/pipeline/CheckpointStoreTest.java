@@ -2,10 +2,12 @@ package com.luciadmcp.knowledge.cli.pipeline;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -112,5 +114,37 @@ class CheckpointStoreTest {
         assertEquals("digest=digest-order", lines.get(0));
         assertEquals("stage=CATALOG", lines.get(1), "CATALOG precedes EMBEDDINGS in pipeline order");
         assertEquals("stage=EMBEDDINGS", lines.get(2));
+    }
+
+    /** Each rewrite replaces the checkpoint whole and leaves no temp file behind in staging. */
+    @Test
+    void rewritesReplaceTheCheckpointWithoutLeftovers(@TempDir Path tmp) throws Exception {
+        Path staging = tmp.resolve("staging");
+        CheckpointStore store = new CheckpointStore(contextAt(staging, "digest-replace"));
+        store.markCompleted(PipelineStage.CATALOG);
+        store.markCompleted(PipelineStage.RELATIONSHIPS);
+        store.markIncomplete(PipelineStage.CATALOG);
+
+        try (var files = Files.list(staging)) {
+            assertEquals(List.of(CheckpointStore.CHECKPOINT_FILE),
+                    files.map(p -> p.getFileName().toString()).toList());
+        }
+        assertEquals(List.of("digest=digest-replace", "stage=RELATIONSHIPS"),
+                Files.readAllLines(staging.resolve(CheckpointStore.CHECKPOINT_FILE), StandardCharsets.UTF_8));
+    }
+
+    /** A write that cannot replace the checkpoint fails loudly and removes its temp file. */
+    @Test
+    void failedReplaceThrowsAndRemovesTempFile(@TempDir Path tmp) throws Exception {
+        Path staging = tmp.resolve("staging");
+        // A non-empty directory where the checkpoint belongs makes the final rename fail.
+        Files.createDirectories(staging.resolve(CheckpointStore.CHECKPOINT_FILE).resolve("blocker"));
+        CheckpointStore store = new CheckpointStore(contextAt(staging, "digest-fail"));
+
+        assertThrows(UncheckedIOException.class, () -> store.markCompleted(PipelineStage.CATALOG));
+        try (var files = Files.list(staging)) {
+            assertEquals(List.of(CheckpointStore.CHECKPOINT_FILE),
+                    files.map(p -> p.getFileName().toString()).toList());
+        }
     }
 }
