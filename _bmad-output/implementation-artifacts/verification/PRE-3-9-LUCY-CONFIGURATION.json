@@ -42,5 +42,15 @@
   "sameRootReplayIdentical": true,
   "relocatedRetainedInputReplayIdentical": true,
   "reopenedAllMetadataUnits": 221,
-  "reopenedAllJavaUnits": 2038
+  "reopenedAllJavaUnits": 2038,
+  "postReviewImplementationCommit": "42507f28e9075de9f8fc98ffb090ec6d02889b69",
+  "postReviewFullVerification": {
+    "ingestExampleTests": 51,
+    "cliTests": 151,
+    "cliSkipped": 1,
+    "failures": 0,
+    "errors": 0
+  },
+  "postReviewPreparationDigestUnchanged": true,
+  "independentReviewFindingsResolved": true
 }

@@ -118,7 +118,7 @@ From app/, the established Windows offline environment:
     $env:JAVA_TOOL_OPTIONS='-Djdk.net.unixdomain.tmpdir=D:/tmp/jdk'
     ./gradlew.bat --offline :ingest-examples:test :cli:test checkDependencyDirection :cli:installDist --console=plain
 
-The final distribution passed 45 ingest-example tests and 151 CLI tests, with zero
+The final distribution passed 51 ingest-example tests and 151 CLI tests, with zero
 failures/errors and one pre-existing CLI skip. Synthetic checks cover overrides/exclusions,
 source references and shadowing, missing/cyclic/malformed input, encoded DTDs (including
 UTF-16LE without BOM), namespace collisions, root escape and finite resource/inheritance
@@ -140,3 +140,19 @@ verify_contracts.py screen passes 136 synthetic schema/example/adverse checks. T
 schema/contract files, CLI/service signatures, application/source/example identities and
 explicit layout overrides are unchanged. No model, network fetch, SDK execution, publication
 or unrelated story/status advancement occurs.
+
+## Independent review disposition
+
+The focused independent review found three concrete association defects: argument-constant
+shadowing, array binding/index recognition, and indirect replacement conflicts. All were
+corrected with negative and positive regressions. Follow-up probes also closed cross-type,
+initializer and anonymous-owner constant boundaries. The reviewer compiled current sources
+and confirmed all reported cases resolved; no finding was deferred.
+
+After the final implementation commit `42507f28e9075de9f8fc98ffb090ec6d02889b69`, the parent
+reran the full required Gradle command successfully: 51 ingest-example tests, 151 CLI tests,
+zero failures/errors and one existing CLI skip. The rebuilt unchanged CLI was rerun on the
+confirmed Lightspeed directory and reproduced the same context digest and 992/871/175 Java
+membership counts. The parent independently checked every inventory row and all Java
+identities against the saved manifests and live source hashes. Existing unsupported/missing
+configuration remains explicit partial scope; no public CLI or contract was added.
