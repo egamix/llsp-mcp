@@ -41,6 +41,8 @@ context: ['{project-root}/AGENTS.md', '{project-root}/_bmad-output/implementatio
 
 ## Code Map
 
+Project root for this Work Item is the git worktree `D:/workspace/luciad-mcp-3-9` (branch `story/3-9-grounded-knowledge`); all paths below are relative to it. Never edit `D:/workspace/luciad-mcp` (another agent uses it). Real inputs: SDK `D:/luciad training/1. Installation/LuciadLightspeed_2024.0.07`, converted decks `D:/tmp/guides-converted-9-2`, published catalog build `D:/tmp/luciad-full/luciad-index` (2024.0, active build). Commit cohesive verified changes on the branch; no push.
+
 - `app/cli/src/main/java/com/luciadmcp/knowledge/cli/preparation/PrepareContextCommand.java:10-30` -- add `--guides <dir>`; samples path unchanged.
 - `app/cli/.../preparation/GuideContextPreparationService.java:12-25` -- reads allowlisted `.md` only; extend to HTML via `ingest-guides` `HtmlGuideExtractor`; one GUIDE unit per file, membership UNASSIGNED, sections from `GuideContextExtractor.sections()`.
 - `app/cli/.../preparation/AnalysisAcceptanceService.java:82` -- after `analysis.validate(store)`; reuse its bundle/package loading for `check-analysis`, do not change acceptance output.
