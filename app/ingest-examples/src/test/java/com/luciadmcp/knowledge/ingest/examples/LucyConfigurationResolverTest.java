@@ -50,7 +50,7 @@ class LucyConfigurationResolverTest {
     }
 
     @Test void conflictingSourceProvenSiblingReplacementsWithholdBothBranches() {
-        var files=Map.of("resources/samples/root.xml",b(xml(addon("samples.a.A","")+addon("samples.b.B",""))));
+        var files=Map.of("resources/samples/root.xml",b(xml(addon("samples.a.A","")+addon("samples.b.B","")+addon("samples.base.Base",""))));
         var result=new LucyConfigurationResolver(files,Map.of("samples.a.A",Set.of("samples.base.Base"),"samples.b.B",Set.of("samples.base.Base")))
                 .resolve(List.of(new SampleJavaConfigurationReferences.Resource("samples/root.xml","addons",1)));
         assertTrue(result.classes().isEmpty());assertTrue(result.issues().stream().anyMatch(i->i.startsWith("CONFLICTING_SUBCLASS")));
@@ -60,5 +60,12 @@ class LucyConfigurationResolverTest {
         var parents=new TreeMap<String,Set<String>>();for(int i=0;i<1000;i++)parents.put("samples.type.T"+i,Set.of("samples.type.T"+(i+1)));
         var files=Map.of("resources/samples/root.xml",b(xml(addon("samples.type.T0","")+addon("samples.type.Unrelated",""))));
         assertThrows(IllegalArgumentException.class,()->new LucyConfigurationResolver(files,parents).resolve(List.of(new SampleJavaConfigurationReferences.Resource("samples/root.xml","addons",1))));
+    }
+
+    @Test void unrelatedAddonsMayShareAnUnconfiguredAbstractSuperclass() {
+        var files=Map.of("resources/samples/root.xml",b(xml(addon("samples.a.A","")+addon("samples.b.B",""))));
+        var result=new LucyConfigurationResolver(files,Map.of("samples.a.A",Set.of("sdk.AbstractAddOn"),"samples.b.B",Set.of("sdk.AbstractAddOn")))
+                .resolve(List.of(new SampleJavaConfigurationReferences.Resource("samples/root.xml","addons",1)));
+        assertEquals(2,result.classes().size());assertTrue(result.issues().stream().noneMatch(i->i.startsWith("CONFLICTING_SUBCLASS")));
     }
 }
