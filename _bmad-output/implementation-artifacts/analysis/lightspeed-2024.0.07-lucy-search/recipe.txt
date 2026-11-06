@@ -1,5 +1,0 @@
-Analyze the core orchestration of the Lucy search sample in retained Lightspeed 2024.0.07 context 87d9ad1dd23ec4cce473233998c312275b2463b8b4156da4a08d8c71b625a6e5.
-Use the existing descriptive g-lucy-search group as the starting point. Inspect the Graft call graph, exact source methods, interfaces and comments. Explain cross-file responsibilities, data/control flow, extension points, threading, cancellation and result selection.
-Create CONCEPT_CANDIDATE and EXPLANATION_CANDIDATE claims in analysis-draft/1. Cite stable source IDs, hashes, descriptors and exact line ranges for every substantive claim. Use EXPLAINS source links. Preserve source-authored Luciad API type tokens with import-line evidence; leave exact catalog identity to deterministic catalog resolution.
-When comments and implementation differ, record both with evidence. Do not claim runtime behavior was tested or claim an arbitrary constant is a proven hard bound. Keep the nine-source selection and unexamined remainder explicit.
-Run the existing offline accept-analysis validation. Do not alter sample sources, compile/run samples, manufacture owner approval, change corpus storage or activate a build.

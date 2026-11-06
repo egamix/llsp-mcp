@@ -3,7 +3,7 @@
 Start here. This page replaces reading `sprint-status.yaml`, `epics.md`, the deferred-work log and
 the old proposals for status. Those files still exist because the BMAD tooling reads them; this
 page is the plain version. **Update it whenever a Work Item changes state.**
-Last documentation refresh: 2026-11-06. Guides (3.5), Docling conversion (9.1), and sample context preparation (3.7) are complete. Story 3.8 now implements a current-agent draft handoff and offline acceptance; semantic analysis and contextual publication/workflow (3.9–3.11) remain backlog. Automated provider adapters are deferred.
+Last documentation refresh: 2026-11-06. Guides (3.5), Docling conversion (9.1), and sample context preparation (3.7) are complete. Story 3.8 implements a current-agent draft handoff and offline acceptance. The Lightspeed sample catalogue covers all 2,038 Java files; grounded implementation analysis and contextual publication/workflow (3.9–3.11) remain backlog. Automated provider adapters are deferred.
 
 ## What it is
 
@@ -51,6 +51,8 @@ Noted 2026-11-02:
 - **3.8 pre-start check satisfied 2026-11-04:** the owner counted existing agent comparisons as the initial check and directed proceeding. Formal evaluation (10.1) remains incomplete. The owner also approved the current-agent handoff scope; automated provider requirements remain deferred.
 
 ## Next, in this order
+
+The current grouping deliverable is the [unified Lightspeed 2024.0.07 catalogue](../_bmad-output/implementation-artifacts/analysis/lightspeed-2024.0.07-catalogue/catalogue.md): 218 applications, 34 feature/helper groups and 62 shared-helper groups, with purposes, member files and retained dependencies. All 2,038 Java files appear in named groups. The 175 launcher-unassigned files remain visible as that separate ownership status. This catalogue is validated preparation data; MCP serving does not consume it yet.
 
 1. **Guides, PDFs and slide decks** (3.5 and Feature 9). A docling step converts PDF and PPTX
    files to markdown before ingest, recording the source file and page or slide for citations

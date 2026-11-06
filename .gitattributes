@@ -1,3 +1,4 @@
 # Content-addressed fixture bytes must retain their exact hash across checkouts.
 /docs/contracts/fixtures/contextual/*/sources/* -text
 /docs/contracts/fixtures/contextual/agent-analysis-recipe.txt -text
+/_bmad-output/implementation-artifacts/analysis/**/recipe.txt -text
