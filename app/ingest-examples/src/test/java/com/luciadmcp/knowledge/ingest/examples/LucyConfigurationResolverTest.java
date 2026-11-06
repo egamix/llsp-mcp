@@ -37,6 +37,9 @@ class LucyConfigurationResolverTest {
     @Test void hostileXmlNamespacesAndEscapingResourcesReject() {
         for(String text:List.of("<!DOCTYPE x SYSTEM 'file:///secret'><x/>","<!DOCTYPE x [<!ENTITY e SYSTEM 'https://example.com'>]><x/>","<addonConfiguration xmlns='evil'/>"))
             assertThrows(IllegalArgumentException.class,()->LucyConfigurationResolver.validate(Map.of("resources/samples/unused.xml",b(text))));
+        assertThrows(IllegalArgumentException.class,()->LucyConfigurationResolver.validate(Map.of("resources/samples/unused.xml",("<!DOCTYPE x SYSTEM 'file:///secret'><x/>").getBytes(StandardCharsets.UTF_16))));
+        assertThrows(IllegalArgumentException.class,()->LucyConfigurationResolver.validate(Map.of("resources/samples/unused.xml",("<?xml version=\"1.0\" encoding=\"UTF-16LE\"?><!DOCTYPE x SYSTEM 'file:///secret'><x/>").getBytes(StandardCharsets.UTF_16LE))));
+        LucyConfigurationResolver.validate(Map.of("resources/samples/comment.xml",b("<x><!-- <!DOCTYPE harmless> --></x>")));
         for(String name:List.of("../escape.xml","/escape.xml","C:/escape.xml"))
             assertThrows(IllegalArgumentException.class,()->resolve(Map.of("resources/samples/root.xml",b(xml("<include>"+name+"</include>")))));
     }
@@ -44,5 +47,18 @@ class LucyConfigurationResolverTest {
         var files=new TreeMap<String,byte[]>();for(int i=0;i<66;i++)files.put("resources/samples/"+(i==0?"root":i)+".xml",b(xml("<include>samples/"+(i+1)+".xml</include>")));
         assertThrows(IllegalArgumentException.class,()->resolve(files));
         assertTrue(resolve(Map.of("resources/samples/root.xml",b("<addonConfiguration>"))).issues().stream().anyMatch(i->i.startsWith("MALFORMED_CONFIGURATION_XML")));
+    }
+
+    @Test void conflictingSourceProvenSiblingReplacementsWithholdBothBranches() {
+        var files=Map.of("resources/samples/root.xml",b(xml(addon("samples.a.A","")+addon("samples.b.B",""))));
+        var result=new LucyConfigurationResolver(files,Map.of("samples.a.A",Set.of("samples.base.Base"),"samples.b.B",Set.of("samples.base.Base")))
+                .resolve(List.of(new SampleJavaConfigurationReferences.Resource("samples/root.xml","addons",1)));
+        assertTrue(result.classes().isEmpty());assertTrue(result.issues().stream().anyMatch(i->i.startsWith("CONFLICTING_SUBCLASS")));
+    }
+
+    @Test void longSourceInheritanceRejectsAtFiniteDepthBeforeStackExhaustion() {
+        var parents=new TreeMap<String,Set<String>>();for(int i=0;i<1000;i++)parents.put("samples.type.T"+i,Set.of("samples.type.T"+(i+1)));
+        var files=Map.of("resources/samples/root.xml",b(xml(addon("samples.type.T0","")+addon("samples.type.Unrelated",""))));
+        assertThrows(IllegalArgumentException.class,()->new LucyConfigurationResolver(files,parents).resolve(List.of(new SampleJavaConfigurationReferences.Resource("samples/root.xml","addons",1))));
     }
 }

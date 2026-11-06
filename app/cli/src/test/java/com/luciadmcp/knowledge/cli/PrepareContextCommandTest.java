@@ -157,7 +157,7 @@ class PrepareContextCommandTest {
         Path root=Files.createDirectory(temp.resolve("configured"));
         Files.createDirectories(root.resolve("src/samples/app"));Files.createDirectories(root.resolve("src/samples/addon"));Files.createDirectories(root.resolve("resources/samples"));
         Files.writeString(root.resolve("index.xml"),"<index><sample main=\"samples.app.Main\"/></index>");
-        Files.writeString(root.resolve("src/samples/app/Main.java"),"package samples.app; class Main {static final String DEFAULT_ADD_ONS_FILE=\"samples/root.xml\";}");
+        Files.writeString(root.resolve("src/samples/app/Main.java"),"package samples.app; class Main extends com.luciad.lucy.TLcyMain {static final String DEFAULT_ADD_ONS_FILE=\"samples/root.xml\";}");
         Files.writeString(root.resolve("src/samples/addon/Addon.java"),"package samples.addon; class Addon {}");
         Files.writeString(root.resolve("resources/samples/root.xml"),"<addonConfiguration><addons><addon><class>samples.addon.Addon</class><configFile>samples/root.cfg</configFile></addon></addons></addonConfiguration>");
         Files.writeString(root.resolve("resources/samples/root.cfg"),"includeConfig=lucy/missing.cfg\n");

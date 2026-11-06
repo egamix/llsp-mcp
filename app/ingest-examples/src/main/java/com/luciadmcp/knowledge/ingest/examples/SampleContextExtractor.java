@@ -129,11 +129,25 @@ public final class SampleContextExtractor {
                 }
             }
         }
+        var configurationTypes=new TreeMap<String,String>();var ambiguousConfigurationTypes=new HashSet<String>();
+        for(String path:eligible)for(var type:syntax.get(path).types())if(declared(sdk,path,type.canonicalName(),declarations)) {
+            if(configurationTypes.putIfAbsent(type.canonicalName(),path)!=null)ambiguousConfigurationTypes.add(type.canonicalName());
+        }
+        ambiguousConfigurationTypes.forEach(configurationTypes::remove);
         var configurationSyntax=new TreeMap<String,SampleJavaConfigurationReferences.Inspection>();
         var sourceParents=new TreeMap<String,Set<String>>();var configurationParser=new SampleJavaConfigurationReferences();
         for(String path:eligible) {
             var inspection=configurationParser.inspect(sources.get(path));configurationSyntax.put(path,inspection);sourceParents.putAll(inspection.parents());
         }
+        var frontends=new HashSet<>(SampleJavaConfigurationReferences.FRONTENDS);boolean added;
+        do {
+            added=false;
+            for(var parent:sourceParents.entrySet()) {
+                if(++referenceWork>MAX_GROUPING_WORK)throw invalid("GROUPING_WORK_LIMIT");
+                if(!frontends.contains(parent.getKey()) && parent.getValue().stream().anyMatch(frontends::contains))added|=frontends.add(parent.getKey());
+            }
+        } while(added);
+        for(String path:eligible)configurationSyntax.put(path,configurationParser.inspect(sources.get(path),frontends));
         var dependencies=new TreeMap<String,Set<String>>();int edges=0;
         for(String path:eligible) {
             var targets=new TreeSet<String>();
@@ -157,9 +171,7 @@ public final class SampleContextExtractor {
             }
             for(String name:configurationSyntax.get(path).types()) {
                 if(++referenceWork>MAX_GROUPING_WORK)throw invalid("GROUPING_WORK_LIMIT");
-                String owner=name;
-                while(!singleTypes.containsKey(owner)&&owner.contains("."))owner=owner.substring(0,owner.lastIndexOf('.'));
-                if(singleTypes.containsKey(owner)&&declared(sdk,singleTypes.get(owner),name,declarations))targets.add(singleTypes.get(owner));
+                String target=configurationTypes.get(name);if(target!=null)targets.add(target);
             }
             targets.remove(path);edges+=targets.size();if(edges>MAX_GROUPING_EDGES)throw invalid("GROUPING_EDGE_LIMIT");
             dependencies.put(path,targets);
@@ -189,6 +201,7 @@ public final class SampleContextExtractor {
                     if(++work>MAX_GROUPING_WORK)throw invalid("GROUPING_WORK_LIMIT");
                     if(seen.add(dependency))queue.add(dependency);
                 }
+                for(var problem:configurationSyntax.get(path).problems())issues.add("UNRESOLVED_CONFIGURATION_REFERENCE: "+path+":"+problem.line()+" "+problem.reason());
                 var roots=new ArrayList<SampleJavaConfigurationReferences.Resource>();
                 for(var resource:configurationSyntax.get(path).resources()) {
                     var chosen=defaults.get(resource.role());
@@ -209,7 +222,7 @@ public final class SampleContextExtractor {
                     }
                     for(var reference:resolved.classes())if(reference.name().startsWith("samples.")) {
                         if(++work>MAX_GROUPING_WORK)throw invalid("GROUPING_WORK_LIMIT");
-                        String target=singleTypes.get(reference.name());
+                        String target=configurationTypes.get(reference.name());
                         if(target!=null) {
                             issues.add("CONFIGURATION_SOURCE: "+id+" "+reference.path()+":"+reference.line()+" -> "+target);
                             if(seen.add(target))queue.add(target);

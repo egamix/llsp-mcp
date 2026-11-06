@@ -262,9 +262,9 @@ class SampleContextExtractorTest {
     @Test void configurationMembershipIsPerApplicationAndFrontendDefaultsDoNotUndoExclusions() {
         var files=new TreeMap<String,byte[]>();
         files.put("index.xml",b("<index><sample main=\"samples.cop.Main\"/><sample main=\"samples.show.Main\"/></index>"));
-        files.put("src/samples/cop/Main.java",b("package samples.cop; class Main {static final String DEFAULT_ADD_ONS_FILE=\"samples/cop.xml\"; void x(){samples.front.Main.main();}}"));
-        files.put("src/samples/show/Main.java",b("package samples.show; class Main {static final String DEFAULT_ADD_ONS_FILE=\"samples/show.xml\"; void x(){samples.front.Main.main();}}"));
-        files.put("src/samples/front/Main.java",b("package samples.front; class Main {static final String DEFAULT_ADD_ONS_FILE=\"samples/base.xml\"; static void main(){}}"));
+        files.put("src/samples/cop/Main.java",b("package samples.cop; class Main extends com.luciad.lucy.TLcyMain {static final String DEFAULT_ADD_ONS_FILE=\"samples/cop.xml\"; void x(){samples.front.Main.main();}}"));
+        files.put("src/samples/show/Main.java",b("package samples.show; class Main extends com.luciad.lucy.TLcyMain {static final String DEFAULT_ADD_ONS_FILE=\"samples/show.xml\"; void x(){samples.front.Main.main();}}"));
+        files.put("src/samples/front/Main.java",b("package samples.front; class Main extends com.luciad.lucy.TLcyMain {static final String DEFAULT_ADD_ONS_FILE=\"samples/base.xml\"; static void main(){}}"));
         files.put("src/samples/only/Excluded.java",b("package samples.only; class Excluded {}"));
         files.put("src/samples/shared/Used.java",b("package samples.shared; class Used {}"));
         files.put("resources/samples/base.xml",b("<addonConfiguration><addons><addon><class>samples.only.Excluded</class></addon><addon><class>samples.shared.Used</class></addon></addons></addonConfiguration>"));
@@ -285,5 +285,38 @@ class SampleContextExtractorTest {
                 "src/samples/target/Hidden.java",b("package samples.target; class Hidden {}"));
         var context=new SampleContextExtractor().extract("v1",files,null).context();
         assertEquals(PreparationContext.Membership.UNASSIGNED,unit(context,"samples/target/Hidden.java").membership());
+    }
+
+    @Test void knownLucyLauncherLiteralOptionsConnectButShadowedAndUnrelatedCallsDoNot() {
+        var files=new TreeMap<String,byte[]>();
+        files.put("index.xml",b("<index><sample main=\"samples.app.Main\"/></index>"));
+        files.put("src/samples/app/Main.java",b("package samples.app; import com.luciad.lucy.TLcyMain; class Main {void x(String[] args){TLcyMain.main(args,\"-addons\",\"samples/root.xml\");} void unrelated(Object other){other.main(\"-addons\",\"samples/no.xml\");} void shadow(Object TLcyMain){TLcyMain.main(\"-addons\",\"samples/no.xml\");}}"));
+        files.put("src/samples/component/Addon.java",b("package samples.component; class Addon {}"));
+        files.put("resources/samples/root.xml",b("<addonConfiguration><addons><addon><class>samples.component.Addon</class></addon></addons></addonConfiguration>"));
+        // Whole-unit known receiver shadowing is conservative: no guessed API binding.
+        var shadowed=new SampleContextExtractor().extract("v1",files,null).context();
+        assertEquals(PreparationContext.Membership.UNASSIGNED,unit(shadowed,"samples/component/Addon.java").membership());
+        files.put("src/samples/app/Main.java",b("package samples.app; import com.luciad.lucy.TLcyMain; class Main {void x(String[] args){TLcyMain.main(args,\"-addons\",\"samples/root.xml\");} void unrelated(Object other){other.main(\"-addons\",\"samples/no.xml\");}}"));
+        var configured=new SampleContextExtractor().extract("v1",files,null).context();
+        assertEquals(PreparationContext.Membership.APPLICATION,unit(configured,"samples/component/Addon.java").membership());
+        assertTrue(configured.issues().stream().noneMatch(i->i.contains("samples/no.xml")));
+    }
+
+    @Test void constructorMessagesAndUnrelatedDefaultFieldsNeverActivateResources() {
+        var files=Map.of("index.xml",b("<index><sample main=\"samples.app.Main\"/></index>"),
+                "src/samples/app/Main.java",b("package samples.app; class Main extends Exception {static final String DEFAULT_ADD_ONS_FILE=\"samples/root.xml\"; Main(){super(\"samples/root.xml\");}}"),
+                "src/samples/component/Addon.java",b("package samples.component; class Addon {}"),
+                "resources/samples/root.xml",b("<addonConfiguration><addons><addon><class>samples.component.Addon</class></addon></addons></addonConfiguration>"));
+        var context=new SampleContextExtractor().extract("v1",files,null).context();
+        assertEquals(PreparationContext.Membership.UNASSIGNED,unit(context,"samples/component/Addon.java").membership());
+        assertEquals(PreparationContext.Membership.UNASSIGNED,unit(context,"resources/samples/root.xml").membership());
+    }
+    @Test void computedFrontendDefaultsRemainPartialAndCanonicalLocalTypesResolve() {
+        var files=Map.of("index.xml",b("<index><sample main=\"samples.app.Main\"/></index>"),
+                "src/samples/app/Main.java",b("package samples.app; class Main extends com.luciad.lucy.TLcyMain {static final String DEFAULT_ADD_ONS_FILE=System.getProperty(\"addons\"); samples.target.Extra value;}"),
+                "src/samples/target/Holder.java",b("package samples.target; class Holder {} class Extra {}"));
+        var context=new SampleContextExtractor().extract("v1",files,null).context();
+        assertEquals(PreparationContext.Membership.APPLICATION,unit(context,"samples/target/Holder.java").membership());
+        assertTrue(context.issues().stream().anyMatch(i->i.startsWith("UNRESOLVED_CONFIGURATION_REFERENCE")&&i.contains("NON_LITERAL_CONFIGURATION_DEFAULT")));
     }
 }

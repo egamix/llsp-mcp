@@ -39,11 +39,17 @@ final class LucyConfigurationResolver {
             String path=resource(root.name());
             if(root.role().equals("addons")) {
                 var addons=xml(path,new LinkedHashSet<>());
-                var removed=new HashSet<String>();
+                var removed=new HashSet<String>();var conflicting=new HashSet<String>();
                 // Only source-proven inheritance replaces a configured superclass. Never inspect SDK JARs.
                 for(var a:addons.values())if(!a.excluded())for(var b:addons.values())if(!a.type().equals(b.type()) && extendsType(a.type(),b.type(),new HashSet<>()))removed.add(b.type());
-                for(var a:addons.values())if(!a.excluded()&&!removed.contains(a.type())) {
+                for(var a:addons.values())if(!a.excluded())for(var b:addons.values())if(!b.excluded() && a.type().compareTo(b.type())<0
+                        && !extendsType(a.type(),b.type(),new HashSet<>()) && !extendsType(b.type(),a.type(),new HashSet<>())) {
+                    var common=new HashSet<>(parents.getOrDefault(a.type(),Set.of()));common.retainAll(parents.getOrDefault(b.type(),Set.of()));
+                    if(!common.isEmpty()) {conflicting.add(a.type());conflicting.add(b.type());issue("CONFLICTING_SUBCLASS",a.path(),a.line());}
+                }
+                for(var a:addons.values())if(!a.excluded()&&!removed.contains(a.type())&&!conflicting.contains(a.type())) {
                     classes.add(new Reference(a.type(),a.path(),a.line()));
+                    if(a.type().startsWith("samples.") && !knownAncestry(a.type(),addons.keySet(),new HashSet<>()))issue("UNKNOWN_CONFIGURATION_INHERITANCE",a.path(),a.line());
                     if(!a.config().isEmpty())classes.addAll(config(resource(a.config()),new LinkedHashSet<>()).values().stream()
                             .filter(v->localType(v.text())).map(v->new Reference(v.text(),v.path(),v.line())).toList());
                 }
@@ -52,8 +58,15 @@ final class LucyConfigurationResolver {
         }
         return new Result(Set.copyOf(resources),List.copyOf(classes),List.copyOf(issues),work);
     }
+    private boolean knownAncestry(String type,Set<String> configured,Set<String> seen) {
+        tick();if(seen.size()>=MAX_DEPTH)throw invalid("CONFIGURATION_INHERITANCE_DEPTH_LIMIT");
+        if(!seen.add(type))return false;if(!parents.containsKey(type))return false;
+        for(String parent:parents.get(type))if(!configured.contains(parent)&&!knownAncestry(parent,configured,seen))return false;
+        return true;
+    }
     private boolean extendsType(String child,String parent,Set<String> seen) {
-        tick();if(!seen.add(child))return false;
+        tick();if(seen.size()>=MAX_DEPTH)throw invalid("CONFIGURATION_INHERITANCE_DEPTH_LIMIT");
+        if(!seen.add(child))return false;
         for(String base:parents.getOrDefault(child,Set.of()))if(base.equals(parent)||extendsType(base,parent,seen))return true;
         return false;
     }
@@ -64,7 +77,7 @@ final class LucyConfigurationResolver {
             if(!root.name.equals("addonConfiguration")) {issue("UNSUPPORTED_XML",path,root.line);return Map.of();}
             var nodes=new ArrayList<Element>();
             for(var child:root.children)if(child.name.equals("addons"))nodes.addAll(child.children);else if(child.name.equals("addon"))nodes.add(child);else issue("UNSUPPORTED_XML_BRANCH",path,child.line);
-            var local=new TreeMap<String,Addon>();var duplicates=new HashSet<String>();var inherited=new TreeMap<String,Addon>();var conflicts=new HashSet<String>();
+            var local=new TreeMap<String,Addon>();var duplicates=new HashSet<String>();var invalidTypes=new HashSet<String>();var inherited=new TreeMap<String,Addon>();var conflicts=new HashSet<String>();
             for(var node:nodes) {
                 tick();
                 if(node.name.equals("include")) {
@@ -76,7 +89,7 @@ final class LucyConfigurationResolver {
                     var fields=new HashMap<String,Element>();boolean valid=true;
                     for(var field:node.children)if(!Set.of("class","configFile","exclude","name","priority").contains(field.name)||!field.children.isEmpty()||fields.putIfAbsent(field.name,field)!=null)valid=false;
                     var type=fields.get("class");String name=type==null?"":type.text.toString().trim();
-                    if(!valid || !name.matches("[A-Za-z_$][\\w$]*(?:\\.[A-Za-z_$][\\w$]*)+")) {issue("UNSUPPORTED_XML_BRANCH",path,node.line);continue;}
+                    if(!valid || !name.matches("[A-Za-z_$][\\w$]*(?:\\.[A-Za-z_$][\\w$]*)+")) {for(var field:node.children)if(field.name.equals("class"))invalidTypes.add(field.text.toString().trim());issue("UNSUPPORTED_XML_BRANCH",path,node.line);continue;}
                     var cfg=fields.get("configFile");var addon=new Addon(name,cfg==null?"":cfg.text.toString().trim(),fields.containsKey("exclude"),path,type.line);
                     if(local.putIfAbsent(name,addon)!=null)duplicates.add(name);
                 } else issue("UNSUPPORTED_XML_BRANCH",path,node.line);
@@ -84,6 +97,7 @@ final class LucyConfigurationResolver {
             for(String conflict:conflicts)if(!local.containsKey(conflict)) {inherited.remove(conflict);issue("CONFLICTING_XML_INCLUDE",path,root.line);}
             inherited.putAll(local);
             for(String duplicate:duplicates) {inherited.remove(duplicate);issue("DUPLICATE_ADDON",path,root.line);}
+            for(String invalidType:invalidTypes)inherited.remove(invalidType);
             return inherited;
         } finally {stack.remove(path);}
     }
@@ -123,6 +137,7 @@ final class LucyConfigurationResolver {
         resources.add(path);stack.add(path);return true;
     }
     private static String resource(String name) {
+        if(name.isBlank())return "resources/__missing_configuration__";
         if(name.contains("${")||name.contains("{"))return "resources/__dynamic_configuration__";
         if(name.startsWith("/")||name.contains(":"))throw invalid("CONFIGURATION_RESOURCE_ESCAPE");
         path(name);return "resources/"+name;
@@ -131,8 +146,6 @@ final class LucyConfigurationResolver {
     private void issue(String code,String path,int line) {issues.add(code+": "+path+":"+line);if(issues.size()>MAX_UNITS)throw invalid("UNIT_LIMIT");}
     private static Element parseXml(byte[] bytes,String path,List<String> issues) {
         if(bytes==null)return null;
-        String raw=new String(bytes,StandardCharsets.UTF_8);
-        if(raw.toUpperCase(Locale.ROOT).contains("<!DOCTYPE")||raw.toUpperCase(Locale.ROOT).contains("<!ENTITY"))throw invalid("UNSAFE_CONFIGURATION_XML");
         try {
             var factory=SAXParserFactory.newInstance();factory.setNamespaceAware(true);factory.setXIncludeAware(false);
             factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING,true);factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl",true);
@@ -155,6 +168,10 @@ final class LucyConfigurationResolver {
             };
             reader.setContentHandler(handler);reader.setErrorHandler(handler);reader.parse(new InputSource(new ByteArrayInputStream(bytes)));
             return roots.isEmpty()?null:roots.getFirst();
-        } catch(IllegalArgumentException e) {throw e;}catch(Exception e) {issues.add("MALFORMED_CONFIGURATION_XML: "+path);return null;}
+        } catch(IllegalArgumentException e) {throw e;}catch(Exception e) {
+            // Xerces rejects declarations before content callbacks, including UTF-16 input.
+            if(e instanceof SAXParseException && String.valueOf(e.getMessage()).contains("DOCTYPE"))throw invalid("UNSAFE_CONFIGURATION_XML");
+            issues.add("MALFORMED_CONFIGURATION_XML: "+path);return null;
+        }
     }
 }
