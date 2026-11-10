@@ -4,21 +4,24 @@ import com.luciadmcp.knowledge.domain.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 
-/** Retained Markdown evidence for contextual analysis. No provider or original-document access. */
+/** Retained Markdown/HTML guide evidence for contextual analysis. No provider or original-document access. */
 public final class GuideContextExtractor {
     public PreparationContext extract(String sdk, Map<String,byte[]> sources) {
-        var units=new ArrayList<PreparationContext.Unit>();var issues=new ArrayList<String>();
+        var units=new ArrayList<PreparationContext.Unit>();var issues=new ArrayList<String>();boolean html=false;
         for(var entry:new TreeMap<>(sources).entrySet()) {
             String path=entry.getKey();byte[] bytes=entry.getValue();PreparationContext.path(path);
-            if(!path.endsWith(".md") || bytes.length>PreparationContext.MAX_READ_BYTES)throw PreparationContext.invalid("GUIDE_SOURCE_LIMIT");
+            if(!(path.endsWith(".md") || path.endsWith(".html")) || bytes.length>PreparationContext.MAX_READ_BYTES)throw PreparationContext.invalid("GUIDE_SOURCE_LIMIT");
+            html|=path.endsWith(".html");
             var result=new GuideExtractor().extract(sdk,path,bytes);
             issues.addAll(result.failures());issues.addAll(result.warnings());
             units.add(new PreparationContext.Unit(PreparationContext.sourceId(sdk,path),path,ContentHashes.sourceHash(bytes),bytes.length,
                     new String(bytes,StandardCharsets.UTF_8).split("\\r?\\n",-1).length,PreparationContext.Kind.GUIDE,"",List.of(),
                     result.sections().stream().map(s->s.record().id()).toList(),PreparationContext.Membership.UNASSIGNED,"",List.of(),List.of(),PreparationContext.Descriptor.file()));
         }
+        // Markdown-only bundles keep their 9.2 recipe identity; HTML articles add their extractor component.
+        var recipe=new ArrayList<>(List.of("markdown/2","source-extraction-only"));if(html)recipe.add(1,"html-article/1");
         return PreparationContext.create(sdk,"converted-guides/1",ContentHashes.digest("guide-layout/1",List.of()),
-                ContentHashes.digest("guide-context-recipe/1",List.of("markdown/2","source-extraction-only")),units,issues);
+                ContentHashes.digest("guide-context-recipe/1",recipe),units,issues);
     }
 
     /** Section locators/provenance and NOTE blocks remain separate from context/1 file descriptors. */

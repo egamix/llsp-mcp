@@ -11,7 +11,9 @@ cli prepare-context --samples <install>/samples --out <preparation-dir> --sdk-ve
 cli prepare-context --samples <project> --out <preparation-dir> --sdk-version 2024.1.10 --layout layout.json
 ```
 
-The command prints `<preparation-dir>/<context-digest>`. The reusable operation is
+Add `--guides <dir>` (with a `guides-allowlist.txt`) to retain allowlisted converted Markdown decks
+and HTML articles in the same bundle, or use `--guides` without `--samples` for a guide-only bundle
+(`--layout` requires `--samples`). The command prints `<preparation-dir>/<context-digest>`. The reusable operation is
 `ContextPreparationService.prepare(samples, sdk, layout, BundleWriter)`; the command is only an
 argument adapter. `ContextSnapshotStore.writer(out, samples)` implements its storage port.
 Future workflow coordination can call this operation directly. Current-agent draft acceptance is 3.8,
@@ -219,6 +221,116 @@ because these offline formats were added.
 
 `GuideContextExtractor.sections(store, sourceId, maxBytes)` selects verified retained evidence and returns ordered sections, original provenance/ranges, Markdown line ranges, and separate NOTE blocks labelled `notes`. Section metadata is separate from context/1 descriptors; notes are informal evidence. Raw Markdown hashes survive CRLF normalization during selection. Reopening and selection reject missing/altered blobs. Analysis-only changes reuse this retained bundle and require no reconversion. Extraction issues are preserved; extraction alone establishes no analysis, approval or enriched-workflow completion. Workflow/CLI orchestration remains Story 3.11.
 
+
+## Guides beside samples (Story 3.9)
+
+`GuideContextPreparationService.prepare(samples, layout, guides, sdk, out)` runs the unchanged
+sample preparation and adds one `GUIDE` unit per allowlisted `.md` or `.html` file (at most
+1 MiB each) with `UNASSIGNED` membership and a file descriptor. Sample units, IDs, hashes and
+membership are identical to a samples-only bundle; a guide path equal to a sample path rejects
+(`GUIDE_PATH_COLLISION`) and output inside either input rejects. The combined profile is
+`<sample profile>+converted-guides/1`; the recipe digest frames domain
+`context-recipe-combined/1`, the sample recipe digest, then the guide recipe digest. A guide
+recipe adds the `html-article/1` component only when an HTML article is retained, so Markdown-only
+guide bundles keep their 9.2 identity. A claim can therefore cite guide and sample lines together.
+`GuideContextExtractor.sections()` serves HTML articles as well as decks.
+
+## Grounding check (Story 3.9)
+
+`check-analysis --context <bundle> --analysis <digest>.json --catalog <index-root|build-dir>`
+(`GroundingCheckService.check`) reads the candidate structurally (its digest must match its file
+name and its context digest the bundle), admits the published catalog build read-only through the
+normal bundle validation (an index root resolves `active.json`), and writes the sidecar
+`<digest>.grounding.json` atomically beside the package. The package, its digest and the bundle are
+never changed. A catalog whose SDK version differs from the bundle rejects with
+`WRONG_CATALOG:SDK_MISMATCH`; stale context, invalid packages and unavailable catalogs also exit 2
+without a report. Regrading replaces only the sidecar; output is deterministic (no timestamps).
+
+```json
+{"version":"grounding-report/1","packageDigest":"...","contextDigest":"...","catalogBuildId":"b-...",
+ "catalogSdkVersion":"...","recipeDigest":"...","provider":"...","model":"...",
+ "claims":[{"id":"...","kind":"APPLICATION","concept":"...","verdict":"GROUNDED","reasons":[],
+   "evidence":[{"sourceId":"s-...","path":"...","kind":"GUIDE","membership":"UNASSIGNED","application":null,
+     "first":15,"last":16,"verified":true,"section":"Deck > Section","locator":{"unit":"slide","first":2,"last":2},"notes":"none"}],
+   "mentions":[{"token":"...","status":"EXACT","recordKey":"com.luciad...","candidates":null}]}],
+ "units":[{"unit":"a-...","kind":"APPLICATION","label":"apps/routes","first":null,"last":null,"covered":true,
+   "claims":["..."],"memberSourceIds":["s-..."],"sharedSourceIds":["s-..."],"citedSourceIds":["s-..."],"sourcesDigest":"..."}],
+ "summary":{"claims":1,"grounded":1,"withheld":0,"incomplete":0,"mentionsByStatus":{...},"claimsByKind":{...}}}
+```
+
+Claim kind comes from the instructed concept prefix (`application:`, `concept:`, `component:`,
+`interaction:`, `procedure:`, `prerequisite:`, `caveat:`, `uncertainty:`; otherwise `OTHER`).
+Rules, applied per claim:
+
+* Every claim, mention and association reference must read as retained evidence with at least one
+  nonblank line, and every association target must exist; otherwise `INVENTED_LOCATION`.
+* A mention's identifier (last name segment; a constructor by its type) must occur as a whole word
+  in its cited lines, and so must the simple name of the owner it names (before `#`, or before the
+  last `.` when that segment starts upper case); else the mention is `UNSUPPORTED` and the claim gets
+  `UNSUPPORTED_MENTION`. The agent cites the owner's declaration or import line as extra evidence.
+* Constructor mentions `new Owner(args)`, `Owner#<init>(args)` and `Owner.<init>(args)` are rewritten
+  to the catalog's stored form `Owner#Owner(args)` before resolution.
+* Supported mentions resolve through `ExactSymbolResolver` over the catalog: `EXACT` (with
+  `recordKey`), `AMBIGUOUS`, `INCOMPLETE` (insufficient signature) or, for unknown names, a
+  guide-linker-equivalent fallback: a qualified type name by FQN, a bare type name by simple name
+  (one is `EXACT`, several `AMBIGUOUS`), and a bare member name without its owner `AMBIGUOUS` for
+  several candidates or `INCOMPLETE` for one. Anything else is `UNRESOLVED`; third-party names stay
+  unresolved. The model never selects a record.
+* Grouping comes from the bundle: application/component/interaction claims citing application members (Java or retained metadata) of more than
+  one application get `MIXED_APPLICATIONS`; an `APPLICATION_MEMBER` target that is not an
+  application member of the claim's application, or a `SHARED_IMPORT` target that is not `SHARED`,
+  gets `MISATTRIBUTED_APPLICATION`.
+* A claim whose evidence or association targets span guide and Java units must cite both kinds in
+  its own evidence, else `ONE_SIDED_LINK`.
+* Concept/component/interaction claims, claims with a `USES_API_CANDIDATE` association and
+  unprefixed claims citing Java are API usage; without mentions they get `USAGE_WITHOUT_MENTION`.
+
+Any of the first four reason groups makes the claim `WITHHELD`; otherwise `USAGE_WITHOUT_MENTION`
+makes it `INCOMPLETE`; otherwise it is `GROUNDED`. Ambiguous and unresolved mentions are reported,
+not withheld. Guide evidence carries the overlapping section title, the page/slide range of its
+cited lines and `notes` (`none`, `some`, `only`) for converted decks, from retained bytes only.
+`units` lists each application (claim evidence on a member file) and guide section (claim evidence
+overlapping its lines; `GUIDE_SECTION`, with `first`/`last`) that any claim cites, with the GROUNDED
+claims citing it, whether it is `covered` (see [Analysis status](#analysis-status-story-39)), its
+member, shared and cited source IDs and its `sourcesDigest` fingerprint. Shared and unassigned Java
+sources are not units.
+
+The synthetic rubric in [fixtures/contextual/rubric](fixtures/contextual/rubric) (two multi-file
+applications sharing one helper, one with a launch-script METADATA member, a converted deck with
+notes and an HTML article) lists 10 positive and 8 negative cases with expected verdicts, reasons, mention statuses and guide section/slide
+context. `CheckAnalysisCommandTest` prepares it, accepts it, grades it and requires every fact.
+
+## Analysis status (Story 3.9)
+
+`analysis-status --context <bundle> --candidates <dir> --recipe <file> --provider <p> --model <m>
+[--format text|json]` (`AnalysisLedger.status`) is read-only. Units are the bundle's applications
+(by application ID; members are every APPLICATION-membership unit, Java or METADATA such as launch scripts and `.cfg` files) and guide **sections**: one per `GuideContextExtractor.sections()` entry, keyed
+`<guide source ID>#<section record ID>` (the record ID derives from the heading/anchor key, so a
+section keeps its unit when lines shift) and listed with its retained line range. For each
+`<digest>.json` package in the directory whose `<digest>.grounding.json` names that package and its
+context, only the report's `covered` units count:
+
+* an application is covered only by a `GROUNDED` `application:` claim whose evidence cites every
+  member file; concept, component, interaction or guide claims alone never cover it;
+* a guide section is covered when `GROUNDED` claims cite lines inside it; other sections of the same
+  deck or article stay `MISSING`.
+
+The unit is `COVERED` when its fingerprint, recomputed against the current bundle, recipe bytes
+(SHA-256) and provider/model labels all match that package; `STALE` with `SOURCES_CHANGED`,
+`RECIPE_CHANGED`, `PROVIDER_CHANGED` or `MODEL_CHANGED` when only mismatching coverage exists; and
+`MISSING` otherwise. The fingerprint (domain `analysis-unit-sources/2`) frames the labelled arrays
+`members`, `shared` (the application's `sharedSourceIds`) and `cited` (every claim, mention and
+association source of the GROUNDED claims citing the unit), each as a count and sorted (source ID,
+hash) pairs, with hash `absent` for a source no longer in the bundle. Editing a member, a shared
+helper or a cited guide therefore makes the application `STALE`. Packages without a valid report
+are counted as `unchecked`. Packages bound to an older context still count, so a reprepared bundle
+shows exactly the changed units as stale.
+
+JSON output (`analysis-status/1`) lists each unit's `sourceIds`: its members, shared sources and the
+sources previously cited by the coverage it was judged against, restricted to the current bundle.
+That list is a valid `accept-analysis` selection for reanalysing only that unit, including claims
+that cite its shared helpers or linked guide. Applications whose files are all shared have no
+`APPLICATION` member and are not listed as units.
 
 ## Accept an agent draft (Story 3.8)
 

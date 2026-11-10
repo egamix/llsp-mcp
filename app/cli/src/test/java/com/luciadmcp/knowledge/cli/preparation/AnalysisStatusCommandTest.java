@@ -1,0 +1,172 @@
+package com.luciadmcp.knowledge.cli.preparation;
+
+import com.luciadmcp.knowledge.cli.CliMain;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.util.*;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
+import com.fasterxml.jackson.databind.JsonNode;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.io.TempDir;
+import static org.junit.jupiter.api.Assertions.*;
+
+class AnalysisStatusCommandTest {
+    private static final String RECIPE="status recipe\n";
+    private static final String ROUTES="apps/routes",TRACKS="apps/tracks";
+    private static final String DECK_TITLE="layers-deck.md :: Demo layers",CREATING=DECK_TITLE+" > Creating a layer",PREREQUISITES=DECK_TITLE+" > Prerequisites";
+    private static final String ARTICLE="styling-article.html :: Styling demo layers",ICONS=ARTICLE+" > Icon styles",LINES=ARTICLE+" > Line styles";
+    private static final Set<String> ALL=Set.of(ROUTES,TRACKS,DECK_TITLE,CREATING,PREREQUISITES,ARTICLE,ICONS,LINES);
+    @TempDir Path temp;
+    private Path recipe;
+    private int work;
+
+    @BeforeEach void recipe() throws IOException { recipe=Files.writeString(temp.resolve("recipe.txt"),RECIPE); }
+
+    private AnalysisLedger.Ledger status(ContextSnapshotStore store,String model) {
+        return new AnalysisLedger().status(store.directory(),temp.resolve("candidates"),recipe,"rubric",model);
+    }
+    private static Map<String,String> statuses(AnalysisLedger.Ledger ledger) {
+        return ledger.units().stream().collect(Collectors.toMap(AnalysisLedger.Entry::label,AnalysisLedger.Entry::status,(a,b)->a,TreeMap::new));
+    }
+    private static Map<String,String> expect(String status,String... labels) {
+        var out=new TreeMap<String,String>();for(String l:ALL)out.put(l,"MISSING");for(String l:labels)out.put(l,status);return out;
+    }
+    private static AnalysisLedger.Entry entry(AnalysisLedger.Ledger ledger,String label) {
+        return ledger.units().stream().filter(e->e.label().equals(label)).findFirst().orElseThrow(()->new AssertionError(label));
+    }
+    private static Predicate<JsonNode> ids(String... ids) { var set=Set.of(ids);return c->set.contains(c.get("id").asText()); }
+    /** Accepts the chosen cases into the shared candidate directory (each draft in its own work folder), unchecked. */
+    private Path accept(ContextSnapshotStore store,Predicate<JsonNode> include,String model,List<String> selection) throws IOException {
+        Path dir=temp.resolve("work-"+(work++));
+        Path candidate=RubricSupport.accept(store,include,dir,model,RECIPE,selection);
+        Path target=Files.createDirectories(temp.resolve("candidates")).resolve(candidate.getFileName().toString());
+        if(!Files.exists(target))Files.copy(candidate,target);
+        return target;
+    }
+    private static Path check(ContextSnapshotStore store,Path candidate) throws IOException {
+        try(var catalog=RubricSupport.catalog()) { RubricSupport.check(store,candidate,catalog); }return candidate;
+    }
+    private ContextSnapshotStore reprepare(String name,String file,String find,String replace) throws IOException {
+        Path samples=Files.createDirectories(temp.resolve(name+"/samples")),guides=Files.createDirectories(temp.resolve(name+"/guides"));
+        CheckAnalysisCommandTest.copyTree(RubricSupport.rubric().resolve("samples"),samples);
+        CheckAnalysisCommandTest.copyTree(RubricSupport.rubric().resolve("guides"),guides);
+        Path target=temp.resolve(name).resolve(file);String text=Files.readString(target);
+        assertTrue(text.contains(find),file);Files.writeString(target,text.replace(find,replace));
+        return RubricSupport.prepare(samples,guides,temp.resolve("contexts"),RubricSupport.SDK);
+    }
+
+    @Test void applicationsNeedAnApplicationClaimAndGuideSectionsAreCoveredOneByOne() throws Exception {
+        var store=RubricSupport.prepare(temp.resolve("contexts"));
+        var empty=status(store,"unknown");
+        assertEquals(expect("COVERED"),statuses(empty),"no candidates yet: every application and guide section is missing");
+        assertEquals(Map.of("COVERED",0,"STALE",0,"MISSING",8),empty.counts());
+        var creating=entry(empty,CREATING);
+        assertEquals("GUIDE_SECTION",creating.kind());assertNotNull(creating.first());assertTrue(creating.first()<=17 && creating.last()>=15,creating.toString());
+
+        // A deck-only package covers only the one section its grounded claim cites; applications stay missing.
+        Path deck=accept(store,ids("deck-procedure"),"unknown",null);
+        assertEquals(1,status(store,"unknown").unchecked(),"an unchecked candidate covers nothing");
+        check(store,deck);
+        assertEquals(expect("COVERED",CREATING),statuses(status(store,"unknown")));
+
+        // Concept, component and interaction claims citing an application do not cover it without an application claim.
+        check(store,accept(store,ids("layer-builder-concept","routes-components","routes-interaction"),"unknown",null));
+        assertEquals(expect("COVERED",CREATING),statuses(status(store,"unknown")));
+        // A withheld application claim (misattributed member) covers nothing either.
+        check(store,accept(store,ids("misattributed-application","mixed-applications"),"unknown",null));
+        assertEquals("MISSING",statuses(status(store,"unknown")).get(ROUTES));
+
+        // The listed sources of a missing application (including its launch-script METADATA member), used as the selection,
+        // accept a draft whose application claim cites the script and whose interaction cites the shared helper; once
+        // graded, the application is covered.
+        assertEquals("METADATA",RubricSupport.unit(store,"apps/routes/run-routes.sh").kind().name());
+        var routes=entry(status(store,"unknown"),ROUTES);
+        assertEquals(Set.of(RubricSupport.unit(store,"apps/routes/Main.java").id(),RubricSupport.unit(store,"apps/routes/RouteLayerFactory.java").id(),
+                RubricSupport.unit(store,"apps/routes/run-routes.sh").id(),RubricSupport.unit(store,"helpers/ViewSupport.java").id()),Set.copyOf(routes.sourceIds()));
+        check(store,accept(store,c->c.get("id").asText().startsWith("routes-"),"unknown",routes.sourceIds()));
+        var covered=status(store,"unknown");
+        assertEquals(expect("COVERED",ROUTES,CREATING),statuses(covered));
+        assertEquals(0,covered.unchecked());
+
+        // Rerunning is a pure read: identical ledger, no files written.
+        Set<Path> before;try(var files=Files.list(temp.resolve("candidates"))) { before=files.collect(Collectors.toSet()); }
+        assertEquals(covered,status(store,"unknown"));
+        try(var files=Files.list(temp.resolve("candidates"))) { assertEquals(before,files.collect(Collectors.toSet())); }
+    }
+
+    @Test void citedSharedHelperOrGuideChangesMakeTheApplicationStaleAndListedSourcesReanalyze() throws Exception {
+        var store=RubricSupport.prepare(temp.resolve("contexts"));
+        // The routes explanation, its interaction through the shared helper and a concept linking the deck to its factory.
+        check(store,accept(store,ids("routes-application","routes-components","routes-interaction","layer-builder-concept"),"unknown",null));
+        assertEquals(expect("COVERED",ROUTES,CREATING),statuses(status(store,"unknown")));
+
+        // Model or recipe changes make covered units stale, with the reason named.
+        assertEquals(List.of("MODEL_CHANGED"),entry(status(store,"other-model"),ROUTES).reasons());
+        Files.writeString(recipe,"changed recipe\n");
+        assertEquals(List.of("RECIPE_CHANGED"),entry(status(store,"unknown"),ROUTES).reasons());
+        Files.writeString(recipe,RECIPE);
+
+        // Editing the cited shared helper: the application is stale; the deck section (whose claim does not cite it) is not.
+        var helper=reprepare("helper","samples/helpers/ViewSupport.java","0x202020","0x303030");
+        assertNotEquals(store.context().digest(),helper.context().digest());
+        var afterHelper=status(helper,"unknown");
+        assertEquals(Map.of("COVERED",1,"STALE",1,"MISSING",6),afterHelper.counts());
+        var routes=entry(afterHelper,ROUTES);
+        assertEquals("STALE",routes.status());assertEquals(List.of("SOURCES_CHANGED"),routes.reasons());
+        assertEquals("COVERED",entry(afterHelper,CREATING).status());
+
+        // Editing the cited deck: the application and the cited section are stale; uncited sections stay missing.
+        var guide=reprepare("guide","guides/layers-deck.md","with addLayer.","with addLayer, then repaint.");
+        var afterGuide=status(guide,"unknown");
+        assertEquals(Map.of("COVERED",0,"STALE",2,"MISSING",6),afterGuide.counts());
+        assertEquals(List.of("SOURCES_CHANGED"),entry(afterGuide,ROUTES).reasons());
+        assertEquals(List.of("SOURCES_CHANGED"),entry(afterGuide,CREATING).reasons());
+        assertEquals("MISSING",entry(afterGuide,PREREQUISITES).status());
+
+        // Editing the application's launch-script METADATA member makes it stale too.
+        var script=reprepare("script","samples/apps/routes/run-routes.sh","apps.routes.Main","apps.routes.Main --demo");
+        var afterScript=status(script,"unknown");
+        assertEquals(List.of("SOURCES_CHANGED"),entry(afterScript,ROUTES).reasons());
+        assertEquals("COVERED",entry(afterScript,CREATING).status());
+
+        // Editing another application leaves routes covered.
+        var tracks=reprepare("tracks","samples/apps/tracks/TrackStyler.java","scale(1.5)","scale(2.5)");
+        assertEquals(expect("COVERED",ROUTES,CREATING),statuses(status(tracks,"unknown")));
+
+        // The stale unit lists members, shared helper and previously cited sources; that list is a valid selection for
+        // reanalysing only this unit, including the interaction through the shared helper and the deck link.
+        routes=entry(status(helper,"unknown"),ROUTES);
+        var expected=new TreeSet<String>();
+        for(String path:List.of("apps/routes/Main.java","apps/routes/RouteLayerFactory.java","apps/routes/run-routes.sh","helpers/ViewSupport.java","layers-deck.md"))
+            expected.add(RubricSupport.unit(helper,path).id());
+        assertEquals(List.copyOf(expected),routes.sourceIds());
+        check(helper,accept(helper,ids("routes-application","routes-components","routes-interaction","layer-builder-concept"),"unknown",routes.sourceIds()));
+        assertEquals(expect("COVERED",ROUTES,CREATING),statuses(status(helper,"unknown")));
+    }
+
+    @Test void cliPrintsUnitsAndCountsOrJsonAndRejectsBadOptions() throws Exception {
+        var store=RubricSupport.prepare(temp.resolve("contexts"));
+        check(store,accept(store,c->true,"unknown",null));
+        String[] base={"analysis-status","--context",store.directory().toString(),"--candidates",temp.resolve("candidates").toString(),
+                "--recipe",recipe.toString(),"--provider","rubric","--model","unknown"};
+        var out=new ByteArrayOutputStream();var err=new ByteArrayOutputStream();
+        assertEquals(0,CliMain.run(base,new PrintStream(out),new PrintStream(err)),err.toString());
+        var lines=out.toString(StandardCharsets.UTF_8).lines().toList();
+        assertEquals("covered=5 stale=0 missing=3 unchecked=0",lines.getLast());
+        assertEquals(5,lines.stream().filter(l->l.startsWith("COVERED ")).count());
+        assertTrue(lines.stream().anyMatch(l->l.startsWith("COVERED GUIDE_SECTION ") && l.contains(CREATING+" lines ")),lines.toString());
+        var json=new ByteArrayOutputStream();var withFormat=Arrays.copyOf(base,base.length+2);withFormat[base.length]="--format";withFormat[base.length+1]="json";
+        assertEquals(0,CliMain.run(withFormat,new PrintStream(json),System.err));
+        var node=RubricSupport.JSON.readTree(json.toByteArray());
+        assertEquals("analysis-status/1",node.get("version").asText());assertEquals(5,node.get("counts").get("COVERED").asInt());
+        for(String[] bad:List.of(new String[]{"analysis-status"},Arrays.copyOf(base,base.length-2),
+                new String[]{"analysis-status","--context","x","--candidates","y","--recipe","z","--provider","p","--model","m","--format","xml"},
+                new String[]{"analysis-status","--context",store.directory().toString(),"--candidates","y","--recipe",temp.resolve("absent").toString(),"--provider","p","--model","m"})) {
+            var e=new ByteArrayOutputStream();
+            assertEquals(2,CliMain.run(bad,new PrintStream(new ByteArrayOutputStream()),new PrintStream(e)));
+            assertFalse(e.toString().contains(temp.toString()),e.toString());
+        }
+    }
+}

@@ -1,5 +1,9 @@
 # Contract changes
 
+## 2026-11-07 — Grounding report, analysis status and guides in context bundles (Story 3.9; technical review pending)
+
+New offline preparation formats, outside every runtime contract: `grounding-report/1` (a sidecar `<package-digest>.grounding.json` beside each saved candidate, per-claim verdicts `GROUNDED|WITHHELD|INCOMPLETE`, mention statuses `EXACT|AMBIGUOUS|UNRESOLVED|INCOMPLETE|UNSUPPORTED`, guide section/page/slide/notes context and per-unit `sourcesDigest` over domain `analysis-unit-sources/1`) and `analysis-status/1` (read-only per-unit `COVERED|STALE|MISSING` ledger). `prepare-context --guides` adds allowlisted Markdown decks and HTML articles to a bundle: combined profile `<sample profile>+converted-guides/1`, recipe domain `context-recipe-combined/1`; guide recipes add `html-article/1` only when HTML is retained. `context/1`, `analysis-package/1`, `analysis-draft/1`, their digests and fixture known answers are unchanged; samples-only and Markdown-only guide bundles keep their identities. The six MCP tools, runtime schema and identity are unchanged. See [contextual preparation](contextual-preparation.md#grounding-check-story-39).
+
 ## 2026-11-04 — MCP request reliability
 
 Omitted executionMillis now defaults to 5000 ms for search_knowledge/check_symbols and 1000 ms for other tools; explicit budgets and the 5000 ms maximum remain unchanged. HTTP/stdio share four executing slots plus two FIFO waiters, with a separate two-second admission bound. Full/expired queues return WORK_LIMIT; interrupted/closed admission returns CANCELLED. Simple-name lookup uses an immutable map of the validated catalog snapshot, ordered by record ID and bounded by existing result limits. No schema, identity, hash, stored-index or contract-version change; existing published builds need no reingestion.

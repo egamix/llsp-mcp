@@ -86,8 +86,8 @@ development_status:
   # Approved contextual-ingestion extension (2026-11-02); implementation not started.
   3-7-preserve-application-context-and-freeze-contextual-contracts: done
   # 3.7 code review, Gradle-host verification and owner format ratification complete (2026-11-03).
-  3-8-run-configurable-analysis-providers: review  # Implementation verified; parent acceptance and independent review passed. Owner rescope 2026-11-04: current-agent draft handoff; automated adapters deferred.
-  3-9-produce-grounded-concept-and-implementation-knowledge: backlog
+  3-8-run-configurable-analysis-providers: done  # Implementation verified; parent acceptance and independent review passed; owner closed 2026-11-06. Owner rescope 2026-11-04: current-agent draft handoff; automated adapters deferred.
+  3-9-produce-grounded-concept-and-implementation-knowledge: review  # 2026-11-07 implemented on story/3-9-grounded-knowledge: guides in prepare-context, check-analysis, analysis-status; rubric 120/120; real slice 26/41 claims grounded (15 withheld by the loop-2 owner-in-evidence rule), status 15 covered (7 applications, 8 deck sections) / 586 missing after review loops 1-2 (application-claim coverage, section units, shared/cited fingerprints, valid reanalysis selections, metadata members, constructor mentions, owner check). See verification/STORY-3-9-VERIFICATION.md. Independent review and owner sign-off pending.
   3-10-store-and-retrieve-contextual-knowledge: backlog
   3-11-complete-resumable-contextual-ingestion: backlog
   epic-3-retrospective: optional
@@ -330,7 +330,7 @@ contextual_ingestion_planning:
   providers: "Owner rescope 2026-11-04: current coding agent writes analysis-draft/1; offline accept-analysis saves the common analysis-package/1. Automated paid/local endpoint adapters deferred."
   publication: "Corpus-owner batch approval of derived explanations before activation"
   technical_approval: "Existing contracts ratified; new contextual extensions need 3.7 technical review"
-  implementation: "3.7 complete; 3.8 current-agent handoff verified and independently reviewed; 3.9-3.11 backlog. Import grouping prerequisite verified 2026-11-04; semantic quality, publication and orchestration remain separate."
+  implementation: "3.7 complete; 3.8 current-agent handoff verified and independently reviewed; 3.9 implemented and in review (grounding check, unit status, real slice); 3.10-3.11 backlog. Import grouping prerequisite verified 2026-11-04; semantic quality, publication and orchestration remain separate."
   scheduling: "Sample-only 3.9 development may start early; guide/converted paths required for full acceptance"
   network_boundary: "Current-agent execution is user-controlled; accept-analysis, deterministic compiler/serve and Docling remain offline. No provider/MCP config added."
   docling: "9.1 and 9.2 done; 9.3 backlog"

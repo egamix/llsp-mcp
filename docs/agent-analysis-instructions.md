@@ -49,10 +49,39 @@ Each evidence reference has exactly sourceId, sourceHash, first, last, descripto
 sourceHash and the ENTIRE descriptor from the selected manifest unit verbatim. first/last are
 inclusive 1-based lines of that retained blob, with first <= last. Do not compute or alter hashes.
 
+Start every concept with exactly one kind prefix, then a short name:
+  "application: <name>"  what one application does, which of its files cooperate, and how it
+                         starts; cite its entry file and every member file the explanation uses.
+  "component: <name>"    the role of each cooperating file or class in one application.
+  "interaction: <name>"  the ordered interaction across files, written as numbered steps
+                         "1. ... 2. ..."; cite the lines of every step in that order.
+  "concept: <name>"      how a Luciad concept is implemented; a concept that links a guide
+                         explanation to a sample implementation must cite BOTH the guide lines
+                         and the sample lines in the claim's own evidence.
+  "procedure: <name>"    a guide procedure, steps in the guide's order.
+  "prerequisite: <name>" what the guide says must exist or be done first.
+  "caveat: <name>"       a warning, limitation or pitfall the guide or code states.
+  "uncertainty: <name>"  grouping or interpretation you could not settle; say what is unclear.
+One application per application/component/interaction claim: never combine files of different
+applications; shared helpers are context, not members. APPLICATION_MEMBER associations may only
+restate the manifest's membership; SHARED_IMPORT targets must be SHARED units. For guide claims,
+name the section and the slide or page in the explanation, cite the slide/page lines themselves,
+and say "speaker notes" when citing lines between <!-- notes --> and <!-- /notes -->.
+
 apiMentions lists the Luciad type/member tokens a claim relies on as actually written in evidence,
-each as {"token":"...","evidence":[...]}; use [] when no such token is relied on. Never select
-a catalog record, guess an overload, or certify SDK compatibility. A mention is a candidate for
-later deterministic resolution, not exact API proof.
+each as {"token":"...","evidence":[...]}; use [] only when the claim relies on no API.
+Concept, component and interaction claims, and any claim with a USES_API_CANDIDATE association,
+must list at least one mention. Write a type as its simple or qualified name (TLspShapeLayerBuilder)
+and a member with its owner: Owner#member(ParamType,...) for methods, Owner#FIELD for fields, and
+constructors as new Owner(ParamType,...) or Owner#<init>(ParamType,...). The member's or type's own
+name must appear in the mention's cited lines; cite the line where it is used, not a distant
+import. When a mention names an owner, the owner's simple name must also appear in its cited lines:
+if the use line does not show it (view.addLayer(...)), add the line declaring the receiver's type
+(ILspView view = ...) or the owner's import as a second evidence reference of that mention.
+Otherwise the mention is UNSUPPORTED and the claim withheld. Keep names you cannot place (third-party types, unknown
+owners) as written; they stay unresolved rather than guessed. Never select a catalog record, guess
+an overload, or certify SDK compatibility. A mention is a candidate for later deterministic
+resolution, not exact API proof.
 
 Each association has exactly type, fromClaim, targetSourceId, evidence. Types are EXPLAINS,
 APPLICATION_MEMBER, SHARED_IMPORT, USES_API_CANDIDATE. fromClaim must name a claim in this draft;
@@ -96,8 +125,43 @@ then reopens the saved artifact. Identical replay verifies the existing artifact
 it. Moving paths or reordering selection IDs preserves the digest; changing recipe bytes,
 labels, selected IDs or draft content changes identity.
 
-A saved candidate is not semantically verified, approved or published knowledge. Story 3.9
-addresses grounded analysis quality; the import-based grouping prerequisite is implemented with explicit remaining gaps. 3.10 publishes reviewed knowledge
-through existing stores/tools, and 3.11 coordinates the resumable workflow. Usage/cost unavailable
+A saved candidate is not semantically verified, approved or published knowledge. 3.10 publishes
+reviewed knowledge through existing stores/tools, and 3.11 coordinates the resumable workflow. Usage/cost unavailable
 from the user-controlled session remains unknown; acceptance neither measures it nor reports zero.
 An executable synthetic example is in [the contract guide](contracts/contextual-preparation.md#accept-an-agent-draft-story-38).
+
+## Check grounding (Story 3.9)
+
+Grade a saved candidate offline against its bundle and a published catalog build:
+
+```powershell
+& ./app/cli/build/install/cli/bin/cli.bat check-analysis `
+  --context <frozen-bundle-dir> --analysis <candidate-dir>/<analysis-digest>.json `
+  --catalog <index-root-with-active.json-or-build-dir>
+```
+
+It prints `<candidate-dir>/<analysis-digest>.grounding.json` and a one-line summary. Each claim is
+`GROUNDED`, `WITHHELD` (an invented or blank location, a mention whose name is not in its cited
+lines, mixed or misattributed applications, or a guide-sample link citing only one side) or
+`INCOMPLETE` (an API-usage claim without mentions). Each mention is `EXACT`, `AMBIGUOUS`,
+`UNRESOLVED`, `INCOMPLETE` (owner or signature missing) or `UNSUPPORTED`. Withheld and incomplete
+claims still exit 0; a catalog for another SDK version, a stale or invalid package, or an
+unavailable catalog exits 2 without a report. Opening a full published build validates it and can
+take minutes. Fix withheld claims in a new draft; never edit the package or the report.
+
+## Find what is left to analyze (Story 3.9)
+
+```powershell
+& ./app/cli/build/install/cli/bin/cli.bat analysis-status `
+  --context <current-bundle-dir> --candidates <candidate-dir> `
+  --recipe recipe.txt --provider <name-or-unknown> --model <name-or-unknown> [--format json]
+```
+
+Units are the bundle's applications and guide sections. An application is covered only by a
+grounded `application:` claim that cites every member file; a guide section only by grounded claims
+citing lines inside it. `COVERED` units also need unchanged members, shared helpers and cited
+sources (guides included) and the same recipe bytes and labels; skip them. `STALE` names the
+changed input; `MISSING` units have no grounded coverage. Use the unit's listed `sourceIds`
+(`--format json`) as the selection for the next agent run (it includes shared helpers and previously
+cited sources), accept and check that draft, and rerun the status. Unchecked candidates are counted
+and cover nothing.

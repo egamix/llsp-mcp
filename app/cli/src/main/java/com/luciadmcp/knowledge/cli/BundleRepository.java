@@ -145,6 +145,8 @@ public final class BundleRepository {
         Handle(Path path,IndexManifest manifest,SqliteSymbolSource source,LuceneLexicalIndex index,SqliteRelationshipStore graph,ReadTools tools) {
             this.path=path;this.manifest=manifest;this.source=source;this.index=index;this.graph=graph;this.tools=tools;
         }
+        /** Read-only catalog port of this admitted build; valid until the handle closes. */
+        public SymbolSource symbols() { return source; }
         public void close() { try { graph.close(); }finally { try { index.close(); }finally { source.close(); } } }
     }
     /** Publication swaps ownership; old handles close only after their last request lease. */

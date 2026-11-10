@@ -1,0 +1,1716 @@
+{
+ "version": "analysis-draft/1",
+ "claims": [
+  {
+   "id": "datamodel-application",
+   "classification": "EXPLANATION_CANDIDATE",
+   "concept": "application: Data model viewer",
+   "explanation": "MainPanel, launched as 'Data model viewer', extends the decoder sample's MainPanel, adds the countries data set through LspDataUtil and places a DataModelTree panel on the right. Its class Javadoc states the purpose: show the TLcdDataModel of a model whose descriptor is an ILcdDataModelDescriptor, listing the declared TLcdDataType instances with their properties. DataModelTree is the second file of the application; the tree model and cell renderer come from shared samples.common.dataModelDisplayTree classes.",
+   "evidence": [
+    {
+     "sourceId": "s-71cd8d139c2d705c9e6d76aa3b2359b93219c67cf63572979684b58b6cfdbc56",
+     "sourceHash": "ed34518cc3cb1525824a7df0171748ece4b98aff929d9b2daa424ff24f3979f2",
+     "first": 33,
+     "last": 44,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    },
+    {
+     "sourceId": "s-71cd8d139c2d705c9e6d76aa3b2359b93219c67cf63572979684b58b6cfdbc56",
+     "sourceHash": "ed34518cc3cb1525824a7df0171748ece4b98aff929d9b2daa424ff24f3979f2",
+     "first": 45,
+     "last": 76,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    },
+    {
+     "sourceId": "s-3663d28d56951215f1019098ae9961636be00a01c0c4b33f8a3f9ab4c9388403",
+     "sourceHash": "f982e027d8efcad4522edbed46895a6abdde58c5d7865f8bbc443799ece8142f",
+     "first": 37,
+     "last": 57,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    }
+   ],
+   "apiMentions": [
+    {
+     "token": "TLcdDataModel",
+     "evidence": [
+      {
+       "sourceId": "s-71cd8d139c2d705c9e6d76aa3b2359b93219c67cf63572979684b58b6cfdbc56",
+       "sourceHash": "ed34518cc3cb1525824a7df0171748ece4b98aff929d9b2daa424ff24f3979f2",
+       "first": 34,
+       "last": 34,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "ILcdDataModelDescriptor",
+     "evidence": [
+      {
+       "sourceId": "s-71cd8d139c2d705c9e6d76aa3b2359b93219c67cf63572979684b58b6cfdbc56",
+       "sourceHash": "ed34518cc3cb1525824a7df0171748ece4b98aff929d9b2daa424ff24f3979f2",
+       "first": 35,
+       "last": 35,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "TLcdDataType",
+     "evidence": [
+      {
+       "sourceId": "s-71cd8d139c2d705c9e6d76aa3b2359b93219c67cf63572979684b58b6cfdbc56",
+       "sourceHash": "ed34518cc3cb1525824a7df0171748ece4b98aff929d9b2daa424ff24f3979f2",
+       "first": 37,
+       "last": 37,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "datamodel-components",
+   "classification": "EXPLANATION_CANDIDATE",
+   "concept": "component: Data model viewer roles",
+   "explanation": "MainPanel owns startup, data loading and the selection listener. DataModelTree is a Swing JPanel wrapping a JTree; setLayer(ILcdLayer) replaces the tree model. createTreeModel returns the shared DataModelTreeModel when the layer's model descriptor is an ILcdDataModelDescriptor, and otherwise an EmptyTreeModel holding the hint 'Select a single layer with a data model'.",
+   "evidence": [
+    {
+     "sourceId": "s-71cd8d139c2d705c9e6d76aa3b2359b93219c67cf63572979684b58b6cfdbc56",
+     "sourceHash": "ed34518cc3cb1525824a7df0171748ece4b98aff929d9b2daa424ff24f3979f2",
+     "first": 47,
+     "last": 71,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    },
+    {
+     "sourceId": "s-3663d28d56951215f1019098ae9961636be00a01c0c4b33f8a3f9ab4c9388403",
+     "sourceHash": "f982e027d8efcad4522edbed46895a6abdde58c5d7865f8bbc443799ece8142f",
+     "first": 44,
+     "last": 57,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    },
+    {
+     "sourceId": "s-3663d28d56951215f1019098ae9961636be00a01c0c4b33f8a3f9ab4c9388403",
+     "sourceHash": "f982e027d8efcad4522edbed46895a6abdde58c5d7865f8bbc443799ece8142f",
+     "first": 87,
+     "last": 105,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    }
+   ],
+   "apiMentions": [
+    {
+     "token": "ILcdLayer",
+     "evidence": [
+      {
+       "sourceId": "s-3663d28d56951215f1019098ae9961636be00a01c0c4b33f8a3f9ab4c9388403",
+       "sourceHash": "f982e027d8efcad4522edbed46895a6abdde58c5d7865f8bbc443799ece8142f",
+       "first": 55,
+       "last": 55,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "ILcdDataModelDescriptor",
+     "evidence": [
+      {
+       "sourceId": "s-3663d28d56951215f1019098ae9961636be00a01c0c4b33f8a3f9ab4c9388403",
+       "sourceHash": "f982e027d8efcad4522edbed46895a6abdde58c5d7865f8bbc443799ece8142f",
+       "first": 90,
+       "last": 90,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "ILcdLayer#getModel()",
+     "evidence": [
+      {
+       "sourceId": "s-3663d28d56951215f1019098ae9961636be00a01c0c4b33f8a3f9ab4c9388403",
+       "sourceHash": "f982e027d8efcad4522edbed46895a6abdde58c5d7865f8bbc443799ece8142f",
+       "first": 89,
+       "last": 89,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "ILcdModel#getModelDescriptor()",
+     "evidence": [
+      {
+       "sourceId": "s-3663d28d56951215f1019098ae9961636be00a01c0c4b33f8a3f9ab4c9388403",
+       "sourceHash": "f982e027d8efcad4522edbed46895a6abdde58c5d7865f8bbc443799ece8142f",
+       "first": 90,
+       "last": 90,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "datamodel-interaction",
+   "classification": "EXPLANATION_CANDIDATE",
+   "concept": "interaction: Selection drives the data model tree",
+   "explanation": "1. createGUI creates the DataModelTree (MainPanel line 53). 2. It registers a collection listener on the selected layers (55-56). 3. On each change it schedules, with TLcdAWTUtil.invokeLater, fModelTree.setLayer with the changed element for ELEMENT_ADDED events and null otherwise (58-60). 4. setLayer rebuilds the tree model from the layer's model descriptor (DataModelTree 55-57 and 87-95).",
+   "evidence": [
+    {
+     "sourceId": "s-71cd8d139c2d705c9e6d76aa3b2359b93219c67cf63572979684b58b6cfdbc56",
+     "sourceHash": "ed34518cc3cb1525824a7df0171748ece4b98aff929d9b2daa424ff24f3979f2",
+     "first": 53,
+     "last": 60,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    },
+    {
+     "sourceId": "s-3663d28d56951215f1019098ae9961636be00a01c0c4b33f8a3f9ab4c9388403",
+     "sourceHash": "f982e027d8efcad4522edbed46895a6abdde58c5d7865f8bbc443799ece8142f",
+     "first": 55,
+     "last": 57,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    },
+    {
+     "sourceId": "s-3663d28d56951215f1019098ae9961636be00a01c0c4b33f8a3f9ab4c9388403",
+     "sourceHash": "f982e027d8efcad4522edbed46895a6abdde58c5d7865f8bbc443799ece8142f",
+     "first": 87,
+     "last": 95,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    }
+   ],
+   "apiMentions": [
+    {
+     "token": "TLcdAWTUtil#invokeLater(Runnable)",
+     "evidence": [
+      {
+       "sourceId": "s-71cd8d139c2d705c9e6d76aa3b2359b93219c67cf63572979684b58b6cfdbc56",
+       "sourceHash": "ed34518cc3cb1525824a7df0171748ece4b98aff929d9b2daa424ff24f3979f2",
+       "first": 58,
+       "last": 58,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "TLcdCollectionEvent.Type#ELEMENT_ADDED",
+     "evidence": [
+      {
+       "sourceId": "s-71cd8d139c2d705c9e6d76aa3b2359b93219c67cf63572979684b58b6cfdbc56",
+       "sourceHash": "ed34518cc3cb1525824a7df0171748ece4b98aff929d9b2daa424ff24f3979f2",
+       "first": 59,
+       "last": 59,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "datamodel-caveat",
+   "classification": "EXPLANATION_CANDIDATE",
+   "concept": "caveat: Cyclic data types are not checked",
+   "explanation": "The class Javadoc notes that a TLcdDataModel can define cyclical data types and that the sample does not check for this.",
+   "evidence": [
+    {
+     "sourceId": "s-71cd8d139c2d705c9e6d76aa3b2359b93219c67cf63572979684b58b6cfdbc56",
+     "sourceHash": "ed34518cc3cb1525824a7df0171748ece4b98aff929d9b2daa424ff24f3979f2",
+     "first": 42,
+     "last": 43,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    }
+   ],
+   "apiMentions": [
+    {
+     "token": "TLcdDataModel",
+     "evidence": [
+      {
+       "sourceId": "s-71cd8d139c2d705c9e6d76aa3b2359b93219c67cf63572979684b58b6cfdbc56",
+       "sourceHash": "ed34518cc3cb1525824a7df0171748ece4b98aff929d9b2daa424ff24f3979f2",
+       "first": 42,
+       "last": 42,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "datamodel-uncertainty",
+   "classification": "EXPLANATION_CANDIDATE",
+   "concept": "uncertainty: Behavior inherited from the decoder sample",
+   "explanation": "MainPanel extends samples.lightspeed.decoder.MainPanel and relies on its getSelectedLayers(), addComponentToRightPanel() and data loading. That superclass is not a member of this application and is not analyzed here, so how the layer selection is produced is not explained by these claims.",
+   "evidence": [
+    {
+     "sourceId": "s-71cd8d139c2d705c9e6d76aa3b2359b93219c67cf63572979684b58b6cfdbc56",
+     "sourceHash": "ed34518cc3cb1525824a7df0171748ece4b98aff929d9b2daa424ff24f3979f2",
+     "first": 45,
+     "last": 45,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    },
+    {
+     "sourceId": "s-71cd8d139c2d705c9e6d76aa3b2359b93219c67cf63572979684b58b6cfdbc56",
+     "sourceHash": "ed34518cc3cb1525824a7df0171748ece4b98aff929d9b2daa424ff24f3979f2",
+     "first": 55,
+     "last": 55,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    },
+    {
+     "sourceId": "s-71cd8d139c2d705c9e6d76aa3b2359b93219c67cf63572979684b58b6cfdbc56",
+     "sourceHash": "ed34518cc3cb1525824a7df0171748ece4b98aff929d9b2daa424ff24f3979f2",
+     "first": 64,
+     "last": 64,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    }
+   ],
+   "apiMentions": []
+  },
+  {
+   "id": "geoid-application",
+   "classification": "EXPLANATION_CANDIDATE",
+   "concept": "application: Geoid viewer",
+   "explanation": "MainPanel, titled 'Geoid', extends LightspeedSample and creates a 3D view. It adds the Blue Marble background and a geoid model created by GeoidModelFactory (a GXY sample class reached as shared code), which GeoidLayerFactory turns into a colored raster layer, and adds an altitude exaggeration control from 1 to 10000 on the west side of the overlay panel.",
+   "evidence": [
+    {
+     "sourceId": "s-b4e72e8ec910692bad471c6c4ff438b193e83e24884cb7abc035a9319bb2a448",
+     "sourceHash": "021a77360e7cb3de2e542f3e563dc84dfd84aeb5d68e032d4733dfd8b92ab717",
+     "first": 39,
+     "last": 68,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    },
+    {
+     "sourceId": "s-4790a269691d8aa8e7b4b0e761843e31111c144e90e0db1d1cc1b65b275916a7",
+     "sourceHash": "aa458d41ad7c0810c51f361ccb01aa294dc622a029609e750f6df22b7300a952",
+     "first": 39,
+     "last": 52,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    }
+   ],
+   "apiMentions": [
+    {
+     "token": "ILspView.ViewType#VIEW_3D",
+     "evidence": [
+      {
+       "sourceId": "s-b4e72e8ec910692bad471c6c4ff438b193e83e24884cb7abc035a9319bb2a448",
+       "sourceHash": "021a77360e7cb3de2e542f3e563dc84dfd84aeb5d68e032d4733dfd8b92ab717",
+       "first": 43,
+       "last": 43,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "TLspAltitudeExaggerationControl",
+     "evidence": [
+      {
+       "sourceId": "s-b4e72e8ec910692bad471c6c4ff438b193e83e24884cb7abc035a9319bb2a448",
+       "sourceHash": "021a77360e7cb3de2e542f3e563dc84dfd84aeb5d68e032d4733dfd8b92ab717",
+       "first": 58,
+       "last": 59,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "TLcdOverlayLayout.Location#WEST",
+     "evidence": [
+      {
+       "sourceId": "s-b4e72e8ec910692bad471c6c4ff438b193e83e24884cb7abc035a9319bb2a448",
+       "sourceHash": "021a77360e7cb3de2e542f3e563dc84dfd84aeb5d68e032d4733dfd8b92ab717",
+       "first": 61,
+       "last": 61,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "geoid-components",
+   "classification": "EXPLANATION_CANDIDATE",
+   "concept": "component: Geoid viewer roles",
+   "explanation": "MainPanel chooses the view type, loads data and adds the overlay control. GeoidLayerFactory extends ALspSingleLayerFactory: canCreateLayers accepts models whose descriptor is an ILcdImageModelDescriptor, and createLayer builds the raster layer with TLspRasterLayerBuilder.",
+   "evidence": [
+    {
+     "sourceId": "s-b4e72e8ec910692bad471c6c4ff438b193e83e24884cb7abc035a9319bb2a448",
+     "sourceHash": "021a77360e7cb3de2e542f3e563dc84dfd84aeb5d68e032d4733dfd8b92ab717",
+     "first": 41,
+     "last": 53,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    },
+    {
+     "sourceId": "s-4790a269691d8aa8e7b4b0e761843e31111c144e90e0db1d1cc1b65b275916a7",
+     "sourceHash": "aa458d41ad7c0810c51f361ccb01aa294dc622a029609e750f6df22b7300a952",
+     "first": 39,
+     "last": 52,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    },
+    {
+     "sourceId": "s-4790a269691d8aa8e7b4b0e761843e31111c144e90e0db1d1cc1b65b275916a7",
+     "sourceHash": "aa458d41ad7c0810c51f361ccb01aa294dc622a029609e750f6df22b7300a952",
+     "first": 76,
+     "last": 79,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    }
+   ],
+   "apiMentions": [
+    {
+     "token": "ALspSingleLayerFactory",
+     "evidence": [
+      {
+       "sourceId": "s-4790a269691d8aa8e7b4b0e761843e31111c144e90e0db1d1cc1b65b275916a7",
+       "sourceHash": "aa458d41ad7c0810c51f361ccb01aa294dc622a029609e750f6df22b7300a952",
+       "first": 39,
+       "last": 39,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "ILcdImageModelDescriptor",
+     "evidence": [
+      {
+       "sourceId": "s-4790a269691d8aa8e7b4b0e761843e31111c144e90e0db1d1cc1b65b275916a7",
+       "sourceHash": "aa458d41ad7c0810c51f361ccb01aa294dc622a029609e750f6df22b7300a952",
+       "first": 78,
+       "last": 78,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "TLspRasterLayerBuilder",
+     "evidence": [
+      {
+       "sourceId": "s-4790a269691d8aa8e7b4b0e761843e31111c144e90e0db1d1cc1b65b275916a7",
+       "sourceHash": "aa458d41ad7c0810c51f361ccb01aa294dc622a029609e750f6df22b7300a952",
+       "first": 48,
+       "last": 48,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "geoid-interaction",
+   "classification": "EXPLANATION_CANDIDATE",
+   "concept": "interaction: Geoid layer creation order",
+   "explanation": "1. addData asks LspDataUtil for the geoid model from GeoidModelFactory.createGeoidModel (MainPanel 49-50). 2. It passes a new GeoidLayerFactory as layer factory (51). 3. createLayer builds a TLspRasterStyle with a color map and registers it as the styler for TLspPaintRepresentationState.REGULAR_BODY on a TLspRasterLayerBuilder together with the model (GeoidLayerFactory 42-51). 4. The layer is labelled 'Geoid' and added to the view (MainPanel 52).",
+   "evidence": [
+    {
+     "sourceId": "s-b4e72e8ec910692bad471c6c4ff438b193e83e24884cb7abc035a9319bb2a448",
+     "sourceHash": "021a77360e7cb3de2e542f3e563dc84dfd84aeb5d68e032d4733dfd8b92ab717",
+     "first": 49,
+     "last": 52,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    },
+    {
+     "sourceId": "s-4790a269691d8aa8e7b4b0e761843e31111c144e90e0db1d1cc1b65b275916a7",
+     "sourceHash": "aa458d41ad7c0810c51f361ccb01aa294dc622a029609e750f6df22b7300a952",
+     "first": 42,
+     "last": 51,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    }
+   ],
+   "apiMentions": [
+    {
+     "token": "TLspPaintRepresentationState#REGULAR_BODY",
+     "evidence": [
+      {
+       "sourceId": "s-4790a269691d8aa8e7b4b0e761843e31111c144e90e0db1d1cc1b65b275916a7",
+       "sourceHash": "aa458d41ad7c0810c51f361ccb01aa294dc622a029609e750f6df22b7300a952",
+       "first": 49,
+       "last": 49,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "TLspRasterStyle#newBuilder()",
+     "evidence": [
+      {
+       "sourceId": "s-4790a269691d8aa8e7b4b0e761843e31111c144e90e0db1d1cc1b65b275916a7",
+       "sourceHash": "aa458d41ad7c0810c51f361ccb01aa294dc622a029609e750f6df22b7300a952",
+       "first": 44,
+       "last": 44,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "TLspRasterLayerBuilder#newBuilder()",
+     "evidence": [
+      {
+       "sourceId": "s-4790a269691d8aa8e7b4b0e761843e31111c144e90e0db1d1cc1b65b275916a7",
+       "sourceHash": "aa458d41ad7c0810c51f361ccb01aa294dc622a029609e750f6df22b7300a952",
+       "first": 48,
+       "last": 48,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "geoid-concept",
+   "classification": "CONCEPT_CANDIDATE",
+   "concept": "concept: Coloring geoid heights with a raster color map",
+   "explanation": "GeoidLayerFactory maps heights to colors with a TLcdColorMap over the full short range: UNKNOWN_ELEVATION is fully transparent, and levels -110, -40, 40 and 110 meters go from semi-transparent black through blue and green to white (alpha 128). The raster style also sets startResolutionFactor to Double.MAX_VALUE.",
+   "evidence": [
+    {
+     "sourceId": "s-4790a269691d8aa8e7b4b0e761843e31111c144e90e0db1d1cc1b65b275916a7",
+     "sourceHash": "aa458d41ad7c0810c51f361ccb01aa294dc622a029609e750f6df22b7300a952",
+     "first": 43,
+     "last": 47,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    },
+    {
+     "sourceId": "s-4790a269691d8aa8e7b4b0e761843e31111c144e90e0db1d1cc1b65b275916a7",
+     "sourceHash": "aa458d41ad7c0810c51f361ccb01aa294dc622a029609e750f6df22b7300a952",
+     "first": 54,
+     "last": 73,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    }
+   ],
+   "apiMentions": [
+    {
+     "token": "TLcdColorMap",
+     "evidence": [
+      {
+       "sourceId": "s-4790a269691d8aa8e7b4b0e761843e31111c144e90e0db1d1cc1b65b275916a7",
+       "sourceHash": "aa458d41ad7c0810c51f361ccb01aa294dc622a029609e750f6df22b7300a952",
+       "first": 73,
+       "last": 73,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "TLcdDTEDTileDecoder#UNKNOWN_ELEVATION",
+     "evidence": [
+      {
+       "sourceId": "s-4790a269691d8aa8e7b4b0e761843e31111c144e90e0db1d1cc1b65b275916a7",
+       "sourceHash": "aa458d41ad7c0810c51f361ccb01aa294dc622a029609e750f6df22b7300a952",
+       "first": 57,
+       "last": 57,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "TLcdInterval",
+     "evidence": [
+      {
+       "sourceId": "s-4790a269691d8aa8e7b4b0e761843e31111c144e90e0db1d1cc1b65b275916a7",
+       "sourceHash": "aa458d41ad7c0810c51f361ccb01aa294dc622a029609e750f6df22b7300a952",
+       "first": 73,
+       "last": 73,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "TLspRasterStyle.Builder#startResolutionFactor(double)",
+     "evidence": [
+      {
+       "sourceId": "s-4790a269691d8aa8e7b4b0e761843e31111c144e90e0db1d1cc1b65b275916a7",
+       "sourceHash": "aa458d41ad7c0810c51f361ccb01aa294dc622a029609e750f6df22b7300a952",
+       "first": 46,
+       "last": 46,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "printing-application",
+   "classification": "EXPLANATION_CANDIDATE",
+   "concept": "application: Printing sample",
+   "explanation": "MainPanel, titled 'Printing', extends the decoder sample MainPanel and adds two actions to the file group of the first toolbar: PrintAction and PrintPreviewAction, both given the Lightspeed view. Its Javadoc says it demonstrates printing a component containing a view with TLspViewComponentPrintable.",
+   "evidence": [
+    {
+     "sourceId": "s-9c31cfebc65161a7507fbfadafdedc85762a93951f7ea73d37ee5f00c18961c9",
+     "sourceHash": "9f988fc7bfc190cd800207e5e8cc5449a25d6f147bb63fcd9a21d67a40d3a16a",
+     "first": 27,
+     "last": 50,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    },
+    {
+     "sourceId": "s-0a2be11a1766c5289b7be33953fdaf02592abac6e1e9f7b3fff0b24fa80595de",
+     "sourceHash": "979c01b7eb5a139841d1e9ecaf3f0b66a8710443e8f140ca878d7e8dbecb5d7b",
+     "first": 45,
+     "last": 54,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    },
+    {
+     "sourceId": "s-1369b95a23c8ffb3174ef486069f0e7a7019c62fea97fb54ec7d4ae576496f5a",
+     "sourceHash": "6d052636892c31e5b3f0806688c670e9cdc093187515574762e072a76cef942d",
+     "first": 33,
+     "last": 42,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    }
+   ],
+   "apiMentions": [
+    {
+     "token": "TLspViewComponentPrintable",
+     "evidence": [
+      {
+       "sourceId": "s-9c31cfebc65161a7507fbfadafdedc85762a93951f7ea73d37ee5f00c18961c9",
+       "sourceHash": "9f988fc7bfc190cd800207e5e8cc5449a25d6f147bb63fcd9a21d67a40d3a16a",
+       "first": 29,
+       "last": 29,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "printing-components",
+   "classification": "EXPLANATION_CANDIDATE",
+   "concept": "component: Printing sample roles",
+   "explanation": "PrintAction extends the shared APrintAction and builds the printable: TLspViewComponentPrintable.createViewComponent(view) gives a printable representation of the view, a compass icon rotated to the view azimuth is placed at the north-east of a page panel, and the page is wrapped in a new TLspViewComponentPrintable. PrintPreviewAction extends the shared APrintPreviewAction, reuses PrintAction.createLspPrintable and forwards DPI, page columns/rows and feature scale to the printable.",
+   "evidence": [
+    {
+     "sourceId": "s-0a2be11a1766c5289b7be33953fdaf02592abac6e1e9f7b3fff0b24fa80595de",
+     "sourceHash": "979c01b7eb5a139841d1e9ecaf3f0b66a8710443e8f140ca878d7e8dbecb5d7b",
+     "first": 56,
+     "last": 72,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    },
+    {
+     "sourceId": "s-1369b95a23c8ffb3174ef486069f0e7a7019c62fea97fb54ec7d4ae576496f5a",
+     "sourceHash": "6d052636892c31e5b3f0806688c670e9cdc093187515574762e072a76cef942d",
+     "first": 39,
+     "last": 57,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    }
+   ],
+   "apiMentions": [
+    {
+     "token": "TLspViewComponentPrintable#createViewComponent(ILspAWTView)",
+     "evidence": [
+      {
+       "sourceId": "s-0a2be11a1766c5289b7be33953fdaf02592abac6e1e9f7b3fff0b24fa80595de",
+       "sourceHash": "979c01b7eb5a139841d1e9ecaf3f0b66a8710443e8f140ca878d7e8dbecb5d7b",
+       "first": 58,
+       "last": 58,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "TLspViewComponentPrintable#setDPI(int)",
+     "evidence": [
+      {
+       "sourceId": "s-1369b95a23c8ffb3174ef486069f0e7a7019c62fea97fb54ec7d4ae576496f5a",
+       "sourceHash": "6d052636892c31e5b3f0806688c670e9cdc093187515574762e072a76cef942d",
+       "first": 46,
+       "last": 46,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "TLspViewComponentPrintable#usePageCount(int,int)",
+     "evidence": [
+      {
+       "sourceId": "s-1369b95a23c8ffb3174ef486069f0e7a7019c62fea97fb54ec7d4ae576496f5a",
+       "sourceHash": "6d052636892c31e5b3f0806688c670e9cdc093187515574762e072a76cef942d",
+       "first": 51,
+       "last": 51,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "TLspViewComponentPrintable#setFeatureScale(double)",
+     "evidence": [
+      {
+       "sourceId": "s-1369b95a23c8ffb3174ef486069f0e7a7019c62fea97fb54ec7d4ae576496f5a",
+       "sourceHash": "6d052636892c31e5b3f0806688c670e9cdc093187515574762e072a76cef942d",
+       "first": 56,
+       "last": 56,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "TLcdRotatingIcon",
+     "evidence": [
+      {
+       "sourceId": "s-0a2be11a1766c5289b7be33953fdaf02592abac6e1e9f7b3fff0b24fa80595de",
+       "sourceHash": "979c01b7eb5a139841d1e9ecaf3f0b66a8710443e8f140ca878d7e8dbecb5d7b",
+       "first": 68,
+       "last": 68,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "printing-interaction",
+   "classification": "EXPLANATION_CANDIDATE",
+   "concept": "interaction: Printing around the view",
+   "explanation": "1. createGUI adds the print and preview actions (MainPanel 48-49). 2. beforePrinting calls beginPrinting on the view when it is an ALspAWTView (PrintAction 74-79, PrintPreviewAction 59-64). 3. The printable comes from createLspPrintable (PrintAction 52-53 and 56-65, PrintPreviewAction 40-41). 4. afterPrinting calls endPrinting (PrintAction 81-86, PrintPreviewAction 66-71). The calling order of these callbacks is defined by the shared base actions, which are not analyzed here.",
+   "evidence": [
+    {
+     "sourceId": "s-9c31cfebc65161a7507fbfadafdedc85762a93951f7ea73d37ee5f00c18961c9",
+     "sourceHash": "9f988fc7bfc190cd800207e5e8cc5449a25d6f147bb63fcd9a21d67a40d3a16a",
+     "first": 48,
+     "last": 49,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    },
+    {
+     "sourceId": "s-0a2be11a1766c5289b7be33953fdaf02592abac6e1e9f7b3fff0b24fa80595de",
+     "sourceHash": "979c01b7eb5a139841d1e9ecaf3f0b66a8710443e8f140ca878d7e8dbecb5d7b",
+     "first": 51,
+     "last": 65,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    },
+    {
+     "sourceId": "s-0a2be11a1766c5289b7be33953fdaf02592abac6e1e9f7b3fff0b24fa80595de",
+     "sourceHash": "979c01b7eb5a139841d1e9ecaf3f0b66a8710443e8f140ca878d7e8dbecb5d7b",
+     "first": 74,
+     "last": 86,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    },
+    {
+     "sourceId": "s-1369b95a23c8ffb3174ef486069f0e7a7019c62fea97fb54ec7d4ae576496f5a",
+     "sourceHash": "6d052636892c31e5b3f0806688c670e9cdc093187515574762e072a76cef942d",
+     "first": 39,
+     "last": 42,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    },
+    {
+     "sourceId": "s-1369b95a23c8ffb3174ef486069f0e7a7019c62fea97fb54ec7d4ae576496f5a",
+     "sourceHash": "6d052636892c31e5b3f0806688c670e9cdc093187515574762e072a76cef942d",
+     "first": 59,
+     "last": 71,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    }
+   ],
+   "apiMentions": [
+    {
+     "token": "ALspAWTView#beginPrinting()",
+     "evidence": [
+      {
+       "sourceId": "s-0a2be11a1766c5289b7be33953fdaf02592abac6e1e9f7b3fff0b24fa80595de",
+       "sourceHash": "979c01b7eb5a139841d1e9ecaf3f0b66a8710443e8f140ca878d7e8dbecb5d7b",
+       "first": 77,
+       "last": 77,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "ALspAWTView#endPrinting()",
+     "evidence": [
+      {
+       "sourceId": "s-0a2be11a1766c5289b7be33953fdaf02592abac6e1e9f7b3fff0b24fa80595de",
+       "sourceHash": "979c01b7eb5a139841d1e9ecaf3f0b66a8710443e8f140ca878d7e8dbecb5d7b",
+       "first": 84,
+       "last": 84,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "printing-caveat",
+   "classification": "EXPLANATION_CANDIDATE",
+   "concept": "caveat: Printing is bracketed only for ALspAWTView",
+   "explanation": "Both actions call beginPrinting before and endPrinting after printing only when the view is an ALspAWTView; another ILspAWTView implementation is printed without this bracket.",
+   "evidence": [
+    {
+     "sourceId": "s-0a2be11a1766c5289b7be33953fdaf02592abac6e1e9f7b3fff0b24fa80595de",
+     "sourceHash": "979c01b7eb5a139841d1e9ecaf3f0b66a8710443e8f140ca878d7e8dbecb5d7b",
+     "first": 74,
+     "last": 86,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    },
+    {
+     "sourceId": "s-1369b95a23c8ffb3174ef486069f0e7a7019c62fea97fb54ec7d4ae576496f5a",
+     "sourceHash": "6d052636892c31e5b3f0806688c670e9cdc093187515574762e072a76cef942d",
+     "first": 59,
+     "last": 71,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    }
+   ],
+   "apiMentions": [
+    {
+     "token": "ALspAWTView#beginPrinting()",
+     "evidence": [
+      {
+       "sourceId": "s-1369b95a23c8ffb3174ef486069f0e7a7019c62fea97fb54ec7d4ae576496f5a",
+       "sourceHash": "6d052636892c31e5b3f0806688c670e9cdc093187515574762e072a76cef942d",
+       "first": 62,
+       "last": 62,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "ALspAWTView#endPrinting()",
+     "evidence": [
+      {
+       "sourceId": "s-1369b95a23c8ffb3174ef486069f0e7a7019c62fea97fb54ec7d4ae576496f5a",
+       "sourceHash": "6d052636892c31e5b3f0806688c670e9cdc093187515574762e072a76cef942d",
+       "first": 69,
+       "last": 69,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mapoverview-application",
+   "classification": "EXPLANATION_CANDIDATE",
+   "concept": "application: Map overview",
+   "explanation": "MainPanel, titled 'Map Overview', extends LightspeedSample, creates a MapOverview for the main view and adds it at the north-west of the overlay panel; tearDown releases it. MapOverview is a JPanel hosting a separate 200x200 2D TLspSwingView that shows a San Francisco data set, a grid and an overview layer outlining the main view's visible area.",
+   "evidence": [
+    {
+     "sourceId": "s-fe0baf89f377f0f5edd391623e2d5ce30d92f26408954d8bdce8a24c54796a5e",
+     "sourceHash": "acf962ed7a33a182469fc8c47e0745a1ad4ae19775550c51f43286f684e58e74",
+     "first": 31,
+     "last": 60,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    },
+    {
+     "sourceId": "s-4b20d1668733063d14cefba438aaf845382e0b707947164f221036dc5755907c",
+     "sourceHash": "088f73f6d7b3175cf88a1e7a2f4eca697948e296dfa8d44e272037e5df479017",
+     "first": 63,
+     "last": 120,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    }
+   ],
+   "apiMentions": [
+    {
+     "token": "TLspSwingView",
+     "evidence": [
+      {
+       "sourceId": "s-4b20d1668733063d14cefba438aaf845382e0b707947164f221036dc5755907c",
+       "sourceHash": "088f73f6d7b3175cf88a1e7a2f4eca697948e296dfa8d44e272037e5df479017",
+       "first": 81,
+       "last": 81,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "TLcdOverlayLayout.Location#NORTH_WEST",
+     "evidence": [
+      {
+       "sourceId": "s-fe0baf89f377f0f5edd391623e2d5ce30d92f26408954d8bdce8a24c54796a5e",
+       "sourceHash": "acf962ed7a33a182469fc8c47e0745a1ad4ae19775550c51f43286f684e58e74",
+       "first": 50,
+       "last": 50,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mapoverview-components",
+   "classification": "EXPLANATION_CANDIDATE",
+   "concept": "component: Map overview roles",
+   "explanation": "MainPanel only places and tears down the overview. MapOverview builds the overview view with TLspViewBuilder (2D, 200x200, light gray), keeps its scale between 3e-6 and 1e-3 with an ALspCameraConstraint, disables navigation by setting a null controller, and adds its layers. The private MapOverviewStyler extends ALspStyler, listens to the main view and its view-to-world transformation, and styles the main view object with its geodetic visible area.",
+   "evidence": [
+    {
+     "sourceId": "s-fe0baf89f377f0f5edd391623e2d5ce30d92f26408954d8bdce8a24c54796a5e",
+     "sourceHash": "acf962ed7a33a182469fc8c47e0745a1ad4ae19775550c51f43286f684e58e74",
+     "first": 44,
+     "last": 60,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    },
+    {
+     "sourceId": "s-4b20d1668733063d14cefba438aaf845382e0b707947164f221036dc5755907c",
+     "sourceHash": "088f73f6d7b3175cf88a1e7a2f4eca697948e296dfa8d44e272037e5df479017",
+     "first": 87,
+     "last": 120,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    },
+    {
+     "sourceId": "s-4b20d1668733063d14cefba438aaf845382e0b707947164f221036dc5755907c",
+     "sourceHash": "088f73f6d7b3175cf88a1e7a2f4eca697948e296dfa8d44e272037e5df479017",
+     "first": 153,
+     "last": 195,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    }
+   ],
+   "apiMentions": [
+    {
+     "token": "TLspViewBuilder#newBuilder()",
+     "evidence": [
+      {
+       "sourceId": "s-4b20d1668733063d14cefba438aaf845382e0b707947164f221036dc5755907c",
+       "sourceHash": "088f73f6d7b3175cf88a1e7a2f4eca697948e296dfa8d44e272037e5df479017",
+       "first": 89,
+       "last": 89,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "ALspCameraConstraint",
+     "evidence": [
+      {
+       "sourceId": "s-4b20d1668733063d14cefba438aaf845382e0b707947164f221036dc5755907c",
+       "sourceHash": "088f73f6d7b3175cf88a1e7a2f4eca697948e296dfa8d44e272037e5df479017",
+       "first": 97,
+       "last": 97,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "ILspView#setController(ILspController)",
+     "evidence": [
+      {
+       "sourceId": "s-4b20d1668733063d14cefba438aaf845382e0b707947164f221036dc5755907c",
+       "sourceHash": "088f73f6d7b3175cf88a1e7a2f4eca697948e296dfa8d44e272037e5df479017",
+       "first": 111,
+       "last": 111,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "ALspStyler",
+     "evidence": [
+      {
+       "sourceId": "s-4b20d1668733063d14cefba438aaf845382e0b707947164f221036dc5755907c",
+       "sourceHash": "088f73f6d7b3175cf88a1e7a2f4eca697948e296dfa8d44e272037e5df479017",
+       "first": 156,
+       "last": 156,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "ALspViewXYZWorldTransformation#getGeodeticVisibleArea()",
+     "evidence": [
+      {
+       "sourceId": "s-4b20d1668733063d14cefba438aaf845382e0b707947164f221036dc5755907c",
+       "sourceHash": "088f73f6d7b3175cf88a1e7a2f4eca697948e296dfa8d44e272037e5df479017",
+       "first": 184,
+       "last": 184,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mapoverview-interaction",
+   "classification": "EXPLANATION_CANDIDATE",
+   "concept": "interaction: Keeping the overview in sync",
+   "explanation": "1. addOverviewLayer adds the main view itself as the only element of a TLcdVectorModel and builds a shape layer whose REGULAR body styler is MapOverviewStyler (MapOverview 136-151). 2. The styler registers as property change listener on the main view and on its view-to-world transformation (168-176). 3. On a property change it re-registers if the transformation object was replaced and, when the transformation identifier changed, fires a style change event (198-214). 4. It then schedules fitOverviewToVisibleArea with TLcdAWTUtil.invokeLater and ignores TLcdOutOfBoundsException (216-229). 5. When painting, style() submits the visible-area polygon as geometry with a translucent white fill and an orange line (178-195).",
+   "evidence": [
+    {
+     "sourceId": "s-4b20d1668733063d14cefba438aaf845382e0b707947164f221036dc5755907c",
+     "sourceHash": "088f73f6d7b3175cf88a1e7a2f4eca697948e296dfa8d44e272037e5df479017",
+     "first": 136,
+     "last": 151,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    },
+    {
+     "sourceId": "s-4b20d1668733063d14cefba438aaf845382e0b707947164f221036dc5755907c",
+     "sourceHash": "088f73f6d7b3175cf88a1e7a2f4eca697948e296dfa8d44e272037e5df479017",
+     "first": 168,
+     "last": 176,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    },
+    {
+     "sourceId": "s-4b20d1668733063d14cefba438aaf845382e0b707947164f221036dc5755907c",
+     "sourceHash": "088f73f6d7b3175cf88a1e7a2f4eca697948e296dfa8d44e272037e5df479017",
+     "first": 197,
+     "last": 231,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    },
+    {
+     "sourceId": "s-4b20d1668733063d14cefba438aaf845382e0b707947164f221036dc5755907c",
+     "sourceHash": "088f73f6d7b3175cf88a1e7a2f4eca697948e296dfa8d44e272037e5df479017",
+     "first": 178,
+     "last": 195,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    }
+   ],
+   "apiMentions": [
+    {
+     "token": "ILcdModel#NO_EVENT",
+     "evidence": [
+      {
+       "sourceId": "s-4b20d1668733063d14cefba438aaf845382e0b707947164f221036dc5755907c",
+       "sourceHash": "088f73f6d7b3175cf88a1e7a2f4eca697948e296dfa8d44e272037e5df479017",
+       "first": 143,
+       "last": 143,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "ALspStyler#fireStyleChangeEvent()",
+     "evidence": [
+      {
+       "sourceId": "s-4b20d1668733063d14cefba438aaf845382e0b707947164f221036dc5755907c",
+       "sourceHash": "088f73f6d7b3175cf88a1e7a2f4eca697948e296dfa8d44e272037e5df479017",
+       "first": 214,
+       "last": 214,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "TLcdAWTUtil#invokeLater(Runnable)",
+     "evidence": [
+      {
+       "sourceId": "s-4b20d1668733063d14cefba438aaf845382e0b707947164f221036dc5755907c",
+       "sourceHash": "088f73f6d7b3175cf88a1e7a2f4eca697948e296dfa8d44e272037e5df479017",
+       "first": 219,
+       "last": 219,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "ALspViewXYZWorldTransformation#getIdentifier()",
+     "evidence": [
+      {
+       "sourceId": "s-4b20d1668733063d14cefba438aaf845382e0b707947164f221036dc5755907c",
+       "sourceHash": "088f73f6d7b3175cf88a1e7a2f4eca697948e296dfa8d44e272037e5df479017",
+       "first": 209,
+       "last": 209,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mapoverview-concept",
+   "classification": "CONCEPT_CANDIDATE",
+   "concept": "concept: Stable overview fitting by enclosing radius",
+   "explanation": "fitOverviewToVisibleArea centers the overview on the main view's center, converted through WGS84 lon/lat (view point to world on the ellipsoid, world to model, then model to the overview's world reference), and derives the scale from the largest geodesic distance between that center and the visible area's points, with a factor 4 for diameter plus margin. The Javadoc explains this is chosen over TLspViewNavigationUtil to avoid a jittery overview, especially in 3D.",
+   "evidence": [
+    {
+     "sourceId": "s-4b20d1668733063d14cefba438aaf845382e0b707947164f221036dc5755907c",
+     "sourceHash": "088f73f6d7b3175cf88a1e7a2f4eca697948e296dfa8d44e272037e5df479017",
+     "first": 233,
+     "last": 291,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    }
+   ],
+   "apiMentions": [
+    {
+     "token": "ALspViewXYZWorldTransformation#viewPoint2WorldSFCT",
+     "evidence": [
+      {
+       "sourceId": "s-4b20d1668733063d14cefba438aaf845382e0b707947164f221036dc5755907c",
+       "sourceHash": "088f73f6d7b3175cf88a1e7a2f4eca697948e296dfa8d44e272037e5df479017",
+       "first": 257,
+       "last": 257,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "ILcdEllipsoid#geodesicDistance(ILcdPoint,ILcdPoint)",
+     "evidence": [
+      {
+       "sourceId": "s-4b20d1668733063d14cefba438aaf845382e0b707947164f221036dc5755907c",
+       "sourceHash": "088f73f6d7b3175cf88a1e7a2f4eca697948e296dfa8d44e272037e5df479017",
+       "first": 278,
+       "last": 278,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "TLspViewXYZWorldTransformation2D#lookAt",
+     "evidence": [
+      {
+       "sourceId": "s-4b20d1668733063d14cefba438aaf845382e0b707947164f221036dc5755907c",
+       "sourceHash": "088f73f6d7b3175cf88a1e7a2f4eca697948e296dfa8d44e272037e5df479017",
+       "first": 290,
+       "last": 290,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    },
+    {
+     "token": "TLspViewNavigationUtil",
+     "evidence": [
+      {
+       "sourceId": "s-4b20d1668733063d14cefba438aaf845382e0b707947164f221036dc5755907c",
+       "sourceHash": "088f73f6d7b3175cf88a1e7a2f4eca697948e296dfa8d44e272037e5df479017",
+       "first": 238,
+       "last": 238,
+       "descriptor": {
+        "hierarchy": [],
+        "page": null,
+        "slide": null,
+        "section": "",
+        "notes": false
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "associations": [
+  {
+   "type": "APPLICATION_MEMBER",
+   "fromClaim": "datamodel-application",
+   "targetSourceId": "s-3663d28d56951215f1019098ae9961636be00a01c0c4b33f8a3f9ab4c9388403",
+   "evidence": [
+    {
+     "sourceId": "s-3663d28d56951215f1019098ae9961636be00a01c0c4b33f8a3f9ab4c9388403",
+     "sourceHash": "f982e027d8efcad4522edbed46895a6abdde58c5d7865f8bbc443799ece8142f",
+     "first": 44,
+     "last": 44,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    }
+   ]
+  },
+  {
+   "type": "APPLICATION_MEMBER",
+   "fromClaim": "geoid-application",
+   "targetSourceId": "s-4790a269691d8aa8e7b4b0e761843e31111c144e90e0db1d1cc1b65b275916a7",
+   "evidence": [
+    {
+     "sourceId": "s-4790a269691d8aa8e7b4b0e761843e31111c144e90e0db1d1cc1b65b275916a7",
+     "sourceHash": "aa458d41ad7c0810c51f361ccb01aa294dc622a029609e750f6df22b7300a952",
+     "first": 39,
+     "last": 39,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    }
+   ]
+  },
+  {
+   "type": "APPLICATION_MEMBER",
+   "fromClaim": "printing-application",
+   "targetSourceId": "s-0a2be11a1766c5289b7be33953fdaf02592abac6e1e9f7b3fff0b24fa80595de",
+   "evidence": [
+    {
+     "sourceId": "s-0a2be11a1766c5289b7be33953fdaf02592abac6e1e9f7b3fff0b24fa80595de",
+     "sourceHash": "979c01b7eb5a139841d1e9ecaf3f0b66a8710443e8f140ca878d7e8dbecb5d7b",
+     "first": 45,
+     "last": 45,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    }
+   ]
+  },
+  {
+   "type": "APPLICATION_MEMBER",
+   "fromClaim": "printing-application",
+   "targetSourceId": "s-1369b95a23c8ffb3174ef486069f0e7a7019c62fea97fb54ec7d4ae576496f5a",
+   "evidence": [
+    {
+     "sourceId": "s-1369b95a23c8ffb3174ef486069f0e7a7019c62fea97fb54ec7d4ae576496f5a",
+     "sourceHash": "6d052636892c31e5b3f0806688c670e9cdc093187515574762e072a76cef942d",
+     "first": 33,
+     "last": 33,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    }
+   ]
+  },
+  {
+   "type": "APPLICATION_MEMBER",
+   "fromClaim": "mapoverview-application",
+   "targetSourceId": "s-4b20d1668733063d14cefba438aaf845382e0b707947164f221036dc5755907c",
+   "evidence": [
+    {
+     "sourceId": "s-4b20d1668733063d14cefba438aaf845382e0b707947164f221036dc5755907c",
+     "sourceHash": "088f73f6d7b3175cf88a1e7a2f4eca697948e296dfa8d44e272037e5df479017",
+     "first": 69,
+     "last": 69,
+     "descriptor": {
+      "hierarchy": [],
+      "page": null,
+      "slide": null,
+      "section": "",
+      "notes": false
+     }
+    }
+   ]
+  }
+ ],
+ "issues": [
+  "Scope: 4 of 177 applications in this bundle (datamodel, geoid, printing, mapoverview); every other application and both decks are not covered by this candidate.",
+  "Superclasses outside the applications (samples.lightspeed.decoder.MainPanel, LightspeedSample, shared APrintAction/APrintPreviewAction, LspDataUtil, GeoidModelFactory) are not analyzed."
+ ]
+}

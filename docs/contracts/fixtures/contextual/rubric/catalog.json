@@ -1,0 +1,25 @@
+{
+  "version": "grounding-rubric-catalog/1",
+  "sdkVersion": "rubric-1",
+  "records": [
+    ["com.luciad.demo.ILspDemoView", "TYPE"],
+    ["com.luciad.demo.ILspDemoView#addLayer(com.luciad.demo.ILspDemoLayer)", "METHOD"],
+    ["com.luciad.demo.ILspDemoView#setBackground(int)", "METHOD"],
+    ["com.luciad.demo.TLspDemoViewBuilder", "TYPE"],
+    ["com.luciad.demo.TLspDemoViewBuilder#newBuilder()", "METHOD"],
+    ["com.luciad.demo.TLspDemoViewBuilder#buildView()", "METHOD"],
+    ["com.luciad.demo.ILspDemoLayer", "TYPE"],
+    ["com.luciad.demo.TLspDemoLayerBuilder", "TYPE"],
+    ["com.luciad.demo.TLspDemoLayerBuilder#newBuilder()", "METHOD"],
+    ["com.luciad.demo.TLspDemoLayerBuilder#bodyStyles(com.luciad.demo.ILspDemoStyle[])", "METHOD"],
+    ["com.luciad.demo.TLspDemoLayerBuilder#bodyEditable(boolean)", "METHOD"],
+    ["com.luciad.demo.TLspDemoLayerBuilder#build()", "METHOD"],
+    ["com.luciad.demo.TLspDemoEditor", "TYPE"],
+    ["com.luciad.demo.TLspDemoEditor#bodyEditable(boolean)", "METHOD"],
+    ["com.luciad.demo.TLspDemoEditor#TLspDemoEditor(boolean)", "CONSTRUCTOR"],
+    ["com.luciad.demo.TLspDemoLineStyle", "TYPE"],
+    ["com.luciad.demo.TLspDemoLineStyle#newBuilder()", "METHOD"],
+    ["com.luciad.demo.TLspDemoIconStyle", "TYPE"],
+    ["com.luciad.demo.legacy.TLspDemoIconStyle", "TYPE"]
+  ]
+}
