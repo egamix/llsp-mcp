@@ -40,6 +40,12 @@ After big code changes, refresh the graph with `graft build` (deterministic,
 no API key, $0).
 <!-- graft:end -->
 
+## Project status and decisions
+
+- Read `docs/roadmap.md` before answering questions about ingestion, scope, current work, planned work or parked ideas. It covers both ingestion capabilities and the saved index snapshot.
+- Check `_bmad-output/implementation-artifacts/sprint-status.yaml` and unmerged branches for current Work Item status. Use the configured build's ingestion report for actual coverage.
+- When an agreed decision is missing or sources disagree, check the relevant Codex and Claude project notes before answering. Record the confirmed decision in the existing roadmap and link its evidence there. Use the roadmap for project summaries in either agent.
+
 ## Story commits
 
 - Work on the story's feature branch and commit each cohesive, substantial change separately as it is completed and verified.

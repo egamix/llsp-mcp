@@ -1,10 +1,10 @@
 # Roadmap — the whole picture on one page
 
-Start here for ingestion capabilities, corpus coverage, delivery order and parked ideas. Check the
-sprint tracker, the relevant Work Item and any unmerged feature branches before reporting progress.
-Use the configured build's ingestion report and catalogue to verify what's actually loaded.
-**Update this page when ingestion capabilities, corpus coverage, the delivery order or a Work Item's
-status changes.** Last refreshed 2026-12-02.
+This is the shared roadmap for Codex and Claude. Use it for ingestion capabilities, delivery order
+and parked ideas. The sprint tracker holds individual Work Item states. The configured build's
+ingestion report and catalogue show what is actually loaded. If a decision is missing, check the
+relevant chats and saved notes from both agents and add the confirmed decision here. Last refreshed
+2026-12-02.
 
 ## What it is
 
@@ -43,9 +43,11 @@ or slides. Serving runs offline.
 
 ## What's actually ingested
 
-Snapshot checked 2026-12-02 for the installed LuciadLightspeed 2024.0.07 SDK. The configured index
-comes from `application.yaml` (`app/build/story-9-2-index`, build `b-33844215c3cd…`). The separate
-comparison index lives at `D:/tmp/luciad-full/luciad-index` (build `b-49ec41e2fdb1…`).
+Snapshot checked 2026-12-02 against `D:/Luciad Training/1. Installation/LuciadLightspeed_2024.0.07`.
+The source folders are `docs/reference/LuciadLightspeed`, `docs/articles` and `samples/src` under
+that SDK root. The configured index comes from `application.yaml` (`app/build/story-9-2-index`,
+build `b-33844215c3cd…`). The separate comparison index lives at `D:/tmp/luciad-full/luciad-index`
+(build `b-49ec41e2fdb1…`).
 
 | Material | What the saved builds contain | What's missing |
 |---|---|---|
@@ -157,22 +159,6 @@ release work. Docling may download models once before offline use.
 - **B5** JDK 21 or 25.
 - **B6** The test protocol for the real-task check (10.1).
 
-## Decoding the old numbering
-
-| Feature | What it is | State |
-|---|---|---|
-| 1 | Project skeleton, ingest command | Done |
-| 2 | Javadoc extraction and storage | Done |
-| 3 | Samples, guides, SDK explanations, workflows, practices | Importers and preparation work. Full article load pending. 3.9 in review, then 3.3, 3.10 and 3.11. Team recipes and practices remain in backlog. |
-| 4 | Search (exact + keyword) | Done; vector part parked |
-| 5 | The MCP tools | Six tools work; some Work Items open for polish |
-| 6 | Builds and activation | Minimum slice works; 6.1, 6.2, 6.5 not closed; 6.3, 6.4 left |
-| 7 | Agent skill and citations | Skill and plugin shipped; citation guarantee left |
-| 8 | Packaging for release | Not started |
-| 9 | PDF and slide-deck conversion | 9.1 conversion worker and 9.2 guide citations done; 9.3 left |
-| 10 | Measure it on real tasks | Local-file comparison pilots ran. Formal evaluation remains open. |
-| 11 | Local ingestion console and knowledge viewer | Separate deferred feature; refine before scheduling |
-
 ## Where the detail lives
 
 | What | Where |
@@ -185,8 +171,8 @@ release work. Docling may download models once before offline use.
 | Diagrams | [diagrams/](diagrams/what-luciad-mcp-does.svg), [design/architecture.html](design/architecture.html), [design/architecture.md](design/architecture.md) |
 | Requirements | `_bmad-output/planning-artifacts/prds/…/prd.md` |
 | Architecture decisions (the Spine) | `_bmad-output/planning-artifacts/architecture/…/ARCHITECTURE-SPINE.md` |
-| Full epic and story text | `_bmad-output/planning-artifacts/epics.md` |
-| Machine-readable status | `_bmad-output/implementation-artifacts/sprint-status.yaml` |
+| Work Item requirements and acceptance criteria by Feature | [Work Items](../_bmad-output/planning-artifacts/epics.md) |
+| Current Work Item states | [Sprint tracker](../_bmad-output/implementation-artifacts/sprint-status.yaml) |
 | Deferred work and review findings | `_bmad-output/implementation-artifacts/deferred-work.md` |
 | Per-story evidence logs | `_bmad-output/implementation-artifacts/verification/` |
 | Original briefs | [implementation brief](luciad-knowledge-mcp-implementation-brief.md), `_bmad-output/planning-artifacts/briefs/` |
