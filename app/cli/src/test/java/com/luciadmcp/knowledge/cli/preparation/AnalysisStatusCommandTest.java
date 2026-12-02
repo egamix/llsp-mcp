@@ -1,6 +1,10 @@
 package com.luciadmcp.knowledge.cli.preparation;
 
 import com.luciadmcp.knowledge.cli.CliMain;
+import com.luciadmcp.knowledge.domain.AnalysisPackage;
+import com.luciadmcp.knowledge.domain.ContentHashes;
+import com.luciadmcp.knowledge.domain.PreparationContext;
+import com.luciadmcp.knowledge.ingest.examples.ContextPreparationService;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
@@ -144,6 +148,54 @@ class AnalysisStatusCommandTest {
         assertEquals(List.copyOf(expected),routes.sourceIds());
         check(helper,accept(helper,ids("routes-application","routes-components","routes-interaction","layer-builder-concept"),"unknown",routes.sourceIds()));
         assertEquals(expect("COVERED",ROUTES,CREATING),statuses(status(helper,"unknown")));
+    }
+
+    @Test void aSharedOnlyLaunchRootCanBeCoveredAndTracksUncitedIndirectDependencies() throws Exception {
+        Path samples=Files.createDirectory(temp.resolve("indexed-samples"));
+        var sources=Map.of(
+                "index.xml","<index><sample main=\"samples.alpha.Main\"/><sample main=\"samples.beta.Main\"/></index>",
+                "src/samples/alpha/Main.java","package samples.alpha; import samples.beta.Main; class Main {}",
+                "src/samples/beta/Main.java","package samples.beta; import samples.helper.Helper; class Main {}",
+                "src/samples/helper/Helper.java","package samples.helper; import samples.leaf.Leaf; class Helper {}",
+                "src/samples/leaf/Leaf.java","package samples.leaf; import samples.helper.Helper; class Leaf {}");
+        for(var source:sources.entrySet()) {
+            Path target=samples.resolve(source.getKey());
+            Files.createDirectories(target.getParent());
+            Files.writeString(target,source.getValue());
+        }
+
+        var store=prepareIndexed(samples);
+        var beta=RubricSupport.unit(store,"src/samples/beta/Main.java");
+        var leaf=RubricSupport.unit(store,"src/samples/leaf/Leaf.java");
+        assertEquals(PreparationContext.Membership.SHARED,beta.membership());
+        var missing=entry(status(store,"unknown"),"samples.beta.Main");
+        assertEquals(PreparationContext.applicationId(RubricSupport.SDK,"src/samples/beta"),missing.unit());
+        assertEquals("MISSING",missing.status());
+        assertTrue(missing.sourceIds().containsAll(List.of(beta.id(),leaf.id())));
+        saveApplicationClaim(store,beta);
+        assertEquals("COVERED",entry(status(store,"unknown"),"samples.beta.Main").status());
+        assertEquals("MISSING",entry(status(store,"unknown"),"samples.alpha.Main").status());
+
+        Files.writeString(samples.resolve(leaf.path()),sources.get(leaf.path())+" // edited");
+        var stale=entry(status(prepareIndexed(samples),"unknown"),"samples.beta.Main");
+        assertEquals("STALE",stale.status());
+        assertEquals(List.of("SOURCES_CHANGED"),stale.reasons());
+        assertEquals(missing.sourceIds(),stale.sourceIds());
+    }
+
+    private ContextSnapshotStore prepareIndexed(Path samples) {
+        return (ContextSnapshotStore)new ContextPreparationService().prepare(samples,RubricSupport.SDK,null,
+                ContextSnapshotStore.writer(temp.resolve("contexts"),samples));
+    }
+
+    private void saveApplicationClaim(ContextSnapshotStore store,PreparationContext.Unit... sources) throws IOException {
+        var evidence=Arrays.stream(sources).map(u->new PreparationContext.Evidence(u.id(),u.sourceHash(),1,1,u.descriptor())).toList();
+        var claim=new AnalysisPackage.Claim("application",AnalysisPackage.Classification.EXPLANATION_CANDIDATE,
+                "application: Demo interaction","Starts the demo.",evidence,List.of());
+        String digest=ContentHashes.sourceHash(Files.readAllBytes(recipe));
+        var provider=new AnalysisPackage.Provider("rubric","unknown",digest);
+        var analysis=AnalysisPackage.create(store.context().digest(),provider,digest,List.of(claim),List.of(),List.of());
+        check(store,ContextSnapshotStore.writeAnalysis(temp.resolve("candidates"),analysis,store));
     }
 
     @Test void cliPrintsUnitsAndCountsOrJsonAndRejectsBadOptions() throws Exception {

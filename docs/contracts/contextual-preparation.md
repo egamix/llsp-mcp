@@ -310,8 +310,9 @@ section keeps its unit when lines shift) and listed with its retained line range
 `<digest>.json` package in the directory whose `<digest>.grounding.json` names that package and its
 context, only the report's `covered` units count:
 
-* an application is covered only by a `GROUNDED` `application:` claim whose evidence cites every
-  member file; concept, component, interaction or guide claims alone never cover it;
+* an application is covered by a `GROUNDED` `application:` claim that cites every member file.
+  If a usable indexed application has only shared files, the claim must cite each of its launch
+  files. Those files keep their `SHARED` classification.
 * a guide section is covered when `GROUNDED` claims cite lines inside it; other sections of the same
   deck or article stay `MISSING`.
 
@@ -319,7 +320,7 @@ The unit is `COVERED` when its fingerprint, recomputed against the current bundl
 (SHA-256) and provider/model labels all match that package; `STALE` with `SOURCES_CHANGED`,
 `RECIPE_CHANGED`, `PROVIDER_CHANGED` or `MODEL_CHANGED` when only mismatching coverage exists; and
 `MISSING` otherwise. The fingerprint (domain `analysis-unit-sources/2`) frames the labelled arrays
-`members`, `shared` (the application's `sharedSourceIds`) and `cited` (every claim, mention and
+`members`, `shared` (the application's reachable shared sources) and `cited` (every claim, mention and
 association source of the GROUNDED claims citing the unit), each as a count and sorted (source ID,
 hash) pairs, with hash `absent` for a source no longer in the bundle. Editing a member, a shared
 helper or a cited guide therefore makes the application `STALE`. Packages without a valid report
@@ -328,9 +329,8 @@ shows exactly the changed units as stale.
 
 JSON output (`analysis-status/1`) lists each unit's `sourceIds`: its members, shared sources and the
 sources previously cited by the coverage it was judged against, restricted to the current bundle.
-That list is a valid `accept-analysis` selection for reanalysing only that unit, including claims
-that cite its shared helpers or linked guide. Applications whose files are all shared have no
-`APPLICATION` member and are not listed as units.
+That list is a valid `accept-analysis` selection for reanalysing the unit, including claims that
+cite its shared helpers or linked guide.
 
 ## Accept an agent draft (Story 3.8)
 
