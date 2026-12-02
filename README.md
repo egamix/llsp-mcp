@@ -72,36 +72,14 @@ The knowledge service supplies evidence and checks documented API references. Th
 ![What Luciad Knowledge does](docs/diagrams/what-luciad-mcp-does.svg)
 
 More diagrams: the [module map](docs/diagrams/luciad-module-map.svg) and the
-[interactive architecture](docs/design/architecture.html), with separate views of working ingestion,
-offline serving, and planned contextual enrichment. A [text companion](docs/design/architecture.md)
-explains the same boundaries.
+[interactive architecture](docs/design/architecture.html). A [text companion](docs/design/architecture.md)
+explains ingestion, serving, and the workflow for sample explanations.
 
 ### What works today, and what comes next
 
-| Stage | Current state |
-|---|---|
-| **Import sources** | Javadocs, Java samples, and allowlisted HTML guides or converted Markdown become searchable records. Samples and guides link to documented APIs. |
-| **Convert documents** | A separate [Docling worker](tools/docling-convert/README.md) converts PDF/PPTX to Markdown before ingestion. Complete page/slide citations in served Guide records and offline worker packaging are still planned (9.2–9.3). |
-| **Preserve application context** | `prepare-context` freezes sample sources, launch metadata, package/import structure and application groups in a self-contained bundle (3.7). Grouping can be partial; it does not yet explain the application. |
-| **Analyze concepts and implementations** | Planned (3.8–3.11): configurable paid coding-agent or local/self-hosted LLM adapters, including LiteLLM/Ollama options, analyze samples, guides and converted documents. Explanations cite multiple source spans and require batch owner review before publication. |
-| **Retrieve knowledge** | SQLite holds records and relationships; Lucene provides exact and keyword retrieval through six read-only MCP tools. Serving needs no model or provider credentials. Vector search is deferred. |
-| **Operate through a webpage** | A separate deferred feature (11): choose folders, run conversion and ingestion, inspect progress, and browse knowledge through a list and focused relationship graph. |
-
-For sample preparation, run:
-
-```powershell
-cli prepare-context --samples <install>/samples --out <preparation-dir> --sdk-version <version>
-```
-
-Use the enclosing `samples` directory here so preparation can read the launch index; ordinary
-example ingestion uses `samples/src`. The frozen bundle retains evidence after the original
-installation moves. See [preparation formats and usage](docs/contracts/contextual-preparation.md).
-
-The planned analysis step explains how an application implements an idea across files and APIs,
-and what a guide teaches. Models propose interpretations and API mentions; deterministic catalog
-resolution establishes API links. Approved explanations will use the existing SQLite/Lucene stores
-and six tools. Provider calls belong to preparation; building and serving knowledge remain offline.
-Ingestion parses sample code without compiling or running it.
+See the [roadmap](docs/roadmap.md) for supported inputs, what's loaded, and the delivery order.
+The [server guide](docs/server-guide.md) has the commands for importing sources and checking
+sample explanations.
 
 **An API existing is not proof that the whole program is correct.** Documentation, compilation, tests, and human review each have a role.
 
@@ -233,12 +211,8 @@ You can also invoke it directly: `/luciad:luciad-sdk` in Claude Code, or type `$
 
 **One person maintains the knowledge collection. Everyone uses it through their assistant.**
 
-| Bring | Preserve |
-|---|---|
-| Complete local Javadocs | API identities, descriptions, signatures, constraints, and source locations. |
-| Java examples | Source and API usage links today; frozen application context is available separately. Model-derived cross-file explanations are planned. |
-| Allowlisted HTML guides and converted Markdown | Explanations, ordered instructions, code, lists, tables and notes; full PDF/page and deck/slide citation integration is planned. |
-| Approved practices and workflows | Planned: reviewed recommendations, applicability, and dependencies. |
+Check the [supported input list](docs/roadmap.md#what-can-be-ingested) before gathering files for
+the collection.
 
 <details>
 <summary><strong>Maintainer workflow</strong></summary>

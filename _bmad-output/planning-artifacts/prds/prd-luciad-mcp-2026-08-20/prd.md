@@ -11,15 +11,22 @@ implementation_application: not-applied
 
 ## 0. Document Purpose
 
-This is the current requirements reference. The [approved Evidence-Backed Luciad First Proof change](../../../initiative-luciad-mcp/change-evidence-backed-first-proof/change-evidence-backed-first-proof.md), approved 2026-10-02, governs first-proof scope, interfaces, identity/evidence contracts and delivery order where it conflicts with the [historical implementation brief](../../../../docs/luciad-knowledge-mcp-implementation-brief.md). Earlier approved shared internal-host deployment remains binding. Historical text is retained for provenance, not as an instruction to reintroduce deferred work.
+This file defines product requirements. The [roadmap](../../../../docs/roadmap.md) tracks current
+capabilities, corpus scope and delivery order. The [approved first-proof change](../../../initiative-luciad-mcp/change-evidence-backed-first-proof/change-evidence-backed-first-proof.md)
+sets the first-proof interface and evidence requirements. The approved shared internal-host
+deployment remains binding. The [original implementation brief](../../../../docs/luciad-knowledge-mcp-implementation-brief.md)
+records the earlier design.
 
-Planning reconciliation applied 2026-10-02; implementation is not applied by this document. Completed 1.1–1.4/2.1–2.4 and current Story 2.5 history remain intact. Story 2.5 review/status reconciliation still gates active delivery; this amendment does not close it. FR-37 remains reserved. Final wire/schema contracts and B1–B6 require their own sign-offs.
+FR-37 remains reserved. The [sprint tracker](../../../implementation-artifacts/sprint-status.yaml)
+records individual Work Item states.
 
 ## Approved contextual-ingestion amendment — 2026-11-02
 
-The owner approved [the contextual-ingestion proposal](../../sprint-change-proposal-2026-11-02.md), including batch review before publication. This amendment governs conflicting historical offline-ingestion/non-goal wording for preparation only. The existing deterministic Java compiler and serving runtime remain offline. Planning is applied; implementation and new technical contract ratification are not.
-
-Stories 3.1/3.2 and 9.1 are done and remain unchanged. Converted-guide ingestion (9.2) and Docling packaging (9.3) remain backlog. Existing identity/schema/interface contracts were ratified 2026-10-23; the dependent-story gate is open. Older pending-gate statements describe history, not the current baseline. Story 3.7 owns fresh contextual contract extensions.
+The owner approved [the contextual-ingestion proposal](../../sprint-change-proposal-2026-11-02.md),
+including batch review before publication. The current coding agent prepares drafts. Automated
+provider integrations are parked. The deterministic Java compiler and serving runtime remain
+offline. See the roadmap for delivery status and the [contract approvals](../../../../docs/contracts/sign-offs.json)
+for technical decisions.
 
 ## 1. Vision
 

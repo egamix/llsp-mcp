@@ -1,5 +1,7 @@
 # Run the luciad server
 
+See the [roadmap](roadmap.md) for supported inputs, corpus coverage and open work.
+
 For offline sample-context preparation, run
 `cli prepare-context --samples <install>/samples --out <preparation-dir> --sdk-version <version>`
 after building the CLI. Add `--layout layout.json` for explicit application/shared roots.
@@ -10,9 +12,8 @@ runtime build. The launch-index profile uses the enclosing `samples` directory s
 grouping and the owner-ratified preparation formats. Story 3.8 supplies an offline current-agent
 handoff: write a draft with [these agent instructions](agent-analysis-instructions.md), then run
 `cli accept-analysis --context <bundle> --draft draft.json --sources selection.json --provider <name-or-unknown> --model <name-or-unknown> --recipe recipe.txt --out <candidates>`.
-The command validates selected frozen evidence and saves a candidate; it calls no provider and
-grants no approval. Automated provider adapters are deferred. See the contract guide for an
-executable synthetic example.
+The command validates selected frozen evidence and saves a candidate offline. See the contract
+guide for an executable synthetic example.
 
 Story 3.9 adds guides and grading. `--guides <dir>` (allowlisted `.md` decks and `.html` articles)
 adds guide units to the same bundle, with or without `--samples`. After acceptance,
@@ -25,8 +26,7 @@ lists each application and guide section as `COVERED`, `STALE` or `MISSING` so o
 missing units are reanalyzed. An application counts as covered through a grounded `application:`
 claim citing all its member files, or all its usable indexed launch files when the application has
 only shared sources. Editing a member, a reachable shared source or a cited guide makes it stale.
-See [the agent instructions](agent-analysis-instructions.md). Publication and the
-resumable full-SDK workflow remain 3.10/3.11.
+See [the agent instructions](agent-analysis-instructions.md).
 
 Automatic sample preparation uses `luciad-configuration-reachability/4`. It freezes XML,
 CFG and properties below `samples/resources/samples` as hashed `METADATA`, alongside Java and
@@ -169,7 +169,6 @@ tokens (`continuation`) are tied to the request and build, and stop working when
 
 ## Known limitations
 
-- Only Javadoc, Java samples and allowlisted guides are ingested; recipes are not yet.
 - Sample-code links cover names the code proves (imports, fully qualified names) and calls on
   receivers with a declared type. Chained calls such as `X.newBuilder().label(...)` link only the
   first call. Text search still finds the rest.
@@ -186,4 +185,4 @@ Run the offline converter separately, then allowlist its frozen `.md` files unde
 
 `search_knowledge` accepts optional `sourceKind` with values `guide`, `pdf`, or `slide-deck`, including browse mode. Search/fetch records and relationship summaries display the kind (null for non-guides). Citation locators keep Markdown `relativePath`/`lines`; `original` contains the original path, SHA-256, conversion metadata and inclusive page/slide `range`. Markdown source hashes remain in stored payloads. Informal `notes` blocks remain searchable with lower lexical weight and truthful excerpts. Reports retain Markdown paths and originalSource/sourceKind alongside the existing exact/ambiguous/unresolved name counts.
 
-Schema/4, content/2 and new runtime/lexical fingerprints require rebuilding incompatible catalogs/indexes from retained frozen Markdown. Keep old build directories; no automatic migration or deletion occurs. Identity/1 and guide/1 are unchanged. Technical review of these changed formats is pending.
+Schema/4, content/2 and new runtime/lexical fingerprints require rebuilding incompatible catalogs/indexes from retained frozen Markdown. Keep old build directories; no automatic migration or deletion occurs. Identity/1 and guide/1 are unchanged. The [format approvals](contracts/sign-offs.json) record the 9.2 approval.

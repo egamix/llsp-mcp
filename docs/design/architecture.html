@@ -20,7 +20,7 @@ main:has(#ingest:target) a[href="#ingest"],main:has(#serve:target) a[href="#serv
 <nav aria-label="Architecture views">
 <a href="#ingest">Ingestion today</a>
 <a href="#serve">Serving today</a>
-<a href="#context">Planned enrichment</a>
+<a href="#context">Sample explanations</a>
 <a href="#">Show all views</a>
 </nav>
 <section id="ingest">
@@ -84,13 +84,13 @@ main:has(#ingest:target) a[href="#ingest"],main:has(#serve:target) a[href="#serv
 <text x="868" y="620" class="detail">Validate an immutable build</text>
 <text x="868" y="642" class="detail">Server reads the active version</text>
 </g>
-<text x="40" y="568" class="detail">Working: guides (3.5), Docling conversion (9.1), sample context preparation (3.7).</text>
-<text x="40" y="600" class="detail">Remaining: full PDF/page and deck/slide citations in Guide records (9.2),</text>
-<text x="40" y="624" class="detail">offline conversion-worker packaging (9.3). Samples are never compiled or run here.</text>
+<text x="40" y="568" class="detail">Guide records cite the original PDF page or slide.</text>
+<text x="40" y="600" class="detail">Offline packaging for the converter and its models is separate release work.</text>
+<text x="40" y="624" class="detail">Ingestion parses Java samples and preserves their source.</text>
 <text x="40" y="684" class="tag">Solid boxes and arrows = implemented. Conversion precedes ingestion; the worker is outside the Java modules.</text>
 </svg>
 </div>
-<p>Docling conversion is implemented. Its output can enter the guide ingester as Markdown, but complete source-kind and page/slide citation handling in served records remains Story 9.2. Container/model packaging is Story 9.3; the two-image delivery design is a target, not shipped packaging.</p>
+<p>Docling converts source documents to Markdown. The guide ingester stores their original source kind and page or slide citations. See the <a href="../roadmap.md">roadmap</a> for packaging and corpus coverage.</p>
 </section>
 <section id="serve">
 <h2>2. Retrieve, implement, verify</h2>
@@ -159,8 +159,8 @@ main:has(#ingest:target) a[href="#ingest"],main:has(#serve:target) a[href="#serv
 <h2>3. Preserve context, then explain it</h2>
 <div class="diagram-container">
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img" aria-labelledby="architecture-context-title architecture-context-desc">
-<title id="architecture-context-title">Planned enrichment: understand ideas across sources</title>
-<desc id="architecture-context-desc">Implemented sample-context bundles feed planned configurable model analysis, batch owner review, and deterministic publication through the existing stores and six tools.</desc>
+<title id="architecture-context-title">Explain how samples and guides work</title>
+<desc id="architecture-context-desc">Frozen source bundles let the current coding agent write drafts for offline evidence checks. The remaining workflow adds batch approval and publication through the existing tools.</desc>
 <defs>
 <marker id="architecture-context-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
 <polygon points="0 0,8 3,0 6" fill="#4f5d75"/>
@@ -168,9 +168,9 @@ main:has(#ingest:target) a[href="#ingest"],main:has(#serve:target) a[href="#serv
 <style>.architecture-context-flow{marker-end:url(#architecture-context-arrow)}</style>
 </defs>
 <rect width="1280" height="720" fill="#f5f5f5"/>
-<text x="40" y="56" class="title">Planned enrichment: understand ideas across sources</text>
-<path d="M384 236 H456" class="architecture-context-flow flow future"/>
-<path d="M792 236 H864" class="architecture-context-flow flow future"/>
+<text x="40" y="56" class="title">Explain how samples and guides work</text>
+<path d="M384 236 H456" class="architecture-context-flow flow"/>
+<path d="M792 236 H864" class="architecture-context-flow flow"/>
 <path d="M1032 300 V360" class="architecture-context-flow flow future"/>
 <path d="M864 424 H792" class="architecture-context-flow flow future"/>
 <path d="M456 424 H384" class="architecture-context-flow flow future"/>
@@ -178,21 +178,21 @@ main:has(#ingest:target) a[href="#ingest"],main:has(#serve:target) a[href="#serv
 <rect x="40" y="172" width="344" height="128" rx="6" class="focal"/>
 <text x="60" y="198" class="tag">WORKING · 3.7</text>
 <text x="60" y="230" class="name">Freeze source context</text>
-<text x="60" y="256" class="detail">Samples: retained files + groups</text>
-<text x="60" y="278" class="detail">Launch index, packages, imports</text>
+<text x="60" y="256" class="detail">Retain samples, groups and guides</text>
+<text x="60" y="278" class="detail">Launch index, imports, configuration</text>
 </g>
 <g>
-<rect x="456" y="172" width="336" height="128" rx="6" class="planned"/>
-<text x="476" y="198" class="tag">PLANNED · 3.8–3.9</text>
-<text x="476" y="230" class="name">Analyze selected sources</text>
+<rect x="456" y="172" width="336" height="128" rx="6" class="box"/>
+<text x="476" y="198" class="tag">WORKING · 3.8</text>
+<text x="476" y="230" class="name">Draft from selected sources</text>
 <text x="476" y="256" class="detail">Samples + guides + converted docs</text>
-<text x="476" y="278" class="detail">Paid agent or local/self-hosted LLM</text>
+<text x="476" y="278" class="detail">Current coding agent writes draft</text>
 </g>
 <g>
-<rect x="864" y="172" width="336" height="128" rx="6" class="planned"/>
-<text x="884" y="198" class="tag">PLANNED · 3.9</text>
-<text x="884" y="230" class="name">Grounded candidates</text>
-<text x="884" y="256" class="detail">Concepts + implementation details</text>
+<rect x="864" y="172" width="336" height="128" rx="6" class="box"/>
+<text x="884" y="198" class="tag">PILOT VERIFIED · 3.9</text>
+<text x="884" y="230" class="name">Check source evidence</text>
+<text x="884" y="256" class="detail">Validate explanation against sources</text>
 <text x="884" y="278" class="detail">Multiple spans + API mentions</text>
 </g>
 <g>
@@ -217,24 +217,24 @@ main:has(#ingest:target) a[href="#ingest"],main:has(#serve:target) a[href="#serv
 <text x="60" y="466" class="detail">Contextual publication still planned</text>
 </g>
 <text x="40" y="552" class="detail">Provider calls occur only during preparation. Deterministic knowledge compilation and serving stay offline.</text>
-<text x="40" y="584" class="detail">Current grouping follows launch-index roots and package layout; import-reachability grouping is planned before 3.9.</text>
+<text x="40" y="584" class="detail">Application grouping follows launch roots, imports and supported configuration.</text>
 <text x="40" y="616" class="detail">The model explains structure; it does not establish API existence or compile/run sample applications.</text>
-<text x="40" y="684" class="tag">Solid = available foundation. Dashed boxes/arrows = planned analysis and publication; not an end-to-end feature yet.</text>
+<text x="40" y="684" class="tag">Solid boxes = available or verified in the pilot. Dashed boxes = approval and publication work.</text>
 </svg>
 </div>
 <dl>
 <dt>Available foundation</dt>
 <dd>
-<code>prepare-context</code> retains sample evidence in digest-named bundles. The <code>context/1</code> and <code>analysis-package/1</code> formats were owner-ratified on 2026-11-03. The CLI currently prepares samples; guide descriptors in the contract do not mean end-to-end guide analysis is built.</dd>
+<code>prepare-context</code> retains sample and guide evidence in digest-named bundles. The <code>context/1</code> and <code>analysis-package/1</code> formats were owner-ratified on 2026-11-03.</dd>
 <dt>Provider choice</dt>
-<dd>Planned adapters support a paid coding agent such as Codex or Claude, or a local/self-hosted LLM through services such as LiteLLM or Ollama. No adapter is implemented by Story 3.7.</dd>
+<dd>The current coding agent writes the draft. Automated provider adapters are parked in the <a href="../roadmap.md#parked-on-purpose">roadmap</a>.</dd>
 <dt>Knowledge, not just tags</dt>
 <dd>Derived concepts and cross-file explanations retain source spans, provider provenance and unresolved issues. Models emit API mentions; deterministic catalog resolution establishes exact API links. Structure, interpretation and API proof retain distinct meanings.</dd>
 <dt>Separate webpage feature</dt>
 <dd>Deferred Feature 11 selects folders, inspects material types, triggers conversion separately, operates ingestion and browses stored knowledge through a searchable list and focused relationship graph. It uses this backend; it is not a pipeline prerequisite.</dd>
 </dl>
 </section>
-<footer>Architecture / doc-wide 1280 × 720 per view / existing editorial palette, system fonts for offline use. Retired training/network mode and vector-only scenarios have been replaced with current source, serving and planned-context views. <a href="architecture.md">Text companion</a> · <a href="../roadmap.md">Roadmap</a> · <a href="../contracts/contextual-preparation.md">Preparation contract</a>
+<footer><a href="architecture.md">Text companion</a> · <a href="../roadmap.md">Roadmap</a> · <a href="../contracts/contextual-preparation.md">Preparation contract</a>
 </footer>
 </main>
 </body>

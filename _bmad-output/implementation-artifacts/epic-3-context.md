@@ -2,9 +2,12 @@
 
 <!-- Compiled from planning artifacts. Edit freely. Regenerate with compile-epic-context if planning docs change. -->
 
+[Roadmap](../../docs/roadmap.md) for current capabilities and delivery order. [Sprint tracker](sprint-status.yaml) for Work Item states.
+
 ## Goal
 
-Give coding agents cited Java examples, selected guides (including Docling-converted PDF/PPTX), governed practices and recipes, plus reviewed explanations of what guides and sample applications teach and how implementations work across files and APIs. Examples, guide ingestion, application-context contracts and the current-agent draft handoff are done; the remaining contextual work is grounded analysis (3.9), stored retrieval through the six existing tools (3.10) and the complete resumable workflow (3.11). Governance, recipes and practices (3.3/3.4/3.6) remain backlog. This matters because isolated snippets force agents to reconstruct applications; stored, evidence-bound explanations let them retrieve a whole implementation without weakening exact API proof.
+Give coding agents cited Java examples, guides, approved practices and recipes, and reviewed
+explanations of what guides teach and how sample applications work across files and APIs.
 
 ## Stories
 
@@ -46,9 +49,8 @@ Give coding agents cited Java examples, selected guides (including Docling-conve
 
 ## Cross-Story Dependencies
 
-- Done: 3.1, 3.2, 3.5, 3.7, 3.8, plus Epic 9 conversion and converted-guide records (9.1/9.2). Offline packaging of the converter (9.3) is separate and backlog.
-- 3.9 depends on 3.7/3.8; guide inputs come from 3.5, and converted-guide end-to-end acceptance from 9.1/9.2. Sample-only development can start first. Its grouping prerequisite is satisfied: import/reflection/configuration reachability produced the preparation catalogue for Lightspeed 2024.0.07 (2,038 Java files, 218 launchers, shared and feature/helper groups) in `analysis/lightspeed-2024.0.07-catalogue/`. That catalogue is preparation data, not grounded analysis, approval or MCP storage.
+- 3.9 depends on 3.7/3.8. Guide inputs come from 3.5 and converted guides from 9.1/9.2. The
+  [Lightspeed sample catalogue](analysis/lightspeed-2024.0.07-catalogue/catalogue.md) supplies the grouping evidence for analysis.
 - 3.10 depends on 3.7/3.9 and on 3.3 approval metadata. 3.11 depends on 3.8/3.9/3.10 and the existing guide/conversion path, and must reuse Docling output and completed analysis rather than reconverting or redoing unchanged work.
 - 3.3 builds on 3.7 contracts; 3.4/3.6 depend on 3.3, and curation waits for the 10.1 evaluation protocol.
-- Formal evaluation (10.1) remains incomplete; the owner counted existing agent comparisons as the initial check before 3.8. Freeze evaluation controls before tuning or outcome claims.
-- Content work precedes remaining Epic 6 hardening, but invalid builds still cannot bypass lifecycle checks. The operator webpage (Epic 11), vectors, broad tags and guide aliases stay deferred.
+- Freeze evaluation controls (10.1) before tuning or making outcome claims. Build validation applies throughout delivery.

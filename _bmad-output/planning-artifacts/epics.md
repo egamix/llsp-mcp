@@ -8,11 +8,15 @@ inputDocuments:
 
 # LuciadLightspeed Knowledge MCP - Epic Breakdown
 
-Current status in plain language: [docs/roadmap.md](../../docs/roadmap.md). This file holds the full epic and story text.
+This file holds requirements and acceptance criteria. See the [roadmap](../../docs/roadmap.md)
+for current capabilities, scope and delivery order, and the [sprint tracker](../implementation-artifacts/sprint-status.yaml)
+for Work Item states. Dated planning decisions below record the scope at the time.
 
 ## Overview
 
-Coordinated planning amendment applied 2026-10-02 under the [approved proposal](../initiative-luciad-mcp/change-evidence-backed-first-proof/change-evidence-backed-first-proof.md) and its P01–P07/A01–A20/E01–E17/T01–T04 edits. No source implementation is applied. Completed stories and current Story 2.5 history/status remain intact; active delivery still awaits its review gate. Planning approval is distinct from contract sign-off, implemented proof and production release acceptance.
+The [2026-10-02 planning amendment](../initiative-luciad-mcp/change-evidence-backed-first-proof/change-evidence-backed-first-proof.md)
+recorded the first delivery scope under P01–P07/A01–A20/E01–E17/T01–T04. Later owner decisions
+are dated below. Completed Work Item acceptance records retain their historical criteria.
 
 Stable tracker keys are preserved even when a displayed story title changes. Deferred stories remain backlog and are excluded by the additive deferred_scope map; do not interpret them as done. Ticket-tree migration is a separate task. The interface is agent-facing MCP without human screens.
 
@@ -57,7 +61,7 @@ Current PRD definitions and dispositions govern; completed story acceptance rema
 - An unresolvable reference is recorded as unresolved, never fabricated.
 - **FR-14 — Governance-supplied quality and approval:** Retain official/validated/best-practice/illustrative/legacy quality labels from governed input; filenames and parsers never infer quality. Vendor provenance alone establishes official facts, not approved practices. Practices require explicit approval/owner/provenance and SDK applicability. Missing sidecars imply neither label nor approval. Candidate and invalid approval records cannot enter active builds. Broad technique vocabulary is deferred and does not gate 3.3–3.6.
 - **FR-15 — Compile workflow recipes and required dependencies:** Preserve prerequisites, ordered steps, limitations, linked examples and version metadata. Compile Workflow records with RECIPE kind, stable required knowledge IDs and explicit applicability. Resolve dependencies against compatible facts/approved practices; absent, incompatible or candidate required dependencies block activation. Freeze cycle policy in 2.8 and reject invalid graphs deterministically. Check applicability before recommendation; no duplicated versioned facts or second runtime recipe database.
-- **FR-35 — Selected local guide sections:** Story 3.5 consumes an explicit allowlist of approved local guide pages/sections selected using development tasks. Preserve title, ordered selected prose/snippets, original source/section locator and content hash. Report selection/skips and coverage without claiming full-corpus ingestion. Malformed content follows the classified failure policy. Broad guide ingestion remains deferred.
+- **FR-35 — Selected local guide sections:** Story 3.5 consumes an explicit allowlist of approved local guide pages/sections selected using development tasks. Preserve title, ordered selected prose/snippets, original source/section locator and content hash. Report selection/skips and coverage without claiming full-corpus ingestion. Malformed content follows the classified failure policy. The [roadmap](../../docs/roadmap.md#what-can-be-ingested) records the current corpus scope.
 - **FR-36 — Guide evidence and governance:** Resolve selected guide references against the version-bound catalog; retain exact/ambiguous/unresolved evidence and never guess. Vendor facts can be cited without invented quality labels; guide-derived engineering practices require separate human approval. Serve fully cited symbol-less sections through common tools.
 - **FR-37 — (reserved — intentionally unassigned):** No requirement carries this number. The gap is intentional; FR numbering jumps FR-36 → FR-38 across the PRD, architecture spine, and epics, with no lost requirement.
 - **FR-42 — Cross-cutting technique tags [DEFERRED]:** **Disposition (2026-10-02):** Historical intent below is retained for reactivation only, not first-proof acceptance. No placeholder capability is exposed. Reactivation requires a diagnosed task gap, controlled benefit, preserved safety metrics and owner approval; training also requires provenance/governance/version decisions.
@@ -273,11 +277,16 @@ None. The PRD (§2.2, §9 assumptions) confirms the only consumer interface is t
 
 ## Owner decision — contextual ingestion, 2026-11-02
 
-Approved [proposal](sprint-change-proposal-2026-11-02.md); planning applied, implementation not applied. Existing sample directory/package structure supplies grouping; model analysis explains guides, sample applications and Docling-converted PDF/PPTX content. Javadoc remains exact API evidence. The original provider target is configurable paid coding agents or local/self-hosted endpoints; owner rescope 2026-11-04 delivers the current-agent handoff first and defers automated adapters. Generated explanations need corpus-owner batch approval before activation. Serving and deterministic Java compilation stay offline; provider access belongs only to preparation. No webpage, vectors, extra tool names or inferred practice approval.
+The [approved proposal](sprint-change-proposal-2026-11-02.md) extends normal guide and sample
+ingestion so model-written explanations can connect guides, samples and the APIs they use.
+Generated explanations require corpus-owner batch approval. Javadoc supplies exact API evidence.
+The 2026-11-04 rescope chose the current coding agent for preparation and parked automated
+providers. Compilation and serving stay offline. See the [agreed order](../../docs/roadmap.md#agreed-order).
 
 **Subsequent owner decision (2026-11-02):** The webpage is restored as separate deferred Feature/Epic 11 below. It remains outside the contextual-ingestion amendment and does not change that work's scope or delivery order. Current MCP-only interface statements describe active delivery; they do not prohibit refinement of this deferred operator interface.
 
-Completed 3.1/3.2/9.1 and all other completed history remain unchanged. Add 3.7–3.11 as backlog. Start 3.7 alongside 3.5/9.2 source work; proceed through current-agent draft acceptance → analysis → stored retrieval → complete resumable workflow. Automated adapters are deferred by owner rescope 2026-11-04. Existing minimum lifecycle correctness and content-before-remaining-hardening priority remain. New contextual contracts require fresh technical review; existing 2.8 contracts are already ratified. Synthetic construction can proceed; 10.1 precedes evaluation-material tuning and outcome claims.
+10.1 sets the evaluation protocol before tuning or making outcome claims. Minimum build
+validation applies throughout delivery.
 
 ## Owner decisions — 2026-10-29
 
@@ -285,14 +294,14 @@ Completed 3.1/3.2/9.1 and all other completed history remain unchanged. Add 3.7�
 - **Epic 9 replaced:** docling converts PDF and PPTX files to markdown before ingest; the guides ingester stores them as `Guide` records linked to the catalog. The `Training` record type, training tools (5.3c) and the network-enabled ingest image (8.4) are dropped.
 - **Inputs:** all PDF and PPTX material goes in. Docling may download its models once on a machine with internet access.
 
-## Before starting Story 3.8 — owner note 2026-11-02
+## Pre-3.8 evaluation and grouping decisions — November 2026
 
-Applies to the contextual-understanding work (3.7–3.11, planned on branch `codex/story-3-7-application-context`). Keep this section when that branch is merged.
-
-- **Pre-start check satisfied 2026-11-04:** the owner counted existing agent comparisons as the initial real-task check and instructed proceeding to 3.8. Formal evaluation (10.1) remains incomplete. The owner approved current-agent handoff/offline acceptance; automated adapters are deferred.
-- **Why:** 3.8–3.11 are the expensive part (a configurable model, analysis runs, batch human review, new storage). Nobody has measured whether the guides and samples already ingested (3.1, 3.2, 3.5, 9.x) make agents better, or whether the real gap is elsewhere, such as keyword search missing questions that name no class. A small 10.1 round answers that before the spend.
-- **Order agreed for the work before it:** 9.2 (converted PDFs/decks as full guide records), then close and merge 3.7, then 9.3 when nearer to shipping.
-- **Grouping prerequisite completed 2026-11-04 (owner note 2026-11-03).** Historical issue: 3.7 groups by folder: each `index.xml` main class's package folder is one application and only `src/samples/common` (181 files) is shared. Other shared folders are left unassigned, e.g. `samples/lightspeed/common` (54, includes `LightspeedSample`, the base of most Lightspeed samples), `samples/gxy/common` (44), `samples/lightspeed/javafx/common` (32), `samples/realtime/common` (12); 295 of 1,141 Java files were unassigned on 2024.1.10. Folder names are the wrong signal (a `common` folder can be used across the whole tree). Implemented fix: import-based grouping from the non-static imports 3.1/3.7 already parse: start from each main class, follow `samples.*` imports transitively (wildcards = whole package, same package implicit); files reached by one application are its members, files reached by two or more are shared, the rest stay unassigned. No format change. The real-install import rerun retained 1,141 Java files: 485 unique members, 539 shared and 117 unassigned; the literal-reflection follow-up reached five more sources (544 shared, 112 unassigned) under luciad-import-reachability/2; 46 indexed main classes still have no source in Fusion. Profile/recipe identity changes require repreparation. Static-only/fully-qualified usages, computed/other reflection APIs and resource/configuration dependencies remain limitations. Literal Class.forName references are now followed without loading classes. See [reflection verification](../implementation-artifacts/verification/PRE-3-9-LITERAL-REFLECTION.md) and [initial grouping verification](../implementation-artifacts/verification/PRE-3-9-IMPORT-GROUPING.md). Story 3.9 semantic analysis remains backlog.
+On 2026-11-04 the owner counted the existing agent comparisons as the initial check and directed
+3.8 to proceed. The pre-3.9 grouping work replaced folder-based grouping with reachability from
+sample launchers. The [early import audit](../implementation-artifacts/verification/PRE-3-9-IMPORT-GROUPING.md)
+and [reflection follow-up](../implementation-artifacts/verification/PRE-3-9-LITERAL-REFLECTION.md)
+retain the earlier 1,141-file run. The [roadmap](../../docs/roadmap.md) points to the current
+Lightspeed 2024.0.07 catalogue and evaluation plan.
 
 ## Course correction: usable-first delivery — 2026-10-23
 
@@ -504,8 +513,6 @@ The 17 required relationship types (brief §6, refined by AD-30): `EXTENDS_CLASS
 
 ### Story 2.6: Keep unresolved references explicit, scope traversal to the documented SDK
 
-**Planning disposition:** Backlog; approved prospective scope, implementation not applied.
-
 **Acceptance criteria:**
 
 Persist original token/locator, SDK scope, candidate IDs where applicable, resolution status/kind and reason. Missing/external references remain explicitly unresolved; competing matches remain ambiguous with no selected exact target. Query consumers can retrieve this evidence. A partial record remains usable only if its required provenance is valid. Required recipe dependency failures are distinguished from ordinary unresolved source references. No code outside indexed evidence resolves a guess.
@@ -515,8 +522,6 @@ Persist original token/locator, SDK scope, candidate IDs where applicable, resol
 **Coverage:** FR-10/44/47; AD-4/12/32.
 
 ### Story 2.7: Bounded, cycle-safe relationship traversal
-
-**Planning disposition:** Backlog; approved prospective scope, implementation not applied.
 
 **Acceptance criteria:**
 
@@ -531,8 +536,6 @@ Cycle-safe recursive traversal terminates within depth and visits no node more t
 **Coverage:** FR-11/47; AD-11/12/19/32.
 
 ### Story 2.8: Contract and Verification Freeze
-
-**Planning disposition:** Backlog; approved prospective scope, implementation not applied.
 
 **Acceptance criteria:**
 
@@ -636,8 +639,6 @@ So that a symbol lookup can surface examples that actually use it, without ever 
 
 ### Story 3.3: Apply governance-supplied quality and approval metadata
 
-**Planning disposition:** Backlog; approved prospective scope, implementation not applied.
-
 **Acceptance criteria:**
 
 Read quality and explicit practice approval metadata from governed input. Missing metadata produces no inferred label/approval. Record owner, source and applicable SDK version. Reject attempted candidate promotion or invalid approval records. Reuse this mechanism in 3.4–3.6. Broad technique vocabulary is deferred and does not gate this story.
@@ -649,8 +650,6 @@ Read quality and explicit practice approval metadata from governed input. Missin
 **Approved contextual-ingestion amendment (2026-11-02):** Support reviewed batch-output approval metadata and explicit derived/candidate states under 3.7 contracts. Missing metadata is not approval; the analyzer cannot approve its output.
 
 ### Story 3.4: Compile workflow recipes and required knowledge links
-
-**Planning disposition:** Backlog; approved prospective scope, implementation not applied.
 
 **Acceptance criteria:**
 
@@ -664,11 +663,9 @@ Preserve those procedural fields, compile as Workflow records with `RECIPE` kind
 
 ### Story 3.5: Ingest selected guide sections for the proof
 
-**Planning disposition:** Backlog; approved prospective scope, implementation not applied.
-
 **Acceptance criteria:**
 
-Consume an explicit allowlist of approved local guide pages/sections selected using development tasks. Preserve title, selected ordered prose/snippets, original source/section locator, content hash and linked/unresolved references. Report selection/skips and coverage; never imply the full guide corpus was ingested. Vendor facts may remain without a quality label; authored practices extracted from them need explicit approval. Malformed inputs follow the classified failure policy. Broad guide ingestion is a separate deferred extension.
+Consume an explicit allowlist of approved local guide pages/sections selected using development tasks. Preserve title, selected ordered prose/snippets, original source/section locator, content hash and linked/unresolved references. Report selection/skips and coverage; never imply the full guide corpus was ingested. Vendor facts may remain without a quality label; authored practices extracted from them need explicit approval. Malformed inputs follow the classified failure policy. This acceptance criterion describes the first proof. See the [roadmap](../../docs/roadmap.md#what-can-be-ingested) for the current corpus scope.
 
 **Dependencies / gates:** 2.8; 3.3; 10.1 before curation.
 
@@ -679,8 +676,6 @@ Consume an explicit allowlist of approved local guide pages/sections selected us
 **Approved contextual-ingestion amendment (2026-11-02):** Export bounded selected document context and retained evidence to 3.9; preserve 9.1 Markdown provenance, page/slide locators, source kind and informal-notes distinctions. The parser does not call a model; 3.11 coordinates normal enriched ingestion. Extraction alone is not enriched-workflow completion.
 
 ### Story 3.6: Compile approved engineering practices
-
-**Planning disposition:** Backlog; approved prospective scope, implementation not applied.
 
 **Acceptance criteria:**
 
@@ -693,8 +688,6 @@ Define versioned Markdown/YAML authoring with stable ID, kind, SDK applicability
 **Approved contextual-ingestion amendment (2026-11-02):** Analysis may propose source-backed practice drafts but cannot assign best-practice labels or approval. Compile only reviewed content under existing practice governance.
 
 ### Story 3.7: Preserve application context and freeze contextual contracts
-
-**Planning disposition:** Backlog; owner-approved 2026-11-02, implementation not applied.
 
 As a corpus owner, I want related source files and document sections represented with stable context and a versioned analysis contract, so providers can explain a complete implementation without losing evidence.
 
@@ -710,7 +703,7 @@ As a corpus owner, I want related source files and document sections represented
 
 ### Story 3.8: Prepare analysis with the current coding agent
 
-**Planning disposition:** Owner rescope approved 2026-11-04; current-agent handoff and offline acceptance implemented, verified and independently reviewed. The stable tracker key remains `3-8-run-configurable-analysis-providers`.
+**Owner rescope (2026-11-04):** Use the current coding agent. The tracker key remains `3-8-run-configurable-analysis-providers`.
 
 As a corpus owner, I want my current coding agent to write evidence-cited candidate analysis, so the backend can validate and retain it without an automated provider integration.
 
@@ -728,8 +721,6 @@ As a corpus owner, I want my current coding agent to write evidence-cited candid
 
 ### Story 3.9: Produce grounded concept and implementation knowledge
 
-**Planning disposition:** Backlog; owner-approved 2026-11-02, implementation not applied.
-
 As a coding-agent user, I want guides and sample applications interpreted together with their context, so stored knowledge explains what they teach and how implementations work across files and APIs.
 
 **Acceptance:**
@@ -745,8 +736,6 @@ As a coding-agent user, I want guides and sample applications interpreted togeth
 
 ### Story 3.10: Store and retrieve contextual knowledge through the six tools
 
-**Planning disposition:** Backlog; owner-approved 2026-11-02, implementation not applied.
-
 As a coding agent, I want approved contextual explanations linked to source code, guides and exact APIs in the existing backend, so I can retrieve an implementation rather than reconstruct every application from isolated snippets.
 
 **Acceptance:**
@@ -761,8 +750,6 @@ As a coding agent, I want approved contextual explanations linked to source code
 **Dependencies:** 3.7/3.9; 3.3 approval metadata; existing retrieval/validation/tool foundations. **Coverage:** FR-17/21–24/31/45–47/55; AD-1/5/6/11/15/18/19/31/33/35/37.
 
 ### Story 3.11: Complete the resumable contextual ingestion workflow
-
-**Planning disposition:** Backlog; owner-approved 2026-11-02, implementation not applied.
 
 As a corpus owner, I want normal guide/sample ingestion to coordinate preparation, analysis, review and compilation with truthful status, so complete ingestion means the backend contains usable contextual knowledge.
 
@@ -781,8 +768,6 @@ As a corpus owner, I want normal guide/sample ingestion to coordinate preparatio
 ## Epic 4: Exact and Lexical Retrieval; Gated Semantic Enhancement
 
 ### Story 4.1: Detect and prioritize exact-symbol queries
-
-**Planning disposition:** Backlog; approved prospective scope, implementation not applied.
 
 **Acceptance criteria:**
 
@@ -852,8 +837,6 @@ So that vector search never silently compares embeddings produced under differen
 
 ### Story 4.6: Assemble bounded, cited lexical results
 
-**Planning disposition:** Backlog; approved prospective scope, implementation not applied.
-
 **Acceptance criteria:**
 
 Given exact and lexical candidates, enforce trust/applicability/citation rules, deduplicate by stable record ID, order deterministically and add bounded relationship context. Return truthful exact/lower-bound/unknown count relation, coverage, truncation and build-bound continuation. Filter-only browse is deterministic. Limits apply to internal candidate/traversal/time work and serialized payload. Distinguish not-found/not-indexed/filtered-inapplicable/unavailable-capability outcomes. Test below/above-limit cases and stale cursors. Required lexical enrichment moves from deferred 4.4 here; 4.4 remains backlog and is not done.
@@ -870,8 +853,6 @@ Given exact and lexical candidates, enforce trust/applicability/citation rules, 
 
 ### Story 5.1: Knowledge search and symbol resolution
 
-**Planning disposition:** Backlog; approved prospective scope, implementation not applied.
-
 **Acceptance criteria:**
 
 Implement `search_knowledge` and `resolve_symbol` through shared services. Search supports filters/browse and follow-up IDs/sections; resolve returns scoped exact/ambiguous/unresolved. Test unknown/ambiguous evidence, target 2023.1 with useful 2023.5 source results, explicit source filters and symbol-less content paths.
@@ -884,8 +865,6 @@ Implement `search_knowledge` and `resolve_symbol` through shared services. Searc
 
 ### Story 5.2: Bounded typed relationship tool
 
-**Planning disposition:** Backlog; approved prospective scope, implementation not applied.
-
 **Acceptance criteria:**
 
 Implement only `get_relationships` with typed/family/direction/depth filters and 2.7 budgets. Preserve implementation/subclass capability and evidence. Never imply documentation or bounded traversal is exhaustive.
@@ -895,8 +874,6 @@ Implement only `get_relationships` with typed/family/direction/depth filters and
 **Coverage:** FR-22/47; AD-11/24/32/33/35 as applicable.
 
 ### Story 5.3: Bounded record fetch across supported content
-
-**Planning disposition:** Backlog; approved prospective scope, implementation not applied.
 
 **Acceptance criteria:**
 
@@ -961,8 +938,6 @@ So that I can find every citation-complete record demonstrating a coding techniq
 
 ### Story 5.4: Symbol validation and index status
 
-**Planning disposition:** Backlog; approved prospective scope, implementation not applied.
-
 **Acceptance criteria:**
 
 Retain both, add batch bounds, explicit build/version/schema/coverage/fingerprints and lexical capability status. Unknown/ambiguous inputs never become valid; no-model lexical operation is healthy.
@@ -972,8 +947,6 @@ Retain both, add batch bounds, explicit build/version/schema/coverage/fingerprin
 **Coverage:** FR-24/47; AD-11/24/32/33/35 as applicable.
 
 ### Story 5.5: Streamable HTTP transport
-
-**Planning disposition:** Backlog; approved prospective scope, implementation not applied.
 
 **Acceptance criteria:**
 
@@ -985,8 +958,6 @@ Retain transport `/mcp` and optional stdio. Enforce shared input/output/time lim
 
 ### Story 5.6: Serve validated immutable build handles
 
-**Planning disposition:** Backlog; approved prospective scope, implementation not applied.
-
 **Acceptance criteria:**
 
 Serve only from a validated immutable build. Shared validator runs on startup/reload; each request pins a single build; invalid replacement leaves a valid current build serving or fails clearly on cold start. Depend on minimum 6.1/6.2; no bypass demo accepted as first proof.
@@ -997,8 +968,6 @@ Serve only from a validated immutable build. Shared validator runs on startup/re
 
 ### Story 5.7: Shared six-tool result and error envelope
 
-**Planning disposition:** Backlog; approved prospective scope, implementation not applied.
-
 **Acceptance criteria:**
 
 Implement the 2.8 envelope across all six: stable codes, IDs/kinds, proof, matchedBy, governance/applicability, build/version, coverage/count relation, empty reason and continuation. Content citations required; verdicts not dropped. Run this before individual handlers are accepted. Defaults 10, cap 50 and ≤1 MiB remain; finite batch/query/traversal/time/trace caps are frozen in 2.8. Stale build/version/query cursors reject or explicitly restart, never mix.
@@ -1008,8 +977,6 @@ Implement the 2.8 envelope across all six: stable codes, IDs/kinds, proof, match
 **Coverage:** FR-25/47; AD-11/24/32/33/35 as applicable.
 
 ### Story 5.8: Draft six-tool agent guidance
-
-**Planning disposition:** Backlog; approved prospective scope, implementation not applied.
 
 **Acceptance criteria:**
 
@@ -1023,8 +990,6 @@ Draft guidance as six contracts stabilize, link 7.1 completion and include exter
 
 ### Story 6.1: Immutable builds with shared validation and atomic activation
 
-**Planning disposition:** Backlog; approved prospective scope, implementation not applied.
-
 **Acceptance criteria:**
 
 Use shared validator; reject invalid SDK/schema/governance/dependencies and build-invalidating outcomes. Serialize competing writers; publish only sealed builds. Interrupted staging/activation and in-flight readers follow frozen recovery rules.
@@ -1036,8 +1001,6 @@ Use shared validator; reject invalid SDK/schema/governance/dependencies and buil
 **Approved contextual-ingestion amendment (2026-11-02):** Validate contextual output/source/approval digests and reviewed derived classification through the shared policy; keep failed or unapproved preparation outside active builds.
 
 ### Story 6.2: Reject incompatible builds on every entry path
-
-**Planning disposition:** Backlog; approved prospective scope, implementation not applied.
 
 **Acceptance criteria:**
 
@@ -1051,8 +1014,6 @@ Apply same rejection policy at validation, activation, startup, reload, rollback
 
 ### Story 6.3: Reader-safe rollback and retention
 
-**Planning disposition:** Backlog; approved prospective scope, implementation not applied.
-
 **Acceptance criteria:**
 
 Revalidate runtime compatibility before rollback and pin readers safely. Retain current/previous per policy; no deletion while in use. Preserve explicit version default. Retain at least current and previous compatible builds where storage allows; side-by-side versions use an explicit default and never mixed query scope.
@@ -1062,8 +1023,6 @@ Revalidate runtime compatibility before rollback and pin readers safely. Retain 
 **Coverage:** FR-28/46; AD-11/24/32/33/35 as applicable.
 
 ### Story 6.4: Manifest-complete backups and validated restore
-
-**Planning disposition:** Backlog; approved prospective scope, implementation not applied.
 
 **Acceptance criteria:**
 
@@ -1076,8 +1035,6 @@ Validate completeness against the manifest/profile; explicitly absent model in l
 **Approved contextual-ingestion amendment (2026-11-02):** Include all manifest-required frozen contextual evidence and approval assets in backup/restore; provider credentials are not backup assets.
 
 ### Story 6.5: Shared diagnostics and service conformance
-
-**Planning disposition:** Backlog; approved prospective scope, implementation not applied.
 
 **Acceptance criteria:**
 
@@ -1093,8 +1050,6 @@ CLI diagnostics and MCP use the same query/proof/validation services and produce
 
 ### Story 7.1: Ship the agent SKILL.md
 
-**Planning disposition:** Backlog; approved prospective scope, implementation not applied.
-
 **Acceptance criteria:**
 
 Complete 5.8 with six-tool retrieve → resolve → context/relationships → generate → check → external compile/test → repair guidance. Include one worked display-a-point sequence, exact constructors/overloads, concrete implementation navigation, approved examples and recipe applicability/dependency checks. Use only actual tool names and MCP-returned SDK APIs; report unresolved and untested outcomes honestly. Policy is usable in first-proof evaluation.
@@ -1106,8 +1061,6 @@ Complete 5.8 with six-tool retrieve → resolve → context/relationships → ge
 **Approved contextual-ingestion amendment (2026-11-02):** Explain retrieval of contextual records and source evidence through existing tools, distinguishing interpretations from exact API proof.
 
 ### Story 7.2: Guarantee typed citations on primary content
-
-**Planning disposition:** Backlog; approved prospective scope, implementation not applied.
 
 **Acceptance criteria:**
 
@@ -1138,8 +1091,6 @@ So that the deployed image can't be pulled from a registry, escalate privileges,
 **Approved contextual-ingestion amendment (2026-11-02):** Preparation workers, paid-agent clients, provider credentials and model services are not dependencies of the serving image.
 
 ### Story 8.2: Air-gap transfer bundle
-
-**Planning disposition:** Backlog; approved prospective scope, implementation not applied.
 
 **Acceptance criteria:**
 
@@ -1257,8 +1208,6 @@ First-proof decision and human-governed correction loop; no measured outcome is 
 
 ### Story 10.1: Freeze the evaluation protocol and task set
 
-**Planning disposition:** Backlog; approved prospective scope, implementation not applied.
-
 **Acceptance criteria:**
 
 Curate 20–30 representative Luciad tasks and source evidence within existing handling rules; partition development/held-out before corpus selection. Freeze success rubric, improvement rule, treatment controls, repeat policy and budgets. Keep held-out gold answers/scoring inaccessible to the agent and corpus authors; development tasks alone guide curation/tuning. Owners approve thresholds before trials. Retain retrieval diagnostics alongside outcome metrics; no invented claim of success.
@@ -1272,8 +1221,6 @@ Curate 20–30 representative Luciad tasks and source evidence within existing h
 **Approved contextual-ingestion amendment (2026-11-02):** Predeclare extraction-only versus context-enriched comparisons, grounding/grouping metrics and preparation-cost accounting; analysis cannot access held-out gold.
 
 ### Story 10.2: Build the controlled external evaluation harness
-
-**Planning disposition:** Backlog; approved prospective scope, implementation not applied.
 
 **Acceptance criteria:**
 
@@ -1289,8 +1236,6 @@ Run unaided, exact+lexical, then relationship/example/practice treatments with t
 
 ### Story 10.3: Evaluate outcomes and decide expansion
 
-**Planning disposition:** Backlog; approved prospective scope, implementation not applied.
-
 **Acceptance criteria:**
 
 Execute the frozen suite, include all failures and uncertainty, compare to the unaided baseline, and apply the predeclared decision rule. Report coverage and measurement limitations. Propose vectors, corpora or specialized tools only when a diagnosed gap and controlled comparison justify them without breaking safety gates.
@@ -1302,8 +1247,6 @@ Execute the frozen suite, include all failures and uncertainty, compare to the u
 **Approved contextual-ingestion amendment (2026-11-02):** Report contextual benefit and failures under the predeclared rubric; valid structured analysis or successful ingestion alone proves no answer-quality gain.
 
 ### Story 10.4: Govern corrections and retain regressions
-
-**Planning disposition:** Backlog; approved prospective scope, implementation not applied.
 
 **Acceptance criteria:**
 
