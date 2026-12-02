@@ -1,9 +1,10 @@
 # Roadmap — the whole picture on one page
 
-Start here for the corpus, delivery order and parked ideas. Check the sprint tracker, the relevant
-Work Item and any unmerged feature branches before reporting progress. Use the configured build's
-ingestion report and catalogue to verify what's actually loaded. **Update this page when corpus
-coverage, delivery order or a Work Item's status changes.** Last refreshed 2026-12-02.
+Start here for ingestion capabilities, corpus coverage, delivery order and parked ideas. Check the
+sprint tracker, the relevant Work Item and any unmerged feature branches before reporting progress.
+Use the configured build's ingestion report and catalogue to verify what's actually loaded.
+**Update this page when ingestion capabilities, corpus coverage, the delivery order or a Work Item's
+status changes.** Last refreshed 2026-12-02.
 
 ## What it is
 
@@ -11,6 +12,34 @@ A local server that helps a coding agent write correct Luciad code. The goal agr
 is to cover the whole SDK and its related documentation, then use a model to explain how the SDK
 works. Serve those explanations through MCP with citations to the original files, lines, sections
 or slides. Serving runs offline.
+
+## What can be ingested
+
+### Ingest now
+
+- **Luciad Javadoc HTML** goes in directly.
+- **Java sample code and training exercises** go in as Java examples.
+- **HTML guides and tutorials** go in through the guide allowlist. This includes all 929 Lightspeed
+  articles.
+- **Markdown guides** go in through the guide allowlist.
+- **Sample configuration files** (`.cfg`, `.xml`, `.properties`) are retained during preparation as
+  sample-analysis context only.
+
+### Convert first
+
+- **PDFs and PowerPoint decks** go in as guides after Docling converts them to Markdown. Add the
+  converted files to the guide allowlist.
+
+### Still to build
+
+- **Team workflow recipes and engineering practices.** Their text can already go in as Markdown
+  guides. Import as approved recipes or practices is still pending (3.3, 3.4, 3.6).
+- **Generated explanations of whole sample apps.** The app can prepare and check them. Publishing
+  them with two-way API links is still pending (3.10).
+- **SDK JARs and decompiled classes.** Ingestion is unsupported. Decompiled output is parked as a
+  future debugging source.
+
+[Ingest and conversion instructions](server-guide.md)
 
 ## What's actually ingested
 
