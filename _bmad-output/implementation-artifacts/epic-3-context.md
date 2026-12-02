@@ -49,6 +49,10 @@ explanations of what guides teach and how sample applications work across files 
 
 ## Cross-Story Dependencies
 
+- Load installed Java samples and HTML articles through the existing importers, then validate the
+  build and publish a single owner-approved batch of linked explanations through the six MCP tools.
+  Run the real coding task with those explanations available. Compare with direct file lookup and
+  MCP source retrieval before expanding analysis across the full SDK.
 - 3.9 depends on 3.7/3.8. Guide inputs come from 3.5 and converted guides from 9.1/9.2. The
   [Lightspeed sample catalogue](analysis/lightspeed-2024.0.07-catalogue/catalogue.md) supplies the grouping evidence for analysis.
 - 3.10 depends on 3.7/3.9 and on 3.3 approval metadata. 3.11 depends on 3.8/3.9/3.10 and the existing guide/conversion path, and must reuse Docling output and completed analysis rather than reconverting or redoing unchanged work.
