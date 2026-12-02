@@ -97,6 +97,7 @@ public final class LuceneLexicalIndex implements LexicalIndex {
             var sections=source.sections(r.id(),offset,SECTION_BATCH);
             if(sections.size()>SECTION_BATCH || offset+sections.size()>DocumentationPayload.MAX_SECTIONS)throw new IllegalStateException("SOURCE_SECTION_LIMIT");
             for(var section:sections) {
+                if (r.recordType()==KnowledgeRecord.RecordType.EXPLANATION && !section.id().equals("explanation")) continue;
                 addSegment(d,section.id(),"title",section.title());
                 if(r.recordType()==KnowledgeRecord.RecordType.EXAMPLE)for(String token:camel(section.title()))exact(d,"camel",token);
                 for(var block:section.blocks()) {
@@ -155,7 +156,14 @@ public final class LuceneLexicalIndex implements LexicalIndex {
             request.priorityRecordIds().forEach(id->words.add(new TermQuery(new Term("id",id)),BooleanClause.Occur.SHOULD));
             words.setMinimumNumberShouldMatch(1);all.add(words.build(),BooleanClause.Occur.MUST);
         }
-        request.filters().forEach((k,v)->all.add(new TermQuery(new Term(k,v)),BooleanClause.Occur.FILTER));return all.build();
+        request.filters().forEach((key, value) -> {
+            if (key.equals("knowledgeKind") && value.contains(",")) {
+                var kinds = new BooleanQuery.Builder();
+                for (String kind : value.split(",")) kinds.add(new TermQuery(new Term(key,kind)),BooleanClause.Occur.SHOULD);
+                all.add(kinds.build(),BooleanClause.Occur.FILTER);
+            } else all.add(new TermQuery(new Term(key,value)),BooleanClause.Occur.FILTER);
+        });
+        return all.build();
     }
     /** Treat the two prose fields as one statistical population; rarity in notes must not cancel their lower boost. */
     private static final class SharedProseSearcher extends IndexSearcher {

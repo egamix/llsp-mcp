@@ -33,7 +33,8 @@ final class RuntimeCommands {
                     com.fasterxml.jackson.databind.JsonNode report;
                     try(var in=Files.newInputStream(output.resolve(build).resolve("ingestion-report.json"))) { report=Wire.parse(in.readNBytes(Wire.MAX_REPORT_BYTES+1),Wire.MAX_REPORT_BYTES); }
                     catch(java.io.IOException e) { throw new IllegalStateException("BUILD_INVALID: REPORT_UNAVAILABLE"); }
-                    var manifest=com.luciadmcp.knowledge.domain.IndexManifest.withDocumentation(build,sdk,report.path("toolchainFingerprint").asText());
+                    boolean explanations=Files.isDirectory(staging.resolve(com.luciadmcp.knowledge.cli.preparation.ApprovedAnalysis.DIRECTORY));
+                    var manifest=com.luciadmcp.knowledge.domain.IndexManifest.withDocumentation(build,sdk,report.path("toolchainFingerprint").asText(),explanations);
                     var result=new PipelineResult(context,manifest,Set.of(),List.of(),false,false);
                     Path path=repo.publish(result);out.println("PUBLISHED "+path.getFileName());
                 }

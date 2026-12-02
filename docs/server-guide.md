@@ -106,6 +106,24 @@ cli ingest --javadoc "<install>/docs/reference/LuciadLightspeed" --samples "<ins
 - `--out`: a staging folder outside every input folder.
 - `--sdk-version`: the version label stored with every record; agents see it in citations.
 
+### Include an approved explanation batch
+
+Review the proposed claims and their cited lines before publication. Record the authorized
+owner's decision in an [analysis approval](contracts/analysis-approval.schema.json) with version
+`analysis-approval/1` and the exact `owner`, `outputDigest`, `contextDigest` and `evidenceDigest`.
+Supply the frozen context directory, package and approval together.
+
+```powershell
+cli ingest --javadoc "<install>/docs/reference/LuciadLightspeed" --samples "<install>/samples/src" --guides <guides-dir> --out <staging-dir> --sdk-version 2024.0.07 --analysis-context <frozen-context-dir> --analysis-package <package.json> --analysis-approval <approval.json>
+```
+
+Stage the SDK's HTML articles and converted Markdown decks under that one guide root, and
+allowlist both sets. Preserve the decks' paths relative to the frozen guide root. The Java
+citations use paths relative to `samples/src`. The compiler checks every cited range against
+the frozen bytes and the staged documentation. It uses the staged Javadoc catalog for exact
+API links. Ambiguous and unresolved mentions remain available as cited notes in `get_record`.
+An invalid or ungrounded batch aborts staging before publication.
+
 A full LuciadLightspeed SDK (about 17,600 pages and 2,000 sample files) takes 20–30 minutes.
 Problems in individual pages or samples, such as members without a description or a sample that
 doesn't parse, are recorded in the report and the run continues; add
@@ -126,6 +144,8 @@ cli serve
 - `publish-staged` checks the build and copies it into `indexRoot` as an immutable bundle. Run
   `cli validate 2024.0 <buildId>` to re-check a published bundle at any time.
 - `activate` points the server at that bundle.
+- Explanation builds use storage schema 5. Use the matching runtime for publishing, activation
+  and serving. The active pointer changes only after bundle admission succeeds.
 - `serve` prints `Luciad MCP listening at http://127.0.0.1:8766/mcp` when ready. On a full SDK,
   startup takes about a minute while it validates the bundle. Logs go to stderr.
 
@@ -142,10 +162,17 @@ other `Host`/`Origin` headers). Run one server per port.
 `cli query <tool> '<json>'` runs one tool call against the active build, the same as an agent would:
 
 ```powershell
-cli query index_status '{"contractVersion":"read-tools/2"}'
-cli query search_knowledge '{"contractVersion":"read-tools/2","query":"dashed line style"}'
-cli query resolve_symbol '{"contractVersion":"read-tools/2","symbol":"TLspShapeLayerBuilder"}'
+cli query index_status '{"contractVersion":"read-tools/3"}'
+cli query search_knowledge '{"contractVersion":"read-tools/3","query":"custom styler","kinds":["DERIVED_EXPLANATION"]}'
+cli query resolve_symbol '{"contractVersion":"read-tools/3","symbol":"TLspShapeLayerBuilder"}'
+cli query get_relationships '{"contractVersion":"read-tools/3","seed":"TLspShapeLayerBuilder","family":"CONTEXTUAL","direction":"IN","types":["EXPLAINS_API"]}'
 ```
+
+Fetch an explanation ID with `get_record` and `includeContent: true` to read the explanation,
+the retained source excerpts and their citations. Follow section links for individual claim
+and API-mention evidence. Converted deck citations include the original slide range and
+whether the cited lines contain speaker notes. Use the explanation's ID with `direction: "OUT"`
+and `family: "CONTEXTUAL"` to find exact API links and cited sample records.
 
 Each `query` validates the bundle first, so on a full SDK it takes about a minute; use a connected
 agent for interactive testing. In Windows PowerShell 5.1, passing JSON with double quotes to a

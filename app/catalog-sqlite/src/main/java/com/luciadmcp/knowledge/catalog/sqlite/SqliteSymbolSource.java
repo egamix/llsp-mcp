@@ -140,6 +140,32 @@ public final class SqliteSymbolSource implements SymbolSource, DocumentationSour
             }
         } catch(SQLException e) { throw new SymbolSourceException(BUILD_UNAVAILABLE,"Pinned page read failed",e); }
     }
+    /** Source records kept in the canonical store for precisely these input bytes. */
+    public synchronized List<KnowledgeRecord> evidenceRecords(String path, String hash, KnowledgeRecord.RecordType type) {
+        try(var p=db.prepareStatement("SELECT d.metadata FROM documentation d JOIN knowledge_records k USING(record_id)"
+                + " WHERE k.sdk_version=? AND k.source_path=? AND k.record_type=? AND d.source_hash=? ORDER BY k.record_id LIMIT 10001")) {
+            p.setString(1,binding.sdkVersion());p.setString(2,path);p.setString(3,type.name());p.setString(4,hash);
+            var found=new ArrayList<KnowledgeRecord>();
+            try(var r=p.executeQuery()) {
+                while(r.next()) {
+                    if(found.size()==10000)throw new IllegalStateException("EVIDENCE_RECORD_LIMIT");
+                    found.add(SqliteDocumentationStore.decodeMetadata(DocumentationCodec.decode(r.getBytes(1))));
+                }
+            }
+            return List.copyOf(found);
+        }catch(SQLException e) { throw new IllegalStateException("Could not read cited source records",e); }
+    }
+
+    public synchronized List<String> explanationIds() {
+        try(var p=db.prepareStatement("SELECT record_id FROM knowledge_records WHERE sdk_version=? AND record_type='EXPLANATION' ORDER BY record_id LIMIT 10001")) {
+            p.setString(1,binding.sdkVersion());
+            var found=new ArrayList<String>();
+            try(var r=p.executeQuery()) { while(r.next())found.add(r.getString(1)); }
+            if(found.size()>10000)throw new IllegalStateException("EXPLANATION_LIMIT");
+            return List.copyOf(found);
+        }catch(SQLException e) { throw new IllegalStateException("Could not read explanation records",e); }
+    }
+
     @Override public synchronized void close() {
         closed=true;
         try { db.close(); }catch(SQLException e) { throw new SymbolSourceException(BUILD_UNAVAILABLE,"Source close failed",e); }

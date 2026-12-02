@@ -1,6 +1,8 @@
 # luciad MCP tool reference
 
-All six tools are read-only. Every request needs `"contractVersion": "read-tools/2"`.
+All six tools are read-only. Requests below use `"contractVersion": "read-tools/3"`. If the
+server advertises only `read-tools/2`, use its version for SDK, sample and guide lookups.
+Check `index_status` for the active build's `approved-explanations` capability.
 
 ## Fields every request accepts
 
@@ -31,8 +33,8 @@ possible; use resolve_symbol for signature discovery or disambiguation.
 | `coverage` | `{complete, reason}`: whether the ingested docs are complete |
 
 Records (search hits, resolve matches, fetched records) share one shape:
-`recordId`, `recordType` (`API`, `NARRATIVE`, `EXAMPLE`, `GUIDE`, …), `symbol` (encoded coordinate,
-null for examples, guides and narratives), `proof`, `matchedBy` (`COORDINATE`, `ALIAS`, `LEXICAL`, …),
+`recordId`, `recordType` (`API`, `NARRATIVE`, `EXAMPLE`, `GUIDE`, `EXPLANATION`, …), `symbol` (encoded coordinate,
+null for examples, guides, explanations and narratives), `proof`, `matchedBy` (`COORDINATE`, `ALIAS`, `LEXICAL`, …),
 `citations[]` with `locator` = `{relativePath, anchor, lines: {first, last}, section, …}`, and `snippet`.
 
 `GUIDE` records are one section of an allowlisted guide file under `--guides`: an SDK article
@@ -44,18 +46,25 @@ Markdown lines locate the frozen conversion artifact. Speaker notes are informal
 labelled `notes`, searchable with lower weight than equivalent slide text. The section title
 is `Article > Heading`. Source extraction does not establish approval of contextual explanations.
 
+An `EXPLANATION` is reviewed derived knowledge with `knowledgeKind: "DERIVED_EXPLANATION"`.
+Its governance names the approving owner and binds the frozen package, context and evidence.
+The explanation section contains prose and API mention notes. Links in those blocks point
+to evidence section IDs or exact API record IDs. Evidence sections contain the cited source
+excerpts and include `sourceEvidence` with source ID, SHA-256 and notes coverage.
+
 Records and relationship summaries expose `sourceKind`: `guide`, `pdf`, `slide-deck`, or null
 for non-guides. Available source kinds depend on the active build.
 
 ## search_knowledge
 
 ```json
-{"contractVersion":"read-tools/2","query":"create a lightspeed layer for vector shapes","pageSize":10}
+{"contractVersion":"read-tools/3","query":"create a lightspeed layer for vector shapes","pageSize":10}
 ```
 - `query`: plain words, a class name or `Type#member`. An exact type/member name is ranked first
   (`matchedBy: COORDINATE`).
 - `mode`: `LEXICAL` (default) or `BROWSE` (empty query, list records).
-- `kinds`: optional filter on knowledge kind (`AUTHORITATIVE_FACT`, `EXPERT_APPROVED_PRACTICE`, `RECIPE`).
+- `kinds`: optional filter on knowledge kind (`AUTHORITATIVE_FACT`, `EXPERT_APPROVED_PRACTICE`,
+  `RECIPE`, `DERIVED_EXPLANATION`).
 - `sourceKind`: optional source filter, `guide`, `pdf`, or `slide-deck`; works in lexical and
   browse modes. Omit it when the task does not require a particular source kind.
 - `data.hits[]`: records with a `snippet`. Common words make `counts.relation` `LOWER_BOUND`;
@@ -64,7 +73,7 @@ for non-guides. Available source kinds depend on the active build.
 ## resolve_symbol
 
 ```json
-{"contractVersion":"read-tools/2","symbol":"TLspShapeLayerBuilder#newBuilder()"}
+{"contractVersion":"read-tools/3","symbol":"TLspShapeLayerBuilder#newBuilder()"}
 ```
 - Accepts a fully qualified name (`com.luciad.shape.ILcdShape`), a simple type name
   (`ILcdShape`), or `Type#member(paramTypes)` / `Type.member`. Nested types work as Java source writes
@@ -77,7 +86,7 @@ for non-guides. Available source kinds depend on the active build.
 ## get_record
 
 ```json
-{"contractVersion":"read-tools/2","recordIds":["<id1>","<id2>"],"includeContent":true}
+{"contractVersion":"read-tools/3","recordIds":["<id1>","<id2>"],"includeContent":true}
 ```
 - `recordIds`: IDs from any other tool's results (batch them).
 - `includeContent`: `false` (default) returns section titles only, which is cheap for seeing what records are.
@@ -96,18 +105,22 @@ for non-guides. Available source kinds depend on the active build.
   `get_relationships` or the list sections only when you need the implementers.
 - Example records: optional `summary` (the sample's Javadoc), a `context` block naming the parent
   class record (for method records), `luciad imports` (class records), and `source` (the code, `CODE`).
+- Explanation records: `explanation` contains the reviewed claim and mention notes. Evidence
+  sections carry source paths, exact inclusive line ranges and any original deck page or slide
+  positions. Follow each block's `links[].originalTarget` to the relevant section ID or exact API record ID.
 - `sectionContinuation`: more sections of a very large record; pass the response `continuation`.
 
 ## get_relationships
 
 ```json
-{"contractVersion":"read-tools/2","seed":"com.luciad.view.lightspeed.style.TLspLineStyle","direction":"IN","types":["CONSTRUCTS","CALLS","USES_TYPE"]}
+{"contractVersion":"read-tools/3","seed":"com.luciad.view.lightspeed.style.TLspLineStyle","direction":"IN","types":["CONSTRUCTS","CALLS","USES_TYPE"]}
 ```
 - `seed`: a canonical key (`com.luciad.x.Type`, `com.luciad.x.Type#member(params)`), a record ID
-  (API or example), or any name `resolve_symbol` accepts. Ambiguous seeds return no edges.
+  (API, example, guide or explanation), or any name `resolve_symbol` accepts. Ambiguous seeds return no edges.
 - `direction`: `OUT` (default) = what the seed points to; `IN` = what points to the seed; `BOTH`.
 - `mode`: `DIRECT` (default, one hop) or `RECURSIVE` with `depth` (1–8, default 3).
-- `types` (any subset; empty = all):
+- `family` defaults to `SDK`. Omit `types` to traverse all types in the selected family.
+- `SDK` types:
   - Javadoc structure: `EXTENDS_CLASS`, `EXTENDS_INTERFACE`, `IMPLEMENTS`, `IMPLEMENTED_BY`,
     `DIRECT_SUBCLASS`, `RETURN_TYPE`, `PARAMETER_TYPE`, `CONSTRUCTOR_PARAMETER_TYPE`,
     `THROWS_TYPE`, `FIELD_TYPE`, `OVERRIDES`, `SPECIFIED_BY`, `SEE_ALSO`.
@@ -115,8 +128,10 @@ for non-guides. Available source kinds depend on the active build.
   - Guides: `SEE_ALSO` from a guide record ID to each catalog symbol the section names exactly
     (a Javadoc link, a fully qualified name, or a simple name only one type has). Ambiguous and
     unknown names get no edge.
+- For `family: "CONTEXTUAL"` use `EXPLAINS_API` and `CITES_SAMPLE`. Use `direction: "IN"`
+  from an API or example to find explanations, or `direction: "OUT"` from an explanation.
 - `data.nodes[]`: keys reached; `data.edges[]`: `{edgeId, sourceId, targetId, type, proof}`.
-  Keys are canonical keys for SDK symbols and record IDs for examples and guides.
+  Keys are canonical keys for SDK symbols and record IDs for examples, guides and explanations.
 - `data.nodeSummaries[]`: one per node, same order: `{key, recordId, recordType, kind, signature,
   summary, locator}`. `signature` is the Javadoc signature (examples: the type/member name;
   guides: the section title), `summary` the first sentence of the description (examples: the
@@ -135,7 +150,7 @@ for non-guides. Available source kinds depend on the active build.
 ## check_symbols
 
 ```json
-{"contractVersion":"read-tools/2","symbols":["TLcdLonLatPoint","ILcdShape#contains2D(double,double)","TLspShapeLayerBuilder#newBuilder()"]}
+{"contractVersion":"read-tools/3","symbols":["TLcdLonLatPoint","ILcdShape#contains2D(double,double)","TLspShapeLayerBuilder#newBuilder()"]}
 ```
 - Up to 50 names per call, in the same formats as `resolve_symbol`.
 - `data.verdicts[]`: `{input, proof, selectedRecordId, candidateRecordIds, reason}`.
@@ -144,7 +159,7 @@ for non-guides. Available source kinds depend on the active build.
 ## index_status
 
 ```json
-{"contractVersion":"read-tools/2"}
+{"contractVersion":"read-tools/3"}
 ```
 - `data`: `sdkVersion`, `buildId`, `state` (`ACTIVE`), `capabilities`, `mode` (`LEXICAL`),
   `coverage` `{pages, records, sections}` counts, and contract/schema versions.

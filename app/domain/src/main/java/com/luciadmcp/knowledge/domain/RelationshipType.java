@@ -24,5 +24,9 @@ public enum RelationshipType {
     USES_TYPE,
     CONSTRUCTS,
     CALLS,
-    WORKFLOW_REQUIRES
+    WORKFLOW_REQUIRES,
+    EXPLAINS_API,
+    CITES_SAMPLE;
+
+    public boolean contextual() { return this == EXPLAINS_API || this == CITES_SAMPLE; }
 }

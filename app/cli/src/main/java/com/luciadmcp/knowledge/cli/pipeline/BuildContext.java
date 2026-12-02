@@ -35,7 +35,12 @@ import java.util.stream.Stream;
  * @param stagingDir       coordinator-owned, build-scoped staging directory (checkpoint lives here)
  * @param sdkVersion       the SDK version this build is scoped to (AD-12); every catalog row carries it
  */
-public record BuildContext(String buildId, String sealedInputDigest, Path stagingDir, String sdkVersion) {
+public record BuildContext(String buildId, String sealedInputDigest, Path stagingDir, String sdkVersion,
+        java.util.Optional<com.luciadmcp.knowledge.cli.preparation.ApprovedAnalysis> analysis) {
+
+    public BuildContext(String buildId, String sealedInputDigest, Path stagingDir, String sdkVersion) {
+        this(buildId, sealedInputDigest, stagingDir, sdkVersion, java.util.Optional.empty());
+    }
 
     /** Fixed name of the build-scoped catalog file under {@link #catalogDbPath()}. */
     public static final String CATALOG_DB_FILE = "catalog.sqlite";
@@ -118,6 +123,9 @@ public record BuildContext(String buildId, String sealedInputDigest, Path stagin
         java.util.Optional<String> explicitVersion = args.sdkVersion().filter(v -> !v.isBlank());
         ordered.add("sdkVersion=" + explicitVersion.orElse("<absent>"));
         String sdkVersion = explicitVersion.orElse(IngestPipelineRunner.STUB_SDK_VERSION);
+        var analysis = args.analysis().map(input ->
+                com.luciadmcp.knowledge.cli.preparation.ApprovedAnalysis.open(input, sdkVersion));
+        analysis.ifPresent(batch -> ordered.addAll(batch.identityFields()));
 
         // Fold in the bytes of every input file under each input root (never the out destination).
         hashRootFiles(ordered, "javadoc", args.javadoc());
@@ -129,7 +137,7 @@ public record BuildContext(String buildId, String sealedInputDigest, Path stagin
         String digest = ContentHashes.digest("build/1", ordered);
         String buildId = "b-" + digest;
         Path stagingDir = args.out().resolve(".staging").resolve(buildId);
-        return new BuildContext(buildId, digest, stagingDir, sdkVersion);
+        return new BuildContext(buildId, digest, stagingDir, sdkVersion, analysis);
     }
 
     /**

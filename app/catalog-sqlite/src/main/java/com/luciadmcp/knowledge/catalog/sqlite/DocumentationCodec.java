@@ -68,8 +68,13 @@ final class DocumentationCodec {
             for(int l=0;l<links;l++) refs.add(new DocumentationPayload.Link(c.next(),c.next(),c.next(),c.locator()));
             blocks.add(new DocumentationPayload.Block(kind,label,text,refs,table,items,ordered));
         }
+        Optional<DocumentationPayload.Citation> citation=Optional.empty();
+        if(c.index<c.fields.size()) {
+            if(!"explanation-citation/1".equals(c.next()))throw new IllegalArgumentException("CORRUPT_CONTENT");
+            citation=Optional.of(new DocumentationPayload.Citation(c.next(),c.next(),c.next()));
+        }
         if(c.index!=c.fields.size()) throw new IllegalArgumentException("CORRUPT_CONTENT");
-        var section=new DocumentationPayload.Section(id,title,locator,blocks);
+        var section=new DocumentationPayload.Section(id,title,locator,blocks,citation);
         if(!Arrays.equals(bytes,section(section))) throw new IllegalArgumentException("CORRUPT_CONTENT");
         return section;
     }

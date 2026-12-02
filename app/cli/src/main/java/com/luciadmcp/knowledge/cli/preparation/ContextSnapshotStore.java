@@ -109,6 +109,24 @@ public final class ContextSnapshotStore implements ContextStore {
             return store;
         }catch(IOException e) { throw new UncheckedIOException("CONTEXT_UNAVAILABLE",e); }
     }
+    /** Published snapshots retain only byte sources required by the approved analysis. */
+    static ContextSnapshotStore openRetained(Path directory) {
+        try {
+            var context = read(directory.resolve("manifest.json"), PreparationContext.class, MAX_BYTES);
+            return new ContextSnapshotStore(directory, context);
+        } catch (IOException e) {
+            throw new UncheckedIOException("RETAINED_CONTEXT_UNAVAILABLE", e);
+        }
+    }
+    void retain(Path target, Set<String> sources) throws IOException {
+        Path sourceDir = target.resolve("sources");
+        Files.createDirectories(sourceDir);
+        var written = new HashSet<String>();
+        for (var unit : context.units())
+            if (sources.contains(unit.id()) && written.add(unit.sourceHash()))
+                Files.write(sourceDir.resolve(unit.sourceHash()), blob(unit));
+        Files.write(target.resolve("manifest.json"), bytes(context));
+    }
     private byte[] blob(Unit unit) {
         try {
             Path path=directory.resolve("sources").resolve(unit.sourceHash());

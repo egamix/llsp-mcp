@@ -4,6 +4,7 @@ import com.luciadmcp.knowledge.catalog.sqlite.SqliteCatalogStore;
 import com.luciadmcp.knowledge.catalog.sqlite.SqliteRelationshipStore;
 import com.luciadmcp.knowledge.cli.IngestArguments;
 import com.luciadmcp.knowledge.cli.IngestPipeline;
+import com.luciadmcp.knowledge.cli.preparation.ExplanationCompiler;
 import com.luciadmcp.knowledge.domain.ContentHashes;
 import com.luciadmcp.knowledge.domain.IndexManifest;
 import com.luciadmcp.knowledge.ingest.javadoc.JavadocCatalogSource;
@@ -57,9 +58,9 @@ public final class IngestPipelineRunner implements IngestPipeline {
     // (parser/schema in Epic 2, normalizer/relationship-rules in Epic 3, embedding config in Epic 4);
     // they are distinct stub identifiers now so the fingerprint is a genuine function of five inputs.
     static final String STUB_PARSER_VERSION = "javadoc-parser/3";
-    static final String STUB_SCHEMA_VERSION = "schema/4";
+    static final String STUB_SCHEMA_VERSION = "schema/5";
     static final String STUB_NORMALIZER_VERSION = "qualified-normalizer/1";
-    static final String STUB_RELATIONSHIP_RULES_VERSION = "relationship-rules/1";
+    static final String STUB_RELATIONSHIP_RULES_VERSION = "relationship-rules/2";
     static final String STUB_EMBEDDING_CONFIG_ID = "embedding/disabled";
 
     /** Fixed name of the machine-readable report, under the per-build output directory. */
@@ -146,7 +147,16 @@ public final class IngestPipelineRunner implements IngestPipeline {
                             ctx -> com.luciadmcp.knowledge.catalog.sqlite.SqliteDocumentationStore.batchedWriter(ctx.catalogDbPath()),
                             ctx -> { try (var store = new SqliteCatalogStore(ctx.catalogDbPath())) { return store.allRecords(); } },
                             ctx -> SqliteRelationshipStore.batchedWriter(ctx.catalogDbPath()));
-                    yield (ctx, failures) -> { examples.execute(ctx, failures); guides.execute(ctx, failures); };
+                    yield (ctx, failures) -> {
+                        examples.execute(ctx, failures);
+                        guides.execute(ctx, failures);
+                        if (ctx.analysis().isPresent()) try {
+                            ExplanationCompiler.stage(ctx);
+                        } catch (java.io.IOException | RuntimeException e) {
+                            failures.accept(StageFailure.of(PipelineStage.EXAMPLES_WORKFLOWS,
+                                    FailureSeverity.BUILD_INVALIDATING, "EXPLANATION_COMPILATION_FAILED: " + e.getMessage()));
+                        }
+                    };
                 }
                 case LEXICAL_INDEX -> new LexicalIndexStage();
                 case VALIDATION -> new BuildValidationStage(new com.luciadmcp.knowledge.domain.StandardBuildValidator(), ctx -> openBuildCatalog(ctx));
@@ -163,7 +173,7 @@ public final class IngestPipelineRunner implements IngestPipeline {
     }
 
     private static SqliteCatalogStore openBuildCatalog(BuildContext context, SqliteCatalogStore store) {
-        try { store.bindManifest(IndexManifest.withDocumentation(context.buildId(),context.sdkVersion(),com.luciadmcp.knowledge.domain.ContentHashes.runtimeFingerprint())); return store; }
+        try { store.bindManifest(IndexManifest.withDocumentation(context.buildId(),context.sdkVersion(),ContentHashes.runtimeFingerprint(),context.analysis().isPresent())); return store; }
         catch(RuntimeException e) { store.close(); throw e; }
     }
 
@@ -196,7 +206,7 @@ public final class IngestPipelineRunner implements IngestPipeline {
         // when no --sdk-version is supplied — the persisted path uses the real value.
         IndexManifest manifest =
                 unsupported.isEmpty() ? new IndexManifest(context.buildId(), context.sdkVersion(), toolchainFingerprint)
-                        : IndexManifest.withDocumentation(context.buildId(), context.sdkVersion(), toolchainFingerprint);
+                        : IndexManifest.withDocumentation(context.buildId(), context.sdkVersion(), toolchainFingerprint, context.analysis().isPresent());
 
         List<StageFailure> collected = new ArrayList<>();
         PipelineStage[] all = PipelineStage.values();

@@ -4,7 +4,10 @@
   "type": "object",
   "properties": {
     "contractVersion": {
-      "const": "read-tools/2"
+      "enum": [
+        "read-tools/2",
+        "read-tools/3"
+      ]
     },
     "tool": {
       "const": "get_relationships"
@@ -84,7 +87,8 @@
                           "RECIPE",
                           "PRACTICE",
                           "EXAMPLE",
-                          "GUIDE"
+                          "GUIDE",
+                          "EXPLANATION"
                         ]
                       },
                       {
@@ -198,7 +202,8 @@
                         "recordType": {
                           "enum": [
                             "EXAMPLE",
-                            "GUIDE"
+                            "GUIDE",
+                            "EXPLANATION"
                           ]
                         }
                       },
@@ -253,7 +258,8 @@
                   "family": {
                     "enum": [
                       "SDK",
-                      "KNOWLEDGE_DEPENDENCY"
+                      "KNOWLEDGE_DEPENDENCY",
+                      "CONTEXTUAL"
                     ]
                   },
                   "proof": {
@@ -331,13 +337,32 @@
                       }
                     },
                     "else": {
-                      "properties": {
-                        "type": {
-                          "enum": [
-                            "REQUIRED",
-                            "OPTIONAL",
-                            "SUPERSEDES"
-                          ]
+                      "if": {
+                        "properties": {
+                          "family": {
+                            "const": "CONTEXTUAL"
+                          }
+                        }
+                      },
+                      "then": {
+                        "properties": {
+                          "type": {
+                            "enum": [
+                              "EXPLAINS_API",
+                              "CITES_SAMPLE"
+                            ]
+                          }
+                        }
+                      },
+                      "else": {
+                        "properties": {
+                          "type": {
+                            "enum": [
+                              "REQUIRED",
+                              "OPTIONAL",
+                              "SUPERSEDES"
+                            ]
+                          }
                         }
                       }
                     }

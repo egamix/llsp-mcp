@@ -395,7 +395,7 @@ public final class GroundingCheckService {
         return depth==0?out.toString():null;
     }
 
-    private static EvidenceResult describe(PreparationContext.Unit unit,PreparationContext.Evidence ref,boolean verified,GuideIndex guides) {
+    static EvidenceResult describe(PreparationContext.Unit unit,PreparationContext.Evidence ref,boolean verified,GuideIndex guides) {
         if(unit==null)return new EvidenceResult(ref.sourceId(),null,null,null,null,ref.first(),ref.last(),false,null,null,null);
         String application=unit.application().isEmpty()?null:unit.application();
         if(unit.kind()!=PreparationContext.Kind.GUIDE || !verified)
