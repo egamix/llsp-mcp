@@ -113,7 +113,7 @@ public final class BundleRepository {
             index=new LuceneLexicalIndex(directory.resolve("lexical-index"),LexicalIndex.Binding.of(source));index.verifyIntegrity();
             graph=new SqliteRelationshipStore(directory.resolve("catalog.sqlite"),manifest.buildId(),new RelationshipScope(manifest.sdkVersion()),key);
             com.luciadmcp.knowledge.cli.preparation.ExplanationCompiler.verify(
-                    directory.resolve(com.luciadmcp.knowledge.cli.preparation.ApprovedAnalysis.DIRECTORY),explanations,source,graph);
+                    directory.resolve(com.luciadmcp.knowledge.cli.preparation.ApprovedAnalysis.DIRECTORY),explanations,source);
             boolean complete=report.path("completion").asText().equals("COMPLETE_FOR_PROFILE");
             var status=new ReadTools.Status(operation==BuildValidator.Operation.CLI?"VALIDATED":"ACTIVE",manifest,report);
             return new Handle(directory,manifest,source,index,graph,new ReadTools(source,source,index,graph,status,key,complete,

@@ -273,24 +273,6 @@ public final class SqliteRelationshipStore implements RelationshipStore {
         } catch (SQLException e) { throw new IllegalStateException("could not read sample link target", e); }
     }
 
-    public record LinkEvidence(String edgeId, String target, com.luciadmcp.knowledge.domain.RelationshipType type, String evidence) {}
-
-    /** Evidence-bearing links from one known content record, used when compiling and admitting explanations. */
-    public List<LinkEvidence> contentLinks(String sdk, String sourceId) {
-        try (var ps=connection.prepareStatement("SELECT e.edge_id,COALESCE(r.canonical_key,e.target_id),e.type,e.evidence"
-                + " FROM edges e LEFT JOIN records r ON r.sdk_version=e.sdk_version AND r.record_id=e.target_id"
-                + " WHERE e.sdk_version=? AND e.source_id=? ORDER BY e.edge_id LIMIT 10001")) {
-            ps.setString(1,sdk);ps.setString(2,sourceId);
-            var links=new ArrayList<LinkEvidence>();
-            try(var rs=ps.executeQuery()) {
-                while(rs.next())links.add(new LinkEvidence(rs.getString(1),rs.getString(2),
-                        com.luciadmcp.knowledge.domain.RelationshipType.valueOf(rs.getString(3)),rs.getString(4)));
-            }
-            if(links.size()>10000)throw new IllegalStateException("CONTENT_LINK_LIMIT");
-            return List.copyOf(links);
-        } catch(SQLException e) { throw new IllegalStateException("could not read content links",e); }
-    }
-
     @Override
     public PutResult put(RelationshipEdge edge) {
         if (edge != null && edge.type().contextual()) throw new IllegalArgumentException("contextual edges require source evidence");

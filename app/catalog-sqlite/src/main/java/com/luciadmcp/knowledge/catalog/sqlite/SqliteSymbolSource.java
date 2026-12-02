@@ -166,6 +166,29 @@ public final class SqliteSymbolSource implements SymbolSource, DocumentationSour
         }catch(SQLException e) { throw new IllegalStateException("Could not read explanation records",e); }
     }
 
+    public record LinkEvidence(String target, RelationshipType type, String evidence) {}
+
+    /** Read content links from the same version-scoped snapshot as their cited records. */
+    public synchronized List<LinkEvidence> contentLinks(String sourceId) {
+        ExactSymbolQuery.text(sourceId);
+        try (var query=db.prepareStatement("SELECT COALESCE(r.canonical_key,e.target_id),e.type,e.evidence"
+                + " FROM edges e LEFT JOIN records r ON r.sdk_version=e.sdk_version AND r.record_id=e.target_id"
+                + " WHERE e.sdk_version=? AND e.source_id=? ORDER BY e.edge_id LIMIT 10001")) {
+            query.setString(1,binding.sdkVersion());
+            query.setString(2,sourceId);
+            var links=new ArrayList<LinkEvidence>();
+            try(var rows=query.executeQuery()) {
+                while(rows.next()) {
+                    if(links.size()==10000)throw new IllegalStateException("CONTENT_LINK_LIMIT");
+                    links.add(new LinkEvidence(rows.getString(1),RelationshipType.valueOf(rows.getString(2)),rows.getString(3)));
+                }
+            }
+            return List.copyOf(links);
+        } catch(SQLException e) {
+            throw new IllegalStateException("Could not read content links (SQLite error " + e.getErrorCode() + ")",e);
+        }
+    }
+
     @Override public synchronized void close() {
         closed=true;
         try { db.close(); }catch(SQLException e) { throw new SymbolSourceException(BUILD_UNAVAILABLE,"Source close failed",e); }

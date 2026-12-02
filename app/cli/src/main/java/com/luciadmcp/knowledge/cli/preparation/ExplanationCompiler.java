@@ -27,9 +27,10 @@ public final class ExplanationCompiler {
     public static void stage(BuildContext build) throws IOException {
         var batch = build.analysis().orElseThrow();
         List<Compiled> compiled;
-        try (var source = new SqliteSymbolSource(build.catalogDbPath());
-                var graph = new SqliteRelationshipStore(build.catalogDbPath())) {
-            compiled = compile(batch, source, graph);
+        // Complete the plan against one pinned read snapshot, then release it before the
+        // writers open SQLite transactions on the same build file.
+        try (var source = new SqliteSymbolSource(build.catalogDbPath(), BuildValidator.Operation.CLI)) {
+            compiled = compile(batch, source);
         }
         try (var documents = SqliteDocumentationStore.batchedWriter(build.catalogDbPath())) {
             for (var item : compiled)
@@ -47,14 +48,14 @@ public final class ExplanationCompiler {
     }
 
     /** Run on publication, CLI validation and every serving load, using retained evidence only. */
-    public static void verify(Path retained, boolean required, SqliteSymbolSource source, SqliteRelationshipStore graph) {
+    public static void verify(Path retained, boolean required, SqliteSymbolSource source) {
         var ids = source.explanationIds();
         if (!required) {
             if (!ids.isEmpty() || java.nio.file.Files.exists(retained)) throw invalid("UNDECLARED_EXPLANATIONS");
             return;
         }
         var batch = ApprovedAnalysis.retained(retained, source.binding().sdkVersion());
-        var expected = compile(batch, source, graph);
+        var expected = compile(batch, source);
         if (!ids.equals(expected.stream().map(item -> item.record().id()).sorted().toList()))
             throw invalid("EXPLANATION_BATCH_MISMATCH");
         for (var item : expected) {
@@ -63,13 +64,13 @@ public final class ExplanationCompiler {
                     || !source.sectionPage(id, 0, 1).orElseThrow().documentContentHash().equals(item.payload().contentHash()))
                 throw invalid("EXPLANATION_CONTENT_MISMATCH");
             var edges = new HashSet<Edge>();
-            for (var link : graph.contentLinks(source.binding().sdkVersion(), id))
+            for (var link : source.contentLinks(id))
                 edges.add(new Edge(link.type(), link.target(), link.evidence()));
             if (!edges.equals(item.edges())) throw invalid("EXPLANATION_EDGES_MISMATCH");
         }
     }
 
-    private static List<Compiled> compile(ApprovedAnalysis batch, SqliteSymbolSource source, SqliteRelationshipStore graph) {
+    private static List<Compiled> compile(ApprovedAnalysis batch, SqliteSymbolSource source) {
         var output = batch.output();
         var store = batch.context();
         var grades = new GroundingCheckService().grade(store, output, source);
@@ -117,7 +118,7 @@ public final class ExplanationCompiler {
                 String status = result.status() + (result.candidates() == null ? "" : " (" + result.candidates() + ")");
                 blocks.add(new Block(BlockKind.NOTE, "API mention " + status, mention.token(), links));
             }
-            for (var ref : refs) addSampleLinks(sdk, ref, citations.get(ref), graph, edges);
+            for (var ref : refs) addSampleLinks(ref, citations.get(ref), source, edges);
             var sections = new ArrayList<Section>();
             sections.add(new Section("explanation", claim.concept(), first.locator(), blocks, first.citation()));
             refs.forEach(ref -> sections.add(citations.get(ref).section()));
@@ -166,7 +167,7 @@ public final class ExplanationCompiler {
         return new Cited(section, java ? intersecting : List.of());
     }
 
-    private static void addSampleLinks(String sdk, Evidence ref, Cited cited, SqliteRelationshipStore graph, Set<Edge> edges) {
+    private static void addSampleLinks(Evidence ref, Cited cited, SqliteSymbolSource source, Set<Edge> edges) {
         if (cited.examples().isEmpty()) return;
         var containing = cited.examples().stream().filter(record -> {
             var range = record.locator().lines().orElseThrow();
@@ -178,7 +179,7 @@ public final class ExplanationCompiler {
         String citationId = cited.section().id();
         edges.add(new Edge(RelationshipType.CITES_SAMPLE, containing.id(), citationId));
         for (var example : cited.examples()) {
-            for (var link : graph.contentLinks(sdk, example.id())) {
+            for (var link : source.contentLinks(example.id())) {
                 if (!RelationshipStore.EXAMPLE_TYPES.contains(link.type())) continue;
                 var matcher = EXAMPLE_LINE.matcher(link.evidence());
                 if (!matcher.matches()) throw invalid("SAMPLE_EDGE_WITHOUT_LINE");
