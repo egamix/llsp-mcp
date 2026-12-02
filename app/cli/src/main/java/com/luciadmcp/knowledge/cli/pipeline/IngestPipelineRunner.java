@@ -337,9 +337,7 @@ public final class IngestPipelineRunner implements IngestPipeline {
             }
         }
         IngestionReport report = new IngestionReport(
-                manifest.buildId(),
-                manifest.sdkVersion(),
-                manifest.toolchainFingerprint(),
+                manifest,
                 aborted,
                 activationOccurred,
                 stageEntries,
