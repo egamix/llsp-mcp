@@ -48,14 +48,19 @@ applications is `SHARED`, and by none is `UNASSIGNED`. Folder names such as `com
 Nested packages require reachable imports; being under an application folder alone is insufficient.
 
 Cycles terminate through visited-source/package sets. At most 100,000 explicit dependency edges,
-1,000,000 traversal steps and 100,000 retained shared-source references are allowed; exhaustion
+1,000,000 traversal steps and 100,000 direct shared-source references are allowed. Expanded launch
+selections use the traversal and snapshot size limits. Budget exhaustion
 rejects with `GROUPING_EDGE_LIMIT` or `GROUPING_WORK_LIMIT` instead of emitting partial membership.
 Invalid/partially parsed sources and duplicate package/file type identities do not enter the graph.
 Seeds and imported type names must match locally declared type records, including nested types; a
 matching filename alone cannot establish a launch class or a nested member.
 Missing main sources, unusable seeds, unresolved sample imports and ambiguous source types remain
-explicit issues. Shared-source hints include direct imported shared files and same-package peers;
-they are structural hints, not semantic/API proof.
+explicit issues. Shared-source hints record structural dependencies. In
+`luciad-configuration-reachability/4`, the first usable indexed launch source in each root
+retains that application's complete reachable shared-source set, including configuration and
+classes reached through it. `analysis-status` reads that set for the root. It follows retained
+shared links transitively in earlier indexed bundles. Reprepare those bundles to track changes
+to configuration dependencies that the earlier profiles omitted.
 
 Literal `Class.forName("samples.pkg.Type")` and `java.lang.Class.forName` calls add source
 edges, including the three-argument form, binary nested names (`Outer$Inner`) and object-array
@@ -289,7 +294,7 @@ Any of the first four reason groups makes the claim `WITHHELD`; otherwise `USAGE
 makes it `INCOMPLETE`; otherwise it is `GROUNDED`. Ambiguous and unresolved mentions are reported,
 not withheld. Guide evidence carries the overlapping section title, the page/slide range of its
 cited lines and `notes` (`none`, `some`, `only`) for converted decks, from retained bytes only.
-`units` lists each application (claim evidence on a member file) and guide section (claim evidence
+`units` lists each application (claim evidence on a member file or a shared-only launch file) and guide section (claim evidence
 overlapping its lines; `GUIDE_SECTION`, with `first`/`last`) that any claim cites, with the GROUNDED
 claims citing it, whether it is `covered` (see [Analysis status](#analysis-status-story-39)), its
 member, shared and cited source IDs and its `sourcesDigest` fingerprint. Shared and unassigned Java
@@ -322,10 +327,11 @@ The unit is `COVERED` when its fingerprint, recomputed against the current bundl
 `MISSING` otherwise. The fingerprint (domain `analysis-unit-sources/2`) frames the labelled arrays
 `members`, `shared` (the application's reachable shared sources) and `cited` (every claim, mention and
 association source of the GROUNDED claims citing the unit), each as a count and sorted (source ID,
-hash) pairs, with hash `absent` for a source no longer in the bundle. Editing a member, a shared
-helper or a cited guide therefore makes the application `STALE`. Packages without a valid report
-are counted as `unchecked`. Packages bound to an older context still count, so a reprepared bundle
-shows exactly the changed units as stale.
+hash) pairs, with hash `absent` for a source no longer in the bundle. Shared-only applications append
+the `launches` array in the same format. Packages without a valid report are counted as `unchecked`.
+Older reports can show `SOURCES_CHANGED` when the ledger first includes indirect dependencies.
+Run `check-analysis` against the candidate's original frozen bundle to regenerate its report. Reprepare
+with `/4` to include the configuration reachability that earlier bundles omit.
 
 JSON output (`analysis-status/1`) lists each unit's `sourceIds`: its members, shared sources and the
 sources previously cited by the coverage it was judged against, restricted to the current bundle.

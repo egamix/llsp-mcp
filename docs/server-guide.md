@@ -22,16 +22,18 @@ grades each claim offline against the bundle and a published catalog build and w
 API mentions `EXACT`, `AMBIGUOUS`, `UNRESOLVED`, `INCOMPLETE` or `UNSUPPORTED`. Opening a full build
 takes a few minutes. `cli analysis-status --context <bundle> --candidates <candidates> --recipe recipe.txt --provider <name> --model <name> [--format json]`
 lists each application and guide section as `COVERED`, `STALE` or `MISSING` so only changed or
-missing units are reanalyzed. An application counts as covered only through a grounded
-`application:` claim citing all its member files; editing a member, a shared helper or a cited guide
-makes it stale. See [the agent instructions](agent-analysis-instructions.md). Publication and the
+missing units are reanalyzed. An application counts as covered through a grounded `application:`
+claim citing all its member files, or all its usable indexed launch files when the application has
+only shared sources. Editing a member, a reachable shared source or a cited guide makes it stale.
+See [the agent instructions](agent-analysis-instructions.md). Publication and the
 resumable full-SDK workflow remain 3.10/3.11.
 
-Automatic sample preparation uses `luciad-configuration-reachability/3`. It freezes XML,
+Automatic sample preparation uses `luciad-configuration-reachability/4`. It freezes XML,
 CFG and properties below `samples/resources/samples` as hashed `METADATA`, alongside Java and
 existing launch metadata. Classpath resource names resolve from the admitted `resources`
 directory. It never searches the SDK sibling resource tree, JARs, schemas or external entities.
-Missing SDK-level includes remain explicit partial issues.
+Missing SDK-level includes remain explicit partial issues. Reprepare older indexed bundles to
+include shared configuration dependencies in `analysis-status`.
 
 The grouper follows literal Lucy launcher options, supported frontend constructor/default
 fields, exact retained Java type references, addon XML includes, and CFG `includeConfig`.

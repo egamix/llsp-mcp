@@ -8,7 +8,7 @@ import static com.luciadmcp.knowledge.domain.PreparationContext.*;
 
 /** Syntax-only grouping; imports retain evidence links and never coalesce application roots. */
 public final class SampleContextExtractor {
-    public static final String INDEX_PROFILE="luciad-configuration-reachability/3", OVERRIDE_PROFILE="explicit-roots/1", UNKNOWN_PROFILE="unassigned/1";
+    public static final String INDEX_PROFILE="luciad-configuration-reachability/4", OVERRIDE_PROFILE="explicit-roots/1", UNKNOWN_PROFILE="unassigned/1";
     private static final int MAX_GROUPING_EDGES=100_000, MAX_GROUPING_WORK=1_000_000;
     public record Layout(String version,List<String> roots,List<String> shared) {
         public Layout {
@@ -62,7 +62,7 @@ public final class SampleContextExtractor {
             if(valid)eligible.add(path);
             memberships.put(path,membership);applications.put(path,membership==Membership.APPLICATION?applicationId(sdk,root):"");
         }
-        var grouping=INDEX_PROFILE.equals(profile)?group(sdk,sources,parsed,eligible,hints,memberships,applications,issues):new Grouping(Map.of(),0);
+        var grouping=INDEX_PROFILE.equals(profile)?group(sdk,sources,parsed,eligible,hints,memberships,applications,issues):new Grouping(Map.of(),Map.of(),0);
         var dependencies=grouping.dependencies();
         var sharedPackages=new HashMap<String,List<String>>();
         if(INDEX_PROFILE.equals(profile))for(String path:eligible)if(memberships.get(path)==Membership.SHARED)
@@ -73,6 +73,7 @@ public final class SampleContextExtractor {
         for(var entry:new TreeMap<>(sources).entrySet()) {
             String path=entry.getKey();byte[] bytes=entry.getValue();var p=parsed.get(path);
             var shared=new TreeSet<String>();
+            var applicationReach=grouping.launchReachability().get(path);
             if(INDEX_PROFILE.equals(profile) && dependencies.containsKey(path)) {
                 for(String target:dependencies.get(path)) {
                     if(++groupingWork>MAX_GROUPING_WORK)throw invalid("GROUPING_WORK_LIMIT");
@@ -91,6 +92,14 @@ public final class SampleContextExtractor {
             if(INDEX_PROFILE.equals(profile)) {
                 sharedLinks+=shared.size();if(sharedLinks>MAX_GROUPING_EDGES)throw invalid("GROUPING_EDGE_LIMIT");
             }
+            if(applicationReach!=null) {
+                // The structural edge limit still applies above. The expanded selection also consumes traversal and snapshot budget.
+                shared.clear();
+                for(String target:applicationReach) {
+                    if(++groupingWork>MAX_GROUPING_WORK)throw invalid("GROUPING_WORK_LIMIT");
+                    if(!path.equals(target) && memberships.get(target)==Membership.SHARED)shared.add(sourceId(sdk,target));
+                }
+            }
             List<String> entries=hints.entrySet().stream().filter(h->under(path,h.getKey())).flatMap(h->h.getValue().stream()).sorted().toList();
             units.add(new Unit(sourceId(sdk,path),path,ContentHashes.sourceHash(bytes),bytes.length,
                     new String(bytes,StandardCharsets.UTF_8).split("\\r?\\n",-1).length,p==null?Kind.METADATA:Kind.JAVA,
@@ -100,7 +109,7 @@ public final class SampleContextExtractor {
         return new Extraction(PreparationContext.create(sdk,profile,layout.digest(),
                 ContentHashes.digest("context-recipe/1",List.of("java-parser/21",INDEX_PROFILE.equals(profile)?INDEX_PROFILE:"launch-index/1","no-exact-proof")),units,issues));
     }
-    private record Grouping(Map<String,Set<String>> dependencies,int work) {}
+    private record Grouping(Map<String,Set<String>> dependencies,Map<String,Set<String>> launchReachability,int work) {}
     private static Grouping group(String sdk,Map<String,byte[]> sources,Map<String,JavaExampleExtractor.Result> parsed,Set<String> eligible,
             Map<String,List<String>> hints,Map<String,Membership> memberships,Map<String,String> applications,List<String> issues) {
         var types=new TreeMap<String,List<String>>();
@@ -177,6 +186,7 @@ public final class SampleContextExtractor {
             dependencies.put(path,targets);
         }
         var firstOwner=new HashMap<String,String>();var shared=new HashSet<String>();int work=referenceWork;
+        var launchReachability=new HashMap<String,Set<String>>();
         for(var application:hints.entrySet()) {
             String id=applicationId(sdk,application.getKey());var seen=new HashSet<String>();var expandedPackages=new HashSet<String>();
             var queue=new ArrayDeque<String>();
@@ -185,6 +195,7 @@ public final class SampleContextExtractor {
                 if(eligible.contains(seed) && declared(sdk,seed,main,declarations)) { if(seen.add(seed))queue.add(seed); }
                 else issues.add("UNUSABLE_ENTRY_SOURCE: "+main);
             }
+            String anchor=seen.stream().min(String::compareTo).orElse(null);
             var defaults=new TreeMap<String,Set<String>>();
             for(String seed:new TreeSet<>(seen))for(var resource:configurationSyntax.get(seed).resources())
                 defaults.computeIfAbsent(resource.role(),k->new TreeSet<>()).add(resource.name());
@@ -219,6 +230,7 @@ public final class SampleContextExtractor {
                     for(String metadata:resolved.resources()) {
                         if(++work>MAX_GROUPING_WORK)throw invalid("GROUPING_WORK_LIMIT");
                         String old=firstOwner.putIfAbsent(metadata,id);if(old!=null&&!old.equals(id))shared.add(metadata);
+                        seen.add(metadata);
                     }
                     for(var reference:resolved.classes())if(reference.name().startsWith("samples.")) {
                         if(++work>MAX_GROUPING_WORK)throw invalid("GROUPING_WORK_LIMIT");
@@ -231,12 +243,15 @@ public final class SampleContextExtractor {
                     if(issues.size()>MAX_UNITS)throw invalid("UNIT_LIMIT");
                 }
             }
+            // Only the exact launch anchor carries app-specific reachability. Different roots can resolve
+            // different configurations even when they visit the same frontend.
+            if(anchor!=null)launchReachability.put(anchor,seen);
         }
         for(String path:sources.keySet())if(firstOwner.containsKey(path)) {
             memberships.put(path,shared.contains(path)?Membership.SHARED:Membership.APPLICATION);
             applications.put(path,shared.contains(path)?"":firstOwner.get(path));
         }
-        return new Grouping(dependencies,work);
+        return new Grouping(dependencies,launchReachability,work);
     }
     private static boolean declared(String sdk,String path,String type,Map<String,Set<String>> declarations) {
         String recordPath=path.startsWith("src/")?path.substring(4):path;

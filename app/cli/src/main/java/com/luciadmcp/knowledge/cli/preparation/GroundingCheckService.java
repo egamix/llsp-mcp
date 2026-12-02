@@ -124,6 +124,9 @@ public final class GroundingCheckService {
         if(!catalog.binding().sdkVersion().equals(context.sdkVersion()))throw new Failure(Code.WRONG_CATALOG,"SDK_MISMATCH");
         var units=new HashMap<String,PreparationContext.Unit>();context.units().forEach(u->units.put(u.id(),u));
         var guides=new GuideIndex(store);var resolver=new MentionResolver(catalog);
+        var definitions=units(store,guides);
+        var sharedLaunches=new HashMap<String,UnitDefinition>();
+        for(var unit:definitions)if(unit.members().isEmpty())for(String source:unit.launchSources())sharedLaunches.put(source,unit);
         var claims=new ArrayList<ClaimResult>();var graded=new ArrayList<Graded>();
         for(var claim:analysis.claims()) {
             Kind kind=kind(claim.concept());var reasons=EnumSet.noneOf(Reason.class);
@@ -151,6 +154,13 @@ public final class GroundingCheckService {
                 if(association.type()==AnalysisPackage.AssociationType.SHARED_IMPORT && target.membership()!=PreparationContext.Membership.SHARED)
                     reasons.add(Reason.MISATTRIBUTED_APPLICATION);
             }
+            if(kind==Kind.APPLICATION && applications.isEmpty()) {
+                var evidenceIds=new HashSet<String>();claim.evidence().forEach(ref->evidenceIds.add(ref.sourceId()));
+                for(String source:evidenceIds) {
+                    var launch=sharedLaunches.get(source);
+                    if(launch!=null && evidenceIds.containsAll(launch.launchSources()))applications.add(launch.unit());
+                }
+            }
             if(SINGLE_APPLICATION.contains(kind) && applications.size()>1)reasons.add(Reason.MIXED_APPLICATIONS);
             var linked=EnumSet.copyOf(kinds);linked.addAll(targets);
             if(linked.contains(PreparationContext.Kind.GUIDE) && linked.contains(PreparationContext.Kind.JAVA)
@@ -175,12 +185,12 @@ public final class GroundingCheckService {
                 cited.add(association.targetSourceId());association.evidence().forEach(r->cited.add(r.sourceId()));
             }
             cited.retainAll(units.keySet());
-            graded.add(new Graded(claim,kind,verdict==Verdict.GROUNDED,cited));
+            graded.add(new Graded(claim,kind,verdict==Verdict.GROUNDED,cited,applications));
         }
         return new Report(VERSION,analysis.digest(),context.digest(),catalog.binding().buildId(),catalog.binding().sdkVersion(),analysis.recipeDigest(),
-                analysis.provider().name(),analysis.provider().model(),claims,coverage(context,units(store,guides),graded),summary(claims));
+                analysis.provider().name(),analysis.provider().model(),claims,coverage(context,definitions,graded),summary(claims));
     }
-    private record Graded(AnalysisPackage.Claim claim,Kind kind,boolean grounded,Set<String> cited) {}
+    private record Graded(AnalysisPackage.Claim claim,Kind kind,boolean grounded,Set<String> cited,Set<String> applications) {}
 
     /**
      * Units the claims cite. An application is covered only by a GROUNDED application claim whose evidence cites every
@@ -194,11 +204,12 @@ public final class GroundingCheckService {
             if(citing.isEmpty())continue;
             var grounded=citing.stream().filter(Graded::grounded).toList();
             boolean covered=unit.kind()==UnitKind.GUIDE_SECTION?!grounded.isEmpty():grounded.stream().anyMatch(g->g.kind()==Kind.APPLICATION
+                    && g.applications().contains(unit.unit())
                     && g.claim().evidence().stream().map(PreparationContext.Evidence::sourceId).toList().containsAll(unit.coverageSources()));
             var cited=new TreeSet<String>();grounded.forEach(g->cited.addAll(g.cited()));
             out.add(new UnitCoverage(unit.unit(),unit.kind().name(),unit.label(),unit.first(),unit.last(),covered,
                     grounded.stream().map(g->g.claim().id()).toList(),unit.members(),unit.shared(),List.copyOf(cited),
-                    sourcesDigest(context,unit.members(),unit.shared(),cited)));
+                     sourcesDigest(context,unit,cited)));
         }
         return out;
     }
@@ -233,6 +244,7 @@ public final class GroundingCheckService {
         var launches=new HashMap<String,SortedMap<String,PreparationContext.Unit>>();
         String sampleProfile=context.profile().split("\\+",2)[0];
         boolean indexed=!sampleProfile.equals(SampleContextExtractor.OVERRIDE_PROFILE);
+        boolean flattened=sampleProfile.equals(SampleContextExtractor.INDEX_PROFILE);
         var issues=new HashSet<>(context.issues());
         for(var u:context.units()) {
             byId.put(u.id(),u);
@@ -248,20 +260,33 @@ public final class GroundingCheckService {
             }
         }
         var out=new ArrayList<UnitDefinition>();
+        var legacyClosures=new HashMap<Set<String>,Set<String>>();
         int work=0;
         for(var e:members.entrySet()) {
             var sources=e.getValue();var entries=launches.get(e.getKey());
-            var seeds=new ArrayDeque<>(sources);
-            if(entries!=null)seeds.addAll(entries.values());
-            var shared=new TreeSet<String>();var visited=new HashSet<String>();
-            while(!seeds.isEmpty()) {
-                var source=seeds.remove();
-                if(!visited.add(source.id()))continue;
-                if(source.membership()==PreparationContext.Membership.SHARED)shared.add(source.id());
-                for(String dependency:source.sharedSourceIds()) {
-                    if(!indexed) { shared.add(dependency);continue; }
-                    if(++work>MAX_SHARED_TRAVERSAL)throw new Failure(Code.INVALID_INPUT,"GROUPING_WORK_LIMIT");
-                    if(!visited.contains(dependency))seeds.add(byId.get(dependency));
+            var shared=new TreeSet<String>();
+            if(flattened && entries!=null) {
+                var anchor=entries.get(entries.firstKey());
+                shared.addAll(anchor.sharedSourceIds());
+                if(anchor.membership()==PreparationContext.Membership.SHARED)shared.add(anchor.id());
+            } else {
+                var direct=new HashSet<String>();
+                sources.forEach(source->direct.addAll(source.sharedSourceIds()));
+                if(entries!=null)for(var launch:entries.values()) {
+                    if(launch.membership()==PreparationContext.Membership.SHARED)direct.add(launch.id());
+                    direct.addAll(launch.sharedSourceIds());
+                }
+                var cached=legacyClosures.get(direct);
+                if(!indexed)shared.addAll(direct);
+                else if(cached!=null)shared.addAll(cached);
+                else {
+                    shared.addAll(direct);
+                    var queue=new ArrayDeque<>(direct);
+                    while(!queue.isEmpty())for(String dependency:byId.get(queue.remove()).sharedSourceIds()) {
+                        if(++work>MAX_SHARED_TRAVERSAL)throw new Failure(Code.INVALID_INPUT,"GROUPING_WORK_LIMIT");
+                        if(shared.add(dependency))queue.add(dependency);
+                    }
+                    legacyClosures.put(direct,shared);
                 }
             }
             String entry=entries==null?sources.stream().flatMap(u->u.entryHints().stream()).min(String::compareTo).orElse(null):entries.firstKey();
@@ -291,13 +316,16 @@ public final class GroundingCheckService {
     /**
      * Fingerprint of a unit against a context: domain {@code analysis-unit-sources/2}, then the labelled arrays
      * {@code members}, {@code shared} and {@code cited}, each a decimal count and sorted (source ID, source hash) pairs;
-     * a source absent from the context frames the hash {@code absent}. A change to a member, a shared helper or any
-     * cited source (a guide included) changes the digest.
+     * a source absent from the context frames the hash {@code absent}. Shared-only applications append a
+     * {@code launches} array to distinguish changes to required launch evidence from changes to source bytes.
      */
-    static String sourcesDigest(PreparationContext context,Collection<String> members,Collection<String> shared,Collection<String> cited) {
+    static String sourcesDigest(PreparationContext context,UnitDefinition unit,Collection<String> cited) {
         var hashes=new HashMap<String,String>();context.units().forEach(u->hashes.put(u.id(),u.sourceHash()));
         var fields=new ArrayList<String>();
-        for(var part:List.of(Map.entry("members",members),Map.entry("shared",shared),Map.entry("cited",cited))) {
+        var parts=new LinkedHashMap<String,Collection<String>>();
+        parts.put("members",unit.members());parts.put("shared",unit.shared());parts.put("cited",cited);
+        if(unit.members().isEmpty())parts.put("launches",unit.launchSources());
+        for(var part:parts.entrySet()) {
             var ids=new TreeSet<>(part.getValue());fields.add(part.getKey());fields.add(""+ids.size());
             for(String id:ids) { fields.add(id);fields.add(hashes.getOrDefault(id,"absent")); }
         }
