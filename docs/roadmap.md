@@ -1,107 +1,123 @@
 # Roadmap — the whole picture on one page
 
-Start here. This page replaces reading `sprint-status.yaml`, `epics.md`, the deferred-work log and
-the old proposals for status. Those files still exist because the BMAD tooling reads them; this
-page is the plain version. **Update it whenever a Work Item changes state.**
-Last documentation refresh: 2026-11-06. Guides (3.5), Docling conversion (9.1), and sample context preparation (3.7) are complete. Story 3.8 implements a current-agent draft handoff and offline acceptance. Story 3.9 adds guides to context bundles, an offline grounding check (`check-analysis`) and per-unit coverage (`analysis-status`), verified on a real 8-application + 1-deck slice (in review). The Lightspeed sample catalogue covers all 2,038 Java files; contextual publication and the full workflow (3.10–3.11) remain backlog. Automated provider adapters are deferred.
+Start here for the corpus, delivery order and parked ideas. Check the sprint tracker, the relevant
+Work Item and any unmerged feature branches before reporting progress. Use the configured build's
+ingestion report and catalogue to verify what's actually loaded. **Update this page when corpus
+coverage, delivery order or a Work Item's status changes.** Last refreshed 2026-12-02.
 
 ## What it is
 
-A local server that gives a coding agent the Luciad SDK's own documentation, code samples and
-guidance, with citations, so it stops inventing APIs. No network at serve time.
+A local server that helps a coding agent write correct Luciad code. The goal agreed on 2026-11-06
+is to cover the whole SDK and its related documentation, then use a model to explain how the SDK
+works. Serve those explanations through MCP with citations to the original files, lines, sections
+or slides. Serving runs offline.
 
-## Working now
+## What's actually ingested
 
-- **Javadoc** is ingested: classes, methods, overloads, package text, relationships.
-- **Java sample code** is ingested and linked to the API symbols it uses.
-- **Allowlisted HTML guides and converted Markdown** are ingested and linked to APIs. Converted PDFs and slide decks are served as Guide records with original page/slide citations (9.2).
-- **Sample context preparation** freezes retained source evidence and application/package structure in self-contained bundles. Grouping can be partial; it does not yet run model analysis.
-- **Docling conversion** runs separately before ingest, converting PDF/PPTX to Markdown with local models. Offline worker packaging remains 9.3.
-- **Six tools** over HTTP or stdio: `search_knowledge`, `resolve_symbol`, `get_record`,
-  `get_relationships`, `check_symbols`, `index_status`.
-- **Builds** are immutable. A new build is checked, then switched on in one step. A bad reload
-  keeps the old build; a bad cold start fails clearly.
-- **Plugin** for Claude Code and Codex, with a skill that tells the agent how to use the tools.
+Snapshot checked 2026-12-02 for the installed LuciadLightspeed 2024.0.07 SDK. The configured index
+comes from `application.yaml` (`app/build/story-9-2-index`, build `b-33844215c3cd…`). The separate
+comparison index lives at `D:/tmp/luciad-full/luciad-index` (build `b-49ec41e2fdb1…`).
 
-## Owner decisions
+| Material | What the saved builds contain | What's missing |
+|---|---|---|
+| Javadoc | Both contain 118,012 API records and 858 narrative records. | The report records 4,003 partial and 45 failed pages. Full extraction coverage remains open. |
+| Java samples | The configured build has **zero sample records**. The comparison build has examples from **2,028 Java files**, linked to the APIs they use. | The installed sample tree contains **2,038 Java files**. The 10 absent from the comparison build are `package-info.java` files. The application catalogue covers all 2,038 files. |
+| HTML developer articles | Both contain **zero of the 929 articles** in `docs/articles`. | Include the article tree in the guide input and update `guides-allowlist.txt`. Work Item 3.5 already supports HTML ingestion and API linking. |
+| Training PDFs and decks | Both contain **424 guide sections** from the Lightspeed and Lucy PDFs with notes. The matching plain PDFs were used to identify notes. | The corpus includes all training PDFs and PPTX files as they become available. Offline converter packaging remains 9.3. |
+| Team workflows and engineering practices | Planned inputs. | Add approval metadata (3.3) and import Markdown/YAML recipes and practices (3.4, 3.6). |
+| Model-written SDK explanations | An eight-app, one-deck pilot produced saved explanations and evidence checks. | Publish reviewed explanations to the index (3.10), then run the full corpus through the resumable workflow (3.11). |
 
-Decided 2026-10-29:
+The two small training exercise projects were inventoried as low-value examples. Docling runs
+before ingestion and converts training PDFs and PPTX to Markdown. Guide records retain citations
+to the original page or slide. [Source inventory](../_bmad-output/implementation-artifacts/spike-9-1-docling-conversion.md) · [Deck verification](../_bmad-output/implementation-artifacts/verification/STORY-9-2-REAL-DECK-VERIFICATION.md) · [Guide input setup](server-guide.md)
 
-- New content comes before server hardening.
-- Feature 9 is rewritten: docling converts PDF and PPTX files to markdown before ingest, and the
-  result is stored as guides. The separate `Training` record type, training tools (5.3c) and the
-  network-enabled ingest image (8.4) are dropped.
-- All PDF and PPTX material goes in. Docling may download its models once on a machine with
-  internet.
+The Claude Code and Codex plugin uses six read-only MCP tools over HTTP or stdio. Exact and
+keyword search, record fetch, API checks and relationship lookup work on the active build. New
+builds are validated before switching the active pointer. [Plugin setup](../README.md)
 
-Decided 2026-11-02:
+## What the app should produce
 
-- Ingestion should retain what guides teach and how sample applications implement concepts across files and APIs.
-- The original folder-based grouping decision is superseded by the verified 2026-11-04 import-reachability prerequisite. Launch roots seed application identities; imports, same-package peers and supported source/configuration references determine membership. The 2026-11-06 grouping fix retains Lucy defaults within the existing sample-preparation boundary. The analysis model explains the retained structure.
-- The original paid-agent and LiteLLM/Ollama adapter requirements are retained as deferred work. On 2026-11-04 the owner chose the current coding agent directly for the initial handoff; 3.8 provides common draft instructions and offline `accept-analysis` instead of automated adapters.
-- Generated explanations are reviewed in a batch before publication. Their source evidence and derived status remain visible.
-- Preparation may use the selected provider. Deterministic compilation and serving stay offline and need no model/provider credentials.
-- The contextual-ingestion amendment excludes webpage work. The owner subsequently restored the webpage as a separate deferred feature (11), without changing pipeline delivery. Docling conversion (9.1) remains done.
+- **Capability guides** for things such as clustering, expression styling and editing. Explain when
+  to use the capability, which classes and methods to call, the order of operations, common
+  pitfalls, and which articles and samples show it. Cite the evidence for each explanation.
+- **Pages for all 218 sample applications.** Explain what each demonstrates, which files work
+  together, and which helpers or configuration it borrows from elsewhere. For example, the
+  Lightspeed clustering sample uses `CountryClassifier` from the GXY clustering sample.
+- **A browsable SDK capability map.** Let someone find a capability using their own terms and
+  follow it to a guide, a working sample and the exact Javadoc. Links work both ways. Starting from
+  an API class or method also finds the explanations and sample implementations that use it.
 
-The `context/1` and `analysis-package/1` technical formats were owner-ratified on 2026-11-03. Story 3.7 is complete, including Gradle-host verification. Existing contract approvals remain valid.
+The Lightspeed [sample catalogue](../_bmad-output/implementation-artifacts/analysis/lightspeed-2024.0.07-catalogue/catalogue.md)
+is preparation data for those pages. It lists 218 applications, 34 feature/helper groups and 62
+shared-helper groups. All 2,038 Java files appear in named groups. Of these, 175 have no assigned
+launcher and remain marked accordingly. Launchers, imports and supported Lucy configuration
+establish membership before analysis. [Grouping evidence](../_bmad-output/implementation-artifacts/verification/PRE-3-9-LUCY-CONFIGURATION.md) · [Two-way linking requirement](../_bmad-output/planning-artifacts/epics.md#story-310-store-and-retrieve-contextual-knowledge-through-the-six-tools)
 
+## Agreed order
 
-Noted 2026-11-02:
+The guide ingester (3.5), conversion and guide citations (9.1–9.2), application preparation (3.7)
+and current-agent handoff (3.8) are complete. Loading the full article and sample inputs uses the
+existing ingestion path. The order for the model-written explanations is **3.9 → 3.3 → 3.10 → 3.11**.
 
-- **3.8 pre-start check satisfied 2026-11-04:** the owner counted existing agent comparisons as the initial check and directed proceeding. Formal evaluation (10.1) remains incomplete. The owner also approved the current-agent handoff scope; automated provider requirements remain deferred.
+1. **3.9 — Finish checking explanations against the source.** The merged pilot checked eight
+   Lightspeed apps and one deck. It accepted 26 of 41 statements and held back 15 with insufficient
+   evidence. The sprint tracker records 3.9 in review. The follow-up branch now counts applications
+   made entirely of shared files and tracks stale reports after indirect helper or configuration
+   changes. Its SDK checks listed 218 applications and 424 guide sections. [Pilot results](../_bmad-output/implementation-artifacts/verification/STORY-3-9-VERIFICATION.md) · [Follow-up verification](../_bmad-output/implementation-artifacts/spec-3-9-analysis-status-fixes.md)
+2. **3.3 — Record human approval.** Attach approval to reviewed batches before publication. This
+   also enables the approved workflows and practices in 3.4 and 3.6.
+3. **3.10 — Publish explanations and two-way links.** Make approved explanations searchable,
+   fetchable and linked to evidence through the six existing MCP tools. This is the agreed
+   publishing path. Importing model-written Markdown through `--guides` was a proposed shortcut.
+4. **3.11 — Run and resume the full workflow.** Prepare sources, analyze, check evidence, pause for
+   review and publish. Reuse unchanged analysis and report anything missing or stale. The current
+   coding agent writes drafts. Compilation, serving and Javadoc-only ingestion stay model-free.
 
-## Next, in this order
+**Prove the benefit on real coding tasks (Feature 10).** Compare the same weaker model, such as
+Haiku, with MCP and with local files, using the same tasks, SDK and Gradle build loop. Check actual
+behavior, correctness, effort and time. Keep clustering and expression styling as evaluation cases
+with the shipped solutions withheld. The saved pilots did not establish a clear MCP advantage.
+In expression styling, the local agent found the HTML tutorial missing from the index and used the
+requested mechanism. Some held-out snippets surfaced in earlier search results, so the comparison
+needs a clean rerun. The November 6 results are saved in `D:/tmp/clustering-compare`. Formal
+evaluation (10.1–10.4) remains open. [Comparison setup and earlier pilots](compare-luciad-approaches.md) · [Held-out paths](../_bmad-output/implementation-artifacts/spec-3-9-grounded-knowledge.md)
 
-The current grouping deliverable is the [unified Lightspeed 2024.0.07 catalogue](../_bmad-output/implementation-artifacts/analysis/lightspeed-2024.0.07-catalogue/catalogue.md): 218 applications, 34 feature/helper groups and 62 shared-helper groups, with purposes, member files and retained dependencies. All 2,038 Java files appear in named groups. The 175 launcher-unassigned files remain visible as that separate ownership status. This catalogue is validated preparation data; MCP serving does not consume it yet.
-
-1. **Guides, PDFs and slide decks** (3.5 and Feature 9). A docling step converts PDF and PPTX
-   files to markdown before ingest, recording the source file and page or slide for citations
-   (9.1). The guides ingester (3.5) reads that markdown as guide records and links sections to
-   the API symbols they mention, the way samples are linked (9.2). Docling's models are
-   downloaded once; conversion then runs offline as its own worker, never in the serving image
-   (9.3). Built: the conversion worker (9.1, `tools/docling-convert/`) and the guides ingester
-   (3.5, allowlisted HTML and converted markdown) and converted-guide source kind and page/slide
-   citations (9.2). Not built: 9.3. Approval metadata (3.3) can proceed alongside this source work.
-2. **Contextual understanding** (3.7–3.11). Sample context preparation and frozen contracts (3.7) are complete. The current-agent handoff and offline draft acceptance (3.8) are implemented. Grounded analysis (3.9) adds guide units, an offline grounding report per candidate and a covered/stale/missing unit ledger; a real slice of 8 Lightspeed applications and one deck graded 26 of 41 claims grounded (15 withheld because member mentions do not cite a line naming their owner type) ([verification](../_bmad-output/implementation-artifacts/verification/STORY-3-9-VERIFICATION.md)). Stored retrieval and the complete resumable workflow (3.10–3.11) follow: preserve sample/application and guide context, analyze it, review frozen output, then store concepts and cross-file implementation explanations with code/API/section citations. Search, record fetch and relationships use the existing six tools. Configuration-aware grouping is verified on the owner-confirmed Lightspeed 2024.0.07 samples: 175 of 2,038 Java files remain unassigned, down from the correct 296-file baseline. All Java bytes, source IDs and example IDs are preserved; 195 XML/CFG/properties resources are newly retained (221 metadata total). Literal reflection, exact local type references and supported Lucy defaults contribute source evidence. Every membership change and the missing/ambiguous/unsupported configuration limits are recorded in [the verification](../_bmad-output/implementation-artifacts/verification/PRE-3-9-LUCY-CONFIGURATION.md). Providers, servlets and non-launcher context models remain separate; semantic analysis is still 3.9. Javadoc supplies API facts; the model does not invent verified APIs. This is normal guide/sample ingestion, not an optional detached utility. Partial/failing/review-waiting analysis must remain visible; Javadoc-only ingestion stays model-free.
-3. **Approved practices and workflows** (3.3, 3.4, 3.6). "How we do it here" notes, written as
-   markdown in git, approved by a person, then ingested with a quality label. Agents never write
-   into the live index.
-4. **Finish the server basics**, in this order: build checking (6.1, 6.2, 6.5: a build that
-   breaks a rule must never report success or go live, including after an interrupted ingest),
-   then rollback and keeping old builds (6.3), backups (6.4), and a citation on every result
-   (7.2). 6.3 and 6.4 depend on 6.1 and 6.2.
-5. **Package it to ship**: one image, a bundle you can carry to an offline machine, a CLI with
-   proper exit codes (Feature 8).
-6. **Check it on real tasks** (Feature 10): run the same coding tasks with and without the
-   server and see what improves. It tells you what content to add next, so it can move earlier.
+**Content and demonstrated value come before remaining hardening.** Build validation (6.1, 6.2,
+6.5) precedes rollback/retention (6.3) and backups (6.4). Citation coverage (7.2), offline server
+packaging and CLI exit codes (Feature 8), and packaging the Docling worker and models (9.3) remain
+release work. Docling may download models once before offline use.
 
 ## Parked on purpose
 
-- **Feature 11 — Local ingestion console and knowledge viewer.** A personal webpage on the same computer as the source folders and database: select/save folders, inspect material types, trigger Docling conversion as a separate step, run ingestion and inspect progress/failures. Browse stored knowledge through a searchable list and a focused, expandable relationship graph sharing item details. It operates the existing pipeline; no visual pipeline designer. Recorded as a deferred epic envelope, to be refined and scheduled separately.
+- **Decompiled SDK classes for debugging.** Import externally decompiled files alongside a manifest
+  identifying the original JAR. Retrieve them as secondary evidence for stack traces and behavior
+  the docs leave unclear. Use the documented API catalogue to choose APIs for generated code.
+  Parked pending a licence check, an AD-10 amendment, an evidence format and a small pilot.
+- **Clickable source citations.** Keep imported original documents and their assets so a citation
+  can open the exact original page or section, even after the input folder moves.
+- **Feature 11 — Local ingestion console and knowledge viewer.** A separate webpage for choosing
+  source folders, running conversion and ingestion, seeing progress and failures, and browsing
+  stored knowledge in a searchable list and expandable relationship graph.
+- **Automated analysis providers.** Paid-agent execution and local LiteLLM/Ollama adapters are
+  deferred. The current agent writes drafts through the 3.8 handoff.
 - **Vector / semantic search** (4.3–4.5). Exact match plus keyword search works. Revisit only if
   real tasks show it misses things.
-- **Extra tool names** for guides and concepts (5.3b, 5.3d). The six tools cover them. Training
-  tools (5.3c) are retired.
-- **A broad tag vocabulary, cross-version migration tools, a multi-SDK plugin framework,
-  conversation mining and automatic promotion of learnings.** Each needs a measured need first.
-- **Clickable citations** that open a retained copy of the original page and anchor.
-- **Decompiled SDK classes as debugging evidence.** An idea, not planned. Needs a pilot, a
-  separate record class kept apart from supported-API knowledge, an AD-10 amendment and a
-  licence check.
+- **Other ideas.** Broader technique tags, specialized guide/concept tools, cross-version lookup
+  and migration, a multi-SDK plugin framework, conversation mining and automatic promotion of
+  learnings remain deferred. Reviewed corrections from failed coding tasks belong to 10.4.
+- **Retired training design.** The separate `Training` record type, dedicated training tools
+  (5.3c) and network-enabled ingest image (8.4) were replaced by conversion into guides.
 
-Details for the last two: `_bmad-output/implementation-artifacts/deferred-work.md`.
+[Deferred-work log](../_bmad-output/implementation-artifacts/deferred-work.md)
 
 ## Known gaps
 
-Recorded in code reviews and not rechecked since, so some may be fixed.
-
-- Member anchors are rebuilt from names, not read from the Javadoc `id=`. Citations can point to
-  the wrong spot, and it has never been tested against real Luciad pages.
-- Enum constants are stored as methods.
-- Extraction edge cases: multi-paragraph descriptions are cut to the first, signatures can differ
-  between old and new Javadoc layouts, a `<pre>` sample can be taken as a signature.
-- Performance still needs real-corpus measurement. Shared catalog/relationship transactions and batched sample writes have been added; whole-file hashing memory remains a review concern.
-- Every CLI failure returns the same exit code (Work Item 8.3).
+- The November review recorded short PDFs losing text, invalid converter paths reporting success,
+  qualified guide-to-Javadoc links losing the exact overload, and a test that misses periodic
+  database commits.
+- Older extraction findings are in the deferred-work log. The current coverage baseline comes
+  from the saved index report above. Real-corpus performance, complete citations and consistent
+  CLI exit codes remain open.
 
 ## Open decisions (the B items)
 
@@ -118,14 +134,14 @@ Recorded in code reviews and not rechecked since, so some may be fixed.
 |---|---|---|
 | 1 | Project skeleton, ingest command | Done |
 | 2 | Javadoc extraction and storage | Done |
-| 3 | Samples, guides, contextual knowledge, workflows, practices | Samples, guides (3.5), and ratified/verified context preparation (3.7) done; 3.8 current-agent handoff implemented; 3.9 grounding check and status in review; 3.10–3.11 remain backlog; automated adapters deferred; next steps 1–3 |
+| 3 | Samples, guides, SDK explanations, workflows, practices | Importers and preparation work. Full article load pending. 3.9 in review, then 3.3, 3.10 and 3.11. Team recipes and practices remain in backlog. |
 | 4 | Search (exact + keyword) | Done; vector part parked |
 | 5 | The MCP tools | Six tools work; some Work Items open for polish |
 | 6 | Builds and activation | Minimum slice works; 6.1, 6.2, 6.5 not closed; 6.3, 6.4 left |
 | 7 | Agent skill and citations | Skill and plugin shipped; citation guarantee left |
 | 8 | Packaging for release | Not started |
 | 9 | PDF and slide-deck conversion | 9.1 conversion worker and 9.2 guide citations done; 9.3 left |
-| 10 | Measure it on real tasks | Not started |
+| 10 | Measure it on real tasks | Local-file comparison pilots ran. Formal evaluation remains open. |
 | 11 | Local ingestion console and knowledge viewer | Separate deferred feature; refine before scheduling |
 
 ## Where the detail lives
@@ -147,8 +163,3 @@ Recorded in code reviews and not rechecked since, so some may be fixed.
 | Original briefs | [implementation brief](luciad-knowledge-mcp-implementation-brief.md), `_bmad-output/planning-artifacts/briefs/` |
 | Contextual-ingestion decision | [Approved proposal](../_bmad-output/planning-artifacts/sprint-change-proposal-2026-11-02.md) |
 | Decision history | `_bmad-output/planning-artifacts/sprint-change-proposal-2026-10-02-…` (current), `archive/` (older) |
-
-The dated proposals and reports are history, not competing specifications. `_bmad/` and
-`.agents/` hold workflow tooling.
-
-Story 9.2 implements validated converted-Guide provenance, source-kind search/display, lower-weight informal notes, and retained Markdown context for 3.9. Extraction coverage does not establish contextual analysis or enrichment completion. Schema/4 and content/2 require rebuilds; the owner approved the format on 2026-11-06. Current-agent draft acceptance is 3.8; semantic analysis/publication/orchestration remain 3.9-3.11 and automated provider execution is deferred; offline converter packaging remains Story 9.3.
