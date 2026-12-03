@@ -159,7 +159,7 @@ that coding workflow end to end.
    | 3.12 test | Groups for a few topics, reviewed by the owner |
    | 3.13, 9.4, 4.7 | Article, thumbnail and slide pictures kept and embedded |
    | 3.12, 3.9, 3.3 | Groups with pictures, then ideas named, cited, checked and approved |
-   | 3.10, 4.4 | Links published both ways and returned by search. Includes merging 4.3–4.5 |
+   | 3.10 | Idea links published both ways, with stored relation types that 4.4 search results include. Needs 4.3–4.5 merged |
    | 3.14 | Idea hierarchy and relations between ideas |
    | 3.11 | The whole corpus, resumable |
 
@@ -178,7 +178,9 @@ that coding workflow end to end.
 
 **Hybrid keyword and vector search (4.3–4.5) is active.** The owner reactivated it on 2026-12-03 as
 one task, after keyword search missed guidance such as `labelling data`. It is built on
-`codex/hybrid-search`, but 4.4 still has to return linked material with each result; it is not on `master` or in the configured development index. On 20
+`codex/hybrid-search` and awaits the owner's review; it is not on `master` or in the configured development index.
+Search results now return the links already stored (4.4, 2026-12-04, commits `7426d07`–`f7dfee0`). 46 of the top 100 hits on
+the test tasks have none, and no link joins a guide section to a sample; 3.12 and 3.9 supply those. On 20
 committed tasks it found sources better than keyword search on 9, the same on 10 and worse on 1; on 5
 tasks neither found an expected source. This is search quality, not coding benefit. Reusing stored
 records between builds (`ingest --reuse`) is on hold while the owner considers ingesting each source

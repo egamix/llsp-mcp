@@ -119,13 +119,16 @@ Work Item numbers are not the order.
 | 1 | 3.12 test | Groups for a few different topics from the text and links already stored. The owner reviews them. |
 | 2 | 3.13, 9.4, 4.7 | Article, thumbnail and slide pictures kept and embedded. |
 | 3 | 3.12, 3.9, 3.3 | Groups with pictures, then ideas named, explained, cited, checked and approved. |
-| 4 | 3.10, 4.4 | Idea links published both ways and returned by search. Includes merging 4.3–4.5. |
+| 4 | 3.10 | Idea links published both ways; search returns them through 4.4. Needs 4.3–4.5 merged. |
 | 5 | 3.14 | Idea hierarchy and relations between ideas. |
 | 6 | 3.11 | The whole corpus, resumable. |
 | 7 | Real Luciad task | An agent completes it through the app, using the links. |
 | After | 10.2–10.4 | Measure the benefit. 10.1 still starts early. |
 
 New full ingestion or embedding runs need the owner's go-ahead each time.
+
+**Update 2026-12-04.** The 4.4 criterion is built on `codex/hybrid-search` (`7426d07`–`f7dfee0`): the first five results
+carry stored links. 4.4 leaves step 4. Nothing else in the order changes.
 
 ## 5. Handoff
 

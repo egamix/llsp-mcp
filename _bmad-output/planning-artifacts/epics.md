@@ -337,7 +337,7 @@ Retain completed structure-aware examples and add contextual knowledge under 3.7
 
 ### Epic 4: Exact and Lexical Retrieval; Gated Semantic Enhancement
 
-4.1/4.2/4.6 deliver exact/BM25 plus bounded cited enrichment. 4.3–4.5 were reactivated 2026-12-03; 4.4 still needs linked results. 4.7 embeds pictures.
+4.1/4.2/4.6 deliver exact/BM25 plus bounded cited enrichment. 4.3–4.5 were reactivated 2026-12-03 and await the owner's review. 4.7 embeds pictures.
 
 ### Epic 5: Six-Tool MCP Surface
 
@@ -851,7 +851,7 @@ So that a broken or missing local model is never silently masked as "no results.
 
 ### Story 4.4: Fuse lexical and vector results under exact priority
 
-**Reactivated by the owner 2026-12-03.** Built on `codex/hybrid-search`. The relationship neighborhood criterion below was omitted and is still to build. It may reuse `searchWithRelated` (4.6) and changes the `search_knowledge` contract.
+**Reactivated by the owner 2026-12-03.** Built on `codex/hybrid-search`, including the relationship neighborhood (2026-12-04, `read-tools/4`). It returns stored links only. New relation types from 3.10 and 3.14 must be added to its relation list and contract.
 
 As a coding agent,
 I want lexical and vector results fused (e.g. RRF) beneath exact-match priority, with top candidates enriched with a bounded relationship neighborhood,

@@ -98,7 +98,7 @@ development_status:
   4-1-detect-and-prioritize-exact-symbol-queries: done
   4-2-index-canonical-and-lexical-fields-for-bm25: done
   4-3-local-onnx-vector-search-with-explicit-failure-semantics: review
-  4-4-fuse-lexical-and-vector-results-under-exact-priority: in-progress  # Linked results criterion not built.
+  4-4-fuse-lexical-and-vector-results-under-exact-priority: review  # Linked results built 2026-12-04 on codex/hybrid-search; awaits the owner.
   4-5-enforce-a-consistent-embedding-fingerprint: review
   4-6-assemble-bounded-cited-lexical-results: done
   4-7-embed-pictures-with-embeddinggemma-2: backlog
