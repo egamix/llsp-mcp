@@ -24,8 +24,14 @@ public final class CitedRetrieval {
                 throw new IllegalArgumentException("INVALID_REQUEST: retrieval limits");
         }
     }
+    /** HYBRID fuses keyword and vector candidates; it needs a build with usable vectors. */
+    public enum Mode { LEXICAL, HYBRID }
     public record Request(String text,Map<String,String> filters,Optional<String> sourceSdk,
-            Optional<String> buildId,Optional<String> targetSdk,Limits limits,String continuation) {
+            Optional<String> buildId,Optional<String> targetSdk,Limits limits,String continuation,Mode mode) {
+        public Request(String text,Map<String,String> filters,Optional<String> sourceSdk,
+                Optional<String> buildId,Optional<String> targetSdk,Limits limits,String continuation) {
+            this(text,filters,sourceSdk,buildId,targetSdk,limits,continuation,Mode.LEXICAL);
+        }
         public Request(String text) { this(text,Map.of(),Optional.empty(),Optional.empty(),Optional.empty(),Limits.DEFAULT,""); }
         public Request {
             Objects.requireNonNull(text); if(!text.isEmpty())ExactSymbolQuery.text(text);
@@ -33,13 +39,15 @@ public final class CitedRetrieval {
             filters.values().forEach(ExactSymbolQuery::text);
             Objects.requireNonNull(sourceSdk);Objects.requireNonNull(buildId);Objects.requireNonNull(targetSdk);
             sourceSdk.ifPresent(ExactSymbolQuery::text);buildId.ifPresent(ExactSymbolQuery::text);targetSdk.ifPresent(ExactSymbolQuery::text);
-            Objects.requireNonNull(limits);Objects.requireNonNull(continuation);
+            Objects.requireNonNull(limits);Objects.requireNonNull(continuation);Objects.requireNonNull(mode);
             if(continuation.length()>4096)throw new RetrievalException(Failure.INVALID_CONTINUATION,"cursor too large");
         }
     }
+    /** Which candidate lists contained the record. */
+    public enum Matched { LEXICAL, VECTOR, LEXICAL_AND_VECTOR }
     public record Item(KnowledgeRecord record,SymbolSourceBinding source,String sectionId,SourceLocator locator,Optional<DocumentationPayload.Citation> citation,
             String label,String snippet,List<LexicalIndex.Span> highlights,float score,boolean exactIdentity,
-            boolean snippetTruncated) {
+            boolean snippetTruncated,Matched matched) {
         public Item { highlights=List.copyOf(highlights); }
     }
     public enum CountRelation { EXACT, LOWER_BOUND, UNKNOWN }
@@ -54,18 +62,35 @@ public final class CitedRetrieval {
     private final LexicalIndex index;
     private final LexicalIndex.Binding binding;
     private final byte[] key;
+    private final Optional<Vectors> vectors;
+    /** Reciprocal rank fusion constants: standard defaults, not tuned on any evaluation. */
+    static final int FUSION_WINDOW=100, FUSION_OFFSET=60;
+    /** Query embedder and vector index of one embedding space. */
+    public record Vectors(Embedder embedder,VectorIndex index,EmbeddingFingerprint fingerprint) {
+        public Vectors { Objects.requireNonNull(embedder);Objects.requireNonNull(index);Objects.requireNonNull(fingerprint); }
+    }
     public CitedRetrieval(DocumentationSource content,SymbolSource symbols,LexicalIndex index,byte[] signingKey) {
+        this(content,symbols,index,Optional.empty(),signingKey);
+    }
+    public CitedRetrieval(DocumentationSource content,SymbolSource symbols,LexicalIndex index,Optional<Vectors> vectors,byte[] signingKey) {
         this.content=Objects.requireNonNull(content);this.symbols=Objects.requireNonNull(symbols);
         if(index==null)throw error(Failure.INDEX_UNAVAILABLE,"lexical index required");this.index=index;
         if(signingKey==null || signingKey.length<32)throw new IllegalArgumentException("32-byte signing key required");
-        key=signingKey.clone();binding=LexicalIndex.Binding.of(content);validateBinding();
+        key=signingKey.clone();binding=LexicalIndex.Binding.of(content);this.vectors=Objects.requireNonNull(vectors);validateBinding();
     }
+    /** Whether {@link Mode#HYBRID} can be served. */
+    public boolean hybrid() { return vectors.isPresent(); }
     private void validateBinding() {
         if(!binding.source().equals(symbols.binding()) || !binding.equals(index.binding()))
             throw error(Failure.SOURCE_MISMATCH,"catalog/index source, build, runtime or recipe differs");
+        vectors.ifPresent(v->{
+            if(!v.embedder().model().equals(v.fingerprint().model()) || !v.index().binding().equals(VectorIndex.Binding.of(content,v.fingerprint())))
+                throw error(Failure.SOURCE_MISMATCH,"query embedding settings differ from the indexed vectors");
+        });
     }
     public Page search(Request request) {
         Objects.requireNonNull(request);validateBinding();
+        if(request.mode()==Mode.HYBRID && vectors.isEmpty())throw error(Failure.CAPABILITY_UNAVAILABLE,"vector search unavailable");
         var source=binding.source();
         if(request.sourceSdk().filter(s->!s.equals(source.sdkVersion())).isPresent()
                 || request.filters().containsKey("sourceSdk") && !request.filters().get("sourceSdk").equals(source.sdkVersion()))
@@ -100,21 +125,36 @@ public final class CitedRetrieval {
             return new Page(source,request.targetSdk(),List.of(),proof,Outcome.FILTERED_CONTENT,0,CountRelation.EXACT,budget.used,0,false,"GOVERNANCE_FILTER","");
         filters.put("approval","APPROVED");
         budget.check();
+        boolean hybrid=request.mode()==Mode.HYBRID && !request.text().isEmpty();
+        List<VectorIndex.Hit> near=List.of();boolean nearExhausted=true;
+        if(hybrid) {
+            budget.charge(Math.min(FUSION_WINDOW,budget.remaining()/4));
+            var v=vectors.orElseThrow();
+            var found=v.index().search(new VectorIndex.Query(v.embedder().embed(request.text(),Embedder.Role.QUERY),FUSION_WINDOW,filters));
+            if(!found.binding().equals(v.index().binding()) || found.hits().size()>FUSION_WINDOW)throw error(Failure.INVALID_CONTENT,"invalid vector response");
+            near=found.hits();nearExhausted=found.exhausted();budget.check();
+        }
         int lexicalWork=Math.max(1,budget.remaining()-Math.min(request.limits().pageSize()*2,budget.remaining()/2));
         budget.charge(lexicalWork);
-        var lexical=index.search(new LexicalIndex.Query(request.text(),request.limits().pageSize(),windowLimit,
-                lexicalWork,budget.millis(),filters,request.targetSdk(),offset,priority));
+        int lexicalPage=hybrid?FUSION_WINDOW:request.limits().pageSize();
+        var lexical=index.search(new LexicalIndex.Query(request.text(),lexicalPage,windowLimit,
+                lexicalWork,budget.millis(),filters,request.targetSdk(),hybrid?0:offset,priority));
         if(lexical.workCharged()<0 || lexical.workCharged()>lexicalWork || !lexical.binding().equals(binding)
-                || lexical.hits().size()>request.limits().pageSize())throw error(Failure.INVALID_CONTENT,"invalid lexical response");
+                || lexical.hits().size()>lexicalPage)throw error(Failure.INVALID_CONTENT,"invalid lexical response");
         budget.refund(lexicalWork-lexical.workCharged());
-        var items=new ArrayList<Item>();var seen=new HashSet<String>();int consumed=0,filtered=0;String reason=lexical.reason();
-        for(var hit:lexical.hits()) {
-            if(!seen.add(hit.recordId()))throw error(Failure.INVALID_CONTENT,"duplicate lexical ID");
+        var fused=hybrid?fuse(lexical.hits(),near,priority):lexical.hits().stream().map(h->new Candidate(h,Matched.LEXICAL)).toList();
+        // Only a timed-out scan is unrepeatable; a work-limited one is ranked over the whole match set.
+        boolean repeatable=!lexical.reason().equals("TIME_LIMIT");
+        var page=hybrid?fused.subList(Math.min(offset,fused.size()),Math.min(offset+request.limits().pageSize(),fused.size())):fused;
+        var items=new ArrayList<Item>();var seen=new HashSet<String>();int consumed=0,filtered=0;String reason=hybrid?"COMPLETE":lexical.reason();
+        for(var candidate:page) {
+            var hit=candidate.hit();
+            if(!seen.add(hit.recordId()))throw error(Failure.INVALID_CONTENT,"duplicate candidate ID");
             try {
                 budget.charge(1);var record=content.knowledgeRecord(hit.recordId()).orElseThrow(()->error(Failure.INVALID_CONTENT,"missing knowledge record"));
                 if(!record.id().equals(hit.recordId()) || !record.sdkVersion().equals(source.sdkVersion()))throw error(Failure.INVALID_CONTENT,"foreign knowledge record");
                 if(!eligible(record)) { filtered++;consumed++;continue; }
-                Item item=verify(record,hit,priority.contains(hit.recordId()),budget);
+                Item item=verify(record,hit,priority.contains(hit.recordId()),candidate.matched(),budget);
                 budget.payload(item);items.add(item);consumed++;
             } catch(RetrievalException exhausted) {
                 if(exhausted.failure()!=Failure.WORK_LIMIT && exhausted.failure()!=Failure.TIME_LIMIT && exhausted.failure()!=Failure.PAYLOAD_LIMIT)throw exhausted;
@@ -122,6 +162,15 @@ public final class CitedRetrieval {
             }
         }
         budget.check();int next=offset+consumed;
+        if(hybrid) {
+            boolean all=lexical.countRelation()==LexicalIndex.CountRelation.EXACT && lexical.matchedCount()<=lexical.hits().size() && nearExhausted;
+            boolean remaining=next<fused.size();
+            if(remaining && reason.equals("COMPLETE"))reason="PAGE_LIMIT";else if(!remaining && !all)reason=repeatable?"CANDIDATE_WINDOW_EXHAUSTED":"TIME_LIMIT";
+            return new Page(source,request.targetSdk(),items,proof,!items.isEmpty()?Outcome.MATCHES:filtered>0 || !filters.equals(Map.of("approval","APPROVED"))?Outcome.FILTERED_CONTENT:
+                    proof==ExactSymbolResult.Proof.INCOMPLETE_EVIDENCE || !all?Outcome.INSUFFICIENT_EVIDENCE:Outcome.NO_MATCH,fused.size(),
+                    filtered>0?CountRelation.UNKNOWN:all?CountRelation.EXACT:CountRelation.LOWER_BOUND,budget.used,Math.min(request.limits().candidates(),exactCandidates+fused.size()),
+                    remaining || !all || filtered>0,reason,remaining && repeatable && consumed>0 && next<windowLimit?encode(digest,next):"");
+        }
         boolean more=next<windowLimit && (next<lexical.matchedCount() || consumed<lexical.hits().size());
         // A bounded/partial ranking cannot be safely replayed as a stable continuation.
         boolean stable=lexical.countRelation()==LexicalIndex.CountRelation.EXACT;
@@ -132,6 +181,24 @@ public final class CitedRetrieval {
         var outcome=!items.isEmpty()?Outcome.MATCHES:filtered>0 || !filters.equals(Map.of("approval","APPROVED"))?Outcome.FILTERED_CONTENT:
                 proof==ExactSymbolResult.Proof.INCOMPLETE_EVIDENCE || !stable?Outcome.INSUFFICIENT_EVIDENCE:Outcome.NO_MATCH;
         return new Page(source,request.targetSdk(),items,proof,outcome,lexical.matchedCount(),relation,budget.used,exactCandidates+(int)Math.min(windowLimit,Math.min(lexical.matchedCount(),offset+request.limits().pageSize())),truncated,reason,cursor);
+    }
+    private record Candidate(LexicalIndex.Hit hit,Matched matched) { }
+    /** Reciprocal rank fusion, one entry per record. A verified exact symbol stays first; ties order by record ID. */
+    private static List<Candidate> fuse(List<LexicalIndex.Hit> keyword,List<VectorIndex.Hit> near,Set<String> priority) {
+        var scores=new HashMap<String,Double>();var found=new LinkedHashMap<String,Candidate>();int rank=0;
+        for(var hit:keyword) { scores.put(hit.recordId(),1d/(FUSION_OFFSET+ ++rank));if(found.put(hit.recordId(),new Candidate(hit,Matched.LEXICAL))!=null)throw error(Failure.INVALID_CONTENT,"duplicate lexical ID"); }
+        rank=0;var seen=new HashSet<String>();
+        for(var hit:near) {
+            if(!seen.add(hit.recordId()))throw error(Failure.INVALID_CONTENT,"duplicate vector ID");
+            scores.merge(hit.recordId(),1d/(FUSION_OFFSET+ ++rank),Double::sum);
+            var both=found.get(hit.recordId());
+            // The keyword excerpt shows the query terms, so it is kept when both lists found the record.
+            found.put(hit.recordId(),both!=null?new Candidate(both.hit(),Matched.LEXICAL_AND_VECTOR)
+                    :new Candidate(new LexicalIndex.Hit(hit.recordId(),hit.score(),hit.sectionId(),hit.label(),hit.excerpt(),List.of()),Matched.VECTOR));
+        }
+        return found.values().stream().sorted(Comparator.comparing((Candidate c)->!priority.contains(c.hit().recordId()))
+                .thenComparing(c->-scores.get(c.hit().recordId())).thenComparing(c->c.hit().recordId()))
+            .map(c->new Candidate(new LexicalIndex.Hit(c.hit().recordId(),scores.get(c.hit().recordId()).floatValue(),c.hit().sectionId(),c.hit().label(),c.hit().excerpt(),c.hit().highlights()),c.matched())).toList();
     }
     private static boolean sameLocation(SourceLocator saved,SourceLocator resolved) {
         // Explanations describe source omissions; they are not location identity.
@@ -155,7 +222,7 @@ public final class CitedRetrieval {
                 && !g.owner().isBlank() && !g.provenance().isBlank() && !g.approvalEvidence().isBlank()
                 && (a.scope()==KnowledgeRecord.ApplicabilityScope.GENERAL || a.sdkVersions().contains(record.sdkVersion()));
     }
-    private Item verify(KnowledgeRecord record,LexicalIndex.Hit hit,boolean exact,Budget budget) {
+    private Item verify(KnowledgeRecord record,LexicalIndex.Hit hit,boolean exact,Matched matched,Budget budget) {
         if(record.locator().kind()!=SourceLocator.Kind.SOURCE)throw error(Failure.INVALID_CONTENT,"content citation requires source locator");
         if(hit.excerpt().isEmpty() || hit.excerpt().length()>512 || !Float.isFinite(hit.score()))throw error(Failure.INVALID_CONTENT,"invalid excerpt");
         for(int offset=0;offset<DocumentationPayload.MAX_SECTIONS;offset++) {
@@ -173,7 +240,7 @@ public final class CitedRetrieval {
             }
             if(projection==null)throw error(Failure.INVALID_CONTENT,"excerpt is not from cited section");
             if(hit.highlights().size()>32 || hit.highlights().stream().anyMatch(s->s.end()>hit.excerpt().length()))throw error(Failure.INVALID_CONTENT,"invalid highlights");
-            return new Item(record,binding.source(),section.id(),section.locator(),section.citation(),hit.label(),hit.excerpt(),hit.highlights(),hit.score(),exact,projection.length()>hit.excerpt().length());
+            return new Item(record,binding.source(),section.id(),section.locator(),section.citation(),hit.label(),hit.excerpt(),hit.highlights(),hit.score(),exact,projection.length()>hit.excerpt().length(),matched);
         }
         throw error(Failure.INVALID_CONTENT,"missing cited section");
     }
@@ -220,6 +287,7 @@ public final class CitedRetrieval {
         var values=new ArrayList<String>();values.add("search_knowledge/backend/1");values.add(binding.toString());
         values.add(ContractVersions.INTERFACE);values.add(ContractVersions.IDENTITY);values.add(Integer.toString(ContractVersions.SCHEMA));
         values.add(request.text());values.add(request.sourceSdk().orElse(""));values.add(request.buildId().orElse(""));values.add(request.targetSdk().orElse(""));values.add(request.limits().toString());
+        if(request.mode()==Mode.HYBRID)vectors.ifPresent(v->{ values.add("hybrid/"+FUSION_WINDOW+"/"+FUSION_OFFSET);values.add(v.fingerprint().digest()); });
         new TreeMap<>(request.filters()).forEach((k,v)->{values.add(k);values.add(v);});
         return ContentHashes.digest("retrieval-cursor/1",values);
     }
