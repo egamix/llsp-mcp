@@ -1,0 +1,157 @@
+{
+  "request": {
+    "contractVersion": "read-tools/4",
+    "query": "Widget placement",
+    "targetSdkVersion": "2024.0",
+    "mode": "HYBRID"
+  },
+  "response": {
+    "contractVersion": "read-tools/4",
+    "tool": "search_knowledge",
+    "sdkVersion": "2024.0",
+    "buildId": "synthetic-build",
+    "proof": "INCOMPLETE_EVIDENCE",
+    "data": {
+      "hits": [
+        {
+          "recordId": "synthetic-both",
+          "recordType": "API",
+          "knowledgeKind": "AUTHORITATIVE_FACT",
+          "symbol": "com.example.Widget",
+          "proof": "NOT_APPLICABLE",
+          "matchedBy": "LEXICAL_AND_VECTOR",
+          "applicability": {
+            "product": "LuciadLightspeed",
+            "sdkVersions": [
+              "2024.0"
+            ],
+            "conditions": [],
+            "scope": "VERSION_SCOPED"
+          },
+          "governance": {
+            "approval": "APPROVED",
+            "owner": "synthetic specimen",
+            "provenance": "synthetic fixture",
+            "approvalEvidence": "synthetic fixture only"
+          },
+          "citations": [
+            {
+              "recordId": "synthetic-both",
+              "sdkVersion": "2024.0",
+              "buildId": "synthetic-build",
+              "locator": {
+                "kind": "SOURCE",
+                "relativePath": "com/example/Widget.html",
+                "anchor": null,
+                "reason": "page has no anchor",
+                "lines": null,
+                "section": null
+              },
+              "sectionId": "description"
+            }
+          ],
+          "snippet": "Synthetic widget description."
+        },
+        {
+          "recordId": "synthetic-vector",
+          "recordType": "API",
+          "knowledgeKind": "AUTHORITATIVE_FACT",
+          "symbol": "com.example.Widget",
+          "proof": "NOT_APPLICABLE",
+          "matchedBy": "VECTOR",
+          "applicability": {
+            "product": "LuciadLightspeed",
+            "sdkVersions": [
+              "2024.0"
+            ],
+            "conditions": [],
+            "scope": "VERSION_SCOPED"
+          },
+          "governance": {
+            "approval": "APPROVED",
+            "owner": "synthetic specimen",
+            "provenance": "synthetic fixture",
+            "approvalEvidence": "synthetic fixture only"
+          },
+          "citations": [
+            {
+              "recordId": "synthetic-vector",
+              "sdkVersion": "2024.0",
+              "buildId": "synthetic-build",
+              "locator": {
+                "kind": "SOURCE",
+                "relativePath": "com/example/Widget.html",
+                "anchor": null,
+                "reason": "page has no anchor",
+                "lines": null,
+                "section": null
+              },
+              "sectionId": "description"
+            }
+          ],
+          "snippet": "Synthetic widget description."
+        },
+        {
+          "recordId": "synthetic-keyword",
+          "recordType": "API",
+          "knowledgeKind": "AUTHORITATIVE_FACT",
+          "symbol": "com.example.Widget",
+          "proof": "NOT_APPLICABLE",
+          "matchedBy": "LEXICAL",
+          "applicability": {
+            "product": "LuciadLightspeed",
+            "sdkVersions": [
+              "2024.0"
+            ],
+            "conditions": [],
+            "scope": "VERSION_SCOPED"
+          },
+          "governance": {
+            "approval": "APPROVED",
+            "owner": "synthetic specimen",
+            "provenance": "synthetic fixture",
+            "approvalEvidence": "synthetic fixture only"
+          },
+          "citations": [
+            {
+              "recordId": "synthetic-keyword",
+              "sdkVersion": "2024.0",
+              "buildId": "synthetic-build",
+              "locator": {
+                "kind": "SOURCE",
+                "relativePath": "com/example/Widget.html",
+                "anchor": null,
+                "reason": "page has no anchor",
+                "lines": null,
+                "section": null
+              },
+              "sectionId": "description"
+            }
+          ],
+          "snippet": "Synthetic widget description."
+        }
+      ]
+    },
+    "error": null,
+    "counts": {
+      "value": 3,
+      "relation": "LOWER_BOUND"
+    },
+    "coverage": {
+      "complete": false,
+      "reason": "Synthetic contract specimen; no corpus acceptance claim"
+    },
+    "emptyReason": null,
+    "truncated": false,
+    "continuation": null,
+    "trace": {
+      "normalizedQuery": "synthetic",
+      "matchedBy": [],
+      "candidatesExamined": 0,
+      "workCharged": 0,
+      "capabilityFingerprint": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "targetSdkVersion": "2024.0",
+    "versionNotices": []
+  }
+}

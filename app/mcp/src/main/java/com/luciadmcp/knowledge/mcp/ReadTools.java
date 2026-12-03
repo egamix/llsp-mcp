@@ -21,15 +21,21 @@ public final class ReadTools {
     private final boolean complete;
     private final String coverageReason;
     /** What index_status reports about the served build; null when the caller has no published bundle. */
-    public record Status(String state,IndexManifest manifest,com.fasterxml.jackson.databind.JsonNode report) {}
+    public record Status(String state,IndexManifest manifest,com.fasterxml.jackson.databind.JsonNode report,String vectorFallback) {
+        public Status(String state,IndexManifest manifest,com.fasterxml.jackson.databind.JsonNode report) { this(state,manifest,report,null); }
+    }
     public ReadTools(DocumentationSource content,SymbolSource symbols,LexicalIndex index,byte[] key,boolean complete,String coverageReason) {
         this(content,symbols,index,null,null,key,complete,coverageReason);
     }
     public ReadTools(DocumentationSource content,SymbolSource symbols,LexicalIndex index,RelationshipStore relationships,Status status,
             byte[] key,boolean complete,String coverageReason) {
+        this(content,symbols,index,relationships,status,Optional.empty(),key,complete,coverageReason);
+    }
+    public ReadTools(DocumentationSource content,SymbolSource symbols,LexicalIndex index,RelationshipStore relationships,Status status,
+            Optional<CitedRetrieval.Vectors> vectors,byte[] key,boolean complete,String coverageReason) {
         this.content=content;this.symbols=symbols;this.key=key.clone();this.complete=complete;this.coverageReason=coverageReason;
         this.relationships=relationships;this.status=status;
-        this.search=new CitedRetrieval(content,symbols,index,key);
+        this.search=new CitedRetrieval(content,symbols,index,vectors,key);
     }
     public Map<String,Object> call(String name,Map<String,Object> input) {
         Map<String,Object> result;boolean bound=false;
@@ -83,10 +89,13 @@ public final class ReadTools {
         catch(RuntimeException e) { return admittedError(name,input,"INTERNAL_ERROR",bound); }
     }
     private static boolean contextualVersion(Map<String,Object> request) {
+        return currentVersion(request) || request!=null && ContractVersions.CONTEXTUAL_INTERFACE.equals(request.get("contractVersion"));
+    }
+    private static boolean currentVersion(Map<String,Object> request) {
         return request!=null && ContractVersions.INTERFACE.equals(request.get("contractVersion"));
     }
     private static String toolVersion(Map<String,Object> request) {
-        return contextualVersion(request) ? ContractVersions.INTERFACE : ContractVersions.LEGACY_INTERFACE;
+        return contextualVersion(request) ? (String)request.get("contractVersion") : ContractVersions.LEGACY_INTERFACE;
     }
     static int defaultExecutionMillis(String name) { return name.equals("search_knowledge") || name.equals("check_symbols")?5000:1000; }
     public static int wrappedBytes(Map<String,Object> result) {
@@ -98,10 +107,15 @@ public final class ReadTools {
         opt(q,"sourceKind").ifPresent(v->filters.put("sourceKind",v));
         if(!kinds.isEmpty())filters.put("knowledgeKind",String.join(",",new TreeSet<>(kinds)));
         else if(!contextualVersion(q))filters.put("knowledgeKind","AUTHORITATIVE_FACT");
+        // Earlier contract versions keep keyword-only search; the schema rejects HYBRID there.
+        String mode=text(q,"mode",currentVersion(q) && search.hybrid()?"HYBRID":"LEXICAL");
+        boolean hybrid=mode.equals("HYBRID");
+        if(hybrid && !search.hybrid())throw new IllegalArgumentException("vector search unavailable");
         var p=search.search(new CitedRetrieval.Request(text(q,"query",""),filters,opt(q,"sourceSdkVersion"),opt(q,"buildId"),opt(q,"targetSdkVersion"),
-            new CitedRetrieval.Limits(candidates,work,millis,page,bytes-8192),text(q,"continuation","")));
+            new CitedRetrieval.Limits(candidates,work,millis,page,bytes-8192),text(q,"continuation",""),
+            hybrid?CitedRetrieval.Mode.HYBRID:CitedRetrieval.Mode.LEXICAL));
         var items=new ArrayList<Map<String,Object>>();
-        for(var i:p.items())items.add(itemWithCitations(i.record(),i.exactIdentity()?"EXACT":"NOT_APPLICABLE",i.exactIdentity()?"COORDINATE":text(q,"mode","LEXICAL").equals("BROWSE")?"BROWSE":"LEXICAL",i.snippet(),
+        for(var i:p.items())items.add(itemWithCitations(i.record(),i.exactIdentity()?"EXACT":"NOT_APPLICABLE",i.exactIdentity()?"COORDINATE":mode.equals("BROWSE")?"BROWSE":i.matched().name(),i.snippet(),
                 List.of(citation(i.record().id(),i.sectionId(),i.locator(),i.citation()))));
         var r=envelope("search_knowledge",q,p.symbolProof().name(),map("hits",items));
         finish(r,p.matchedCount(),p.countRelation().name(),p.workCharged(),p.candidatesExamined(),p.truncated(),p.continuation(),items.isEmpty()?p.outcome().name():null,
@@ -412,7 +426,10 @@ public final class ReadTools {
         var data=map("state",status.state(),"profile",m.profile(),"capabilities",m.capabilities(),"technicalRatification",ratification,
             "schemaVersion",ContractVersions.SCHEMA,"identityVersion",ContractVersions.IDENTITY,"runtimeFingerprint",m.runtimeDigest(),
             "recipeFingerprint",m.recipeDigest(),"capabilityFingerprint",m.capabilityFingerprint(),"sdkVersion",b.sdkVersion(),"buildId",b.buildId(),
-            "compatible",true,"mode","LEXICAL","coverage",map("pages",pages,"records",records,"sections",sections),"validationErrors",List.of());
+            "compatible",true,"mode",currentVersion(q) && search.hybrid()?"HYBRID":"LEXICAL","coverage",map("pages",pages,"records",records,"sections",sections),"validationErrors",List.of());
+        if(currentVersion(q))data.put("vectorSearch",search.hybrid()?map("state","ACTIVE","reason",null,"fingerprint",m.embedding().digest())
+            :m.embedding()==null?map("state","NONE","reason",null,"fingerprint",null)
+            :map("state","FALLBACK","reason",status.vectorFallback()==null?"NOT_LOADED":status.vectorFallback(),"fingerprint",m.embedding().digest()));
         var r=envelope("index_status",q,"NOT_APPLICABLE",data);
         finish(r,1,"EXACT",0,0,false,"",null,List.of());return r;
     }

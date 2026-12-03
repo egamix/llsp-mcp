@@ -332,6 +332,8 @@
             "COORDINATE",
             "ALIAS",
             "LEXICAL",
+            "VECTOR",
+            "LEXICAL_AND_VECTOR",
             "BROWSE",
             "NONE"
           ]

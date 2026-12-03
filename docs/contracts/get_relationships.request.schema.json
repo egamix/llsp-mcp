@@ -6,7 +6,8 @@
     "contractVersion": {
       "enum": [
         "read-tools/2",
-        "read-tools/3"
+        "read-tools/3",
+        "read-tools/4"
       ]
     },
     "buildId": {
@@ -158,7 +159,10 @@
         "then": {
           "properties": {
             "contractVersion": {
-              "const": "read-tools/3"
+              "enum": [
+                "read-tools/3",
+                "read-tools/4"
+              ]
             },
             "types": {
               "items": {

@@ -1,5 +1,11 @@
 # Contract changes
 
+## 2026-12-03 — Hybrid search (Work Items 4.3–4.5; owner review pending)
+
+`read-tools/4` adds `mode: HYBRID` to `search_knowledge`, `matchedBy` values `VECTOR` and `LEXICAL_AND_VECTOR`, and `index_status.data.vectorSearch` (`ACTIVE`, `FALLBACK` with a reason, or `NONE`). Under `read-tools/4`, search without a mode is hybrid when the active build has usable vectors and keyword-only otherwise; explicit `HYBRID` without usable vectors returns `INVALID_REQUEST`. `read-tools/2` and `read-tools/3` keep keyword-only search, reject `HYBRID` and never return the new values. Exact symbol matches still rank first. A `HYBRID` continuation is bound to the embedding fingerprint.
+
+The manifest gains the `vector-search` capability with a required `embedding` object: the in-process model's digests, text recipe and dimension, the program that made the document vectors with its model digest and version, and the lowest probe cosine (at least 0.999). Builds without vectors omit both and keep their bytes, identities and fingerprints. The ingestion report gains an optional `embeddings` object with embedded passages and skipped sections by reason. Storage schema 5 and the stored runtime fingerprint are unchanged; existing builds need no reingestion. `sign-offs.json` is unchanged until the owner reviews this version.
+
 ## 2026-12-03 — Official sample descriptions
 
 The `CONTEXTUAL` family also supports `DESCRIBES_SAMPLE` from an official sample description

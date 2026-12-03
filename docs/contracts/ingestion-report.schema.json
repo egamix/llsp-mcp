@@ -524,6 +524,77 @@
           "type": "null"
         }
       ]
+    },
+    "embeddings": {
+      "type": "object",
+      "description": "Present only for builds with an embedding model.",
+      "properties": {
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "runtime": {
+          "enum": [
+            "ONNX",
+            "OLLAMA"
+          ]
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "probeCosine": {
+          "type": "number",
+          "minimum": 0.999,
+          "maximum": 1
+        },
+        "recordsEmbedded": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "recordsSkipped": {
+          "type": "object",
+          "properties": {
+            "signatureOnly": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "navigation": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "empty": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "signatureOnly",
+            "navigation",
+            "empty"
+          ],
+          "additionalProperties": false
+        },
+        "passages": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "fingerprint",
+        "runtime",
+        "model",
+        "version",
+        "probeCosine",
+        "recordsEmbedded",
+        "recordsSkipped",
+        "passages"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [
