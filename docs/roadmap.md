@@ -104,7 +104,7 @@ examples of the method.
 2. **Name each idea** with a model, and have it say what each piece does in the idea, with a citation.
 3. **Check** each link against the exact code links, then review and approve it like other explanations.
 4. **Store the links both ways** and return them with search results. In the labelling test neither
-   app run called `get_relationships`.
+   app run called `get_relationships`; the test told them not to use skills, so neither saw the Luciad skill.
 
 Work Items 3.12, 3.9, 3.10, 4.4 and 3.14, starting with a small 3.12 test the owner reviews. The groups also supply the evidence for capability guides and the browsable map.
 
