@@ -12,19 +12,14 @@ is to cover the whole SDK and its related documentation, then use a model to exp
 works. Serve those explanations through MCP with citations to the original files, lines, sections
 or slides. Serving runs offline.
 
-## The two parts
+## Goals and their Features
 
 Stated by the owner on 2026-12-03.
 
-1. **Correct API use.** Ingest the API so that code is 100% correct and nothing is invented.
-   The catalogue matches the 2024.0.07 jars, apart from 720 JavaFX-dependent records that were not checked.
-   Nothing forces an agent to obey the check: in the labelling test it used a method the check had
-   rejected. The check covers names and parameters, not behaviour.
-   [Result](../_bmad-output/implementation-artifacts/verification/api-catalogue-vs-jars/result.md)
-2. **Ideas and implementation.** Link the ideas in the docs to the code that implements them, so an
-   agent knows what to use and how. Links today are by class and method name. There are no idea links.
-   This covers [what the app should produce](#what-the-app-should-produce), including
-   [images](#still-to-build) and [idea links](#idea-links).
+| Goal | Features | Where it stands |
+|---|---|---|
+| Correct API use, nothing invented | 2 (Javadoc), 5 (tools), 7 (agent guidance) | The catalogue matches the 2024.0.07 jars, apart from 720 JavaFX-dependent records not checked. An agent can still ignore a failed check. [Result](../_bmad-output/implementation-artifacts/verification/api-catalogue-vs-jars/result.md) |
+| Ideas linked to their docs, code and pictures | 3 (knowledge), 4 (search), 9 (decks) | Links are by class and method name. There are no idea links or pictures. [Draft change proposal](../_bmad-output/planning-artifacts/sprint-change-proposal-2026-12-03.md) |
 
 ## What can be ingested
 

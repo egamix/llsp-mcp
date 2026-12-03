@@ -1,0 +1,97 @@
+---
+title: Idea links and pictures
+date: 2026-12-03
+status: draft
+review_mode: batch
+scope_classification: moderate
+---
+
+# Sprint Change Proposal: idea links and pictures
+
+## 1. Issue
+
+The owner expected the ideas in the docs, samples and pictures to be linked to the code that implements them.
+The trigger was Work Items 4.3–4.5: embeddings were built for search only and create no links, and pictures were left
+out without being raised with the owner. On 2026-12-03 the owner directed that both be added to the plan.
+
+Most of the linking is already approved (2026-11-02, FR-51–55, Stories 3.9–3.11). It is unfinished:
+
+| Agreed | What exists |
+|---|---|
+| 3.9 AC2: a concept connects a guide explanation and a sample | The check supports it on synthetic cases. The live build has 218 sample summaries and six claims from one training guide. |
+| 3.10 AC2: `get_relationships` traverses concept, implementation and evidence links | Edges exist to APIs, samples and sample descriptions. None go from an explanation to an article or training section. |
+| 4.4: each top result includes its bounded relationship neighborhood | **Not built.** The 4.3–4.5 spec omitted this criterion and 4.4 went to review. |
+| 4.6: bounded relationship context (moved from 4.4) | Marked done, but `search_knowledge` results carry no linked records. |
+
+Nothing in the plan finds which articles, samples and pictures belong to one idea, and nothing covers pictures.
+Evidence: 183,116 links in `b-a8f8520e…`, nearly all by name or Javadoc structure; 7,324 of 17,663 sample records and 853 of 2,737
+guide sections have none. 814 article pictures and 205 sample thumbnails are on disk. Training slide pictures have not been counted.
+
+## 2. Impact
+
+| Feature | Impact |
+|---|---|
+| 2, 5, 7 (exact API use) | No change. [Catalogue check](../implementation-artifacts/verification/api-catalogue-vs-jars/result.md). |
+| 3 (examples, guides, knowledge) | Owns idea links. Change 3.10; add 3.12 and 3.13. |
+| 4 (retrieval) | Return 4.4 to in-progress; record the 4.6 gap; add 4.7. |
+| 9 (PDF and deck conversion) | Add 9.4. |
+| 10 (evaluation) | No scope change. New links are one more treatment. |
+| 1, 6, 8, 11 | None, beyond validating and packaging the new content. |
+
+- **PRD:** extend FR-52 and FR-55; add FR-57 (pictures); remove the stale `[DEFERRED]` from FR-18 and FR-20.
+- **Architecture:** AD-21 and AD-8 cover picture input; AD-37 no longer says vectors are deferred. AD-28 permits kept slide pictures.
+- **Contracts:** new edge types and picture evidence need a version and changelog entry.
+- **UX:** none.
+
+## 3. Approach
+
+**Direct adjustment.** Finish 3.9, 3.10 and 4.4 as agreed and add four Work Items. Effort medium to high; risk medium: grouping quality
+and picture embedding are untested. Rollback gains nothing. The MVP does not need reducing.
+A small 3.12 test on several topics comes first and the owner looks at the groups; if they are poor, stop there.
+
+## 4. Changes
+
+**Story 3.10, AC2. Old:** "`get_relationships` traverses application membership and concept/implementation/evidence associations under a separately versioned family."
+**New:** add "including links both ways between an explanation and each article or training section it cites."
+
+**Story 4.4.** Remove the stale deferral note. Criterion unchanged: each top result includes its bounded relationship neighborhood, citations included. Tracker: `review` → `in-progress`.
+
+**Story 4.6.** Add: "2026-12-03: search results carry no linked records. 4.4 delivers this."
+
+**New 3.12: Find the docs, samples and pictures that belong to one idea.**
+1. Propose groups of related article sections, training sections, whole samples and pictures from saved vectors and stored links. Nothing is re-ingested or re-embedded for the text.
+2. Show why each member is in the group: vector closeness, shared API, or both.
+3. No topic-specific rules. Held-out clustering and expression-styling material is not used for tuning.
+4. Test on several different topics. The owner reviews the groups before any wider run.
+5. Accepted groups are input to 3.9, which names the idea and writes what each member does in it, cited and checked. Closeness alone never publishes a link. Application membership (3.9 AC3, AD-37) is unchanged.
+
+Depends on 3.9, 4.3 and 4.5. Coverage FR-52, FR-54; AD-37.
+
+**New 3.13: Keep article pictures and sample thumbnails.**
+1. Each picture is stored with its file hash, caption or alt text, and its article section or sample. A thumbnail's file name identifies its sample.
+2. A fetched section or sample lists its pictures with citations.
+3. Logos and icons are excluded by a general rule and counted in the report. Javadoc pictures are out until the owner decides.
+
+Depends on 3.5. Coverage FR-57; AD-15.
+
+**New 4.7: Embed pictures with EmbeddingGemma 2.**
+1. First check that the model's picture files run in-process in Java, offline, and that text and picture vectors are comparable. Stop and report if not.
+2. Picture vectors share the space and fingerprint rules of 4.5. Text vectors are reused if the fingerprint allows it; otherwise ask the owner first.
+3. A search hit on a picture returns its article section or sample.
+4. Compare with and without pictures on real queries on several topics.
+
+Depends on 4.3–4.5 and 3.13. Coverage FR-18, FR-20, FR-57; AD-8, AD-21.
+
+**New 9.4: Keep training slide pictures.** Docling keeps slide and page pictures with their page or slide number; converted text stays the same. Depends on 9.1 and 3.13. Coverage FR-39, FR-57; AD-28.
+
+**Order:** the 3.12 test → 3.9 on accepted groups → 3.10 and 4.4 → the real task (agreed order step 3). 3.13 → 4.7 → 9.4 follow; when pictures are ready they join the groups.
+
+## 5. Handoff
+
+Moderate: backlog changes to `epics.md`, PRD, architecture, tracker and roadmap after approval, then `bmad-build` per Work Item.
+Done when an agent starting from an idea reaches its articles, samples and exact APIs, and starting from an API reaches the idea.
+
+## Checklist
+
+1.1–1.3 done · 2.1–2.5 done · 3.1 and 3.2 action needed (section 2) · 3.3 not applicable · 3.4 contracts and guidance ·
+4.1 viable and selected · 4.2 not viable · 4.3 not needed · 5.1–5.5 done · 6.1–6.2 done · 6.3 awaiting owner · 6.4–6.5 after approval
