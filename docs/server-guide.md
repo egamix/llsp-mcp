@@ -6,8 +6,9 @@ The luciad server indexes your Luciad SDK's Javadoc, sample code, and guides for
 It serves them over MCP (Streamable HTTP, optionally stdio) at `http://127.0.0.1:8766/mcp`.
 Agents connect through the [luciad plugin](../README.md#-get-started).
 
-Serving needs no embedding model and no access to the original documentation folders: everything
-is read from the published index.
+Serving needs no access to the original documentation folders: everything is read from the
+published index. Keyword search needs no model. [Hybrid search](#hybrid-search) needs a local
+embedding model and makes no network calls.
 
 ## 1. Build
 
@@ -29,6 +30,8 @@ indexRoot: ./luciad-index        # where published builds are kept; relative to 
 sourceDefault: "2024.0"          # label of the SDK source this server serves
 port: 8766                       # HTTP port; agents connect to http://127.0.0.1:<port>/mcp
 stdio: false                     # also serve MCP on stdin/stdout
+# embeddingModel: ./embedding-model   # only for builds with vectors; relative to this file
+# lexicalFallback: false             # true: serve keyword-only when vector search is unusable
 ```
 
 Quote values that look like numbers (`"2024.0"`): unquoted, YAML reads them as numbers and the file
@@ -113,15 +116,58 @@ validation is not switched to. Old bundles stay on disk until you delete them.
 The server accepts connections from the same machine only (it binds to `127.0.0.1` and rejects
 other `Host`/`Origin` headers). Run one server per port.
 
+## Hybrid search
+
+Hybrid search also finds text worded differently from the query, and merges those hits with keyword
+hits. Exact symbol matches still come first. A build has it only if it was ingested with
+`--model`; other builds stay keyword-only.
+
+Prepare the model folder once. Download `tokenizer.json`, `onnx/model_quantized.onnx` and
+`onnx/model_quantized.onnx_data` from `onnx-community/embeddinggemma-2-ONNX` at revision
+`daa72c51243991dfcaf9f9137d2c573d8f7790c0`, keep their relative paths, and run:
+
+```powershell
+python tools/embedding-model/prepare_model.py <downloaded-dir> <model-dir>
+```
+
+The script checks the file hashes and makes query embedding several times faster. Do not use the
+`fp16` files: the model card says they silently give wrong vectors.
+
+Then build in three steps, using the same `ingest` command both times:
+
+```powershell
+cli ingest --javadoc ... --out <staging-dir> --sdk-version 2024.0 --model <model-dir>
+cli embed --out <staging-dir> --sdk-version 2024.0 --build <buildId> --model <model-dir> --ollama-model embeddinggemma-2:270m-q8_0-text
+cli ingest --javadoc ... --out <staging-dir> --sdk-version 2024.0 --model <model-dir>
+```
+
+- The first `ingest` stores the documentation and stops at the embedding stage, saying to run `embed`.
+- `embed` saves the document vectors under `<staging-dir>/.vectors`. Interrupted runs and later
+  builds reuse them. With `--ollama-model` it uses Ollama, on a literal loopback address only
+  (`--ollama-url`, default `http://127.0.0.1:11434`). Without it, the in-app model runs on the CPU
+  (`--workers` sets how many at once). Ollama is accepted only when fixed probe texts embedded both
+  ways reach cosine 0.999.
+- The second `ingest` skips finished stages and builds the vector index from the saved vectors.
+  `ingest` never calls a model.
+
+Publish and activate as before, and set `embeddingModel` to `<model-dir>` before `serve`. Queries are
+embedded inside the server process. If the model is missing, damaged or different from the one the
+build was made with, startup fails and names the cause. With `lexicalFallback: true` it serves
+keyword-only instead, and `index_status` reports `vectorSearch.state: FALLBACK` with the reason.
+Damaged vector index files always fail validation.
+
+Clients using `read-tools/4` get hybrid search by default, and can send `"mode": "LEXICAL"` for
+keyword-only. `read-tools/2` and `read-tools/3` stay keyword-only.
+
 ## Check it from the command line
 
 `cli query <tool> '<json>'` runs one tool call against the active build, the same as an agent would:
 
 ```powershell
-cli query index_status '{"contractVersion":"read-tools/3"}'
-cli query search_knowledge '{"contractVersion":"read-tools/3","query":"custom styler","kinds":["DERIVED_EXPLANATION"]}'
-cli query resolve_symbol '{"contractVersion":"read-tools/3","symbol":"TLspShapeLayerBuilder"}'
-cli query get_relationships '{"contractVersion":"read-tools/3","seed":"TLspShapeLayerBuilder","family":"CONTEXTUAL","direction":"IN","types":["EXPLAINS_API"]}'
+cli query index_status '{"contractVersion":"read-tools/4"}'
+cli query search_knowledge '{"contractVersion":"read-tools/4","query":"custom styler","kinds":["DERIVED_EXPLANATION"]}'
+cli query resolve_symbol '{"contractVersion":"read-tools/4","symbol":"TLspShapeLayerBuilder"}'
+cli query get_relationships '{"contractVersion":"read-tools/4","seed":"TLspShapeLayerBuilder","family":"CONTEXTUAL","direction":"IN","types":["EXPLAINS_API"]}'
 ```
 
 Fetch an explanation ID with `get_record` and `includeContent: true` to read the explanation,
@@ -136,7 +182,8 @@ explanation that cites the sample. Use `direction: "IN"` from either target to f
 official description. Fetch the Java record to read its authored Javadoc and source.
 
 Existing agents can continue to use `read-tools/2` for source records and SDK links.
-Use `read-tools/3` for approved explanations and contextual links.
+Use `read-tools/3` or later for approved explanations and contextual links, and `read-tools/4` for
+hybrid search.
 
 Each `query` validates the bundle first, so on a full SDK it takes about a minute; use a connected
 agent for interactive testing. In Windows PowerShell 5.1, passing JSON with double quotes to a
