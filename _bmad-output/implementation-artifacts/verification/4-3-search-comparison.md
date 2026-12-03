@@ -94,8 +94,19 @@ Server memory after the run: 1.65 GiB working set, 1.7 GiB peak, 1.2 GiB private
 ## Build
 
 Build `b-f18b8d9f…`: 139,494 records, 112,800 embedded as 124,217 passages, 26,694 skipped as signature-only.
-The spec expected about 13,700. Counting by stored block label, about 14,600 have only a signature and about
-7,400 more only have `specified by`, `overrides` or `see also` beside it. Those lists are omitted from embedded text.
-(The label count is approximate and does not account for every skipped record.)
+All skipped records are API records and none has prose to embed. Exact count, replacing an earlier approximate one:
+
+| Skipped because the record has only a signature and | Records |
+|---|---|
+| nothing else (the 13,700 the spec expected) | 13,703 |
+| links: `specified by`, `overrides`, `see also` | 11,480 |
+| `Deprecated` with no explanation, some with links | 1,254 |
+| a `since` version or a list of types, some with links | 254 |
+| a `throws` entry with no text, with links | 3 |
+| Total | 26,694 |
+
+The blank `Deprecated` blocks are in the source: all 6,203 stored blank blocks match 6,203 Javadoc entries with the
+label alone. Skipped records remain in exact and keyword search. They have no vector.
+
 Ollama 0.40.16 made the vectors in 47 minutes; the probe's lowest cosine was 0.99965. The second `ingest`
 took 6 minutes, and publish and activate took about a minute each.
