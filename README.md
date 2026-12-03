@@ -55,7 +55,7 @@ The server turns SDK documentation and examples into a searchable local index. T
 guides the agent to retrieve cited evidence and verify API references through MCP. The agent
 writes the code and runs the compiler and tests in your project.
 
-[![Luciad Knowledge architecture showing SDK ingestion, current search, and planned EmbeddingGemma search](docs/design/architecture.svg)](docs/design/architecture.html)
+[![Luciad Knowledge architecture showing the processing engine and gates for each source, indexing, publishing and search](docs/design/architecture.svg)](docs/design/architecture.html)
 
 | If you want to | Open |
 |---|---|
