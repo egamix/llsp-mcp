@@ -51,59 +51,16 @@ Project configuration selects the appropriate documentation once. You should not
 
 ## 🧠 How it works
 
-```text
-Your documentation + examples + selected guidance
-                       │
-                Ingest and validate
-                       │
-              Local knowledge service
-                       │ MCP
-                  Agent skill
-                       │
-           Your usual coding assistant
-                       │
-          Retrieve → Implement → Check
-                       │
-             Project compiler + tests
-```
+The server turns SDK documentation and examples into a searchable local index. The plugin
+guides the agent to retrieve cited evidence and verify API references through MCP. The agent
+writes the code and runs the compiler and tests in your project.
 
-The knowledge service supplies evidence and checks documented API references. The skill tells the agent how to use it. Your agent writes the code and runs your project's tools.
-
-![What Luciad Knowledge does](docs/diagrams/what-luciad-mcp-does.svg)
-
-More diagrams: the [module map](docs/diagrams/luciad-module-map.svg) and the
-[interactive architecture](docs/design/architecture.html), with separate views of working ingestion,
-offline serving, and planned contextual enrichment. A [text companion](docs/design/architecture.md)
-explains the same boundaries.
-
-### What works today, and what comes next
-
-| Stage | Current state |
+| If you want to | Open |
 |---|---|
-| **Import sources** | Javadocs, Java samples, and allowlisted HTML guides or converted Markdown become searchable records. Samples and guides link to documented APIs. |
-| **Convert documents** | A separate [Docling worker](tools/docling-convert/README.md) converts PDF/PPTX to Markdown before ingestion. Complete page/slide citations in served Guide records and offline worker packaging are still planned (9.2–9.3). |
-| **Preserve application context** | `prepare-context` freezes sample sources, launch metadata, package/import structure and application groups in a self-contained bundle (3.7). Grouping can be partial; it does not yet explain the application. |
-| **Analyze concepts and implementations** | Planned (3.8–3.11): configurable paid coding-agent or local/self-hosted LLM adapters, including LiteLLM/Ollama options, analyze samples, guides and converted documents. Explanations cite multiple source spans and require batch owner review before publication. |
-| **Retrieve knowledge** | SQLite holds records and relationships; Lucene provides exact and keyword retrieval through six read-only MCP tools. Serving needs no model or provider credentials. Vector search is deferred. |
-| **Operate through a webpage** | A separate deferred feature (11): choose folders, run conversion and ingestion, inspect progress, and browse knowledge through a list and focused relationship graph. |
-
-For sample preparation, run:
-
-```powershell
-cli prepare-context --samples <install>/samples --out <preparation-dir> --sdk-version <version>
-```
-
-Use the enclosing `samples` directory here so preparation can read the launch index; ordinary
-example ingestion uses `samples/src`. The frozen bundle retains evidence after the original
-installation moves. See [preparation formats and usage](docs/contracts/contextual-preparation.md).
-
-The planned analysis step explains how an application implements an idea across files and APIs,
-and what a guide teaches. Models propose interpretations and API mentions; deterministic catalog
-resolution establishes API links. Approved explanations will use the existing SQLite/Lucene stores
-and six tools. Provider calls belong to preparation; building and serving knowledge remain offline.
-Ingestion parses sample code without compiling or running it.
-
-**An API existing is not proof that the whole program is correct.** Documentation, compilation, tests, and human review each have a role.
+| Build, ingest SDK sources, or run the server | [Server guide](docs/server-guide.md) |
+| See supported inputs, what's loaded, or what's planned | [Roadmap](docs/roadmap.md) |
+| Trace how ingestion, serving, and reviewed explanations fit together | [Architecture diagram](docs/design/architecture.html) (open in a browser from a checkout) |
+| Build and test changes to Luciad Knowledge | [Development guide](docs/development-guide.md) |
 
 ## 🚀 Get started
 
@@ -176,28 +133,6 @@ doesn't get two of them:
 
 </details>
 
-### Build from source
-
-Requires **JDK 21** and Git. Run the checked-in Gradle wrapper from `app/`.
-
-**Windows PowerShell**
-
-```powershell
-java -version
-cd app
-.\gradlew.bat check
-```
-
-**Linux / macOS**
-
-```bash
-java -version
-cd app
-./gradlew check
-```
-
-This builds and runs the tests. To produce the server command, run `.\gradlew.bat :cli:installDist` (Windows) or `./gradlew :cli:installDist`; the [server guide](docs/server-guide.md) continues from there.
-
 ## 💬 Try these prompts
 
 Run these in your **Luciad Java application project**, with the plugin installed and the
@@ -233,30 +168,10 @@ You can also invoke it directly: `/luciad:luciad-sdk` in Claude Code, or type `$
 
 **One person maintains the knowledge collection. Everyone uses it through their assistant.**
 
-| Bring | Preserve |
-|---|---|
-| Complete local Javadocs | API identities, descriptions, signatures, constraints, and source locations. |
-| Java examples | Source and API usage links today; frozen application context is available separately. Model-derived cross-file explanations are planned. |
-| Allowlisted HTML guides and converted Markdown | Explanations, ordered instructions, code, lists, tables and notes; full PDF/page and deck/slide citation integration is planned. |
-| Approved practices and workflows | Planned: reviewed recommendations, applicability, and dependencies. |
-
-<details>
-<summary><strong>Maintainer workflow</strong></summary>
-
-1. **Collect authorized local sources.** Preserve the documentation tree and supporting files. Keep material for different library releases separate.
-2. **Configure the import.** Register the relevant source locations and a dedicated output location outside every input directory.
-3. **Import and inspect.** Review included, excluded, partial, unsupported, and failed content. Check unresolved references and missing sections.
-4. **Validate and activate.** Serve a validated build rather than a partially built collection. Incompatible or corrupt data must not be treated as usable.
-5. **Share the connection.** Give developers the MCP connection details and any deployment-required credentials.
-6. **Update deliberately.** Build and validate replacement knowledge before activating it when dependencies or source material change.
-
-Retaining a link does not mean its destination was imported. The service does not crawl arbitrary websites or invent missing content.
-
-Stored knowledge must remain retrievable without re-reading the original input directory. Ingestion coverage must describe what was actually preserved, not merely report that a command finished.
-
-The [server guide](docs/server-guide.md) has the commands for each step.
-
-</details>
+Gather authorized local sources from the [supported input list](docs/roadmap.md#what-can-be-ingested)
+and keep each SDK release separate. Use the [server guide](docs/server-guide.md) to import the
+sources, inspect the report, and activate a validated build. Developers connect from their
+assistant through the plugin.
 
 ## ❓ A few useful distinctions
 
@@ -281,7 +196,5 @@ No. Search relevance and catalog-backed API resolution are different operations.
 No. It supplies evidence and API checks; your compiler, tests, and review validate the resulting application.
 
 ---
-
-[Development guide](docs/development-guide.md) · [Roadmap](docs/roadmap.md)
 
 **Less documentation hunting. Fewer plausible guesses. Better evidence behind the code.**

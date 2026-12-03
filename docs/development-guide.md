@@ -35,12 +35,10 @@ gradlew.bat <task>        # Windows cmd/PowerShell
 The contract schemas and examples in [contracts/](contracts/README.md) are checked separately
 with the Python verifiers listed there.
 
-For Story 3.8, `AnalysisAcceptanceService.accept` is the reusable offline operation and
-`AcceptAnalysisCommand` only adapts the seven required CLI options. It reads strict bounded
-`analysis-draft/1` and source-selection JSON, hashes the raw instruction recipe, validates selected
-blob-backed evidence through `AnalysisPackage`, and saves/reopens the existing immutable package.
-It does not invoke an agent, provider, sample build or active-store operation. Follow the
-[agent handoff](agent-analysis-instructions.md) and [synthetic example](contracts/contextual-preparation.md#accept-an-agent-draft-story-38).
+`AnalysisAcceptanceService.accept` validates and saves immutable offline candidates.
+`AcceptAnalysisCommand` adapts the CLI options. See the [server guide](server-guide.md#prepare-and-check-an-explanation-batch)
+for the workflow and the [preparation contract](contracts/contextual-preparation.md#accept-an-agent-draft-story-38)
+for an executable synthetic example.
 
 Verify changes with `./gradlew --offline :domain:test :cli:test checkDependencyDirection` from
 `app/`, then `python -m unittest discover -s tools/contracts -p test_contextual_preparation.py`
@@ -48,7 +46,6 @@ and `python tools/contracts/verify_contracts.py` from the root. On this Windows 
 loopback workaround is `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=D:/tmp/jdk`; use the
 installed Gradle cache (`GRADLE_USER_HOME=C:/Users/UserAdmin/.gradle`). Acceptance tests arm the
 egress guard, use synthetic Java/guide evidence, and independently check digest framing.
-Automated provider adapters, semantic-quality analysis and publication are separate work.
 
 ## Corporate-proxy / TLS workaround
 
@@ -60,6 +57,11 @@ GRADLE_OPTS="-Djavax.net.ssl.trustStoreType=Windows-ROOT" ./gradlew check
 ```
 
 ## Conventions and constraints (for contributors)
+
+The [architecture diagram](design/architecture.html) traces ingestion and serving across the
+system. `domain` owns shared data and ports, `cli` coordinates the workflow, and `config`
+supplies settings. Ingest modules produce records, and the catalog, search, retrieval, and MCP
+modules store and serve them. `embeddings-onnx` and `ingest-trainings` remain module shells.
 
 - **Package names never contain the segment `luciad`** — the root group is
   `com.luciadmcp.knowledge.*`. (Directory names, Gradle project names, and filenames are
@@ -82,10 +84,3 @@ GRADLE_OPTS="-Djavax.net.ssl.trustStoreType=Windows-ROOT" ./gradlew check
 
 Work is planned and tracked under `_bmad-output/`; see the [roadmap](roadmap.md) for status and links to
 the PRD, architecture spine, epics and sprint tracker.
-
-## Deployment
-
-The appliance is intended to ship as two container images — a zero-egress **serving image**
-and a separate **docling conversion worker** that turns PDF/PPTX into guide markdown before
-ingest (AD-28). Packaging is Epic 8 and is not in the
-repository yet.

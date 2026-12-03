@@ -1,59 +1,10 @@
 # Run the luciad server
 
-For offline sample-context preparation, run
-`cli prepare-context --samples <install>/samples --out <preparation-dir> --sdk-version <version>`
-after building the CLI. Add `--layout layout.json` for explicit application/shared roots.
-The output is a digest-named, self-contained manifest/source bundle; it does not activate a
-runtime build. The launch-index profile uses the enclosing `samples` directory so it can inspect
-`index.xml`; normal example ingest below still uses `samples/src`. See
-[contextual preparation](contracts/contextual-preparation.md) for bounds, reopening, partial
-grouping and the owner-ratified preparation formats. Story 3.8 supplies an offline current-agent
-handoff: write a draft with [these agent instructions](agent-analysis-instructions.md), then run
-`cli accept-analysis --context <bundle> --draft draft.json --sources selection.json --provider <name-or-unknown> --model <name-or-unknown> --recipe recipe.txt --out <candidates>`.
-The command validates selected frozen evidence and saves a candidate; it calls no provider and
-grants no approval. Automated provider adapters are deferred. See the contract guide for an
-executable synthetic example.
+See the [roadmap](roadmap.md) for supported inputs, corpus coverage and open work.
 
-Story 3.9 adds guides and grading. `--guides <dir>` (allowlisted `.md` decks and `.html` articles)
-adds guide units to the same bundle, with or without `--samples`. After acceptance,
-`cli check-analysis --context <bundle> --analysis <candidates>/<digest>.json --catalog <index-root>`
-grades each claim offline against the bundle and a published catalog build and writes
-`<digest>.grounding.json` beside the package: claims are `GROUNDED`, `WITHHELD` or `INCOMPLETE`,
-API mentions `EXACT`, `AMBIGUOUS`, `UNRESOLVED`, `INCOMPLETE` or `UNSUPPORTED`. Opening a full build
-takes a few minutes. `cli analysis-status --context <bundle> --candidates <candidates> --recipe recipe.txt --provider <name> --model <name> [--format json]`
-lists each application and guide section as `COVERED`, `STALE` or `MISSING` so only changed or
-missing units are reanalyzed. An application counts as covered only through a grounded
-`application:` claim citing all its member files; editing a member, a shared helper or a cited guide
-makes it stale. See [the agent instructions](agent-analysis-instructions.md). Publication and the
-resumable full-SDK workflow remain 3.10/3.11.
-
-Automatic sample preparation uses `luciad-configuration-reachability/3`. It freezes XML,
-CFG and properties below `samples/resources/samples` as hashed `METADATA`, alongside Java and
-existing launch metadata. Classpath resource names resolve from the admitted `resources`
-directory. It never searches the SDK sibling resource tree, JARs, schemas or external entities.
-Missing SDK-level includes remain explicit partial issues.
-
-The grouper follows literal Lucy launcher options, supported frontend constructor/default
-fields, exact retained Java type references, addon XML includes, and CFG `includeConfig`.
-XML local entries replace included entries for the same class; `<exclude/>` removes their
-configuration edges. CFG local keys replace included values. Exact class values in class/factory
-properties and source-proven addon inheritance contribute structural evidence. Entry defaults
-stay scoped to each application; reused components and resources can become shared. Java
-references can independently retain an excluded source. `CONFIGURATION_DEFAULT` and
-`CONFIGURATION_SOURCE` diagnostics cite application IDs and retained file/line evidence;
-these describe defaults and never claim runtime activation or verified API use.
-
-Duplicate entries, conflicting includes/replacements, unknown inheritance, computed references,
-cycles and unsupported branches remain partial. DTDs/entities, XML namespace collisions,
-resource escapes and exhausted work/depth bounds reject before saving. Configuration recursion
-and source-inheritance traversal are bounded to 64 levels, with 100,000 resolver work steps and
-the existing aggregate grouping/admission limits. Explicit `--layout` assignment behavior is
-preserved. See the [Lightspeed 2024.0.07 verification](../_bmad-output/implementation-artifacts/verification/PRE-3-9-LUCY-CONFIGURATION.md)
-for exact counts, every changed membership and remaining limits.
-
-The luciad server loads your Luciad SDK's Javadoc and sample code and serves them to coding agents
-over MCP (Streamable HTTP, optionally stdio) at `http://127.0.0.1:8766/mcp`. Agents connect to it
-through the luciad plugin; see [Get started](../README.md#-get-started) for installing that.
+The luciad server indexes your Luciad SDK's Javadoc, sample code, and guides for coding agents.
+It serves them over MCP (Streamable HTTP, optionally stdio) at `http://127.0.0.1:8766/mcp`.
+Agents connect through the [luciad plugin](../README.md#-get-started).
 
 Serving needs no embedding model and no access to the original documentation folders: everything
 is read from the published index.
@@ -87,14 +38,17 @@ directly after the command name.
 
 ## 3. Ingest
 
+Collect the local sources for one SDK release. To include training PDFs or decks,
+[convert them to Markdown first](#converted-pdf-and-slide-deck-guides).
+
 ```powershell
 cli ingest --javadoc "<install>/docs/reference/LuciadLightspeed" --samples "<install>/samples/src" --guides <guides-dir> --out <staging-dir> --sdk-version 2024.0
 ```
 
 - `--javadoc`: the SDK's Javadoc root (the folder with `index.html` and `com/`).
-- `--samples`: the SDK's sample sources. Every `.java` file becomes searchable example records,
-  one per class and one per method or constructor of three or more lines, linked to the SDK
-  symbols they use. Point it at an empty folder to skip samples.
+- `--samples`: the SDK's sample sources. Classes and methods or constructors of three or more
+  lines become searchable example records linked to the SDK symbols they use. Point it at an
+  empty folder to skip samples.
 - `--guides`: a folder of guide articles (`.html`) and converted decks (`.md`). Only files matching a
   glob in `guides-allowlist.txt` at its root are read, one pattern per line, paths relative to the
   folder (for example `articles/tutorial/**/*.html`). Each article section or deck `## ` section
@@ -102,7 +56,8 @@ cli ingest --javadoc "<install>/docs/reference/LuciadLightspeed" --samples "<ins
   Luciad names in it that resolve to one catalog record become `SEE_ALSO` links. Without the
   allowlist file no guide is read; the report says so. Pass an empty folder to skip guides.
 - `--out`: a staging folder outside every input folder.
-- `--sdk-version`: the version label stored with every record; agents see it in citations.
+- `--sdk-version`: the version label stored with every record and shown in citations. Use the same
+  label for preparation, ingestion, publication, and activation.
 
 A full LuciadLightspeed SDK (about 17,600 pages and 2,000 sample files) takes 20–30 minutes.
 Problems in individual pages or samples, such as members without a description or a sample that
@@ -124,6 +79,8 @@ cli serve
 - `publish-staged` checks the build and copies it into `indexRoot` as an immutable bundle. Run
   `cli validate 2024.0 <buildId>` to re-check a published bundle at any time.
 - `activate` points the server at that bundle.
+- Use a compatible runtime to publish, activate, and serve the build. The active pointer
+  changes after bundle admission succeeds.
 - `serve` prints `Luciad MCP listening at http://127.0.0.1:8766/mcp` when ready. On a full SDK,
   startup takes about a minute while it validates the bundle. Logs go to stderr.
 
@@ -149,6 +106,82 @@ Each `query` validates the bundle first, so on a full SDK it takes about a minut
 agent for interactive testing. In Windows PowerShell 5.1, passing JSON with double quotes to a
 `.bat` file can lose the quotes; use PowerShell 7 or a `cmd` prompt if the request is rejected.
 
+## Prepare and check an explanation batch
+
+### Freeze the sources
+
+```powershell
+cli prepare-context --samples "<install>/samples" --out <preparation-dir> --sdk-version <version>
+```
+
+Preparation uses the enclosing `samples` directory to read the launch index and supported
+configuration. Use `samples/src` for example ingestion in step 3. Add `--guides <guides-dir>`
+to include allowlisted HTML and Markdown guides, or omit `--samples` for guides alone. Add
+`--layout layout.json` to provide explicit application and shared roots.
+
+The command saves a digest-named bundle containing the manifest and frozen sources. The configuration
+reachability profile retains eligible XML, CFG and properties from `samples/resources/samples`.
+[Configuration verification](../_bmad-output/implementation-artifacts/verification/PRE-3-9-LUCY-CONFIGURATION.md) See [grouping and partial coverage](contracts/contextual-preparation.md#grouping-profiles-and-partial-coverage)
+for supported inputs and bounds. Use the [agent handoff](agent-analysis-instructions.md) to save
+`selection.json` and `recipe.txt` and write a draft from those sources.
+
+### Accept the draft
+
+```powershell
+cli accept-analysis `
+  --context <frozen-bundle-dir> --draft draft.json --sources selection.json `
+  --provider <truthful-name-or-unknown> --model <truthful-name-or-unknown> `
+  --recipe recipe.txt --out <candidate-dir>
+```
+
+All seven options are required. Success prints `<candidate-dir>/<analysis-digest>.json`.
+Failure exits 2 with a bounded typed reason and saves no candidate. Fix the draft or inputs and
+retry; no source is rewritten. The output directory must be outside the context bundle, and
+link/junction aliases and network-share paths are rejected. A conflicting existing digest file
+is never overwritten. A simultaneous acceptance in the same output directory returns
+`OUTPUT_BUSY`; retry after it finishes. A crash can leave `.accept-analysis.lock`; after verifying
+that no acceptance is running, remove only that lock before retrying.
+
+A saved candidate is input for offline grounding checks. Publishing reviewed explanations is Work Item 3.10. See the
+[preparation contract](contracts/contextual-preparation.md#accept-an-agent-draft-story-38) for an
+executable synthetic example.
+
+### Check grounding
+
+Grade a saved candidate offline against its bundle and a published catalog build:
+
+```powershell
+cli check-analysis `
+  --context <frozen-bundle-dir> --analysis <candidate-dir>/<analysis-digest>.json `
+  --catalog <index-root-with-active.json-or-build-dir>
+```
+
+It prints `<candidate-dir>/<analysis-digest>.grounding.json` and a one-line summary. Each claim is
+`GROUNDED`, `WITHHELD` (an invented or blank location, a mention whose name is not in its cited
+lines, mixed or misattributed applications, or a guide-sample link citing only one side) or
+`INCOMPLETE` (an API-usage claim without mentions). Each mention is `EXACT`, `AMBIGUOUS`,
+`UNRESOLVED`, `INCOMPLETE` (owner or signature missing) or `UNSUPPORTED`. Withheld and incomplete
+claims still exit 0; a catalog for another SDK version, a stale or invalid package, or an
+unavailable catalog exits 2 without a report. Opening a full published build validates it and can
+take minutes. Fix withheld claims in a new draft; never edit the package or the report.
+
+### Find what is left to analyze
+
+```powershell
+cli analysis-status `
+  --context <current-bundle-dir> --candidates <candidate-dir> `
+  --recipe recipe.txt --provider <name-or-unknown> --model <name-or-unknown> [--format json]
+```
+
+Units are the bundle's applications and guide sections. An application is covered only by a
+grounded `application:` claim that cites every member file; a guide section only by grounded claims
+citing lines inside it. `COVERED` units also need unchanged members, shared helpers and cited
+sources (guides included) and the same recipe bytes and labels; skip them. `STALE` names the
+changed input; `MISSING` units have no grounded coverage. Use the unit's listed `sourceIds`
+(`--format json`) as the selection for the next agent run (it includes shared helpers and previously
+cited sources), accept and check that draft, and rerun the status. Unchecked candidates are counted
+and cover nothing.
+
 ## What agents get
 
 Six read-only tools: `search_knowledge`, `resolve_symbol`, `get_record`, `get_relationships`,
@@ -167,7 +200,6 @@ tokens (`continuation`) are tied to the request and build, and stop working when
 
 ## Known limitations
 
-- Only Javadoc, Java samples and allowlisted guides are ingested; recipes are not yet.
 - Sample-code links cover names the code proves (imports, fully qualified names) and calls on
   receivers with a declared type. Chained calls such as `X.newBuilder().label(...)` link only the
   first call. Text search still finds the rest.
@@ -180,8 +212,9 @@ tokens (`continuation`) are tied to the request and build, and stop working when
 
 ## Converted PDF and slide-deck guides
 
-Run the offline converter separately, then allowlist its frozen `.md` files under `--guides` using `guides-allowlist.txt`. Ingestion never opens the original PDF/PPTX or executes a provider. Converted headers must contain `source`, `sourceSha256`, `sourceKind` (`pdf` or `slide-deck`), `converter`, `worker`, and nonempty `models`; paired notes-baseline fields must appear together. Page markers for PDF and slide markers for PPTX must be positive and strictly increasing. Invalid provenance or markers fail that file recoverably. Ordinary HTML/Markdown guides use `guide`.
+Run the [offline Docling converter](../tools/docling-convert/README.md#convert) separately, then allowlist its frozen `.md` files under `--guides` using `guides-allowlist.txt`. Ingestion never opens the original PDF/PPTX or executes a provider. Converted headers must contain `source`, `sourceSha256`, `sourceKind` (`pdf` or `slide-deck`), `converter`, `worker`, and nonempty `models`; paired notes-baseline fields must appear together. Page markers for PDF and slide markers for PPTX must be positive and strictly increasing. Invalid provenance or markers fail that file recoverably. Ordinary HTML/Markdown guides use `guide`.
 
 `search_knowledge` accepts optional `sourceKind` with values `guide`, `pdf`, or `slide-deck`, including browse mode. Search/fetch records and relationship summaries display the kind (null for non-guides). Citation locators keep Markdown `relativePath`/`lines`; `original` contains the original path, SHA-256, conversion metadata and inclusive page/slide `range`. Markdown source hashes remain in stored payloads. Informal `notes` blocks remain searchable with lower lexical weight and truthful excerpts. Reports retain Markdown paths and originalSource/sourceKind alongside the existing exact/ambiguous/unresolved name counts.
 
-Schema/4, content/2 and new runtime/lexical fingerprints require rebuilding incompatible catalogs/indexes from retained frozen Markdown. Keep old build directories; no automatic migration or deletion occurs. Identity/1 and guide/1 are unchanged. Technical review of these changed formats is pending.
+Rebuild an incompatible index from the retained frozen Markdown. Old builds stay on disk. The
+[format approvals](contracts/sign-offs.json) record the versioned contracts for converted guides.

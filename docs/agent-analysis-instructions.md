@@ -165,3 +165,9 @@ changed input; `MISSING` units have no grounded coverage. Use the unit's listed 
 (`--format json`) as the selection for the next agent run (it includes shared helpers and previously
 cited sources), accept and check that draft, and rerun the status. Unchecked candidates are counted
 and cover nothing.
+## Hand the draft back to the operator
+
+Return the draft path and a brief description of its scope. The operator follows the
+[server guide](server-guide.md#prepare-and-check-an-explanation-batch) to accept the draft,
+check grounding, and see which sources still need analysis. Use truthful provider and model
+labels. Record unknown usage or cost as unknown.

@@ -3,25 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Luciad Knowledge — architecture and ingestion</title>
+<title>Luciad Knowledge architecture</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f5f5f5;color:#2d3142;font:16px/1.6 system-ui,sans-serif}main{max-width:1328px;margin:auto;padding:24px}h1{font:44px/1.1 Georgia,serif;margin:12px 0}h2{font:30px Georgia,serif}p{max-width:100ch}a{color:#2e5aa8}nav{display:flex;gap:12px;flex-wrap:wrap;margin:24px 0}nav a,button{padding:8px 16px;border:1px solid #4f5d75;border-radius:6px;background:transparent;color:#2d3142;font:inherit}nav a[aria-current=true]{background:#f5e7e1;border-color:#bf4520}button{cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid #2e5aa8;outline-offset:3px}.diagram-container{width:100%;overflow-x:auto}svg{display:block;width:100%;min-width:1280px}svg text{font-family:system-ui,sans-serif;fill:#2d3142}.title{font:32px Georgia,serif}.name{font-size:19px;font-weight:600}.detail{font-size:15px;fill:#4f5d75}.tag{font:12px ui-monospace,monospace;letter-spacing:.06em;fill:#5a6580}.box{fill:white;stroke:#4f5d75;stroke-width:1.2}.planned{fill:#f5f5f5;stroke:#4f5d75;stroke-width:1.2;stroke-dasharray:5 4}.focal{fill:#f5e7e1;stroke:#bf4520;stroke-width:1.5}.flow{fill:none;stroke:#4f5d75;stroke-width:1.5;}.future{stroke-dasharray:5 4}section{border-top:1px solid #bfc0c0;padding:12px 0 32px}section[hidden]{display:none}.eyebrow{font:12px ui-monospace,monospace;letter-spacing:.1em;color:#5a6580}dl{display:grid;grid-template-columns:minmax(180px,1fr) 3fr;gap:12px 24px}dt{font-weight:650}dd{margin:0}footer{border-top:1px solid #bfc0c0;margin-top:24px;padding-top:16px;font-size:14px;color:#4f5d75}@media(max-width:650px){dl{display:block}dd{margin:0 0 16px}}@media print{.diagram-container{overflow-x:visible}svg{min-width:0}section[hidden]{display:block}nav,button{display:none}}
+*{box-sizing:border-box}body{margin:0;background:#f5f5f5;color:#2d3142;font:16px/1.6 system-ui,sans-serif}main{max-width:1328px;margin:auto;padding:24px}h1{font:44px/1.1 Georgia,serif;margin:12px 0}h2{font:30px Georgia,serif}p{max-width:100ch}a{color:#2e5aa8}nav{display:flex;gap:12px;flex-wrap:wrap;margin:24px 0}nav a,button{padding:8px 16px;border:1px solid #4f5d75;border-radius:6px;background:transparent;color:#2d3142;font:inherit}nav a[aria-current=true]{background:#f5e7e1;border-color:#bf4520}button{cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid #2e5aa8;outline-offset:3px}.diagram-container{width:100%;overflow-x:auto}svg{display:block;width:100%;min-width:1280px}svg text{font-family:system-ui,sans-serif;fill:#2d3142}.title{font:32px Georgia,serif}.name{font-size:19px;font-weight:600}.detail{font-size:15px;fill:#4f5d75}.tag{font:12px ui-monospace,monospace;letter-spacing:.06em;fill:#5a6580}.box{fill:white;stroke:#4f5d75;stroke-width:1.2}.focal{fill:#f5e7e1;stroke:#bf4520;stroke-width:1.5}.flow{fill:none;stroke:#4f5d75;stroke-width:1.5;}section{border-top:1px solid #bfc0c0;padding:12px 0 32px}section[hidden]{display:none}dl{display:grid;grid-template-columns:minmax(180px,1fr) 3fr;gap:12px 24px}dt{font-weight:650}dd{margin:0}footer{border-top:1px solid #bfc0c0;margin-top:24px;padding-top:16px;font-size:14px;color:#4f5d75}@media(max-width:650px){dl{display:block}dd{margin:0 0 16px}}@media print{.diagram-container{overflow-x:visible}svg{min-width:0}section[hidden]{display:block}nav,button{display:none}}
 
-main:has(section:target) section:not(:target){display:none}
-main:has(#ingest:target) a[href="#ingest"],main:has(#serve:target) a[href="#serve"],main:has(#context:target) a[href="#context"]{background:#f5e7e1;border-color:#bf4520}
-@media print{main:has(section:target) section:not(:target){display:block}}
+main section:not(#ingest):not(:target),main:has(section:target) section:not(:target){display:none}
+main:not(:has(section:target)) a[href="#ingest"],main:has(#ingest:target) a[href="#ingest"],main:has(#serve:target) a[href="#serve"],main:has(#context:target) a[href="#context"]{background:#f5e7e1;border-color:#bf4520}
 </style>
 </head>
 <body>
 <main>
-<p class="eyebrow">LUCIAD KNOWLEDGE / UPDATED 2026-11-03</p>
-<h1>Sources, understanding, evidence.</h1>
-<p>The ingestion pipeline is the core. Current source extraction and offline serving work; contextual analysis adds reviewed explanations of what guides teach and how sample applications implement ideas across files and SDK APIs.</p>
+<h1>Luciad Knowledge architecture</h1>
+<p>The local server indexes SDK sources and serves evidence to coding agents through MCP. Reviewed explanations connect those sources to the applications and APIs they describe.</p>
 <nav aria-label="Architecture views">
-<a href="#ingest">Ingestion today</a>
-<a href="#serve">Serving today</a>
-<a href="#context">Planned enrichment</a>
-<a href="#">Show all views</a>
+<a href="#ingest">Ingestion</a>
+<a href="#serve">Serving</a>
+<a href="#context">Sample explanations</a>
 </nav>
 <section id="ingest">
 <h2>1. Convert, ingest, publish</h2>
@@ -84,13 +81,13 @@ main:has(#ingest:target) a[href="#ingest"],main:has(#serve:target) a[href="#serv
 <text x="868" y="620" class="detail">Validate an immutable build</text>
 <text x="868" y="642" class="detail">Server reads the active version</text>
 </g>
-<text x="40" y="568" class="detail">Working: guides (3.5), Docling conversion (9.1), sample context preparation (3.7).</text>
-<text x="40" y="600" class="detail">Remaining: full PDF/page and deck/slide citations in Guide records (9.2),</text>
-<text x="40" y="624" class="detail">offline conversion-worker packaging (9.3). Samples are never compiled or run here.</text>
+<text x="40" y="568" class="detail">Guide records cite the original PDF page or slide.</text>
+<text x="40" y="600" class="detail">Offline packaging for the converter and its models is separate release work.</text>
+<text x="40" y="624" class="detail">Ingestion parses Java samples and preserves their source.</text>
 <text x="40" y="684" class="tag">Solid boxes and arrows = implemented. Conversion precedes ingestion; the worker is outside the Java modules.</text>
 </svg>
 </div>
-<p>Docling conversion is implemented. Its output can enter the guide ingester as Markdown, but complete source-kind and page/slide citation handling in served records remains Story 9.2. Container/model packaging is Story 9.3; the two-image delivery design is a target, not shipped packaging.</p>
+<p>Docling converts PDF and PowerPoint files in a separate worker. The guide ingester retains the original document type and page or slide citations. The published bundle keeps the records and evidence needed for serving.</p>
 </section>
 <section id="serve">
 <h2>2. Retrieve, implement, verify</h2>
@@ -153,14 +150,14 @@ main:has(#ingest:target) a[href="#ingest"],main:has(#serve:target) a[href="#serv
 <text x="40" y="684" class="tag">Solid boxes and arrows = implemented. Your project’s compiler and tests run outside the knowledge service.</text>
 </svg>
 </div>
-<p>Tool names reflect the current six-tool contract. There are no separate <code>search_api</code>, <code>search_concepts</code> or training tools. Requests use a validated immutable build; a failed reload preserves the previously loaded build. Broader release and build-hardening work remains open.</p>
+<p>Requests use a validated immutable build. If the server cannot validate a replacement, it keeps serving the previously loaded build. Search ranks relevant records. Catalog resolution establishes which API identities exist in the selected SDK version.</p>
 </section>
 <section id="context">
 <h2>3. Preserve context, then explain it</h2>
 <div class="diagram-container">
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img" aria-labelledby="architecture-context-title architecture-context-desc">
-<title id="architecture-context-title">Planned enrichment: understand ideas across sources</title>
-<desc id="architecture-context-desc">Implemented sample-context bundles feed planned configurable model analysis, batch owner review, and deterministic publication through the existing stores and six tools.</desc>
+<title id="architecture-context-title">Explain how samples and guides work</title>
+<desc id="architecture-context-desc">The coding agent writes a draft from frozen sources. The CLI checks evidence, compiles owner-approved explanations, and publishes them for retrieval through the existing tools.</desc>
 <defs>
 <marker id="architecture-context-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
 <polygon points="0 0,8 3,0 6" fill="#4f5d75"/>
@@ -168,73 +165,67 @@ main:has(#ingest:target) a[href="#ingest"],main:has(#serve:target) a[href="#serv
 <style>.architecture-context-flow{marker-end:url(#architecture-context-arrow)}</style>
 </defs>
 <rect width="1280" height="720" fill="#f5f5f5"/>
-<text x="40" y="56" class="title">Planned enrichment: understand ideas across sources</text>
-<path d="M384 236 H456" class="architecture-context-flow flow future"/>
-<path d="M792 236 H864" class="architecture-context-flow flow future"/>
-<path d="M1032 300 V360" class="architecture-context-flow flow future"/>
-<path d="M864 424 H792" class="architecture-context-flow flow future"/>
-<path d="M456 424 H384" class="architecture-context-flow flow future"/>
+<text x="40" y="56" class="title">Explain how samples and guides work</text>
+<path d="M384 236 H456" class="architecture-context-flow flow"/>
+<path d="M792 236 H864" class="architecture-context-flow flow"/>
+<path d="M1032 300 V360" class="architecture-context-flow flow"/>
+<path d="M864 424 H792" class="architecture-context-flow flow"/>
+<path d="M456 424 H384" class="architecture-context-flow flow"/>
 <g>
 <rect x="40" y="172" width="344" height="128" rx="6" class="focal"/>
-<text x="60" y="198" class="tag">WORKING · 3.7</text>
+<text x="60" y="198" class="tag">PREPARATION</text>
 <text x="60" y="230" class="name">Freeze source context</text>
-<text x="60" y="256" class="detail">Samples: retained files + groups</text>
-<text x="60" y="278" class="detail">Launch index, packages, imports</text>
+<text x="60" y="256" class="detail">Retain samples, groups and guides</text>
+<text x="60" y="278" class="detail">Launch index, imports, configuration</text>
 </g>
 <g>
-<rect x="456" y="172" width="336" height="128" rx="6" class="planned"/>
-<text x="476" y="198" class="tag">PLANNED · 3.8–3.9</text>
-<text x="476" y="230" class="name">Analyze selected sources</text>
+<rect x="456" y="172" width="336" height="128" rx="6" class="box"/>
+<text x="476" y="198" class="tag">CODING AGENT</text>
+<text x="476" y="230" class="name">Draft from selected sources</text>
 <text x="476" y="256" class="detail">Samples + guides + converted docs</text>
-<text x="476" y="278" class="detail">Paid agent or local/self-hosted LLM</text>
+<text x="476" y="278" class="detail">Current coding agent writes draft</text>
 </g>
 <g>
-<rect x="864" y="172" width="336" height="128" rx="6" class="planned"/>
-<text x="884" y="198" class="tag">PLANNED · 3.9</text>
-<text x="884" y="230" class="name">Grounded candidates</text>
-<text x="884" y="256" class="detail">Concepts + implementation details</text>
+<rect x="864" y="172" width="336" height="128" rx="6" class="box"/>
+<text x="884" y="198" class="tag">OFFLINE CHECK</text>
+<text x="884" y="230" class="name">Check source evidence</text>
+<text x="884" y="256" class="detail">Validate explanation against sources</text>
 <text x="884" y="278" class="detail">Multiple spans + API mentions</text>
 </g>
 <g>
-<rect x="864" y="360" width="336" height="128" rx="6" class="planned"/>
-<text x="884" y="386" class="tag">PLANNED · 3.3 / 3.11</text>
+<rect x="864" y="360" width="336" height="128" rx="6" class="box"/>
+<text x="884" y="386" class="tag">APPROVAL</text>
 <text x="884" y="418" class="name">Batch owner review</text>
 <text x="884" y="444" class="detail">Approve frozen derived output</text>
 <text x="884" y="466" class="detail">Retain provenance and issues</text>
 </g>
 <g>
-<rect x="456" y="360" width="336" height="128" rx="6" class="planned"/>
-<text x="476" y="386" class="tag">PLANNED · 3.10–3.11</text>
+<rect x="456" y="360" width="336" height="128" rx="6" class="box"/>
+<text x="476" y="386" class="tag">OFFLINE INGESTION</text>
 <text x="476" y="418" class="name">Compile approved knowledge</text>
 <text x="476" y="444" class="detail">Resolve API mentions via catalog</text>
 <text x="476" y="466" class="detail">Keep ambiguity and derivation visible</text>
 </g>
 <g>
 <rect x="40" y="360" width="344" height="128" rx="6" class="box"/>
-<text x="60" y="386" class="tag">DESTINATION EXISTS</text>
+<text x="60" y="386" class="tag">PUBLICATION AND SERVING</text>
 <text x="60" y="418" class="name">Existing stores + six tools</text>
 <text x="60" y="444" class="detail">SQLite + Lucene, read-only serving</text>
-<text x="60" y="466" class="detail">Contextual publication still planned</text>
+<text x="60" y="466" class="detail">Search and follow source links</text>
 </g>
-<text x="40" y="552" class="detail">Provider calls occur only during preparation. Deterministic knowledge compilation and serving stay offline.</text>
-<text x="40" y="584" class="detail">Current grouping follows launch-index roots and package layout; import-reachability grouping is planned before 3.9.</text>
+<text x="40" y="552" class="detail">The current agent writes drafts. The CLI compiles approved knowledge offline.</text>
+<text x="40" y="584" class="detail">Application grouping follows launch roots, imports and supported configuration.</text>
 <text x="40" y="616" class="detail">The model explains structure; it does not establish API existence or compile/run sample applications.</text>
-<text x="40" y="684" class="tag">Solid = available foundation. Dashed boxes/arrows = planned analysis and publication; not an end-to-end feature yet.</text>
 </svg>
 </div>
 <dl>
-<dt>Available foundation</dt>
-<dd>
-<code>prepare-context</code> retains sample evidence in digest-named bundles. The <code>context/1</code> and <code>analysis-package/1</code> formats were owner-ratified on 2026-11-03. The CLI currently prepares samples; guide descriptors in the contract do not mean end-to-end guide analysis is built.</dd>
-<dt>Provider choice</dt>
-<dd>Planned adapters support a paid coding agent such as Codex or Claude, or a local/self-hosted LLM through services such as LiteLLM or Ollama. No adapter is implemented by Story 3.7.</dd>
-<dt>Knowledge, not just tags</dt>
-<dd>Derived concepts and cross-file explanations retain source spans, provider provenance and unresolved issues. Models emit API mentions; deterministic catalog resolution establishes exact API links. Structure, interpretation and API proof retain distinct meanings.</dd>
-<dt>Separate webpage feature</dt>
-<dd>Deferred Feature 11 selects folders, inspects material types, triggers conversion separately, operates ingestion and browses stored knowledge through a searchable list and focused relationship graph. It uses this backend; it is not a pipeline prerequisite.</dd>
+<dt>Retained evidence</dt>
+<dd>Explanations retain source spans, provider provenance and unresolved issues. Frozen bundles record application membership and also retain sources without a known application.</dd>
+<dt>Typed links</dt>
+<dd>Deterministic catalog resolution establishes exact API links. The published index lets agents follow links between approved explanations, guide evidence, Java samples and exact API records.</dd>
 </dl>
 </section>
-<footer>Architecture / doc-wide 1280 × 720 per view / existing editorial palette, system fonts for offline use. Retired training/network mode and vector-only scenarios have been replaced with current source, serving and planned-context views. <a href="architecture.md">Text companion</a> · <a href="../roadmap.md">Roadmap</a> · <a href="../contracts/contextual-preparation.md">Preparation contract</a>
+<footer><a href="../../README.md">Project home</a> · <a href="../roadmap.md">Current status</a> · <a href="../server-guide.md">Server commands</a> · <a href="../contracts/contextual-preparation.md">Preparation contract</a>
 </footer>
 </main>
 </body>
