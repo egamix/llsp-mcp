@@ -1,0 +1,364 @@
+package com.luciadmcp.knowledge.cli.pipeline;
+
+import static com.luciadmcp.knowledge.mcp.Wire.map;
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.luciadmcp.knowledge.catalog.sqlite.SqliteSymbolSource;
+import com.luciadmcp.knowledge.cli.BundleRepository;
+import com.luciadmcp.knowledge.cli.CliMain;
+import com.luciadmcp.knowledge.cli.IngestArguments;
+import com.luciadmcp.knowledge.cli.embed.EmbeddingRun;
+import com.luciadmcp.knowledge.cli.embed.EmbeddingSelection;
+import com.luciadmcp.knowledge.cli.embed.PassageEmbedder;
+import com.luciadmcp.knowledge.cli.testsupport.EgressGuard;
+import com.luciadmcp.knowledge.config.ApplicationConfig;
+import com.luciadmcp.knowledge.domain.*;
+import com.luciadmcp.knowledge.embeddings.onnx.EmbeddingProbe;
+import com.luciadmcp.knowledge.embeddings.onnx.EmbeddingText;
+import com.luciadmcp.knowledge.embeddings.onnx.ModelFolder;
+import com.luciadmcp.knowledge.embeddings.onnx.OnnxEmbedder;
+import com.luciadmcp.knowledge.mcp.Wire;
+import java.io.ByteArrayOutputStream;
+import java.io.OutputStream;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/** Builds, publishes and serves vectors with a small fake model; the model files are placeholders. */
+class HybridBuildTest {
+    private static final PrintStream SILENT = new PrintStream(OutputStream.nullOutputStream());
+    @TempDir Path temp;
+
+    /** Bag of words on 768 dimensions, with one synonym so meaning and keywords differ. */
+    private static float[] vector(String input) {
+        float[] vector = new float[768];
+        String text = input.startsWith("title: ") ? input.substring(7).replaceFirst(" \\| text: ", " ")
+                : input.replaceFirst("^task: search result \\| query: ", "");
+        for (String word : text.toLowerCase(Locale.ROOT).split("[^a-z0-9]+"))
+            if (!word.isEmpty()) vector[Math.floorMod((word.equals("rotor") ? "spins" : word).hashCode(), 768)]++;
+        return OnnxEmbedder.normalized(vector);
+    }
+
+    private static final class Fake implements PassageEmbedder {
+        final AtomicInteger embedded = new AtomicInteger();
+        final EmbeddingFingerprint.Producer producer;
+        int failAfter = Integer.MAX_VALUE;
+        float skew;
+        boolean changed;
+        Fake(String version) {
+            producer = new EmbeddingFingerprint.Producer(EmbeddingFingerprint.Runtime.OLLAMA, "fake", "e".repeat(64), version, EmbeddingProbe.DIGEST);
+        }
+        public EmbeddingFingerprint.Producer producer() { return producer; }
+        public List<float[]> embed(List<String> inputs) {
+            return inputs.stream().map(input -> {
+                if (!EmbeddingProbe.INPUTS.contains(input) && embedded.incrementAndGet() > failAfter) throw new IllegalStateException("interrupted");
+                float[] vector = vector(input);
+                vector[0] += skew;
+                return OnnxEmbedder.normalized(vector);
+            }).toList();
+        }
+        public void verifyUnchanged() { if (changed) throw new IllegalStateException("changed"); }
+        public int workers() { return 1; }
+        public int batch() { return 2; }
+        public void close() { }
+    }
+
+    private static Embedder queryEmbedder(ModelFolder folder) {
+        return new Embedder() {
+            public EmbeddingFingerprint.Model model() { return folder.model(); }
+            public float[] embed(String text, Role role) { return vector(EmbeddingText.query(text)); }
+            public void close() { }
+        };
+    }
+
+    private IngestArguments args(String name) throws Exception {
+        var base = StructuredDocumentationRoundtripTest.args(temp.resolve(name));
+        StructuredDocumentationRoundtripTest.copy(StructuredDocumentationRoundtripTest.fixtures().resolve("modern"), base.javadoc());
+        Files.writeString(base.javadoc().resolve("p/U.html"), MvpConnectionTest.SUBTYPE);
+        Files.createDirectories(base.samples().resolve("demo"));
+        Files.writeString(base.samples().resolve("demo/Spinner.java"),
+                "package demo;\nimport p.T;\n/** Spins a widget. */\npublic class Spinner {\n  void spinWidget(T t) {\n    t.run();\n    t.run();\n  }\n}\n");
+        try (var files = Files.walk(base.javadoc())) {
+            for (Path p : files.filter(Files::isRegularFile).toList()) Files.writeString(p, Files.readString(p).replace("<a href=\"\">Empty</a>", "Empty"));
+        }
+        Path model = modelFolder(temp.resolve(name).resolve("model"));
+        return new IngestArguments(base.javadoc(), base.samples(), base.guides(), model, base.out(), base.trainings(), base.sdkVersion());
+    }
+
+    private static Path modelFolder(Path root) throws Exception {
+        Files.createDirectories(root.resolve("onnx"));
+        for (String file : List.of("tokenizer.json", "onnx/model_quantized.onnx", "onnx/model_quantized.onnx_data")) Files.writeString(root.resolve(file), file);
+        return root;
+    }
+
+    private static IngestArguments withoutModel(IngestArguments a, Path none) {
+        return new IngestArguments(a.javadoc(), a.samples(), a.guides(), none, a.out(), a.trainings(), a.sdkVersion());
+    }
+
+    private static PipelineResult ingest(IngestArguments args) {
+        return IngestPipelineRunner.withCatalogStage(FailurePolicy.COLLECT_AND_CONTINUE, args).runToResult(args);
+    }
+
+    private static EmbeddingFingerprint embed(IngestArguments args, BuildContext context, PassageEmbedder embedder) {
+        Function<List<String>, List<float[]>> reference = inputs -> inputs.stream().map(HybridBuildTest::vector).toList();
+        try (var source = new SqliteSymbolSource(context.catalogDbPath())) {
+            return EmbeddingRun.execute(args.out(), context.stagingDir(), source, ModelFolder.open(args.model()).model(), embedder, reference, SILENT);
+        }
+    }
+
+    /** A complete build: ingest stops for vectors, embed saves them, ingest finishes. */
+    private PipelineResult build(IngestArguments args) {
+        var stopped = ingest(args);
+        embed(args, stopped.buildContext(), new Fake("1"));
+        var result = ingest(args);
+        assertFalse(result.aborted(), result.failures().toString());
+        return result;
+    }
+
+    private ApplicationConfig config(Path model, boolean fallback) {
+        return new ApplicationConfig(temp.resolve("index"), "synthetic", 8770, false, Optional.ofNullable(model), fallback);
+    }
+
+    private ApplicationConfig published(PipelineResult result, Path model) {
+        var config = config(model, false);
+        var repository = new BundleRepository(config);
+        try (var writer = BundleRepository.writer(config.indexRoot())) { repository.publish(result); repository.activate("1", result.manifest().buildId()); }
+        return config;
+    }
+
+    private static Map<String, Object> call(BundleRepository.Serving service, String tool, Object... pairs) {
+        var request = map("contractVersion", "read-tools/4");
+        for (int i = 0; i < pairs.length; i += 2) request.put((String) pairs[i], pairs[i + 1]);
+        try (var lease = service.lease()) {
+            var response = lease.tools().call(tool, request);
+            Wire.validate(tool + ".response", response);
+            return response;
+        }
+    }
+
+    private static List<Map<String, Object>> hits(Map<String, Object> response) {
+        assertNull(response.get("error"), response.toString());
+        return (List<Map<String, Object>>) ((Map<?, ?>) response.get("data")).get("hits");
+    }
+    private static Map<String, Object> vectorSearch(BundleRepository.Serving service) {
+        return (Map<String, Object>) ((Map<?, ?>) call(service, "index_status").get("data")).get("vectorSearch");
+    }
+    private static String errorCode(Map<String, Object> response) { return Wire.JSON.valueToTree(response).path("error").path("code").asText(); }
+
+    @Test void ingestWithoutSavedVectorsStopsAndResumesAfterEmbed() throws Exception {
+        var args = args("input");
+        var stopped = ingest(args);
+        assertTrue(stopped.aborted());
+        var failure = stopped.failures().getLast();
+        assertEquals(PipelineStage.EMBEDDINGS, failure.stage());
+        assertTrue(failure.message().contains("run the embed command for build " + stopped.manifest().buildId()), failure.message());
+        assertThrows(IllegalStateException.class, () -> new BundleRepository(config(args.model(), false)).publish(stopped));
+        String aborted = Files.readString(args.out().resolve(stopped.manifest().buildId()).resolve("ingestion-report.json"));
+        assertTrue(aborted.contains("{\"stage\": \"VECTOR_INDEX\", \"status\": \"NOT_RUN\"}"), aborted);
+
+        // An interrupted embed keeps what it saved but selects nothing.
+        var interrupted = new Fake("1");
+        interrupted.failAfter = 4;
+        assertThrows(IllegalStateException.class, () -> embed(args, stopped.buildContext(), interrupted));
+        assertTrue(EmbeddingSelection.read(stopped.buildContext().stagingDir()).isEmpty());
+        assertTrue(ingest(args).aborted());
+        var resumed = new Fake("1");
+        var fingerprint = embed(args, stopped.buildContext(), resumed);
+        var repeated = new Fake("1");
+        assertEquals(fingerprint, embed(args, stopped.buildContext(), repeated));
+        assertEquals(0, repeated.embedded.get(), "saved vectors are reused");
+        assertTrue(resumed.embedded.get() > 0);
+
+        EgressGuard.assertInstalledAndTrips();
+        EgressGuard.arm();
+        PipelineResult result;
+        try { result = ingest(args); } finally { EgressGuard.disarm(); }
+        assertEquals(List.of(), EgressGuard.violations());
+        assertFalse(result.aborted(), result.failures().toString());
+        assertEquals(fingerprint, result.manifest().embedding());
+        assertTrue(result.manifest().capabilities().contains("vector-search"));
+        var report = Wire.JSON.readTree(args.out().resolve(result.manifest().buildId()).resolve("ingestion-report.json").toFile());
+        Wire.validate("ingestion-report", report);
+        assertEquals(fingerprint.digest(), report.path("embeddings").path("fingerprint").asText());
+        assertTrue(report.path("embeddings").path("recordsEmbedded").asLong() > 0);
+        var skipped = report.path("embeddings").path("recordsSkipped");
+        long records = report.path("embeddings").path("recordsEmbedded").asLong() + skipped.path("signatureOnly").asLong()
+                + skipped.path("navigation").asLong() + skipped.path("empty").asLong();
+        try (var source = new SqliteSymbolSource(result.buildContext().catalogDbPath())) {
+            assertEquals(source.documentationIdsAfter("", 128).size(), records, "every record is embedded or counted as skipped");
+        }
+    }
+
+    @Test void otherVectorsSelectedLaterRebuildTheIndex() throws Exception {
+        var args = args("input");
+        var first = build(args);
+        var changed = embed(args, first.buildContext(), new Fake("2"));
+        var second = ingest(args);
+        assertFalse(second.aborted(), second.failures().toString());
+        assertEquals(first.manifest().buildId(), second.manifest().buildId());
+        assertEquals(changed, second.manifest().embedding());
+        assertNotEquals(first.manifest().embedding().digest(), changed.digest());
+        published(second, args.model());
+    }
+
+    @Test void vectorsFromAnUnprovenOrChangedRuntimeAreRefused() throws Exception {
+        var args = args("input");
+        var context = ingest(args).buildContext();
+        var skewed = new Fake("1");
+        skewed.skew = 3;
+        assertTrue(assertThrows(IllegalArgumentException.class, () -> embed(args, context, skewed)).getMessage().startsWith("EMBEDDING_NOT_EQUIVALENT"));
+        assertEquals(0, skewed.embedded.get(), "nothing is saved before the probe passes");
+        var changed = new Fake("1");
+        changed.changed = true;
+        assertThrows(IllegalStateException.class, () -> embed(args, context, changed));
+        assertTrue(EmbeddingSelection.read(context.stagingDir()).isEmpty());
+        var again = new Fake("1");
+        embed(args, context, again);
+        assertTrue(again.embedded.get() > 0, "vectors of the changed run were dropped");
+    }
+
+    @Test void buildIdentityFollowsTheModelOnlyWhenOneIsGiven() throws Exception {
+        var with = args("input");
+        String keyword = BuildContext.forInputs(withoutModel(with, temp.resolve("none"))).buildId(), vectors = BuildContext.forInputs(with).buildId();
+        assertNotEquals(keyword, vectors);
+        Files.writeString(with.model().resolve("tokenizer.json"), "changed");
+        assertNotEquals(vectors, BuildContext.forInputs(with).buildId());
+        Files.delete(with.model().resolve("tokenizer.json"));
+        assertThrows(IllegalStateException.class, () -> BuildContext.forInputs(with), "a partial model folder is never ignored");
+    }
+
+    @Test void servesFusedResultsAndEveryMode() throws Exception {
+        var args = args("input");
+        var config = published(build(args), args.model());
+        EgressGuard.assertInstalledAndTrips();
+        EgressGuard.arm();
+        try (var service = new BundleRepository.Serving(new BundleRepository(config, HybridBuildTest::queryEmbedder))) {
+            var status = (Map<?, ?>) call(service, "index_status").get("data");
+            assertEquals("HYBRID", status.get("mode"));
+            assertEquals("ACTIVE", vectorSearch(service).get("state"));
+            assertTrue(((List<?>) status.get("capabilities")).contains("vector-search"));
+
+            // "rotor" appears nowhere; only the fake model's synonym finds the sample that spins.
+            assertEquals(List.of(), hits(call(service, "search_knowledge", "query", "rotor", "mode", "LEXICAL")));
+            var fused = hits(call(service, "search_knowledge", "query", "rotor"));
+            assertEquals("EXAMPLE", fused.getFirst().get("recordType"));
+            assertEquals("VECTOR", fused.getFirst().get("matchedBy"));
+            assertEquals(fused, hits(call(service, "search_knowledge", "query", "rotor", "mode", "HYBRID")));
+            var both = hits(call(service, "search_knowledge", "query", "spins a widget"));
+            assertEquals("LEXICAL_AND_VECTOR", both.getFirst().get("matchedBy"));
+            assertEquals(both.size(), both.stream().map(h -> h.get("recordId")).distinct().count());
+
+            var exact = hits(call(service, "search_knowledge", "query", "p.T#run()"));
+            assertEquals("COORDINATE", exact.getFirst().get("matchedBy"));
+            assertTrue(exact.size() > 1);
+            for (var hit : hits(call(service, "search_knowledge", "query", "spins", "kinds", List.of("AUTHORITATIVE_FACT"))))
+                assertEquals("AUTHORITATIVE_FACT", hit.get("knowledgeKind"));
+            assertEquals(List.of(), hits(call(service, "search_knowledge", "query", "rotor", "sourceKind", "pdf")));
+            assertFalse(hits(call(service, "search_knowledge", "query", "", "mode", "BROWSE")).isEmpty());
+
+            // Earlier contract versions stay keyword-only.
+            for (String version : List.of("read-tools/2", "read-tools/3")) {
+                assertEquals(List.of(), hits(call(service, "search_knowledge", "contractVersion", version, "query", "rotor")));
+                assertEquals("INVALID_REQUEST", errorCode(call(service, "search_knowledge", "contractVersion", version, "query", "rotor", "mode", "HYBRID")));
+                var earlier = (Map<?, ?>) call(service, "index_status", "contractVersion", version).get("data");
+                assertFalse(earlier.containsKey("vectorSearch"));
+                assertEquals("LEXICAL", earlier.get("mode"));
+            }
+            String token = (String) call(service, "search_knowledge", "query", "widget", "pageSize", 1).get("continuation");
+            assertNotNull(token);
+            assertEquals(1, hits(call(service, "search_knowledge", "query", "widget", "pageSize", 1, "continuation", token)).size());
+            assertEquals("INVALID_CONTINUATION", errorCode(call(service, "search_knowledge", "query", "widget", "pageSize", 1, "mode", "LEXICAL", "continuation", token)));
+        } finally { EgressGuard.disarm(); }
+        assertEquals(List.of(), EgressGuard.violations());
+    }
+
+    @Test void missingCorruptOrDifferentModelFailsStartupUnlessFallbackIsConfigured() throws Exception {
+        var args = args("input");
+        var config = published(build(args), args.model());
+        Path other = modelFolder(temp.resolve("other"));
+        Files.writeString(other.resolve("tokenizer.json"), "different tokenizer");
+        var cases = new LinkedHashMap<String, Path>();
+        cases.put("MODEL_NOT_CONFIGURED", null);
+        cases.put("MODEL_UNAVAILABLE", temp.resolve("missing"));
+        cases.put("FINGERPRINT_MISMATCH", other);
+        for (var entry : cases.entrySet()) {
+            String message = assertThrows(IllegalStateException.class, () -> new BundleRepository.Serving(
+                    new BundleRepository(config(entry.getValue(), false), HybridBuildTest::queryEmbedder))).getMessage();
+            assertTrue(message.startsWith("BUILD_INVALID: VECTOR_SEARCH_UNAVAILABLE: " + entry.getKey()), message);
+            try (var service = new BundleRepository.Serving(new BundleRepository(config(entry.getValue(), true), HybridBuildTest::queryEmbedder))) {
+                assertEquals("FALLBACK", vectorSearch(service).get("state"));
+                assertEquals(entry.getKey(), vectorSearch(service).get("reason"));
+                assertFalse(hits(call(service, "search_knowledge", "query", "spins")).isEmpty());
+                assertEquals(List.of(), hits(call(service, "search_knowledge", "query", "rotor")));
+                assertEquals("INVALID_REQUEST", errorCode(call(service, "search_knowledge", "query", "spins", "mode", "HYBRID")));
+            }
+        }
+        // Placeholder files are not a loadable model: the real loader reports corruption.
+        assertTrue(assertThrows(IllegalStateException.class, () -> new BundleRepository.Serving(new BundleRepository(config))).getMessage()
+                .startsWith("BUILD_INVALID: VECTOR_SEARCH_UNAVAILABLE: MODEL_UNAVAILABLE"));
+    }
+
+    @Test void damagedVectorIndexIsRejectedEvenWithFallback() throws Exception {
+        var args = args("input");
+        var result = build(args);
+        published(result, args.model());
+        try (var files = Files.list(temp.resolve("index").resolve("1").resolve(result.manifest().buildId()).resolve("vector-index"))) {
+            Path file = files.max(Comparator.comparingLong(f -> f.toFile().length())).orElseThrow();
+            byte[] bytes = Files.readAllBytes(file);
+            bytes[bytes.length / 2] ^= 1;
+            Files.write(file, bytes);
+        }
+        assertThrows(IllegalStateException.class, () -> new BundleRepository.Serving(new BundleRepository(config(args.model(), true), HybridBuildTest::queryEmbedder)));
+    }
+
+    @Test void buildsWithoutVectorsStayKeywordOnly() throws Exception {
+        var args = withoutModel(args("input"), temp.resolve("none"));
+        var result = ingest(args);
+        assertFalse(result.aborted());
+        assertNull(result.manifest().embedding());
+        assertFalse(new String(Wire.bytes(result.manifest()), StandardCharsets.UTF_8).contains("embedding"));
+        var config = published(result, null);
+        try (var service = new BundleRepository.Serving(new BundleRepository(config))) {
+            var status = (Map<?, ?>) call(service, "index_status").get("data");
+            assertEquals("LEXICAL", status.get("mode"));
+            assertEquals(map("state", "NONE", "reason", null, "fingerprint", null), vectorSearch(service));
+            assertFalse(((List<?>) status.get("capabilities")).contains("vector-search"));
+            var keyword = hits(call(service, "search_knowledge", "query", "spins"));
+            assertEquals("LEXICAL", keyword.getFirst().get("matchedBy"));
+            assertEquals(keyword, hits(call(service, "search_knowledge", "query", "spins", "mode", "LEXICAL")));
+            assertEquals("INVALID_REQUEST", errorCode(call(service, "search_knowledge", "query", "spins", "mode", "HYBRID")));
+        }
+    }
+
+    @Test void stagedBuildWithVectorsIsPublishedByTheOperatorCommand() throws Exception {
+        var args = args("input");
+        var result = build(args);
+        Path yaml = temp.resolve("application.yaml");
+        Files.writeString(yaml, "indexRoot: index\nsourceDefault: synthetic\nembeddingModel: input/model\nlexicalFallback: true\n");
+        var err = new ByteArrayOutputStream();
+        assertEquals(CliMain.EXIT_OK, CliMain.run(new String[] {"publish-staged", "--config", yaml.toString(), args.out().toString(), "1", result.manifest().buildId()},
+                SILENT, new PrintStream(err)), err::toString);
+        assertEquals(CliMain.EXIT_OK, CliMain.run(new String[] {"activate", "--config", yaml.toString(), "1", result.manifest().buildId()},
+                SILENT, new PrintStream(err)), err::toString);
+        try (var service = new BundleRepository.Serving(new BundleRepository(ApplicationConfig.load(yaml), HybridBuildTest::queryEmbedder))) {
+            assertEquals("ACTIVE", vectorSearch(service).get("state"));
+        }
+    }
+
+    @Test void embedRejectsBadOptionsBeforeTouchingAModel() {
+        String out = temp.toString(), build = "b-" + "a".repeat(64);
+        for (String[] bad : new String[][] {{"embed"}, {"embed", "--nope", "x"},
+                {"embed", "--out", out, "--sdk-version", "..", "--build", build, "--model", "m"},
+                {"embed", "--out", out, "--sdk-version", "1", "--build", "b", "--model", "m"},
+                {"embed", "--out", out, "--sdk-version", "1", "--build", build, "--model", "m", "--ollama-url", "http://127.0.0.1:1"},
+                {"embed", "--out", out, "--sdk-version", "1", "--build", build, "--model", "m", "--workers", "0"},
+                {"embed", "--out", out, "--sdk-version", "1", "--build", build, "--model", "m"}})
+            assertEquals(CliMain.EXIT_USAGE_ERROR, CliMain.run(bad, SILENT, SILENT), String.join(" ", bad));
+    }
+}

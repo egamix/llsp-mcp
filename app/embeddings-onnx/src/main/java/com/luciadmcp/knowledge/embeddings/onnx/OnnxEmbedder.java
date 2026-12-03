@@ -62,6 +62,8 @@ public final class OnnxEmbedder implements Embedder {
         }
     }
 
+    public static String runtimeVersion() { return "onnxruntime/" + OrtEnvironment.getEnvironment().getVersion(); }
+
     @Override public EmbeddingFingerprint.Model model() { return folder.model(); }
 
     @Override public float[] embed(String text, Role role) {

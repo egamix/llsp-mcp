@@ -34,7 +34,7 @@ record IngestionReport(
         boolean activationOccurred,
         List<StageEntry> stages,
         List<FailureEntry> failures,
-        ResolutionSummary relationshipResolution, CoverageSnapshot coverage, String guides) {
+        ResolutionSummary relationshipResolution, CoverageSnapshot coverage, String guides, String embeddings) {
 
     public IngestionReport {
         stages = List.copyOf(stages);
@@ -153,7 +153,10 @@ record IngestionReport(
             sb.append("  }");
         }
         // Story 3.5: guide coverage as written by the guides stage, or null when it has not run.
-        sb.append(",\n  \"guides\": ").append(guides == null ? "null" : guides).append("\n");
+        sb.append(",\n  \"guides\": ").append(guides == null ? "null" : guides);
+        // Builds without vectors keep their report bytes.
+        if (embeddings != null) sb.append(",\n  \"embeddings\": ").append(embeddings);
+        sb.append("\n");
 
         sb.append("}\n");
         return sb.toString();

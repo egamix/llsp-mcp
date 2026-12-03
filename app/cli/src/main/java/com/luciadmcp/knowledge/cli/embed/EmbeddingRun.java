@@ -1,0 +1,69 @@
+package com.luciadmcp.knowledge.cli.embed;
+
+import com.luciadmcp.knowledge.domain.DocumentationSource;
+import com.luciadmcp.knowledge.domain.EmbeddingFingerprint;
+import com.luciadmcp.knowledge.embeddings.onnx.EmbeddingProbe;
+import java.io.PrintStream;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorCompletionService;
+import java.util.concurrent.Executors;
+import java.util.function.Function;
+
+/** Embeds a staged build's missing passages into the vector cache, then selects them for {@code ingest}. */
+public final class EmbeddingRun {
+    private EmbeddingRun() { }
+
+    /** @param reference embeds exact inputs with the in-app model, for the equivalence probe */
+    public static EmbeddingFingerprint execute(Path out, Path stagingDir, DocumentationSource source, EmbeddingFingerprint.Model model,
+            PassageEmbedder embedder, Function<List<String>, List<float[]>> reference, PrintStream log) {
+        double cosine = embedder.producer().runtime() == EmbeddingFingerprint.Runtime.ONNX ? 1
+                : EmbeddingProbe.minimumCosine(reference.apply(EmbeddingProbe.INPUTS), embedder.embed(EmbeddingProbe.INPUTS));
+        log.printf(java.util.Locale.ROOT, "Probe: %d texts, lowest cosine %.6f%n", EmbeddingProbe.INPUTS.size(), cosine);
+        // Throws EMBEDDING_NOT_EQUIVALENT below the required cosine, before any vector is saved.
+        var fingerprint = new EmbeddingFingerprint(model, embedder.producer(), Math.min(1, cosine));
+        try (var cache = VectorCache.writer(out, fingerprint)) {
+            var coverage = SavedVectors.coverage(source, cache);
+            log.printf("Passages: %d in %d records, %d to embed%n", coverage.passages(), coverage.embedded(), coverage.missing().size());
+            long mark = cache.mark();
+            embedMissing(cache, new ArrayList<>(coverage.missing().entrySet().stream().map(e -> new Text(e.getKey(), e.getValue())).toList()), embedder, log);
+            try { embedder.verifyUnchanged(); }
+            catch (RuntimeException changed) { cache.rollback(mark); throw changed; }
+        }
+        EmbeddingSelection.write(stagingDir, fingerprint);
+        return fingerprint;
+    }
+
+    private record Text(String key, String input) { }
+
+    private static void embedMissing(VectorCache cache, List<Text> texts, PassageEmbedder embedder, PrintStream log) {
+        // Similar lengths per batch waste the least padding; the key keeps the order repeatable.
+        texts.sort(Comparator.comparingInt((Text t) -> t.input().length()).reversed().thenComparing(Text::key));
+        var pool = Executors.newFixedThreadPool(embedder.workers());
+        try {
+            var completed = new ExecutorCompletionService<Integer>(pool);
+            int batches = 0;
+            for (int i = 0; i < texts.size(); i += embedder.batch(), batches++) {
+                var batch = List.copyOf(texts.subList(i, Math.min(texts.size(), i + embedder.batch())));
+                completed.submit(() -> {
+                    var vectors = embedder.embed(batch.stream().map(Text::input).toList());
+                    cache.append(batch.stream().map(Text::key).toList(), vectors);
+                    return batch.size();
+                });
+            }
+            int done = 0, reported = 0;
+            for (int i = 0; i < batches; i++) {
+                done += completed.take().get();
+                if (done - reported >= 5000 || done == texts.size()) { reported = done; log.printf("Embedded %d of %d%n", done, texts.size()); }
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("EMBEDDING_FAILED: interrupted", e);
+        } catch (ExecutionException e) {
+            throw e.getCause() instanceof RuntimeException failure ? failure : new IllegalStateException("EMBEDDING_FAILED", e.getCause());
+        } finally { pool.shutdownNow(); pool.close(); }
+    }
+}

@@ -8,7 +8,10 @@ class ApplicationConfigTest {
  @Test void safeStrictBoundedConfiguration() throws Exception {
   Path yaml=temp.resolve("application.yaml");Files.writeString(yaml,"indexRoot: index\nsourceDefault: synthetic\n");
   var config=ApplicationConfig.load(yaml);assertEquals(8766,config.port());assertEquals(temp.resolve("index"),config.indexRoot());assertFalse(config.stdio());
-  for(String invalid:new String[]{"!!java.lang.ProcessBuilder {}","indexRoot: x\nindexRoot: y\nsourceDefault: a","indexRoot: x\nsourceDefault: a\nport: bad","indexRoot: x\nsourceDefault: a\nunknown: x","[bad]"}) {
+  assertTrue(config.embeddingModel().isEmpty());assertFalse(config.lexicalFallback());
+  Files.writeString(yaml,"indexRoot: index\nsourceDefault: synthetic\nembeddingModel: model\nlexicalFallback: true\n");
+  var vectors=ApplicationConfig.load(yaml);assertEquals(temp.resolve("model"),vectors.embeddingModel().orElseThrow());assertTrue(vectors.lexicalFallback());
+  for(String invalid:new String[]{"!!java.lang.ProcessBuilder {}","indexRoot: x\nindexRoot: y\nsourceDefault: a","indexRoot: x\nsourceDefault: a\nport: bad","indexRoot: x\nsourceDefault: a\nembeddingModel: 1","indexRoot: x\nsourceDefault: a\nlexicalFallback: maybe","indexRoot: x\nsourceDefault: a\nunknown: x","[bad]"}) {
    Files.writeString(yaml,invalid);assertThrows(IllegalArgumentException.class,()->ApplicationConfig.load(yaml));
   }
  }

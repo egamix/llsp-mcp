@@ -36,10 +36,11 @@ import java.util.stream.Stream;
  * @param sdkVersion       the SDK version this build is scoped to (AD-12); every catalog row carries it
  */
 public record BuildContext(String buildId, String sealedInputDigest, Path stagingDir, String sdkVersion,
-        java.util.Optional<com.luciadmcp.knowledge.cli.preparation.ApprovedAnalysis> analysis) {
+        java.util.Optional<com.luciadmcp.knowledge.cli.preparation.ApprovedAnalysis> analysis,
+        java.util.Optional<com.luciadmcp.knowledge.domain.EmbeddingFingerprint.Model> embedding) {
 
     public BuildContext(String buildId, String sealedInputDigest, Path stagingDir, String sdkVersion) {
-        this(buildId, sealedInputDigest, stagingDir, sdkVersion, java.util.Optional.empty());
+        this(buildId, sealedInputDigest, stagingDir, sdkVersion, java.util.Optional.empty(), java.util.Optional.empty());
     }
 
     /** Fixed name of the build-scoped catalog file under {@link #catalogDbPath()}. */
@@ -100,6 +101,12 @@ public record BuildContext(String buildId, String sealedInputDigest, Path stagin
     /** Coordinator-owned derived lexical index, alongside the source SQLite catalog. */
     public Path lexicalIndexPath() { return stagingDir.resolve(sdkVersion).resolve("lexical-index"); }
 
+    /** Coordinator-owned derived vector index; exists only for builds with an embedding model. */
+    public Path vectorIndexPath() { return stagingDir.resolve(sdkVersion).resolve("vector-index"); }
+
+    /** The ingestion output root that owns this staging directory. */
+    public Path out() { return stagingDir.toAbsolutePath().getParent().getParent(); }
+
     /**
      * Computes the build identity deterministically from the ordered input set of one invocation.
      *
@@ -135,13 +142,16 @@ public record BuildContext(String buildId, String sealedInputDigest, Path stagin
         hashRootFiles(ordered, "javadoc", args.javadoc());
         hashRootFiles(ordered, "samples", args.samples());
         hashRootFiles(ordered, "guides", args.guides());
-        // Lexical profile has no embedding model dependency.
+        // Without a model folder the identity is the keyword-only build's, unchanged.
+        var embedding = com.luciadmcp.knowledge.embeddings.onnx.ModelFolder.find(args.model())
+                .map(com.luciadmcp.knowledge.embeddings.onnx.ModelFolder::model);
+        embedding.ifPresent(model -> ordered.add("embedding=" + model.digest()));
         args.trainings().ifPresent(root -> hashRootFiles(ordered, "trainings", root));
 
         String digest = ContentHashes.digest("build/1", ordered);
         String buildId = "b-" + digest;
         Path stagingDir = args.out().resolve(".staging").resolve(buildId);
-        return new BuildContext(buildId, digest, stagingDir, sdkVersion, analysis);
+        return new BuildContext(buildId, digest, stagingDir, sdkVersion, analysis, embedding);
     }
 
     /**

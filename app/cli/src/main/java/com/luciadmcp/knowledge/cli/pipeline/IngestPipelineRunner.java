@@ -165,6 +165,8 @@ public final class IngestPipelineRunner implements IngestPipeline {
                     };
                 }
                 case LEXICAL_INDEX -> new LexicalIndexStage();
+                case EMBEDDINGS -> new EmbeddingsStage();
+                case VECTOR_INDEX -> new VectorIndexStage();
                 case VALIDATION -> new BuildValidationStage(new com.luciadmcp.knowledge.domain.StandardBuildValidator(), ctx -> openBuildCatalog(ctx));
                 default -> Stage.noOp();
             });
@@ -179,7 +181,7 @@ public final class IngestPipelineRunner implements IngestPipeline {
     }
 
     private static SqliteCatalogStore openBuildCatalog(BuildContext context, SqliteCatalogStore store) {
-        try { store.bindManifest(IndexManifest.withDocumentation(context.buildId(),context.sdkVersion(),ContentHashes.runtimeFingerprint(),context.analysis().isPresent())); return store; }
+        try { store.bindManifest(IndexManifest.withDocumentation(context.buildId(),context.sdkVersion(),ContentHashes.runtimeFingerprint(),context.analysis().isPresent(),context.embedding().isPresent())); return store; }
         catch(RuntimeException e) { store.close(); throw e; }
     }
 
@@ -200,19 +202,22 @@ public final class IngestPipelineRunner implements IngestPipeline {
      */
     public PipelineResult runToResult(IngestArguments args) {
         BuildContext context = BuildContext.forInputs(args);
+        // Without a model folder the build is keyword-only, as before.
+        var unsupported = new java.util.HashSet<>(this.unsupported);
+        if (context.embedding().isPresent()) unsupported.removeAll(java.util.Set.of(PipelineStage.EMBEDDINGS, PipelineStage.VECTOR_INDEX));
         CheckpointStore checkpoint = new CheckpointStore(context);
         String toolchainFingerprint = ContentHashes.toolchainFingerprint(
                 STUB_PARSER_VERSION,
                 STUB_SCHEMA_VERSION,
                 STUB_NORMALIZER_VERSION,
                 STUB_RELATIONSHIP_RULES_VERSION,
-                STUB_EMBEDDING_CONFIG_ID);
+                context.embedding().map(com.luciadmcp.knowledge.domain.EmbeddingFingerprint.Model::digest).orElse(STUB_EMBEDDING_CONFIG_ID));
         // Story 2.4: the manifest now carries the build's real SDK version threaded through
         // BuildContext (AD-12). STUB_SDK_VERSION survives only as BuildContext.forInputs' fallback
         // when no --sdk-version is supplied — the persisted path uses the real value.
         IndexManifest manifest =
                 unsupported.isEmpty() ? new IndexManifest(context.buildId(), context.sdkVersion(), toolchainFingerprint)
-                        : IndexManifest.withDocumentation(context.buildId(), context.sdkVersion(), toolchainFingerprint, context.analysis().isPresent());
+                        : IndexManifest.withDocumentation(context.buildId(), context.sdkVersion(), toolchainFingerprint, context.analysis().isPresent(), context.embedding().isPresent());
 
         List<StageFailure> collected = new ArrayList<>();
         PipelineStage[] all = PipelineStage.values();
@@ -245,6 +250,8 @@ public final class IngestPipelineRunner implements IngestPipeline {
                     return aborted(args,context,manifest,checkpoint,collected,statuses);
                 }
             }
+            if (checkpoint.isCompleted(stage) && stages.get(i) instanceof RevalidatedStage revalidated && !stillValid(revalidated, context))
+                checkpoint.markIncomplete(stage);
             if (checkpoint.isCompleted(stage) && !(stage == PipelineStage.VALIDATION && !unsupported.isEmpty())) {
                 statuses.put(stage, StageStatus.SKIPPED_ON_RESUME);
                 continue; // resume: already done in a prior run
@@ -282,8 +289,14 @@ public final class IngestPipelineRunner implements IngestPipeline {
 
         boolean activationOccurred = checkpoint.isCompleted(PipelineStage.ACTIVATION);
         writeReport(args, manifest, statuses, collected, activationOccurred, false);
+        if (manifest.capabilities().contains(IndexManifest.VECTOR_SEARCH))
+            manifest = manifest.withEmbedding(EmbeddingsStage.selected(context));
         return new PipelineResult(
                 context, manifest, checkpoint.completedStages(), collected, activationOccurred, false);
+    }
+
+    private static boolean stillValid(RevalidatedStage stage, BuildContext context) {
+        try { return stage.stillValid(context); } catch (RuntimeException stale) { return false; }
     }
 
     private static PipelineResult aborted(
@@ -308,7 +321,7 @@ public final class IngestPipelineRunner implements IngestPipeline {
             boolean aborted) {
         // A failed derived index must not modify or invalidate the authoritative source database.
         if (aborted && collected.stream().anyMatch(f -> f.severity()==FailureSeverity.BUILD_INVALIDATING
-                && f.stage()!=PipelineStage.LEXICAL_INDEX)) {
+                && !java.util.Set.of(PipelineStage.LEXICAL_INDEX,PipelineStage.EMBEDDINGS,PipelineStage.VECTOR_INDEX).contains(f.stage()))) {
             Path invalidPath=args.out().resolve(".staging").resolve(manifest.buildId()).resolve(manifest.sdkVersion()).resolve(BuildContext.CATALOG_DB_FILE);
             if(java.nio.file.Files.isRegularFile(invalidPath)) try(var store=new SqliteCatalogStore(invalidPath)) { store.markInvalid(); }
             catch(RuntimeException ignored) { /* Original integrity failure remains the report's authority. */ }
@@ -351,7 +364,8 @@ public final class IngestPipelineRunner implements IngestPipeline {
                 resolutionSummary,
                 CoverageSnapshot.restore(new BuildContext(manifest.buildId(), manifest.inputDigest(),
                         args.out().resolve(".staging").resolve(manifest.buildId()),manifest.sdkVersion())).orElse(null),
-                GuidesReport.restore(args.out().resolve(".staging").resolve(manifest.buildId())).orElse(null));
+                GuidesReport.restore(args.out().resolve(".staging").resolve(manifest.buildId())).orElse(null),
+                EmbeddingsReport.restore(args.out().resolve(".staging").resolve(manifest.buildId())).orElse(null));
 
         Path reportPath = args.out().resolve(manifest.buildId()).resolve(REPORT_FILE);
         try {

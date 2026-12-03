@@ -8,12 +8,14 @@ import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
 
 /** The sole serve-time operator configuration. Unknown keys fail closed. */
-public record ApplicationConfig(Path indexRoot,String sourceDefault,int port,boolean stdio) {
+public record ApplicationConfig(Path indexRoot,String sourceDefault,int port,boolean stdio,Optional<Path> embeddingModel,boolean lexicalFallback) {
+    public ApplicationConfig(Path indexRoot,String sourceDefault,int port,boolean stdio) { this(indexRoot,sourceDefault,port,stdio,Optional.empty(),false); }
     public ApplicationConfig {
         Objects.requireNonNull(indexRoot);
         if(sourceDefault==null || !sourceDefault.matches("[A-Za-z0-9][A-Za-z0-9._+-]{0,127}") || port<1 || port>65535)
             throw new IllegalArgumentException("INVALID_CONFIGURATION");
         indexRoot=indexRoot.toAbsolutePath().normalize();
+        embeddingModel=embeddingModel.map(p->p.toAbsolutePath().normalize());
     }
     public static ApplicationConfig load(Path path) {
         var options=new LoaderOptions();options.setAllowDuplicateKeys(false);options.setMaxAliasesForCollections(0);
@@ -21,13 +23,15 @@ public record ApplicationConfig(Path indexRoot,String sourceDefault,int port,boo
         try(var input=Files.newInputStream(path)) {
             byte[] bytes=input.readNBytes(65537);if(bytes.length>65536)throw new IllegalArgumentException();
             Object value=new Yaml(new SafeConstructor(options)).load(new ByteArrayInputStream(bytes));
-            if(!(value instanceof Map<?,?> m) || !Set.of("indexRoot","sourceDefault","port","stdio").containsAll(m.keySet())
+            if(!(value instanceof Map<?,?> m) || !Set.of("indexRoot","sourceDefault","port","stdio","embeddingModel","lexicalFallback").containsAll(m.keySet())
                 || !(m.get("indexRoot") instanceof String root) || !(m.get("sourceDefault") instanceof String source))throw new IllegalArgumentException();
             Object p=m.containsKey("port")?m.get("port"):8766;
             Object s=m.containsKey("stdio")?m.get("stdio"):false;
-            if(!(p instanceof Integer port) || !(s instanceof Boolean stdio))throw new IllegalArgumentException();
-            Path resolved=Path.of(root);if(!resolved.isAbsolute())resolved=path.toAbsolutePath().getParent().resolve(resolved);
-            return new ApplicationConfig(resolved,source,port,stdio);
+            Object f=m.containsKey("lexicalFallback")?m.get("lexicalFallback"):false;
+            if(!(p instanceof Integer port) || !(s instanceof Boolean stdio) || !(f instanceof Boolean fallback)
+                || m.containsKey("embeddingModel") && !(m.get("embeddingModel") instanceof String))throw new IllegalArgumentException();
+            Path base=path.toAbsolutePath().getParent();
+            return new ApplicationConfig(base.resolve(root),source,port,stdio,Optional.ofNullable((String)m.get("embeddingModel")).map(base::resolve),fallback);
         } catch(Exception e) { throw new IllegalArgumentException("INVALID_CONFIGURATION: application.yaml is invalid or unavailable"); }
     }
 }
