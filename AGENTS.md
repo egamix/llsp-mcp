@@ -40,11 +40,13 @@ After big code changes, refresh the graph with `graft build` (deterministic,
 no API key, $0).
 <!-- graft:end -->
 
-## Project status and decisions
+## Default workflow
 
-- Read `docs/roadmap.md` before answering questions about ingestion, scope, current work, planned work or parked ideas. It covers both ingestion capabilities and the saved index snapshot.
-- Check `_bmad-output/implementation-artifacts/sprint-status.yaml` and unmerged branches for current Work Item status. Use the configured build's ingestion report for actual coverage.
-- When an agreed decision is missing or sources disagree, check the relevant Codex and Claude project notes before answering. Record the confirmed decision in the existing roadmap and link its evidence there. Use the roadmap for project summaries in either agent.
+- For status and planning questions, read the relevant part of `docs/roadmap.md` or the sprint tracker directly. Check branch history when it affects what is done. Use the configured build's ingestion report when asked what is loaded.
+- For a routine code change, find the relevant code, make the change, and run the smallest check that verifies the result. Broaden verification when the change affects more behavior or a check reveals a specific problem.
+- Treat a failed search query as a regression example. Diagnose the underlying retrieval problem before editing. Fix the general behavior and verify it on several different real queries. Add query-specific or topic-specific rules only when the user explicitly asks for that behavior.
+- Run a formal BMAD workflow when the user asks for one. Skip separate specs, review rounds, subagents, progress narration, and routine approval checkpoints on small tasks. Make reversible implementation decisions and keep moving.
+- When a missing or disputed decision affects the answer, check the relevant Codex and Claude project notes. Record confirmed project decisions in `docs/roadmap.md` and link the evidence.
 
 ## Story commits
 
