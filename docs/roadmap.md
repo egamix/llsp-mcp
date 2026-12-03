@@ -23,6 +23,8 @@ Stated by the owner on 2026-12-03.
    [Result](../_bmad-output/implementation-artifacts/verification/api-catalogue-vs-jars/result.md)
 2. **Ideas and implementation.** Link the ideas in the docs to the code that implements them, so an
    agent knows what to use and how. Links today are by class and method name. There are no idea links.
+   This covers [what the app should produce](#what-the-app-should-produce), including
+   [images](#still-to-build) and [idea links](#idea-links).
 
 ## What can be ingested
 
@@ -49,6 +51,11 @@ Stated by the owner on 2026-12-03.
 
 - **Team workflow recipes and engineering practices.** Their text can already go in as Markdown
   guides. Import as approved recipes or practices is still pending (3.3, 3.4, 3.6).
+- **Images** (added by the owner, 2026-12-03). Ingestion drops pictures from articles, sample pages,
+  Javadoc and training decks. The hybrid branch embeds text only. Include the 814 article pictures and 205 sample
+  thumbnails, whose file names identify their samples. Training slide pictures need a Docling
+  rerun and have not been counted. Most of the 1,726 Javadoc images look like icons; whether to include
+  them is open. First check that EmbeddingGemma 2's image files run in this setup.
 - **A resumable analysis run across the full corpus.** Commands prepare sources, accept drafts,
   check grounding, and report coverage. Work Item 3.11 coordinates the full workflow.
 - **SDK JARs and decompiled classes.** Ingestion is unsupported. Decompiled output is parked as a
@@ -90,6 +97,22 @@ builds are validated before switching the active pointer. [Plugin setup](../READ
 - **A browsable SDK capability map.** Let someone find a capability using their own terms and
   follow it to a guide, a working sample and the exact Javadoc. Links work both ways. Starting from
   an API class or method also finds the explanations and sample implementations that use it.
+
+### Idea links
+
+Added by the owner on 2026-12-03. Embedding gives each piece a position by meaning. It does not group
+pieces, name ideas or say how pieces relate. This is the missing step. RAPTOR and GraphRAG are known
+examples of the method.
+
+1. **Group** related article sections, training sections, samples and pictures, using their vectors and the stored
+   class and method links. Represent whole samples as well as single methods.
+2. **Name each idea** with a model, and have it say what each piece does in the idea, with a citation.
+3. **Check** each link against the exact code links, then review and approve it like other explanations.
+4. **Store the links both ways** and return them with search results. In the labelling test neither
+   app run called `get_relationships`.
+
+Start with a small test on several different topics and have the owner look at the groups before building
+further. The groups also supply the evidence for capability guides and the browsable map.
 
 ### Path to capability guides
 
