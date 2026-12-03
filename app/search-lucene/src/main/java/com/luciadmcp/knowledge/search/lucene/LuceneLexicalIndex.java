@@ -23,8 +23,6 @@ public final class LuceneLexicalIndex implements LexicalIndex {
     private final StandardAnalyzer analyzer = new StandardAnalyzer();
     private static final int SECTION_BATCH=16, ID_BATCH=128, EXCERPT_CHARS=512;
     private static final float EXPLANATION_TOPIC_BONUS = 12f;
-    private static final float LABELING_TOPIC_BONUS = 4f;
-    private static final List<String> LABELING_SPELLINGS = List.of("labeling", "labelling");
 
     private static Map<String,String> metadata(Binding b) {
         return Map.of("sdk",b.source().sdkVersion(),"build",b.source().buildId(),
@@ -143,23 +141,7 @@ public final class LuceneLexicalIndex implements LexicalIndex {
         var content=result.stream().filter(t->!org.apache.lucene.analysis.en.EnglishAnalyzer.ENGLISH_STOP_WORDS_SET.contains(t)).toList();
         return content.isEmpty()?result:content;
     }
-    private static List<String> spellingVariants(String token) {
-        return switch (token) {
-            case "labeling", "labelling" -> LABELING_SPELLINGS;
-            case "labeled", "labelled" -> List.of("labeled", "labelled");
-            case "labeler", "labeller" -> List.of("labeler", "labeller");
-            case "labelers", "labellers" -> List.of("labelers", "labellers");
-            default -> List.of(token);
-        };
-    }
-    private static org.apache.lucene.search.Query termQuery(String field,List<String> variants,boolean prefix) {
-        List<org.apache.lucene.search.Query> alternatives = variants.stream().map(value -> {
-            var term = new Term(field,value);
-            return prefix ? new PrefixQuery(term) : new TermQuery(term);
-        }).toList();
-        return alternatives.size() == 1 ? alternatives.getFirst() : new DisjunctionMaxQuery(alternatives,0f);
-    }
-    private org.apache.lucene.search.Query query(Query request,List<List<String>> terms) {
+    private org.apache.lucene.search.Query query(Query request,List<String> tokens) {
         var all=new BooleanQuery.Builder();
         if(request.text().isEmpty())all.add(new MatchAllDocsQuery(),BooleanClause.Occur.MUST);
         else {
@@ -167,30 +149,19 @@ public final class LuceneLexicalIndex implements LexicalIndex {
             words.add(new BoostQuery(new TermQuery(new Term("canonical",request.text())),8),BooleanClause.Occur.SHOULD);
             words.add(new BoostQuery(new TermQuery(new Term("normalized",normalize(request.text()))),6),BooleanClause.Occur.SHOULD);
             words.add(new BoostQuery(new PrefixQuery(new Term("symbolPrefix",normalize(request.text()))),3),BooleanClause.Occur.SHOULD);
-            var expanded = new HashSet<List<String>>();
-            for(var variants:terms) {
-                if (variants.size() > 1 && !expanded.add(variants)) continue;
-                words.add(termQuery("prose",variants,false),BooleanClause.Occur.SHOULD);
-                words.add(new BoostQuery(termQuery("informalNotes",variants,false),0.2f),BooleanClause.Occur.SHOULD);
-                words.add(new BoostQuery(termQuery("camel",variants,true),2),BooleanClause.Occur.SHOULD);
+            for(String token:tokens) {
+                words.add(new TermQuery(new Term("prose",token)),BooleanClause.Occur.SHOULD);
+                words.add(new BoostQuery(new TermQuery(new Term("informalNotes",token)),0.2f),BooleanClause.Occur.SHOULD);
+                words.add(new BoostQuery(new PrefixQuery(new Term("camel",token)),2),BooleanClause.Occur.SHOULD);
             }
             request.priorityRecordIds().forEach(id->words.add(new TermQuery(new Term("id",id)),BooleanClause.Occur.SHOULD));
             words.setMinimumNumberShouldMatch(1);all.add(words.build(),BooleanClause.Occur.MUST);
-            var distinct = new LinkedHashSet<>(terms);
-            if (distinct.size() > 1 && distinct.contains(LABELING_SPELLINGS)) {
-                var otherTerms = new BooleanQuery.Builder();
-                distinct.stream().filter(variants -> !variants.equals(LABELING_SPELLINGS))
-                        .forEach(variants -> otherTerms.add(termQuery("prose",variants,false),BooleanClause.Occur.SHOULD));
-                var topic = new BooleanQuery.Builder()
-                        .add(termQuery("prose",LABELING_SPELLINGS,false),BooleanClause.Occur.FILTER)
-                        .add(otherTerms.build(),BooleanClause.Occur.FILTER);
-                all.add(new BoostQuery(new ConstantScoreQuery(topic.build()),LABELING_TOPIC_BONUS),BooleanClause.Occur.SHOULD);
-            }
             if (!request.filters().containsKey("knowledgeKind") && !request.filters().containsKey("recordType")) {
+                var distinct = new LinkedHashSet<>(tokens);
                 if (distinct.size() >= 2) {
                     // A summary must cover the topic before it gets a boost in mixed results.
                     var topical = new BooleanQuery.Builder();
-                    distinct.forEach(variants -> topical.add(termQuery("prose",variants,false),BooleanClause.Occur.SHOULD));
+                    distinct.forEach(token -> topical.add(new TermQuery(new Term("prose",token)),BooleanClause.Occur.SHOULD));
                     topical.setMinimumNumberShouldMatch(Math.max(2,(distinct.size()+1)/2));
                     var explanation = new BooleanQuery.Builder()
                             .add(new TermQuery(new Term("knowledgeKind",KnowledgeRecord.KnowledgeKind.DERIVED_EXPLANATION.name())),BooleanClause.Occur.FILTER)
@@ -234,9 +205,7 @@ public final class LuceneLexicalIndex implements LexicalIndex {
     @Override public Page search(Query request) {
         Objects.requireNonNull(request);long deadline=System.nanoTime()+request.timeoutMillis()*1_000_000L;
         try {
-            var terms=tokens(request.text()).stream().map(LuceneLexicalIndex::spellingVariants).toList();
-            var highlightTerms=terms.stream().distinct().flatMap(List::stream).toList();
-            var searcher=new SharedProseSearcher(reader);searcher.setSimilarity(new BM25Similarity());
+            var terms=tokens(request.text());var searcher=new SharedProseSearcher(reader);searcher.setSimilarity(new BM25Similarity());
             searcher.setTimeout(()->System.nanoTime()>=deadline);
             int retainedLimit=Math.min(request.offset()+request.pageSize(),request.candidateLimit());
             Comparator<Candidate> order=Comparator.comparing((Candidate c)->!request.priorityRecordIds().contains(c.id())).thenComparing(ORDER);
@@ -278,7 +247,7 @@ public final class LuceneLexicalIndex implements LexicalIndex {
             var stored=reader.storedFields();
             int payloadBytes=32768;boolean payloadLimited=false;
             for(var c:ordered.subList(Math.min(request.offset(),ordered.size()),ordered.size())) {
-                var hit=hit(c,stored.document(c.doc()),highlightTerms);
+                var hit=hit(c,stored.document(c.doc()),terms);
                 // Conservative JSON escaping allowance; reserve binding/context/framing before hits.
                 long bytes=256L+6L*(hit.recordId().getBytes(java.nio.charset.StandardCharsets.UTF_8).length
                         +hit.sectionId().getBytes(java.nio.charset.StandardCharsets.UTF_8).length

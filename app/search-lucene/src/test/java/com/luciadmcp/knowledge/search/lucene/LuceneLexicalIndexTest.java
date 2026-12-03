@@ -178,28 +178,6 @@ class LuceneLexicalIndexTest {
         }
     }
 
-    @Test void eitherLabelingSpellingFindsAndHighlightsTheSameTopic() {
-        var source = new Source();
-        source.add("api","p.DataModel","a model containing data");
-        source.add("partial","p.Labeling","Labeling other features.");
-        source.add("us","", "Labeling live data on a map.");
-        source.add("uk","", "Labelling geographic data.");
-        var folder = temp.resolve("labeling-spelling");
-        LuceneLexicalIndex.build(folder,source);
-        try (var index = new LuceneLexicalIndex(folder,LexicalIndex.Binding.of(source))) {
-            var hits = index.search(new LexicalIndex.Query("labelling data")).hits();
-            assertEquals(Set.of("us","uk"), Set.copyOf(hits.stream().limit(2).map(LexicalIndex.Hit::recordId).toList()));
-            assertEquals(hits,index.search(new LexicalIndex.Query("labeling data")).hits());
-            assertEquals(hits,index.search(new LexicalIndex.Query("labeling labelling data")).hits());
-            for (var hit : hits.subList(0,2)) {
-                var word = hit.recordId().equals("us") ? "Labeling" : "Labelling";
-                assertTrue(hit.highlights().stream().anyMatch(highlight -> highlight.end() - highlight.start() == word.length()
-                        && hit.excerpt().startsWith(word,highlight.start())));
-            }
-            assertEquals("api",index.search(new LexicalIndex.Query("p.DataModel")).hits().getFirst().recordId());
-        }
-    }
-
     @Test void informalGuideNotesAreSearchableBelowEquivalentSlideTextAndKindFiltersAreStrict() {
         var source=new Source();
         for(String id:List.of("a-note","z-slide")) {
