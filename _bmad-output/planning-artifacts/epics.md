@@ -133,6 +133,7 @@ The same pinned model, tokenizer, preprocessing, normalization, dimensions, and 
 - **FR-54 — Derived-knowledge lifecycle:** Retain analysis provenance, evidence associations, scope, review state, input/recipe/output digests and stage outcomes. Validate structural evidence independently of generated text. Candidate interpretations remain outside active stores until explicit approval under the adopted policy. The model cannot declare an API exact, approve a practice or activate a build. Resume/replay uses frozen artifacts and invalidates stale analysis when relevant inputs change.
 - **FR-55 — Stored retrieval:** Approved contextual knowledge and application/concept/evidence associations are stored in the existing canonical backend and indexed for existing `search_knowledge`, `get_record` and `get_relationships`. Bound multi-source evidence and traversal; expose derived provenance and honest coverage. Serving requires neither credentials nor the original model. Exact API lookup/checking behavior stays unchanged.
 
+- **FR-57 — Pictures:** Keep article pictures, sample thumbnails and slide pictures as cited evidence of their section or sample, and embed them in the text vector space.
 - **FR-56 — Personal local operator webpage [DEFERRED]:** Folder/material selection, conversion/ingestion controls, progress/failures and list/graph knowledge browsing; Feature/Epic 11. Refine and schedule separately; no active interface contract is implied.
 
 ### NonFunctional Requirements
@@ -222,8 +223,8 @@ None. The PRD (§2.2, §9 assumptions) confirms the only consumer interface is t
 | FR-10–11 | Extend explicit evidence and bounded traversal under 2.6/2.7/2.8. |
 | FR-12–15 | Retain structure-aware examples/governance; extend compiled recipes under 3.1–3.4. |
 | FR-16–17 | Required exact/BM25 core, 4.1/4.2. |
-| FR-18/20 | Deferred vector capability, 4.3/4.5. |
-| FR-19 | Split required bounded lexical/enrichment 4.6 from deferred vector fusion 4.4. |
+| FR-18/20 | Vector capability, 4.3/4.5/4.7; reactivated 2026-12-03. |
+| FR-19 | Split required bounded lexical/enrichment 4.6 from vector fusion 4.4 (reactivated 2026-12-03). |
 | FR-21–25 | Six-tool contract and common capabilities, 5.1–5.7. |
 | FR-26–29 | Retain/strengthen lifecycle, 6.1–6.4. |
 | FR-30–31 | Update policy/typed citations, 5.8/7.1/7.2. |
@@ -235,7 +236,8 @@ None. The PRD (§2.2, §9 assumptions) confirms the only consumer interface is t
 | FR-41 | Retired; 5.3c not scheduled. |
 | FR-42–43 | Broad tags/concept tools deferred; retain symbol-less discovery via common tools. |
 | FR-44–50 | New contracts/governance/validation/evaluation/engineering/services; exact coverage in P06. |
-| FR-51–55 | Contextual application/document knowledge, providers, derived lifecycle and common-tool retrieval; 3.7–3.11. |
+| FR-51–55 | Contextual application/document knowledge, providers, derived lifecycle and common-tool retrieval; 3.7–3.12, 3.14. |
+| FR-57 | Pictures; 3.13, 4.7, 9.4. |
 
 | Requirement | New requirement with testable consequence | Coverage |
 |---|---|---|
@@ -258,7 +260,7 @@ None. The PRD (§2.2, §9 assumptions) confirms the only consumer interface is t
 | FR-9–11 | relationship ports / SQLite | AD-4/11/12/30/32; 2.5–2.8, producers 3.2/3.4 |
 | FR-12–15/35/36 | examples / selected guides / curated authoring | AD-10/14/15/30/31; 3.1–3.6 |
 | FR-16/17/19 | retrieval / Lucene / domain | AD-7/7a/11/18/19/20/26; 4.1/4.2/4.6 |
-| FR-18/20 | deferred ONNX/vector | AD-8/21/26; deferred 4.3–4.5 |
+| FR-18/20 | ONNX/vector | AD-8/21/26; 4.3–4.5, 4.7 |
 | FR-21–25/38 | six-tool MCP / shared services | AD-11/15/19/24/35; 5.1–5.8, guide aliases deferred |
 | FR-26–29 | cli / shared validator / immutable handles | AD-5/6/12/17/22/23/25/33; 6.1–6.4 / 5.6 |
 | FR-30/31 | guidance / content assembly | AD-15/24/35/36; 5.8/7.1/7.2 |
@@ -331,11 +333,11 @@ Preserve 2.1–2.4 completion and current 2.5 intent/status. Producer accounting
 
 ### Epic 3: Selected Examples, Recipes, Guides and Practices
 
-Retain completed structure-aware examples and add contextual knowledge under 3.7–3.11. Source layout supplies grouping; configurable analysis produces evidence-backed explanations. Guide ingestion and converted-document integration remain 3.5/9.2; recipe/practice approval remains 3.3/3.4/3.6. Broad tags stay deferred. Current usable-first and 2026-11-02 ordering supersede older gate-order summaries.
+Retain completed structure-aware examples and add contextual knowledge under 3.7–3.11. Source layout supplies grouping; configurable analysis produces evidence-backed explanations. Guide ingestion and converted-document integration remain 3.5/9.2; recipe/practice approval remains 3.3/3.4/3.6. Idea groups, pictures and the idea hierarchy are 3.12–3.14. Broad tags stay deferred. Current usable-first and 2026-11-02 ordering supersede older gate-order summaries.
 
 ### Epic 4: Exact and Lexical Retrieval; Gated Semantic Enhancement
 
-4.1/4.2/4.6 deliver exact/BM25 plus bounded cited enrichment; 4.3–4.5 remain deferred backlog.
+4.1/4.2/4.6 deliver exact/BM25 plus bounded cited enrichment. 4.3–4.5 were reactivated 2026-12-03; 4.4 still needs linked results. 4.7 embeds pictures.
 
 ### Epic 5: Six-Tool MCP Surface
 
@@ -355,7 +357,7 @@ Retain shared trusted internal host, zero egress and hygiene; manifest-complete 
 
 ### Epic 9: PDF and Slide-Deck Conversion into Guides
 
-Owner decision 2026-10-29: docling converts PDF/PPTX to markdown before ingest; the guides ingester (3.5) reads it as `Guide` records linked to the catalog. Replaces the training-record design, 8.4 and 5.3c. Ingest and serve stay offline; docling models are downloaded once.
+Owner decision 2026-10-29: docling converts PDF/PPTX to markdown before ingest; the guides ingester (3.5) reads it as `Guide` records linked to the catalog. Replaces the training-record design, 8.4 and 5.3c. Ingest and serve stay offline; docling models are downloaded once. 9.4 keeps slide pictures.
 
 ### Epic 10: Agent Outcome Evaluation
 
@@ -741,7 +743,7 @@ As a coding agent, I want approved contextual explanations linked to source code
 **Acceptance:**
 
 1. Compile reviewed frozen packages through domain ports into canonical SQLite records/evidence associations and Lucene projections, preserving original content and explicit derived provenance. Candidates/unapproved/stale packages cannot enter the active build.
-2. A conceptual query finds the explanation; `get_record` returns bounded explanation/evidence sections; `get_relationships` traverses application membership and concept/implementation/evidence associations under a separately versioned family.
+2. A conceptual query finds the explanation; `get_record` returns bounded explanation/evidence sections; `get_relationships` traverses application membership and concept/implementation/evidence associations under a separately versioned family, including links both ways between an explanation and each article or training section it cites (2026-12-03).
 2a. **API links in both directions (owner requirement 2026-11-02).** Each `apiMentions` token is resolved like guide and sample names; an exact match becomes an edge between the explanation and the API record, and ambiguous/unresolved mentions are stored as explicit reference evidence. An explanation also inherits the exact API edges of the sample records whose lines it cites. `get_relationships` from a type or member returns the explanations about it, the same way it returns samples and guide sections today, and from an explanation returns its API records. Verified on a real sample: starting from a class it uses reaches the explanation.
 3. A derived explanation and its source evidence remain retrievable after the provider is stopped and input directory removed. Serving needs no provider credentials or model weights.
 4. Multi-source evidence is complete within declared scope and paginates honestly; exact API proof, source/version isolation, result caps and unknown/ambiguous safety do not regress.
@@ -764,6 +766,46 @@ As a corpus owner, I want normal guide/sample ingestion to coordinate preparatio
 7. Document worker/compiler/serve boundaries, the supported current-agent handoff, frozen transfer/replay and measured resource/cost availability. Automated adapter-mode/configuration documentation remains deferred; unavailable metrics remain unknown. No provider service is required by the serving image.
 
 **Dependencies:** 3.8/3.9/3.10 and existing guide/conversion path. **Coverage:** FR-1–3/34/51–55; AD-5/9/16/17/25/33/37.
+
+### Story 3.12: Find the docs, samples and pictures that belong to one idea
+
+*(Added 2026-12-03, [proposal](sprint-change-proposal-2026-12-03.md). In the MVP.)*
+
+**Acceptance:**
+
+1. Propose groups of related article sections, training sections, whole samples and pictures. Compare RAPTOR-style grouping on saved vectors with GraphRAG-style communities on vectors plus stored links. A member can be in several groups. Text is not re-ingested or re-embedded; a whole sample is represented by its saved passage vectors.
+2. Show why each member is in the group: vector closeness, shared API, or both.
+3. No topic-specific rules. Held-out clustering and expression-styling material is not used for tuning.
+4. Test on several different topics. The owner reviews the groups before any wider run.
+5. Accepted groups are input to 3.9, which names the idea and writes what each member does in it, cited and checked. Closeness alone never publishes a link. Application membership (3.9 AC3, AD-37) is unchanged.
+
+**Dependencies:** 3.9, 4.3 and 4.5. **Coverage:** FR-52, FR-54; AD-37.
+
+### Story 3.13: Keep article pictures and sample thumbnails
+
+*(Added 2026-12-03, [proposal](sprint-change-proposal-2026-12-03.md). In the MVP.)*
+
+**Acceptance:**
+
+1. Each picture is stored with its file hash, caption or alt text, and its article section or sample. A thumbnail's file name identifies its sample.
+2. A fetched section or sample lists its pictures with citations.
+3. Logos and icons are excluded by a general rule and counted in the report. Javadoc pictures are out until the owner decides.
+
+**Dependencies:** 3.5. **Coverage:** FR-57; AD-15.
+
+### Story 3.14: Build the idea hierarchy and the relations between ideas
+
+*(Added 2026-12-03, [proposal](sprint-change-proposal-2026-12-03.md). In the MVP.)*
+
+**Acceptance:**
+
+1. Approved idea summaries are embedded, grouped and summarized again until the groups are broad topics. Every summary cites the ideas below it, down to the original sources.
+2. Relations between ideas, and between ideas and classes, are drafted with cited evidence and checked like 3.9 claims. An unsupported relation is withheld.
+3. `get_relationships` moves up, down and across the hierarchy. Search covers all levels.
+4. When a source changes, the summaries above it are marked stale.
+5. Compare with 3.9 ideas alone on broad and specific questions. Report the result to the owner.
+
+**Dependencies:** 3.9, 3.10, 3.12 and 4.3–4.5. **Coverage:** FR-52, FR-54, FR-55; AD-37.
 
 ## Epic 4: Exact and Lexical Retrieval; Gated Semantic Enhancement
 
@@ -795,7 +837,7 @@ So that lexical search covers both precise symbol lookup and natural-language de
 
 ### Story 4.3: Local ONNX vector search with explicit failure semantics
 
-**DEFERRED from first proof (2026-10-02):** Vector benefit requires evaluation after lexical baseline. Existing execution status remains backlog. Original intent/criteria below are retained for reactivation only and do not override current contracts. Scheduling excludes this story until a diagnosed gap, controlled benefit, preserved safety and owner approval clear the gate.
+**Reactivated by the owner 2026-12-03.** Built on `codex/hybrid-search`.
 
 As a developer,
 I want vector search to run entirely against a local ONNX model, fail explicitly on model-load error, and only fall back to lexical-only when configured,
@@ -809,7 +851,7 @@ So that a broken or missing local model is never silently masked as "no results.
 
 ### Story 4.4: Fuse lexical and vector results under exact priority
 
-**DEFERRED from first proof (2026-10-02):** Vector fusion deferred; required bounded lexical enrichment transfers to 4.6, not completion of this story. Existing execution status remains backlog. Original intent/criteria below are retained for reactivation only and do not override current contracts. Scheduling excludes this story until a diagnosed gap, controlled benefit, preserved safety and owner approval clear the gate.
+**Reactivated by the owner 2026-12-03.** Built on `codex/hybrid-search`. The relationship neighborhood criterion below was omitted and is still to build. It may reuse `searchWithRelated` (4.6) and changes the `search_knowledge` contract.
 
 As a coding agent,
 I want lexical and vector results fused (e.g. RRF) beneath exact-match priority, with top candidates enriched with a bounded relationship neighborhood,
@@ -823,7 +865,7 @@ So that hybrid search returns a concise, cited, relationship-aware result set ra
 
 ### Story 4.5: Enforce a consistent embedding fingerprint
 
-**DEFERRED from first proof (2026-10-02):** Vector-specific fingerprints deferred; general identity/compatibility remains 2.8/6.2. Existing execution status remains backlog. Original intent/criteria below are retained for reactivation only and do not override current contracts. Scheduling excludes this story until a diagnosed gap, controlled benefit, preserved safety and owner approval clear the gate.
+**Reactivated by the owner 2026-12-03.** Built on `codex/hybrid-search`.
 
 As a developer,
 I want the same pinned model/tokenizer/preprocessing/normalization/dimensions/query-instructions used at index-time and query-time, excluding navigation/duplicate/boilerplate/empty content from embedding,
@@ -837,6 +879,8 @@ So that vector search never silently compares embeddings produced under differen
 
 ### Story 4.6: Assemble bounded, cited lexical results
 
+**Note (2026-12-03):** The relationship operation `searchWithRelated` is not exposed through MCP. 4.4 delivers linked results to agents.
+
 **Acceptance criteria:**
 
 Given exact and lexical candidates, enforce trust/applicability/citation rules, deduplicate by stable record ID, order deterministically and add bounded relationship context. Return truthful exact/lower-bound/unknown count relation, coverage, truncation and build-bound continuation. Filter-only browse is deterministic. Limits apply to internal candidate/traversal/time work and serialized payload. Distinguish not-found/not-indexed/filtered-inapplicable/unavailable-capability outcomes. Test below/above-limit cases and stale cursors. Required lexical enrichment moves from deferred 4.4 here; 4.4 remains backlog and is not done.
@@ -846,6 +890,19 @@ Given exact and lexical candidates, enforce trust/applicability/citation rules, 
 **Coverage:** FR-19/47; AD-11/15/18/19/20/35.
 
 **2026-10-21 source-content handoff:** Requires 4.1/4.2 and 2.7. Fetch authoritative sections by stable ID, retain code/note context and truthful locators, and apply request budgets before enrichment. Verify that citations resolve to the returned section and that bounded context is never presented as complete-corpus proof.
+
+### Story 4.7: Embed pictures with EmbeddingGemma 2
+
+*(Added 2026-12-03, [proposal](sprint-change-proposal-2026-12-03.md). In the MVP.)*
+
+**Acceptance:**
+
+1. First check that the model's picture files run in-process in Java, offline, and that text and picture vectors are comparable. Stop and report if not.
+2. Picture vectors share the space and fingerprint rules of 4.5. Text vectors are reused if the fingerprint allows it; otherwise ask the owner first.
+3. A search hit on a picture returns its article section or sample.
+4. Compare with and without pictures on real queries on several topics.
+
+**Dependencies:** 4.3–4.5 and 3.13. **Coverage:** FR-18, FR-20, FR-57; AD-8, AD-21.
 
 ## Epic 5: Six-Tool MCP Surface
 
@@ -1201,6 +1258,16 @@ So that conversion runs on the offline host after one model download elsewhere, 
 **Dependencies / gates:** 9.1; 8.1 for the serving-image check.
 
 **Coverage:** FR-32/33/39; AD-27/28.
+
+### Story 9.4: Keep training slide pictures
+
+*(Added 2026-12-03, [proposal](sprint-change-proposal-2026-12-03.md). In the MVP.)*
+
+**Acceptance:**
+
+Docling keeps slide and page pictures with their page or slide number; converted text stays the same.
+
+**Dependencies:** 9.1 and 3.13. **Coverage:** FR-39, FR-57; AD-28.
 
 ## Epic 10: Agent Outcome Evaluation
 

@@ -19,7 +19,7 @@ Stated by the owner on 2026-12-03.
 | Goal | Features | Where it stands |
 |---|---|---|
 | Correct API use, nothing invented | 2 (Javadoc), 5 (tools), 7 (agent guidance) | The catalogue matches the 2024.0.07 jars, apart from 720 JavaFX-dependent records not checked. An agent can still ignore a failed check. [Result](../_bmad-output/implementation-artifacts/verification/api-catalogue-vs-jars/result.md) |
-| Ideas linked to their docs, code and pictures | 3 (knowledge), 4 (search), 9 (decks) | Links are by class and method name. There are no idea links or pictures. [Draft change proposal](../_bmad-output/planning-artifacts/sprint-change-proposal-2026-12-03.md) |
+| Ideas linked to their docs, code and pictures | 3 (knowledge), 4 (search), 9 (decks) | Links are by class and method name. There are no idea links or pictures. [Change proposal](../_bmad-output/planning-artifacts/sprint-change-proposal-2026-12-03.md) |
 
 ## What can be ingested
 
@@ -106,8 +106,7 @@ examples of the method.
 4. **Store the links both ways** and return them with search results. In the labelling test neither
    app run called `get_relationships`.
 
-Start with a small test on several different topics and have the owner look at the groups before building
-further. The groups also supply the evidence for capability guides and the browsable map.
+Work Items 3.12, 3.9, 3.10, 4.4 and 3.14, starting with a small 3.12 test the owner reviews. The groups also supply the evidence for capability guides and the browsable map.
 
 ### Path to capability guides
 
@@ -153,22 +152,33 @@ that coding workflow end to end.
    exact APIs, and find it again starting from one of those APIs. The pilot checked eight apps and
    one deck and grounded 26 of 41 claims. The follow-up fixes cover shared-only applications
    and keep status fresh when indirect helpers or configuration change. [Pilot results](../_bmad-output/implementation-artifacts/verification/STORY-3-9-VERIFICATION.md) · [Follow-up verification](../_bmad-output/implementation-artifacts/spec-3-9-analysis-status-fixes.md)
-3. **Try a real development task through the configured MCP app.** Pick a task covered by the
+3. **Build the idea links and pictures.** All of it is in the MVP (owner, 2026-12-04). Work Item numbers are not the order.
+
+   | Work | Result |
+   |---|---|
+   | 3.12 test | Groups for a few topics, reviewed by the owner |
+   | 3.13, 9.4, 4.7 | Article, thumbnail and slide pictures kept and embedded |
+   | 3.12, 3.9, 3.3 | Groups with pictures, then ideas named, cited, checked and approved |
+   | 3.10, 4.4 | Links published both ways and returned by search. Includes merging 4.3–4.5 |
+   | 3.14 | Idea hierarchy and relations between ideas |
+   | 3.11 | The whole corpus, resumable |
+
+   New full ingestion or embedding runs need the owner's go-ahead.
+4. **Try a real development task through the configured MCP app.** Pick a task covered by the
    published batch. Check that the agent can find and use an approved explanation, follow its links
    to the API docs, tutorial and sample, and produce code that passes the SDK project's build and
    available runtime checks. Start 10.1 early so the formal comparison uses a frozen protocol and
    keeps held-out solutions out of the evaluation build.
-4. **Measure the benefit before expanding.** Use 10.2–10.4 to compare plain file lookup, source-only
+5. **Measure the benefit.** Use 10.2–10.4 to compare plain file lookup, source-only
    MCP and MCP with approved explanations under the 10.1 protocol. Keep clustering and expression
    styling as held-out cases and verify the shipped solutions are inaccessible. Record correctness,
-   actual behavior, effort and time. Use the results to guide the full-corpus workflow (3.11),
-   which makes preparation, analysis, review and publication resumable. The November 6 comparison
+   actual behavior, effort and time. The November 6 comparison
    found a missing HTML tutorial and some exposed held-out snippets. Its results are saved in
    `D:/tmp/clustering-compare`. [Comparison setup and earlier pilots](compare-luciad-approaches.md)
 
 **Hybrid keyword and vector search (4.3–4.5) is active.** The owner reactivated it on 2026-12-03 as
-one task, after keyword search missed guidance such as `labelling data`. It is built and waiting for
-review on `codex/hybrid-search`; it is not on `master` or in the configured development index. On 20
+one task, after keyword search missed guidance such as `labelling data`. It is built on
+`codex/hybrid-search`, but 4.4 still has to return linked material with each result; it is not on `master` or in the configured development index. On 20
 committed tasks it found sources better than keyword search on 9, the same on 10 and worse on 1; on 5
 tasks neither found an expected source. This is search quality, not coding benefit. Reusing stored
 records between builds (`ingest --reuse`) is on hold while the owner considers ingesting each source

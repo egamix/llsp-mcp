@@ -41,7 +41,7 @@
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
 generated: 2026-08-24
-last_updated: 2026-12-03
+last_updated: 2026-12-04
 project: luciad-mcp
 project_key: NOKEY
 tracking_system: file-system
@@ -88,6 +88,9 @@ development_status:
   3-9-produce-grounded-concept-and-implementation-knowledge: review  # Evidence and follow-up linked from docs/roadmap.md.
   3-10-store-and-retrieve-contextual-knowledge: in-progress
   3-11-complete-resumable-contextual-ingestion: backlog
+  3-12-find-the-docs-samples-and-pictures-that-belong-to-one-idea: backlog
+  3-13-keep-article-pictures-and-sample-thumbnails: backlog
+  3-14-build-the-idea-hierarchy-and-the-relations-between-ideas: backlog
   epic-3-retrospective: optional
 
   # Epic 4: Exact and Lexical Retrieval; Gated Semantic Enhancement
@@ -95,9 +98,10 @@ development_status:
   4-1-detect-and-prioritize-exact-symbol-queries: done
   4-2-index-canonical-and-lexical-fields-for-bm25: done
   4-3-local-onnx-vector-search-with-explicit-failure-semantics: review
-  4-4-fuse-lexical-and-vector-results-under-exact-priority: review
+  4-4-fuse-lexical-and-vector-results-under-exact-priority: in-progress  # Linked results criterion not built.
   4-5-enforce-a-consistent-embedding-fingerprint: review
   4-6-assemble-bounded-cited-lexical-results: done
+  4-7-embed-pictures-with-embeddinggemma-2: backlog
   epic-4-retrospective: optional
 
   # Epic 5: Six-Tool MCP Surface
@@ -154,6 +158,7 @@ development_status:
   9-1-convert-pdf-and-pptx-files-to-guide-markdown-with-docling: done
   9-2-ingest-converted-documents-as-cited-linked-guide-records: done  # Owner approved contract exemption 2026-11-06.
   9-3-package-the-conversion-step-and-its-models-for-the-offline-host: backlog
+  9-4-keep-training-slide-pictures: backlog
   epic-9-retrospective: optional
 
   # Epic 10: Agent Outcome Evaluation
@@ -321,19 +326,26 @@ delivery_dependencies:
     - 3-10-store-and-retrieve-contextual-knowledge
 
 mvp_delivery_order:
-  recorded_at: 2026-12-02
+  recorded_at: 2026-12-04
   roadmap: "../../docs/roadmap.md#agreed-order"
   activate_source_corpus: "Use the existing example and guide importers to add Java samples and HTML developer articles. Validate and activate the configured MCP build, then check search and citations."
-  publish_first_approved_batch:
+  first_approved_batch_live: "First batch from 3-9, 3-3 and 3-10; see docs/roadmap.md."
+  idea_links_and_pictures:
+    - 3-12-find-the-docs-samples-and-pictures-that-belong-to-one-idea
+    - 3-13-keep-article-pictures-and-sample-thumbnails
+    - 9-4-keep-training-slide-pictures
+    - 4-7-embed-pictures-with-embeddinggemma-2
     - 3-9-produce-grounded-concept-and-implementation-knowledge
     - 3-3-apply-governance-supplied-quality-labels-and-technique-tags
     - 3-10-store-and-retrieve-contextual-knowledge
+    - 4-4-fuse-lexical-and-vector-results-under-exact-priority
+    - 3-14-build-the-idea-hierarchy-and-the-relations-between-ideas
+    - 3-11-complete-resumable-contextual-ingestion
   verify_development_task: "Have an agent use an approved explanation and follow its evidence to complete one real development task. Start 10.1 early to isolate held-out evidence and freeze the formal comparison protocol."
   evaluate_and_scale:
     - 10-2-build-controlled-external-evaluation-harness
     - 10-3-evaluate-outcomes-and-decide-expansion
     - 10-4-govern-corrections-and-retain-regressions
-    - 3-11-complete-resumable-contextual-ingestion
 
 contextual_ingestion_planning:
   approved_at: 2026-11-02

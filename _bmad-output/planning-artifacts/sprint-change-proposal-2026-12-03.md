@@ -1,7 +1,7 @@
 ---
 title: Idea links and pictures
 date: 2026-12-03
-status: draft
+status: applied to planning documents at the owner's direction, 2026-12-04
 review_mode: batch
 scope_classification: moderate
 ---
@@ -46,7 +46,7 @@ guide sections have none. 814 article pictures and 205 sample thumbnails are on 
 ## 3. Approach
 
 **Direct adjustment.** Finish 3.9, 3.10 and 4.4 as agreed and add five Work Items. Effort medium to high; risk medium: grouping quality
-and picture embedding are untested. Rollback gains nothing. The MVP definition is unchanged; 3.13, 3.14, 4.7 and 9.4 are outside it.
+and picture embedding are untested. Rollback gains nothing. The MVP grows: all five new Work Items and 3.11 are in it.
 A small 3.12 test on several topics comes first and the owner looks at the groups; if they are poor, stop there.
 
 ### Method: RAPTOR and GraphRAG
@@ -90,7 +90,7 @@ Depends on 3.9, 4.3 and 4.5. Coverage FR-52, FR-54; AD-37.
 2. Relations between ideas, and between ideas and classes, are drafted with cited evidence and checked like 3.9 claims. An unsupported relation is withheld.
 3. `get_relationships` moves up, down and across the hierarchy. Search covers all levels.
 4. When a source changes, the summaries above it are marked stale.
-5. Compare with 3.9 ideas alone on broad and specific questions. Keep the upper levels only if they help.
+5. Compare with 3.9 ideas alone on broad and specific questions. Report the result to the owner.
 
 Depends on 3.9, 3.10, 3.12 and 4.3–4.5. Coverage FR-52, FR-54, FR-55; AD-37.
 
@@ -111,23 +111,28 @@ Depends on 4.3–4.5 and 3.13. Coverage FR-18, FR-20, FR-57; AD-8, AD-21.
 
 **New 9.4: Keep training slide pictures.** Docling keeps slide and page pictures with their page or slide number; converted text stays the same. Depends on 9.1 and 3.13. Coverage FR-39, FR-57; AD-28.
 
-**Order.** Work Item numbers are not the order. The MVP does not wait for pictures, the idea hierarchy or the full corpus.
+**Order.** Everything here is in the MVP (owner, 2026-12-04: "these stuff should all be part of my mvp. Don't cut down").
+Work Item numbers are not the order.
 
-| | Work | Scope |
+| Step | Work | Result |
 |---|---|---|
-| MVP 1 | 3.12 | Group the sources for a few different topics. The owner reviews the groups; poor groups stop here. |
-| MVP 2 | 3.9, 3.3 | Name and explain those ideas with citations, check them, owner approves one batch. |
-| MVP 3 | 3.10, 4.4 | Publish the idea links both ways. Search returns them. Includes merging 4.3–4.5. |
-| MVP 4 | Agreed order step 3 | One real Luciad task through the app, on a topic outside the held-out cases. The agent must use the links. |
-| After | Agreed order step 4 | Measure the benefit (10.1–10.4). It decides how far to expand. |
-| After | 3.14, 3.13, 4.7, 9.4, 3.11 | Idea hierarchy, pictures, picture embedding, slide pictures, full corpus. |
+| 1 | 3.12 test | Groups for a few different topics from the text and links already stored. The owner reviews them. |
+| 2 | 3.13, 9.4, 4.7 | Article, thumbnail and slide pictures kept and embedded. |
+| 3 | 3.12, 3.9, 3.3 | Groups with pictures, then ideas named, explained, cited, checked and approved. |
+| 4 | 3.10, 4.4 | Idea links published both ways and returned by search. Includes merging 4.3–4.5. |
+| 5 | 3.14 | Idea hierarchy and relations between ideas. |
+| 6 | 3.11 | The whole corpus, resumable. |
+| 7 | Real Luciad task | An agent completes it through the app, using the links. |
+| After | 10.2–10.4 | Measure the benefit. 10.1 still starts early. |
+
+New full ingestion or embedding runs need the owner's go-ahead each time.
 
 ## 5. Handoff
 
-Moderate: backlog changes to `epics.md`, PRD, architecture, tracker and roadmap after approval, then `bmad-build` per Work Item.
+Moderate: backlog changes to `epics.md`, PRD, architecture, tracker and roadmap are applied, then `bmad-build` per Work Item.
 Done when an agent starting from an idea reaches its articles, samples and exact APIs, and starting from an API reaches the idea.
 
 ## Checklist
 
 1.1–1.3 done · 2.1–2.5 done · 3.1 and 3.2 action needed (section 2) · 3.3 not applicable · 3.4 contracts and guidance ·
-4.1 viable and selected · 4.2 not viable · 4.3 not needed · 5.1–5.5 done · 6.1–6.2 done · 6.3 awaiting owner · 6.4–6.5 after approval
+4.1 viable and selected · 4.2 not viable · 4.3 not needed · 5.1–5.5 done · 6.1–6.2 done · 6.3 owner directed the scope in chat 2026-12-04, no formal sign-off phrase · 6.4 done · 6.5 order above

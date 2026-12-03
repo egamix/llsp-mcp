@@ -175,6 +175,8 @@ Solid arrows are compile-time dependencies; CLI/bootstrap constructs and injects
 
 **Amendment (owner, 2026-12-03):** Passage preparation (block selection, splitting and prefixes) is shared code in `embeddings.onnx` that runs before either document embedder, so Ollama and the in-app model receive identical text and neither truncates it. Ollama returns vectors for that prepared text; tokenization and pooling then happen inside Ollama, which is why AD-8 requires the probe check.
 
+**Amendment (owner, 2026-12-03):** Picture preparation for 4.7 also lives only in `embeddings.onnx`. The fingerprint covers the picture model and its preparation. The design is pending the 4.7 feasibility check.
+
 ### AD-22 — Domain owns identity; storage enforces uniqueness
 
 **Rule (approved planning amendment, 2026-10-02):** Domain defines pure versioned symbol/record/edge identity recipes. SQLite invokes them at persistence and enforces uniqueness; ingesters submit logical records/edges through domain ports. Engine row/document IDs, absolute paths and output roots never define identity. Story 2.8 specifies every evidence field effect on identity separately from content hashes.
@@ -211,7 +213,7 @@ Solid arrows are compile-time dependencies; CLI/bootstrap constructs and injects
 **Disposition:** Owner decision 2026-10-29 replaces the deferred training-ingest exception. The prior design (docling inside `ingest.trainings`, a network-enabled ingest image, a `Training` record type) is retired.
 - **Binds:** conversion worker (outside the Gradle build), ingest.guides, packaging
 - **Prevents:** Python, docling, models or network access entering any ingest or serve path; a second record type and tool set for content that is structurally a guide.
-- **Rule:** A docling worker converts local PDF and PPTX files to markdown and writes them into the guides input folder. It is not part of `cli ingest`; ingest reads only the markdown, through the guides ingester, as `Guide` records under the same CatalogStore/two-pass discipline as every other record type (AD-4, AD-22). Each markdown file records the source file, its SHA-256, the docling version and model identifiers, and a page or slide range per section; these feed the citation locator (FR-31). The markdown is the frozen source of record: IDs and hashes are computed from it, never by re-running docling. Docling models are downloaded once on a machine with internet access and carried to the offline host as a checksummed bundle; the worker runs with networking disabled. The worker ships separately from the serving image and is never composed with `serve`.
+- **Rule:** A docling worker converts local PDF and PPTX files to markdown and writes them into the guides input folder. It is not part of `cli ingest`; ingest reads only the markdown, through the guides ingester, as `Guide` records under the same CatalogStore/two-pass discipline as every other record type (AD-4, AD-22). Each markdown file records the source file, its SHA-256, the docling version and model identifiers, and a page or slide range per section; these feed the citation locator (FR-31). The markdown is the frozen source of record: IDs and hashes are computed from it, never by re-running docling. Docling models are downloaded once on a machine with internet access and carried to the offline host as a checksummed bundle; the worker runs with networking disabled. The worker ships separately from the serving image and is never composed with `serve`. From 9.4 it also writes slide and page pictures beside the markdown, with hashes (owner, 2026-12-03).
 
 ### AD-29 — Technique vocabulary is deferred metadata
 
@@ -269,9 +271,9 @@ Paid coding-agent execution adapters and local/self-hosted endpoint adapters (in
 
 Preparation remains a normal phase of the integrated workflow, separate from deterministic compilation. Compilation verifies evidence hashes/ranges, scope, identity, approval and compatibility before canonical writes. Existing catalog resolution alone establishes exact API identity; models cannot resolve ambiguity by assertion. Third-party APIs may be cited context but remain unverified unless indexed. No multi-SDK catalog merge is added.
 
-Search/fetch/relationships use the six existing tools and canonical stores, with bounded multi-source evidence and a separately versioned contextual relationship family. Governed technique tags, vectors and extra tools remain deferred. The runtime serves saved knowledge without provider calls. Required enrichment failure or review wait is explicit; extraction-only diagnostics do not claim complete guide/sample ingestion.
+Search/fetch/relationships use the six existing tools and canonical stores, with bounded multi-source evidence and a separately versioned contextual relationship family. Governed technique tags and extra tools remain deferred. Vectors may propose idea groups (owner, 2026-12-03); they never publish a link or establish API identity, and application membership stays layout-based. The runtime serves saved knowledge without provider calls. Required enrichment failure or review wait is explicit; extraction-only diagnostics do not claim complete guide/sample ingestion.
 
-**Binds:** FR-51–55; Stories 3.7–3.11. New schema/identity/tool contracts need version/changelog and technical approval; this amendment is planning authorization only.
+**Binds:** FR-51–55, FR-57; Stories 3.7–3.14. New schema/identity/tool contracts need version/changelog and technical approval; this amendment is planning authorization only.
 
 ## Consistency Conventions
 
