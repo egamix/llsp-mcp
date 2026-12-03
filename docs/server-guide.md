@@ -161,7 +161,8 @@ keyword-only. `read-tools/2` and `read-tools/3` stay keyword-only.
 
 ## Check it from the command line
 
-`cli query <tool> '<json>'` runs one tool call against the active build, the same as an agent would:
+`cli query <tool> '<json>'` runs one tool call against the active build, the same as an agent would, except that it does not
+load the embedding model and searches keyword-only:
 
 ```powershell
 cli query index_status '{"contractVersion":"read-tools/4"}'
