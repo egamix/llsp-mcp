@@ -96,7 +96,8 @@ public final class SqliteSymbolSource implements SymbolSource, DocumentationSour
     }
     @Override public synchronized List<String> documentationIdsAfter(String after,int limit) {
         boundedBatch(after,limit);
-        try(var p=db.prepareStatement("SELECT d.record_id FROM documentation d JOIN knowledge_records k USING(record_id) WHERE k.sdk_version=? AND d.record_id>? ORDER BY d.record_id LIMIT ?")) {
+        // CROSS JOIN fixes the join order, so each page is an index range instead of a sort of every record.
+        try(var p=db.prepareStatement("SELECT d.record_id FROM documentation d CROSS JOIN knowledge_records k USING(record_id) WHERE k.sdk_version=? AND d.record_id>? ORDER BY d.record_id LIMIT ?")) {
             p.setString(1,binding.sdkVersion());p.setString(2,after);p.setInt(3,limit);
             var ids=new ArrayList<String>();try(var r=p.executeQuery()) { while(r.next())ids.add(r.getString(1)); }return List.copyOf(ids);
         }catch(SQLException e) { throw new SymbolSourceException(BUILD_UNAVAILABLE,"Pinned documentation enumeration failed",e); }
