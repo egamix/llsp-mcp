@@ -68,7 +68,7 @@ Worktree C:/Users/UserAdmin/.codex/worktrees/story-2-10-structured-documentation
 
 Focused domain/search/retrieval/CLI regressions and checkDependencyDirection; parent full Gradle check and one focused review. Existing Windows env: GRADLE_USER_HOME=C:/Users/UserAdmin/.gradle; GRADLE_OPTS=-Djavax.net.ssl.trustStoreType=Windows-ROOT; JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=D:/workspace/luciad-mcp/.nonexistent-unix-socket-dir. Graft refresh after changes. Do not commit proprietary data; parent has authorized shape smoke data only under ignored app/build.
 
-Implementation evidence: `story-4-6-verification.md`. Parent full Gradle check and focused review remain workflow-level verification.
+Implementation evidence: `verification/story-4-6-verification.md`. Parent full Gradle check and focused review remain workflow-level verification.
 
 ## Spec Change Log
 

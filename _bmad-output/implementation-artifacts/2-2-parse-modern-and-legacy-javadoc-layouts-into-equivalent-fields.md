@@ -232,7 +232,7 @@ _Code review 2026-08-31 (baseline `7a3b43a`..HEAD). Three adversarial layers: Bl
 
 ### Independent Re-Review — Verdicts (2026-08-31, cross-model)
 
-_Independent cross-model re-verification of the same-model review above (handover: `2-2-review-handover.md`). Every finding was re-derived from the code; the load-bearing JSoup claims were settled with a throwaway probe on JSoup 1.23.1, not asserted from memory. Outcome: 1 decision-needed, 7 patch, 5 defer, 3 dismissed. **All patches applied 2026-08-31; :ingest-javadoc:test + checkDependencyDirection green (12 cases, 0 failures).** Headline correction: the same-model U+00A0 signature finding (Patch #4) is refuted._
+_Independent cross-model re-verification of the same-model review above (handover: `verification/2-2-review-handover.md`). Every finding was re-derived from the code; the load-bearing JSoup claims were settled with a throwaway probe on JSoup 1.23.1, not asserted from memory. Outcome: 1 decision-needed, 7 patch, 5 defer, 3 dismissed. **All patches applied 2026-08-31; :ingest-javadoc:test + checkDependencyDirection green (12 cases, 0 failures).** Headline correction: the same-model U+00A0 signature finding (Patch #4) is refuted._
 
 **Probe results (JSoup 1.23.1):** `Element.closest()` IS self-inclusive; `[attr*=val]` IS case-insensitive; `Element.text()` COLLAPSES U+00A0 to a normal space; a `<dl>` nested inside a description `.block` IS caught by `selectFirst("dl")`.
 
