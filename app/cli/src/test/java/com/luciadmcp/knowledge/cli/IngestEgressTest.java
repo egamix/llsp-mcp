@@ -54,7 +54,6 @@ class IngestEgressTest {
         Path javadoc = Files.createDirectory(tmp.resolve("javadoc"));
         Path samples = Files.createDirectory(tmp.resolve("samples"));
         Path guides = Files.createDirectory(tmp.resolve("guides"));
-        Path model = Files.createDirectory(tmp.resolve("model"));
         Path out = tmp.resolve("out"); // created by the command
         // A trivial file so the fixtures are not merely empty.
         Files.writeString(javadoc.resolve("placeholder.txt"), "synthetic");
@@ -71,7 +70,6 @@ class IngestEgressTest {
                     "--javadoc", javadoc.toString(),
                     "--samples", samples.toString(),
                     "--guides", guides.toString(),
-                    "--model", model.toString(),
                     "--sdk-version", "2024.0",
                 "--out", out.toString()
             }, o, e);

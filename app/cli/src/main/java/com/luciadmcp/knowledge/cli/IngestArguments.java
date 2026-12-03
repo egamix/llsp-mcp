@@ -12,8 +12,8 @@ import java.util.Optional;
  * <i>serve-time</i> config, and per-run ingest inputs are not serve-time config. A later epic must
  * not migrate these into config.
  *
- * <p>The five offline paths ({@code javadoc}, {@code samples}, {@code guides}, {@code model},
- * {@code out}) are required. {@code trainings} is optional: it is the sole AD-28 network / non-Java
+ * <p>The offline paths {@code javadoc}, {@code samples}, {@code guides} and {@code out} are required;
+ * {@code model} is optional. {@code trainings} is optional: it is the sole AD-28 network / non-Java
  * exception and is handled only from the separate ingest-time image (Epic 9), so an offline
  * serving-image rebuild omits it. See {@link TrainingIngestSeam}.
  *
@@ -26,7 +26,7 @@ import java.util.Optional;
  * @param javadoc    local Javadoc directory (input, must exist)
  * @param samples    local samples/workflows directory (input, must exist)
  * @param guides     local guides directory (input, must exist)
- * @param model      local model directory (input, must exist)
+ * @param model      local embedding model directory, or null for a keyword-only build
  * @param out        local output directory (created if absent)
  * @param trainings  local training-materials directory, or empty when not ingesting trainings (AD-28)
  * @param sdkVersion the SDK version the ingested corpus belongs to, or empty when not supplied (AD-12)
@@ -49,7 +49,7 @@ public record IngestArguments(
     }
 
     public IngestArguments {
-        if (javadoc == null || samples == null || guides == null || model == null || out == null) {
+        if (javadoc == null || samples == null || guides == null || out == null) {
             throw new IllegalArgumentException("offline ingest paths must not be null");
         }
         trainings = trainings == null ? Optional.empty() : trainings;

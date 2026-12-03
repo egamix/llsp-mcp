@@ -23,9 +23,13 @@ public record ModelFolder(Path root, EmbeddingFingerprint.Model model) {
         return present == 0 ? Optional.empty() : Optional.of(open(root));
     }
 
+    /** The first required model file the folder lacks. Reads no contents. */
+    public static Optional<String> missing(Path root) {
+        return FILES.stream().filter(name -> !Files.isRegularFile(root.resolve(name))).findFirst();
+    }
+
     public static ModelFolder open(Path root) {
-        for (String name : FILES) if (!Files.isRegularFile(root.resolve(name)))
-            throw new IllegalStateException("EMBEDDING_MODEL_UNAVAILABLE: missing " + name + " in " + root);
+        missing(root).ifPresent(name -> { throw new IllegalStateException("EMBEDDING_MODEL_UNAVAILABLE: missing " + name + " in " + root); });
         String model = ContentHashes.digest("embedding-model-files/1", List.of(hash(root.resolve(GRAPH)), hash(root.resolve(WEIGHTS))));
         return new ModelFolder(root, new EmbeddingFingerprint.Model(model, hash(root.resolve(TOKENIZER)),
                 EmbeddingText.RECIPE + ";pooling=mean;normalize=l2;max-tokens=" + MAX_TOKENS, DIMENSION));

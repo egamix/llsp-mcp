@@ -143,7 +143,8 @@ public record BuildContext(String buildId, String sealedInputDigest, Path stagin
         hashRootFiles(ordered, "samples", args.samples());
         hashRootFiles(ordered, "guides", args.guides());
         // Without a model folder the identity is the keyword-only build's, unchanged.
-        var embedding = com.luciadmcp.knowledge.embeddings.onnx.ModelFolder.find(args.model())
+        var embedding = java.util.Optional.ofNullable(args.model())
+                .flatMap(com.luciadmcp.knowledge.embeddings.onnx.ModelFolder::find)
                 .map(com.luciadmcp.knowledge.embeddings.onnx.ModelFolder::model);
         embedding.ifPresent(model -> ordered.add("embedding=" + model.digest()));
         args.trainings().ifPresent(root -> hashRootFiles(ordered, "trainings", root));

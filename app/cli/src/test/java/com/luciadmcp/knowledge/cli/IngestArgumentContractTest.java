@@ -1,6 +1,8 @@
 package com.luciadmcp.knowledge.cli;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayOutputStream;
@@ -38,27 +40,44 @@ class IngestArgumentContractTest {
         Path javadoc = Files.createDirectories(tmp.resolve("javadoc"));
         Path samples = Files.createDirectories(tmp.resolve("samples"));
         Path guides = Files.createDirectories(tmp.resolve("guides"));
-        Path model = Files.createDirectories(tmp.resolve("model"));
         Path out = tmp.resolve("out");
         return new String[] {
                 "ingest",
                 "--javadoc", javadoc.toString(),
                 "--samples", samples.toString(),
                 "--guides", guides.toString(),
-                "--model", model.toString(),
                 "--sdk-version", "2024.0",
                 "--out", out.toString()
         };
     }
 
     @Test void omittedModelAllowsOutputUnderWorkingDirectory(@TempDir Path tmp) throws Exception {
-        String[] base=validOfflineArgs(tmp);
-        java.util.List<String> arguments=new java.util.ArrayList<>();
-        for(int i=0;i<base.length;i++) { if(base[i].equals("--model")) { i++;continue; } arguments.add(base[i]); }
+        java.util.List<String> arguments=new java.util.ArrayList<>(java.util.List.of(validOfflineArgs(tmp)));
         Path out=Path.of("build","mf-"+java.util.UUID.randomUUID().toString().substring(0,8)).toAbsolutePath();
         int index=arguments.indexOf("--out"); arguments.set(index+1,out.toString());
         Result result=run(arguments.toArray(String[]::new));
         assertEquals(CliMain.EXIT_OK,result.exit(),result.err());
+    }
+
+    /** No folder is looked at, so a model in the working directory cannot be picked up. */
+    @Test void omittedModelMeansNoModel(@TempDir Path tmp) throws Exception {
+        String[] base=validOfflineArgs(tmp);
+        var arguments=IngestArgumentParser.parse(java.util.Arrays.copyOfRange(base,1,base.length)).arguments();
+        assertNull(arguments.model());
+        assertTrue(com.luciadmcp.knowledge.cli.pipeline.BuildContext.forInputs(arguments).embedding().isEmpty());
+    }
+
+    @Test void explicitModelFolderWithoutAModelIsRejectedAndNamed(@TempDir Path tmp) throws Exception {
+        Path empty=Files.createDirectories(tmp.resolve("empty")),partial=Files.createDirectories(tmp.resolve("partial"));
+        Files.writeString(partial.resolve("tokenizer.json"),"{}");
+        for(Path folder:java.util.List.of(empty,partial,tmp.resolve("absent"))) {
+            var arguments=new java.util.ArrayList<>(java.util.List.of(validOfflineArgs(tmp)));
+            arguments.addAll(java.util.List.of("--model",folder.toString()));
+            Result r=run(arguments.toArray(String[]::new));
+            assertEquals(CliMain.EXIT_USAGE_ERROR,r.exit());
+            assertTrue(r.err().contains("--model") && r.err().contains(folder.toString()),r.err());
+            assertFalse(Files.exists(tmp.resolve("out")),"nothing is built");
+        }
     }
 
     @Test
@@ -133,7 +152,6 @@ class IngestArgumentContractTest {
                 "--javadoc", "http://internal.example/docs",
                 "--samples", tmp.toString(),
                 "--guides", tmp.toString(),
-                "--model", tmp.toString(),
                 "--out", tmp.resolve("out").toString());
         assertEquals(CliMain.EXIT_USAGE_ERROR, r.exit());
         assertTrue(r.err().contains(CliErrorCode.NON_LOCAL_PATH.name()), () -> r.err());
@@ -147,7 +165,6 @@ class IngestArgumentContractTest {
                 "--javadoc", "\\\\fileserver\\share\\docs",
                 "--samples", tmp.toString(),
                 "--guides", tmp.toString(),
-                "--model", tmp.toString(),
                 "--out", tmp.resolve("out").toString());
         assertEquals(CliMain.EXIT_USAGE_ERROR, r.exit());
         assertTrue(r.err().contains(CliErrorCode.NON_LOCAL_PATH.name()), () -> r.err());
@@ -162,7 +179,6 @@ class IngestArgumentContractTest {
                 "--javadoc", "\\\\?\\UNC\\fileserver\\share\\docs",
                 "--samples", tmp.toString(),
                 "--guides", tmp.toString(),
-                "--model", tmp.toString(),
                 "--out", tmp.resolve("out").toString());
         assertEquals(CliMain.EXIT_USAGE_ERROR, r.exit());
         assertTrue(r.err().contains(CliErrorCode.NON_LOCAL_PATH.name()), () -> r.err());
@@ -176,7 +192,6 @@ class IngestArgumentContractTest {
                 "--javadoc", javadoc.toString(),
                 "--samples", Files.createDirectories(tmp.resolve("samples")).toString(),
                 "--guides", Files.createDirectories(tmp.resolve("guides")).toString(),
-                "--model", Files.createDirectories(tmp.resolve("model")).toString(),
                 "--out", javadoc.resolve("nested-out").toString());
         assertEquals(CliMain.EXIT_USAGE_ERROR, r.exit());
         assertTrue(r.err().contains(CliErrorCode.OUTPUT_NESTED_IN_INPUT.name()), () -> r.err());
@@ -201,7 +216,6 @@ class IngestArgumentContractTest {
                 "--javadoc", javadoc.toString(),
                 "--samples", Files.createDirectories(tmp.resolve("samples")).toString(),
                 "--guides", Files.createDirectories(tmp.resolve("guides")).toString(),
-                "--model", Files.createDirectories(tmp.resolve("model")).toString(),
                 "--out", outLink.toString());
         assertEquals(CliMain.EXIT_USAGE_ERROR, r.exit());
         assertTrue(r.err().contains(CliErrorCode.OUTPUT_NESTED_IN_INPUT.name()), () -> r.err());
@@ -215,7 +229,6 @@ class IngestArgumentContractTest {
                 "--javadoc", missing.toString(),
                 "--samples", tmp.toString(),
                 "--guides", tmp.toString(),
-                "--model", tmp.toString(),
                 "--out", tmp.resolve("out").toString());
         assertEquals(CliMain.EXIT_USAGE_ERROR, r.exit());
         assertTrue(r.err().contains(CliErrorCode.NOT_A_DIRECTORY.name()), () -> r.err());
@@ -244,7 +257,6 @@ class IngestArgumentContractTest {
                 "--javadoc", tmp.toString(),
                 "--samples", tmp.toString(),
                 "--guides", tmp.toString(),
-                "--model", tmp.toString(),
                 "--out");
         assertEquals(CliMain.EXIT_USAGE_ERROR, r.exit());
         assertTrue(r.err().contains(CliErrorCode.MISSING_OPTION_VALUE.name()), () -> r.err());
@@ -259,7 +271,6 @@ class IngestArgumentContractTest {
                 "--javadoc", Files.createDirectories(tmp.resolve("javadoc")).toString(),
                 "--samples", Files.createDirectories(tmp.resolve("samples")).toString(),
                 "--guides", Files.createDirectories(tmp.resolve("guides")).toString(),
-                "--model", Files.createDirectories(tmp.resolve("model")).toString(),
                 "--sdk-version", "2024.0",
                 "--out", out.toString());
         assertEquals(CliMain.EXIT_USAGE_ERROR, r.exit());
