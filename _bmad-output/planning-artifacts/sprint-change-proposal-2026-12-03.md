@@ -21,7 +21,7 @@ Most of the linking is already approved (2026-11-02, FR-51–55, Stories 3.9–3
 | 3.9 AC2: a concept connects a guide explanation and a sample | The check supports it on synthetic cases. The live build has 218 sample summaries and six claims from one training guide. |
 | 3.10 AC2: `get_relationships` traverses concept, implementation and evidence links | Edges exist to APIs, samples and sample descriptions. None go from an explanation to an article or training section. |
 | 4.4: each top result includes its bounded relationship neighborhood | **Not built.** The 4.3–4.5 spec omitted this criterion and 4.4 went to review. |
-| 4.6: bounded relationship context (moved from 4.4) | Marked done, but `search_knowledge` results carry no linked records. |
+| 4.6: bounded relationship context (moved from 4.4) | The backend operation `searchWithRelated` exists. `search_knowledge` does not call it, by a decision in the 4.6 spec to keep the tool contract unchanged. |
 
 Nothing in the plan finds which articles, samples and pictures belong to one idea, and nothing covers pictures.
 Evidence: 183,116 links in `b-a8f8520e…`, nearly all by name or Javadoc structure; 7,324 of 17,663 sample records and 853 of 2,737
@@ -33,7 +33,7 @@ guide sections have none. 814 article pictures and 205 sample thumbnails are on 
 |---|---|
 | 2, 5, 7 (exact API use) | No change. [Catalogue check](../implementation-artifacts/verification/api-catalogue-vs-jars/result.md). |
 | 3 (examples, guides, knowledge) | Owns idea links. Change 3.10; add 3.12 and 3.13. |
-| 4 (retrieval) | Return 4.4 to in-progress; record the 4.6 gap; add 4.7. |
+| 4 (retrieval) | Return 4.4 to in-progress; note the 4.6 limit; add 4.7. |
 | 9 (PDF and deck conversion) | Add 9.4. |
 | 10 (evaluation) | No scope change. New links are one more treatment. |
 | 1, 6, 8, 11 | None, beyond validating and packaging the new content. |
@@ -56,7 +56,7 @@ A small 3.12 test on several topics comes first and the owner looks at the group
 
 **Story 4.4.** Remove the stale deferral note. Criterion unchanged: each top result includes its bounded relationship neighborhood, citations included. Tracker: `review` → `in-progress`.
 
-**Story 4.6.** Add: "2026-12-03: search results carry no linked records. 4.4 delivers this."
+**Story 4.6.** No status change. Note that `searchWithRelated` is not exposed through MCP; 4.4 delivers linked results to agents and may reuse it. This changes the `search_knowledge` contract.
 
 **New 3.12: Find the docs, samples and pictures that belong to one idea.**
 1. Propose groups of related article sections, training sections, whole samples and pictures from saved vectors and stored links. Nothing is re-ingested or re-embedded for the text.
