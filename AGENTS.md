@@ -46,6 +46,10 @@ no API key, $0).
 - Check `_bmad-output/implementation-artifacts/sprint-status.yaml` and unmerged branches for current Work Item status. Use the configured build's ingestion report for actual coverage.
 - When an agreed decision is missing or sources disagree, check the relevant Codex and Claude project notes before answering. Record the confirmed decision in the existing roadmap and link its evidence there. Use the roadmap for project summaries in either agent.
 
+## Search changes
+
+- Treat a failed search query as a regression example. Diagnose the underlying retrieval problem before editing. Fix the general behavior and verify it on several different real queries. Add query-specific or topic-specific rules only when the user explicitly asks for that behavior.
+
 ## Story commits
 
 - Work on the story's feature branch and commit each cohesive, substantial change separately as it is completed and verified.
