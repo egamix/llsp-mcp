@@ -137,8 +137,12 @@ that coding workflow end to end.
    `D:/tmp/clustering-compare`. [Comparison setup and earlier pilots](compare-luciad-approaches.md)
 
 **Hybrid keyword and vector search (4.3–4.5) is active.** The owner reactivated it on 2026-12-03 as
-one task, after keyword search missed guidance such as `labelling data`. It is in progress on
-`codex/hybrid-search`. [Spec](../_bmad-output/implementation-artifacts/spec-4-3-hybrid-search.md)
+one task, after keyword search missed guidance such as `labelling data`. It is built and waiting for
+review on `codex/hybrid-search`; it is not on `master` or in the configured development index. On 20
+committed tasks it found sources better than keyword search on 9, the same on 10 and worse on 1; on 5
+tasks neither found an expected source. This is search quality, not coding benefit. Reusing stored
+records between builds (`ingest --reuse`) is on hold while the owner considers ingesting each source
+separately. [Results](../_bmad-output/implementation-artifacts/verification/4-3-search-comparison.md) · [Setup](server-guide.md#hybrid-search) [Spec](../_bmad-output/implementation-artifacts/spec-4-3-hybrid-search.md)
 
 **Release requirements still apply.** Meet the minimum build validation and serving requirements
 for proof acceptance (5.5, 5.6, 6.1, 6.2 and 6.5). Schedule remaining rollback, backup, citation

@@ -94,9 +94,9 @@ development_status:
   epic-4: in-progress
   4-1-detect-and-prioritize-exact-symbol-queries: done
   4-2-index-canonical-and-lexical-fields-for-bm25: done
-  4-3-local-onnx-vector-search-with-explicit-failure-semantics: in-progress
-  4-4-fuse-lexical-and-vector-results-under-exact-priority: in-progress
-  4-5-enforce-a-consistent-embedding-fingerprint: in-progress
+  4-3-local-onnx-vector-search-with-explicit-failure-semantics: review
+  4-4-fuse-lexical-and-vector-results-under-exact-priority: review
+  4-5-enforce-a-consistent-embedding-fingerprint: review
   4-6-assemble-bounded-cited-lexical-results: done
   epic-4-retrospective: optional
 
@@ -193,6 +193,7 @@ action_items:
 # Scheduling MUST exclude deferred_scope keys until explicit owner-approved reactivation.
 # Backlog is not done. Epic 9 left this list on 2026-10-29 (owner decision).
 # Existing keys/status vocabulary stay intact; ticket-tree migration is not applied.
+# 4-3, 4-4 and 4-5 were reactivated by the owner on 2026-12-03; their entries below are history.
 deferred_scope:
   epic-11:
     reason: "Owner retained the local ingestion console and knowledge viewer as a separate deferred feature on 2026-11-02."

@@ -63,20 +63,20 @@ context: []
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `_bmad-output/implementation-artifacts/verification/4-3-search-comparison-tasks.json` -- write 12 or more real tasks with expected sources found by reading the docs, not by search; mark which of the 10 queries already run on the live index are included -- fixes the judgment before results exist
-- [ ] `tools/embedding-model/` -- reproducible script setting `accuracy_level=4` on the 146 `MatMulNBits` nodes -- unpatched, a query takes 200–340 ms; patched, 25–60 ms
-- [ ] `app/embeddings-onnx/` -- tokenizer, ONNX session, pooling, prefixes, fingerprint over file hashes and settings; ban `ai.djl` in `domain`, `retrieval`, `mcp` -- 4.3, 4.5
-- [ ] `app/cli/.../EmbedCommand.java` -- read staged records, split long sections, write vectors to a cache keyed by fingerprint and content hash so interrupted and later builds reuse them; Ollama (loopback only, with the probe check) or ONNX -- 4.3, 4.5
-- [ ] `app/search-lucene/.../LuceneVectorIndex.java` -- build and filtered nearest-neighbour search with bound metadata -- 4.3, 4.5
-- [ ] `app/cli/.../pipeline/` -- implement the two stages from saved vectors when `--model` is a model folder; `PipelineEgressTest` stays unchanged and covers them -- 4.3
-- [ ] `app/cli/.../BundleRepository.java`, `app/config/`, manifest -- vector capability, fingerprint check, explicit failure or configured fallback -- 4.3, 4.5
-- [ ] `app/retrieval/.../CitedRetrieval.java` -- reciprocal rank fusion under exact matches -- 4.4
-- [ ] `app/mcp/`, `docs/contracts/` -- modes, `matchedBy`, status, interface version, and the closed `ingestion-report` and `manifest` schemas -- 4.4
-- [ ] `ARCHITECTURE-SPINE.md` AD-8 (two pinned copies proven equivalent), AD-9 (`embed` is a preparation step, not ingest), AD-21 (shared text preparation) -- record the owner's decisions
+- [x] `_bmad-output/implementation-artifacts/verification/4-3-search-comparison-tasks.json` -- write 12 or more real tasks with expected sources found by reading the docs, not by search; mark which of the 10 queries already run on the live index are included -- fixes the judgment before results exist
+- [x] `tools/embedding-model/` -- reproducible script setting `accuracy_level=4` on the 146 `MatMulNBits` nodes -- unpatched, a query takes 200–340 ms; patched, 25–60 ms
+- [x] `app/embeddings-onnx/` -- tokenizer, ONNX session, pooling, prefixes, fingerprint over file hashes and settings; ban `ai.djl` in `domain`, `retrieval`, `mcp` -- 4.3, 4.5
+- [x] `app/cli/.../EmbedCommand.java` -- read staged records, split long sections, write vectors to a cache keyed by fingerprint and content hash so interrupted and later builds reuse them; Ollama (loopback only, with the probe check) or ONNX -- 4.3, 4.5
+- [x] `app/search-lucene/.../LuceneVectorIndex.java` -- build and filtered nearest-neighbour search with bound metadata -- 4.3, 4.5
+- [x] `app/cli/.../pipeline/` -- implement the two stages from saved vectors when `--model` is a model folder; `PipelineEgressTest` stays unchanged and covers them -- 4.3
+- [x] `app/cli/.../BundleRepository.java`, `app/config/`, manifest -- vector capability, fingerprint check, explicit failure or configured fallback -- 4.3, 4.5
+- [x] `app/retrieval/.../CitedRetrieval.java` -- reciprocal rank fusion under exact matches -- 4.4
+- [x] `app/mcp/`, `docs/contracts/` -- modes, `matchedBy`, status, interface version, and the closed `ingestion-report` and `manifest` schemas -- 4.4
+- [x] `ARCHITECTURE-SPINE.md` AD-8 (two pinned copies proven equivalent), AD-9 (`embed` is a preparation step, not ingest), AD-21 (shared text preparation) -- record the owner's decisions
 - [ ] `app/cli/.../pipeline/`, `IngestArgumentParser` -- `--reuse`: copy from a published bundle whose input identity without the embedding model matches; rebind build metadata; carry over recorded failures and coverage; prove on the real corpus that reusing a copy of `b-a8f8520e…` yields the same records, sections and edges as the ingested test build, and report the time -- after the comparison is recorded
-- [ ] module tests -- cover every matrix row with a small fake embedder, plus one real-model check skipped when the model is absent
-- [ ] `tools/compare-search/` and `verification/4-3-search-comparison.md` -- run both modes through MCP and record results -- comparison
-- [ ] `docs/server-guide.md`, `docs/roadmap.md`, sprint tracker -- setup, results, status
+- [x] module tests -- cover every matrix row with a small fake embedder, plus one real-model check skipped when the model is absent
+- [x] `tools/compare-search/` and `verification/4-3-search-comparison.md` -- run both modes through MCP and record results -- comparison
+- [x] `docs/server-guide.md`, `docs/roadmap.md`, sprint tracker -- setup, results, status
 
 **Acceptance Criteria:**
 - Given the real 2024.0 corpus on a separate index and port, when both modes run every committed task, then the report gives first-relevant rank, relevant hits in the top 10 and latency per task and mode, including losses.
