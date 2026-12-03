@@ -65,10 +65,16 @@ public final class BundleRepository {
         if(sdk==null || !sdk.matches("[A-Za-z0-9][A-Za-z0-9._+-]{0,127}") || build==null || !build.matches("b-[a-f0-9]{64}"))throw invalid("INVALID_SCOPE");
         return config.indexRoot().resolve(sdk).resolve(build);
     }
+    private static Optional<String> embeddingDigest(IndexManifest manifest) { return Optional.ofNullable(manifest.embedding()).map(EmbeddingFingerprint::digest); }
     public Path publish(PipelineResult result) {
         if(result.aborted() || result.failures().stream().anyMatch(f->f.severity().name().equals("BUILD_INVALIDATING")))throw invalid("BUILD_INVALIDATING_OUTCOME");
         var context=result.buildContext();var destination=bundle(context.sdkVersion(),context.buildId());
-        if(Files.exists(destination)) { try(var handle=scoped(admit(destination,BuildValidator.Operation.CLI,false),context.sdkVersion(),context.buildId())) { return destination; } }
+        if(Files.exists(destination)) { try(var handle=scoped(admit(destination,BuildValidator.Operation.CLI,false),context.sdkVersion(),context.buildId())) {
+            // The build ID names the model, not the vectors, so other vectors can arrive for a sealed build.
+            if(!embeddingDigest(handle.manifest).equals(embeddingDigest(result.manifest())))
+                throw invalid("EMBEDDING_DIFFERS: "+context.buildId()+" is already published with different vectors; the sealed bundle was not changed");
+            return destination;
+        } }
         Path temporary=config.indexRoot().resolve(".publishing").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(temporary);

@@ -207,6 +207,27 @@ class HybridBuildTest {
         published(second, args.model());
     }
 
+    @Test void aSealedBundleRefusesOtherVectorsAndAcceptsTheSameOnes() throws Exception {
+        var args = args("input");
+        var first = build(args);
+        var repository = new BundleRepository(published(first, args.model()));
+        repository.publish(first);
+        var other = new Fake("2");
+        other.skew = 0.01f;
+        embed(args, first.buildContext(), other);
+        var second = ingest(args);
+        assertFalse(second.aborted(), second.failures().toString());
+        assertEquals(first.manifest().buildId(), second.manifest().buildId());
+        String message = assertThrows(IllegalStateException.class, () -> repository.publish(second)).getMessage();
+        assertTrue(message.startsWith("BUILD_INVALID: EMBEDDING_DIFFERS: " + first.manifest().buildId()), message);
+        try (var sealed = repository.validate("1", first.manifest().buildId())) {
+            assertEquals(first.manifest().embedding(), sealed.manifest.embedding());
+        }
+        // Selecting the published vectors again makes the build publishable again.
+        embed(args, first.buildContext(), new Fake("1"));
+        repository.publish(ingest(args));
+    }
+
     @Test void vectorsFromAnUnprovenOrChangedRuntimeAreRefused() throws Exception {
         var args = args("input");
         var context = ingest(args).buildContext();
