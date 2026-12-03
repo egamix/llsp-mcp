@@ -46,7 +46,7 @@ guide sections have none. 814 article pictures and 205 sample thumbnails are on 
 ## 3. Approach
 
 **Direct adjustment.** Finish 3.9, 3.10 and 4.4 as agreed and add five Work Items. Effort medium to high; risk medium: grouping quality
-and picture embedding are untested. Rollback gains nothing. The MVP does not need reducing.
+and picture embedding are untested. Rollback gains nothing. The MVP definition is unchanged; 3.13, 3.14, 4.7 and 9.4 are outside it.
 A small 3.12 test on several topics comes first and the owner looks at the groups; if they are poor, stop there.
 
 ### Method: RAPTOR and GraphRAG
@@ -111,7 +111,16 @@ Depends on 4.3–4.5 and 3.13. Coverage FR-18, FR-20, FR-57; AD-8, AD-21.
 
 **New 9.4: Keep training slide pictures.** Docling keeps slide and page pictures with their page or slide number; converted text stays the same. Depends on 9.1 and 3.13. Coverage FR-39, FR-57; AD-28.
 
-**Order:** the 3.12 test → 3.9 on accepted groups → 3.10 and 4.4 → 3.14 → the real task (agreed order step 3). 3.13 → 4.7 → 9.4 follow; when pictures are ready they join the groups.
+**Order.** Work Item numbers are not the order. The MVP does not wait for pictures, the idea hierarchy or the full corpus.
+
+| | Work | Scope |
+|---|---|---|
+| MVP 1 | 3.12 | Group the sources for a few different topics. The owner reviews the groups; poor groups stop here. |
+| MVP 2 | 3.9, 3.3 | Name and explain those ideas with citations, check them, owner approves one batch. |
+| MVP 3 | 3.10, 4.4 | Publish the idea links both ways. Search returns them. Includes merging 4.3–4.5. |
+| MVP 4 | Agreed order step 3 | One real Luciad task through the app, on a topic outside the held-out cases. The agent must use the links. |
+| After | Agreed order step 4 | Measure the benefit (10.1–10.4). It decides how far to expand. |
+| After | 3.14, 3.13, 4.7, 9.4, 3.11 | Idea hierarchy, pictures, picture embedding, slide pictures, full corpus. |
 
 ## 5. Handoff
 
