@@ -6,6 +6,7 @@
 lucene = "10.5.1"
 mcpSdk = "2.0.1"
 onnxruntime = "1.29.0"
+djlTokenizers = "0.40.0"
 sqliteJdbc = "3.53.2.1"
 jsoup = "1.23.1"
 javaparser = "3.28.2"
@@ -25,6 +26,7 @@ lucene-analysis-common = { module = "org.apache.lucene:lucene-analysis-common", 
 lucene-queryparser = { module = "org.apache.lucene:lucene-queryparser", version.ref = "lucene" }
 mcp-sdk = { module = "io.modelcontextprotocol.sdk:mcp", version.ref = "mcpSdk" }
 onnxruntime = { module = "com.microsoft.onnxruntime:onnxruntime", version.ref = "onnxruntime" }
+djl-tokenizers = { module = "ai.djl.huggingface:tokenizers", version.ref = "djlTokenizers" }
 sqlite-jdbc = { module = "org.xerial:sqlite-jdbc", version.ref = "sqliteJdbc" }
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
 javaparser-core = { module = "com.github.javaparser:javaparser-core", version.ref = "javaparser" }

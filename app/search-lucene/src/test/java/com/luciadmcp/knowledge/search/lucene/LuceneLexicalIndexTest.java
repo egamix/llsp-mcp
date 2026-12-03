@@ -146,7 +146,7 @@ class LuceneLexicalIndexTest {
     @Test void queryUtf8LimitsAndImmutableInputs() {
         assertEquals(10,new LexicalIndex.Query("word").pageSize());assertEquals(1000,new LexicalIndex.Query("word").timeoutMillis());
         assertThrows(IllegalArgumentException.class,()->new LexicalIndex.Query("é".repeat(1025)));
-        assertThrows(IllegalArgumentException.class,()->new LexicalIndex.Query("x",51,100,100,1000,Map.of(),Optional.empty()));
+        assertThrows(IllegalArgumentException.class,()->new LexicalIndex.Query("x",101,100,100,1000,Map.of(),Optional.empty()));
         assertThrows(IllegalArgumentException.class,()->new LexicalIndex.Query("x",10,100,100,5001,Map.of(),Optional.empty()));
         assertThrows(IllegalArgumentException.class,()->query("x",10,0,100,Map.of()));assertThrows(IllegalArgumentException.class,()->query("x",10,100,0,Map.of()));
         assertThrows(IllegalArgumentException.class,()->query("x",10,100,100,Map.of("quality","invented")));

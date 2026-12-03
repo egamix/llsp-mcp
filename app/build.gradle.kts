@@ -30,15 +30,15 @@ val allowedProjectDeps = mapOf(
 // (mirrors the intent of Maven enforcer's banned-dependencies with searchTransitive=false).
 val bannedExternalGroups = mapOf(
     "domain" to listOf(
-        "org.apache.lucene", "io.modelcontextprotocol.sdk", "com.microsoft.onnxruntime",
+        "org.apache.lucene", "io.modelcontextprotocol.sdk", "com.microsoft.onnxruntime", "ai.djl",
         "org.xerial", "org.jsoup", "com.github.javaparser",
     ),
     "retrieval" to listOf(
-        "org.apache.lucene", "com.microsoft.onnxruntime", "org.xerial",
+        "org.apache.lucene", "com.microsoft.onnxruntime", "ai.djl", "org.xerial",
         "org.jsoup", "com.github.javaparser",
     ),
     "mcp" to listOf(
-        "org.apache.lucene", "com.microsoft.onnxruntime", "org.xerial",
+        "org.apache.lucene", "com.microsoft.onnxruntime", "ai.djl", "org.xerial",
         "org.jsoup", "com.github.javaparser",
     ),
 )

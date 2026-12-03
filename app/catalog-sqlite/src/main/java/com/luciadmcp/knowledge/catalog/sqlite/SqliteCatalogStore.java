@@ -213,8 +213,7 @@ public final class SqliteCatalogStore implements CatalogStore {
     }
     private static boolean validCapabilities(String buildId, String sdk, String digest) {
         return new com.luciadmcp.knowledge.domain.IndexManifest(buildId,sdk,"validation").capabilityFingerprint().equals(digest)
-                || com.luciadmcp.knowledge.domain.IndexManifest.withDocumentation(buildId,sdk,"validation").capabilityFingerprint().equals(digest)
-                || com.luciadmcp.knowledge.domain.IndexManifest.withDocumentation(buildId,sdk,"validation",true).capabilityFingerprint().equals(digest);
+                || com.luciadmcp.knowledge.domain.IndexManifest.documentationFingerprint(digest);
     }
 
     static com.luciadmcp.knowledge.domain.BuildValidator.Result validatePersisted(Connection db,
