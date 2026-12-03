@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="560" viewBox="0 0 1120 560" role="img"
+     aria-labelledby="luciad-mcp-sources-title luciad-mcp-sources-desc">
+  <title id="luciad-mcp-sources-title">From SDK sources to the coding agent</title>
+  <desc id="luciad-mcp-sources-desc">SQLite supplies exact API lookup and Lucene supplies keyword search. The planned EmbeddingGemma stages embed documents during ingestion and questions during search.</desc>
+  <style>
+    :root {
+      --paper: #f5f5f5;
+      --ink: #2d3142;
+      --muted: #4f5d75;
+      --rule: #bfc0c0;
+      --accent: #bf4520;
+      --accent-tint: #f5e7e1;
+      --link: #2e5aa8;
+      --sans: system-ui, sans-serif;
+      --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    }
+    svg { font-family: var(--sans); fill: var(--ink); }
+    .diagram-paper { fill: var(--paper); }
+    .box { fill: #fff; stroke: var(--muted); stroke-width: 1.2; }
+    .focal { fill: var(--accent-tint); stroke: var(--accent); stroke-width: 1.5; }
+    .name { font-size: 17px; font-weight: 650; }
+    .detail { font-size: 13px; fill: var(--muted); }
+    .edge { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+    .edge-accent { stroke: var(--accent); stroke-width: 1.7; }
+    .index-name { font-size: 25px; font-weight: 650; }
+    .section-label { font: 11px var(--mono); letter-spacing: .1em; fill: var(--muted); }
+    .edge-link { stroke: var(--link); stroke-width: 1.7; }
+    .planned { stroke-dasharray: 5 4; }
+    .planned-note { fill: var(--accent); }
+    .system { fill: #fafafa; stroke: var(--rule); stroke-width: 1.2; }
+  </style>
+  <defs>
+    <marker id="inputs-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><path d="M0 0L8 3 0 6Z" fill="#4f5d75"/></marker>
+    <marker id="inputs-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><path d="M0 0L8 3 0 6Z" fill="#bf4520"/></marker>
+    <marker id="inputs-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><path d="M0 0L8 3 0 6Z" fill="#2e5aa8"/></marker>
+  </defs>
+
+  <rect width="1120" height="560" class="diagram-paper"/>
+
+  <text x="40" y="30" class="section-label">SOURCE MATERIAL</text>
+  <text x="872" y="30" class="section-label">QUESTION TIME</text>
+  <rect x="404" y="44" width="408" height="396" rx="8" class="system"/>
+  <text x="428" y="77" class="index-name">Build the SDK index</text>
+
+  <line x1="328" y1="98" x2="404" y2="98" class="edge" marker-end="url(#inputs-arrow)"/>
+  <line x1="328" y1="178" x2="404" y2="178" class="edge" marker-end="url(#inputs-arrow)"/>
+  <line x1="328" y1="258" x2="404" y2="258" class="edge" marker-end="url(#inputs-arrow)"/>
+  <line x1="328" y1="338" x2="404" y2="338" class="edge" marker-end="url(#inputs-arrow)"/>
+  <line x1="328" y1="418" x2="404" y2="418" class="edge" marker-end="url(#inputs-arrow)"/>
+  <line x1="510" y1="180" x2="510" y2="320" class="edge" marker-end="url(#inputs-arrow)"/>
+  <line x1="706" y1="180" x2="706" y2="220" class="edge edge-accent planned" marker-end="url(#inputs-accent)"/>
+  <line x1="706" y1="284" x2="706" y2="320" class="edge edge-accent planned" marker-end="url(#inputs-accent)"/>
+  <line x1="812" y1="350" x2="872" y2="350" class="edge edge-link" marker-end="url(#inputs-link)"/>
+  <path d="M1048 124 V140 Q1048 148 1056 148 H1092 Q1100 148 1100 156 V264 Q1100 272 1092 272 H1056 Q1048 272 1048 280 V296"
+        class="edge" marker-end="url(#inputs-arrow)"/>
+  <line x1="952" y1="124" x2="952" y2="176" class="edge edge-accent planned" marker-end="url(#inputs-accent)"/>
+  <line x1="952" y1="240" x2="952" y2="296" class="edge edge-accent planned" marker-end="url(#inputs-accent)"/>
+  <line x1="976" y1="400" x2="976" y2="436" class="edge edge-link" marker-end="url(#inputs-link)"/>
+
+  <g>
+    <rect x="40" y="66" width="288" height="64" rx="6" class="box"/>
+    <text x="56" y="93" class="name">SDK Javadoc</text>
+    <text x="56" y="115" class="detail">118,012 API records</text>
+  </g>
+  <g>
+    <rect x="40" y="146" width="288" height="64" rx="6" class="box"/>
+    <text x="56" y="173" class="name">Official Samples page</text>
+    <text x="56" y="195" class="detail">218 descriptions and run instructions</text>
+  </g>
+  <g>
+    <rect x="40" y="226" width="288" height="64" rx="6" class="box"/>
+    <text x="56" y="253" class="name">SDK sample Java</text>
+    <text x="56" y="275" class="detail">2,028 source files, with authored comments</text>
+  </g>
+  <g>
+    <rect x="40" y="306" width="288" height="64" rx="6" class="box"/>
+    <text x="56" y="333" class="name">Developer tutorials</text>
+    <text x="56" y="355" class="detail">929 SDK HTML articles</text>
+  </g>
+  <g>
+    <rect x="40" y="386" width="288" height="64" rx="6" class="box"/>
+    <text x="56" y="413" class="name">Training decks</text>
+    <text x="56" y="435" class="detail">Lightspeed and Lucy, converted to Markdown</text>
+  </g>
+  <g>
+    <rect x="428" y="100" width="360" height="80" rx="6" class="box"/>
+    <text x="444" y="127" class="name">SQLite catalog</text>
+    <text x="444" y="149" class="detail">Text, Java code, API records, and citations</text>
+    <text x="444" y="167" class="detail">224 approved AI explanations</text>
+  </g>
+  <g>
+    <rect x="624" y="220" width="164" height="64" rx="6" class="focal planned"/>
+    <text x="636" y="248" class="name">EmbeddingGemma</text>
+    <text x="636" y="269" class="detail">Embeds docs and code</text>
+  </g>
+  <g>
+    <rect x="428" y="320" width="164" height="68" rx="6" class="box"/>
+    <text x="444" y="349" class="name">Keyword index</text>
+    <text x="444" y="371" class="detail">Lucene · words</text>
+  </g>
+  <g>
+    <rect x="624" y="320" width="164" height="68" rx="6" class="box planned"/>
+    <text x="636" y="349" class="name">Vector index</text>
+    <text x="636" y="371" class="detail">Lucene · saved vectors</text>
+  </g>
+  <text x="428" y="415" class="detail">The catalog and indexes are saved together for the SDK.</text>
+  <g>
+    <rect x="872" y="60" width="208" height="64" rx="6" class="box"/>
+    <text x="888" y="88" class="name">Your question</text>
+    <text x="888" y="110" class="detail">Plain English or an API name</text>
+  </g>
+  <g>
+    <rect x="872" y="176" width="208" height="64" rx="6" class="focal planned"/>
+    <text x="888" y="204" class="name">EmbeddingGemma</text>
+    <text x="888" y="225" class="detail">Same model embeds the query</text>
+  </g>
+  <g>
+    <rect x="872" y="296" width="208" height="104" rx="6" class="box"/>
+    <text x="888" y="326" class="name">MCP search</text>
+    <text x="888" y="348" class="detail">Exact API lookup · SQLite</text>
+    <text x="888" y="367" class="detail">Keyword search · Lucene</text>
+    <text x="888" y="385" class="detail planned-note">Planned · merge vector hits</text>
+  </g>
+  <g>
+    <rect x="872" y="436" width="208" height="68" rx="6" class="box"/>
+    <text x="888" y="464" class="name">Coding agent</text>
+    <text x="888" y="487" class="detail">Opens cited docs and code</text>
+  </g>
+  <text x="428" y="475" class="section-label planned-note">DASHED BOXES ARE PLANNED</text>
+</svg>
