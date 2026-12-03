@@ -299,6 +299,54 @@ class HybridBuildTest {
         assertEquals(List.of(), EgressGuard.violations());
     }
 
+    private static List<Map<String, Object>> linked(Map<String, Object> hit) { return (List<Map<String, Object>>) hit.get("linked"); }
+
+    @Test void searchResultsCarryTheirLinkedRecords() throws Exception {
+        var args = args("input");
+        var config = published(build(args), args.model());
+        try (var service = new BundleRepository.Serving(new BundleRepository(config, HybridBuildTest::queryEmbedder))) {
+            var api = hits(call(service, "search_knowledge", "query", "p.T")).getFirst();
+            var sample = linked(api).stream().filter(l -> "EXAMPLE".equals(l.get("recordType"))).findFirst().orElseThrow();
+            assertEquals("IN", sample.get("direction"));
+            assertTrue(((Map<?, ?>) sample.get("citation")).get("relativePath").toString().endsWith("demo/Spinner.java"), sample.toString());
+            assertNotNull(sample.get("title"));
+            var record = ((List<?>) ((Map<?, ?>) call(service, "get_record", "recordIds", List.of(sample.get("recordId"))).get("data")).get("records")).getFirst();
+            assertEquals("FOUND", ((Map<?, ?>) record).get("status"), record.toString());
+
+            var example = hits(call(service, "search_knowledge", "query", "spins a widget", "pageSize", 5)).stream()
+                    .filter(h -> h.get("recordId").equals(sample.get("recordId"))).findFirst().orElseThrow();
+            assertTrue(linked(example).stream().anyMatch(l -> "OUT".equals(l.get("direction")) && "API".equals(l.get("recordType"))), example.toString());
+            assertEquals(false, example.get("linkedTruncated"));
+
+            assertFalse(linked(hits(call(service, "search_knowledge", "query", "p.T", "mode", "LEXICAL")).getFirst()).isEmpty(), "keyword search has links too");
+            for (String version : List.of("read-tools/2", "read-tools/3"))
+                for (var earlier : hits(call(service, "search_knowledge", "contractVersion", version, "query", "p.T")))
+                    assertFalse(earlier.containsKey("linked") || earlier.containsKey("linkedTruncated"));
+            var all = hits(call(service, "search_knowledge", "query", "", "mode", "BROWSE", "pageSize", 50));
+            assertTrue(all.size() > 5);
+            assertTrue(all.stream().limit(5).allMatch(h -> h.containsKey("linked")) && all.stream().skip(5).noneMatch(h -> h.containsKey("linked")));
+        }
+    }
+
+    @Test void linksGiveWayBeforeAnySearchResult() throws Exception {
+        var args = args("input");
+        var config = published(build(args), args.model());
+        try (var service = new BundleRepository.Serving(new BundleRepository(config, HybridBuildTest::queryEmbedder))) {
+            var full = call(service, "search_knowledge", "query", "p.T");
+            int work = ((Number) ((Map<?, ?>) full.get("trace")).get("workCharged")).intValue();
+            boolean dropped = false;
+            for (int w = work - 1; w > 0; w--) {
+                var limited = call(service, "search_knowledge", "query", "p.T", "limits", map("work", w));
+                if (limited.get("error") != null || ((List<?>) ((Map<?, ?>) limited.get("data")).get("hits")).size() < hits(full).size()) break;
+                assertEquals(hits(full).stream().map(h -> h.get("recordId")).toList(), hits(limited).stream().map(h -> h.get("recordId")).toList());
+                for (int i = 0; i < Math.min(5, hits(full).size()); i++)
+                    if (linked(hits(limited).get(i)).size() < linked(hits(full).get(i)).size()) assertEquals(true, hits(limited).get(i).get("linkedTruncated"), "missing links are reported");
+                dropped |= hits(limited).stream().anyMatch(h -> Boolean.TRUE.equals(h.get("linkedTruncated")));
+            }
+            assertTrue(dropped, "a smaller work limit drops links while keeping every result");
+        }
+    }
+
     @Test void missingCorruptOrDifferentModelFailsStartupUnlessFallbackIsConfigured() throws Exception {
         var args = args("input");
         var config = published(build(args), args.model());

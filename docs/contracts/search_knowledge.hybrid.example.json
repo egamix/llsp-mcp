@@ -50,7 +50,27 @@
               "sectionId": "description"
             }
           ],
-          "snippet": "Synthetic widget description."
+          "snippet": "Synthetic widget description.",
+          "linked": [
+            {
+              "recordId": "synthetic-sample",
+              "recordType": "EXAMPLE",
+              "sourceKind": null,
+              "relation": "CONSTRUCTS",
+              "direction": "IN",
+              "title": "example/MainPanel.java#createWidget",
+              "citation": {
+                "relativePath": "example/MainPanel.java",
+                "anchor": null,
+                "lines": {
+                  "first": 10,
+                  "last": 24
+                },
+                "section": null
+              }
+            }
+          ],
+          "linkedTruncated": false
         },
         {
           "recordId": "synthetic-vector",

@@ -188,6 +188,18 @@ def main():
         for kind in ("request","response"):
             bad=copy.deepcopy(hybrid[kind]);bad["contractVersion"]=version
             assert list(validator("search_knowledge",kind).iter_errors(bad)),(version,kind);checked+=1
+    for mutation in ("half","relation","too-many"):
+        bad=copy.deepcopy(hybrid["response"]);hit=bad["data"]["hits"][0]
+        if mutation=="half":del hit["linkedTruncated"]
+        if mutation=="relation":hit["linked"][0]["relation"]="PARAMETER_TYPE"
+        if mutation=="too-many":hit["linked"]=hit["linked"]*7
+        assert list(validator("search_knowledge","response").iter_errors(bad)),mutation;checked+=1
+    for version in ("read-tools/2","read-tools/3"):
+        bad=copy.deepcopy(hybrid["response"]);bad["contractVersion"]=version
+        bad["data"]["hits"]=bad["data"]["hits"][:1];bad["data"]["hits"][0]["matchedBy"]="LEXICAL"
+        assert list(validator("search_knowledge","response").iter_errors(bad)),(version,"linked");checked+=1
+        del bad["data"]["hits"][0]["linked"],bad["data"]["hits"][0]["linkedTruncated"]
+        validator("search_knowledge","response").validate(bad);checked+=1
     bad=copy.deepcopy(hybrid["response"]);bad["data"]["hits"][0]["matchedBy"]="SEMANTIC"
     assert list(validator("search_knowledge","response").iter_errors(bad));checked+=1
     status=json.loads((DIRECTORY/"index_status.example.json").read_text())["response"]

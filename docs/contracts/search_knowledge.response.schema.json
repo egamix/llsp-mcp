@@ -233,7 +233,9 @@
                           "LEXICAL_AND_VECTOR"
                         ]
                       }
-                    }
+                    },
+                    "linked": false,
+                    "linkedTruncated": false
                   }
                 }
               }
