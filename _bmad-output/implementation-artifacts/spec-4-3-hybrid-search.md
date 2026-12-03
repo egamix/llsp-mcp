@@ -21,7 +21,7 @@ context: []
 
 **Always:** Exact symbol matches rank first. Citations, governance and filters apply to every hit. Retrieval is general: no query-specific or topic-specific rules. Query embedding runs inside the app's own process, with no Ollama or other external model service (owner, 2026-12-03). Vectors are made in a separate `embed` command that runs between the catalog and vector stages; it may use Ollama on the GPU through loopback only, or the in-app ONNX model where there is no GPU. `ingest` and `serve` make no network calls, loopback included; ingest only reads saved vectors. A build indexed by Ollama is accepted only if fixed probe texts embedded both ways reach cosine 0.999, and the fingerprint records both model digests and the Ollama version. Serving makes no network calls. Builds without vectors keep working as keyword-only. Keyword-only stays selectable per request (`mode: LEXICAL`). Write the comparison tasks and their expected sources to a file and commit it before running hybrid search. At least half the tasks are ones never run before the file is committed, and some are ones keyword search should win. Report tasks where hybrid is worse or unchanged.
 
-**Decisions (owner, 2026-12-03):** Download EmbeddingGemma 2 q8 files from `onnx-community/embeddinggemma-2-ONNX` at `daa72c51243991dfcaf9f9137d2c573d8f7790c0`. Branch from `master` after the sample-descriptions merge (landed as `b96be6f`), so content matches the live server. Use review subagents, each with a capped number of findings to save tokens.
+**Decisions (owner, 2026-12-03):** Download EmbeddingGemma 2 q8 files from `onnx-community/embeddinggemma-2-ONNX` at `daa72c51243991dfcaf9f9137d2c573d8f7790c0`. Branch from `master` after the sample-descriptions merge (landed as `b96be6f`), so content matches the live server. Use review subagents, each with a capped number of findings to save tokens. A new build reuses the stored records of an earlier build made from the same inputs instead of re-reading the sources (owner, 2026-12-03, added during the build).
 
 **Never:** Change the running server on port 8766, its `active.json` or its builds. Put `fp16` weights in use (the model card says they give silently wrong vectors). Use the clustering and expression-styling evaluation cases to tune ranking. Claim that better search means better coding results; that is Feature 10.
 
@@ -39,6 +39,7 @@ context: []
 | Next page | Continuation token | Stable order; token bound to the embedding fingerprint | Stale token → `INVALID_CONTINUATION` |
 | Long section | Text over 2,000 characters | Split into several passages; a record's best passage gives its rank; no text is dropped | N/A |
 | Vectors missing | `ingest --model`, saved vectors incomplete | Vector stage fails and says to run `embed`; the run resumes after | Build is not published |
+| Reuse records | `ingest --reuse <published bundle>` with the same inputs, embedding model aside | Catalog, links and report coverage copied without reading the sources' contents again; only the missing stages run; a resumed run does not redo the copied stages | Different inputs, versions, or a bundle failing its integrity check → refused, naming the cause; source bundle never written |
 | Nothing to embed | Signature-only, empty or navigation content | Not embedded; counted in the ingestion report | N/A |
 
 </frozen-after-approval>
@@ -72,6 +73,7 @@ context: []
 - [ ] `app/retrieval/.../CitedRetrieval.java` -- reciprocal rank fusion under exact matches -- 4.4
 - [ ] `app/mcp/`, `docs/contracts/` -- modes, `matchedBy`, status, interface version, and the closed `ingestion-report` and `manifest` schemas -- 4.4
 - [ ] `ARCHITECTURE-SPINE.md` AD-8 (two pinned copies proven equivalent), AD-9 (`embed` is a preparation step, not ingest), AD-21 (shared text preparation) -- record the owner's decisions
+- [ ] `app/cli/.../pipeline/`, `IngestArgumentParser` -- `--reuse`: copy from a published bundle whose input identity without the embedding model matches; rebind build metadata; carry over recorded failures and coverage; prove on the real corpus that reusing a copy of `b-a8f8520e…` yields the same records, sections and edges as the ingested test build, and report the time -- after the comparison is recorded
 - [ ] module tests -- cover every matrix row with a small fake embedder, plus one real-model check skipped when the model is absent
 - [ ] `tools/compare-search/` and `verification/4-3-search-comparison.md` -- run both modes through MCP and record results -- comparison
 - [ ] `docs/server-guide.md`, `docs/roadmap.md`, sprint tracker -- setup, results, status
