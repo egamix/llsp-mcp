@@ -84,6 +84,37 @@ class LuceneVectorIndexTest {
         }
     }
 
+    @Test void returnsTheTrueNearestRecords() {
+        var source = new Source();
+        var random = new Random(7);
+        var vectors = new TreeMap<String, float[]>();
+        for (int i = 0; i < 4000; i++) {
+            var v = new float[32];
+            double sum = 0;
+            // Tight clusters are where an approximate graph loses neighbours.
+            for (int d = 0; d < v.length; d++) { v[d] = (float) (random.nextGaussian() * 0.2 + (d == i % 8 ? 3 : 0)); sum += v[d] * v[d]; }
+            for (int d = 0; d < v.length; d++) v[d] /= (float) Math.sqrt(sum);
+            String id = String.format("r%04d", i);
+            vectors.put(id, v);
+            source.guide(id, i % 3 == 0 ? "pdf" : "guide");
+        }
+        var binding = new VectorIndex.Binding(source.binding(), source.runtimeFingerprint(), "embedding", 32, VectorIndex.RECIPE);
+        Path path = temp.resolve("exact");
+        LuceneVectorIndex.build(path, source, binding, (record, sections) ->
+                List.of(new VectorIndex.Entry(new EmbeddingPassage("s", "text", "e", record.id()), vectors.get(record.id()))));
+        try (var index = new LuceneVectorIndex(path, binding)) {
+            for (String query : List.of("r0000", "r0777", "r3999")) for (String kind : List.of("", "pdf")) {
+                float[] target = vectors.get(query);
+                var expected = vectors.keySet().stream().filter(id -> kind.isEmpty() || Integer.parseInt(id.substring(1)) % 3 == 0)
+                        .sorted(Comparator.comparingDouble((String id) -> -dot(target, vectors.get(id)))).limit(100).toList();
+                var found = index.search(new VectorIndex.Query(target, 100, kind.isEmpty() ? Map.of() : Map.of("sourceKind", kind))).hits();
+                assertEquals(new HashSet<>(expected), new HashSet<>(found.stream().map(VectorIndex.Hit::recordId).toList()));
+                if (kind.isEmpty()) assertEquals(query, found.getFirst().recordId());
+            }
+        }
+    }
+    private static double dot(float[] a, float[] b) { double sum = 0; for (int i = 0; i < a.length; i++) sum += (double) a[i] * b[i]; return sum; }
+
     @Test void mismatchedBindingAndInvalidVectorsAreRefused() throws Exception {
         var source = new Source();
         Path path = manyPassages(source);

@@ -14,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.PriorityQueue;
 import java.util.function.BiFunction;
 import org.apache.lucene.analysis.core.KeywordAnalyzer;
 import org.apache.lucene.document.Document;
@@ -25,7 +26,9 @@ import org.apache.lucene.index.IndexWriterConfig;
 import org.apache.lucene.index.VectorSimilarityFunction;
 import org.apache.lucene.search.BooleanQuery;
 import org.apache.lucene.search.IndexSearcher;
-import org.apache.lucene.search.KnnFloatVectorQuery;
+import org.apache.lucene.search.DocIdSetIterator;
+import org.apache.lucene.search.ScoreDoc;
+import org.apache.lucene.search.ScoreMode;
 import org.apache.lucene.store.Directory;
 import org.apache.lucene.store.FSDirectory;
 import org.apache.lucene.util.Version;
@@ -118,14 +121,14 @@ public final class LuceneVectorIndex implements VectorIndex {
             int passages = reader.maxDoc();
             // Several passages can belong to one record, so widen until enough distinct records are found.
             for (int k = Math.min(request.limit() * 2, Math.max(1, passages)); ; k = Math.min(k * 2, passages)) {
-                var top = searcher.search(new KnnFloatVectorQuery(VECTOR, request.vector(), k, filters), k).scoreDocs;
+                var top = nearest(request.vector(), k, filters);
                 var best = new LinkedHashMap<String, Hit>();
                 var stored = searcher.storedFields();
                 for (var found : top) {
                     var d = stored.document(found.doc);
                     best.putIfAbsent(d.get("id"), new Hit(d.get("id"), found.score, d.get("section"), d.get("label"), d.get("excerpt")));
                 }
-                boolean all = top.length < k || k >= passages;
+                boolean all = top.size() < k || k >= passages;
                 if (best.size() < request.limit() && !all) continue;
                 var hits = new ArrayList<>(best.values());
                 hits.sort(Comparator.comparingDouble((Hit h) -> -h.score()).thenComparing(Hit::recordId));
@@ -133,6 +136,44 @@ public final class LuceneVectorIndex implements VectorIndex {
                 return new Page(binding, hits.subList(0, Math.min(request.limit(), hits.size())), exhausted);
             }
         } catch (IOException e) { throw new UncheckedIOException("VECTOR_SEARCH_FAILED", e); }
+    }
+
+    /**
+     * The k best passages by exact score. The approximate graph search missed most true neighbours of some
+     * queries on the 2024.0 corpus (42 of 100), and an exact scan of its 124,000 vectors is affordable.
+     */
+    private List<ScoreDoc> nearest(float[] target, int k, BooleanQuery filter) throws IOException {
+        Comparator<ScoreDoc> bestFirst = Comparator.<ScoreDoc>comparingDouble(d -> -d.score).thenComparingInt(d -> d.doc);
+        var kept = new PriorityQueue<>(k + 1, bestFirst.reversed());
+        var weight = filter == null ? null : searcher.createWeight(searcher.rewrite(filter), ScoreMode.COMPLETE_NO_SCORES, 1);
+        for (var leaf : reader.leaves()) {
+            var values = leaf.reader().getFloatVectorValues(VECTOR);
+            if (values == null) continue;
+            DocIdSetIterator allowed = null;
+            if (weight != null) {
+                var scorer = weight.scorer(leaf);
+                if (scorer == null) continue;
+                allowed = scorer.iterator();
+            }
+            var scorer = values.scorer(target);
+            var vectors = scorer.iterator();
+            for (int doc = vectors.nextDoc(); doc != DocIdSetIterator.NO_MORE_DOCS; ) {
+                if (allowed != null) {
+                    int next = allowed.docID() < doc ? allowed.advance(doc) : allowed.docID();
+                    if (next != doc) { doc = next == DocIdSetIterator.NO_MORE_DOCS ? next : vectors.advance(next); continue; }
+                }
+                float score = scorer.score();
+                // Documents arrive in order, so an equal score never displaces an earlier one.
+                if (kept.size() < k || score > kept.peek().score) {
+                    kept.add(new ScoreDoc(leaf.docBase + doc, score));
+                    if (kept.size() > k) kept.poll();
+                }
+                doc = vectors.nextDoc();
+            }
+        }
+        var top = new ArrayList<>(kept);
+        top.sort(bestFirst);
+        return top;
     }
 
     /** Full segment checksum verification at immutable bundle admission. */
