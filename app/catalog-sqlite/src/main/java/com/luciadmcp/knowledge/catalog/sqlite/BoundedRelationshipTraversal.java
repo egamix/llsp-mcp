@@ -59,7 +59,7 @@ final class BoundedRelationshipTraversal {
         // A seed is a catalog canonical key, or an example/guide record id (those nodes are keyed by record id).
         try (PreparedStatement ps = db.prepareStatement("SELECT record_id FROM records WHERE sdk_version=? AND canonical_key=?"
                 + " UNION ALL SELECT record_id FROM knowledge_records WHERE sdk_version=? AND record_id=? AND record_type IN ("
-                + (q.contextual() ? "'EXAMPLE','EXPLANATION'" : "'EXAMPLE','GUIDE'") + ") LIMIT 1")) {
+                 + (q.contextual() ? "'EXAMPLE','GUIDE','EXPLANATION'" : "'EXAMPLE','GUIDE'") + ") LIMIT 1")) {
             ps.setString(1, scope.sdkVersion()); ps.setString(2, q.seedKey()); ps.setString(3, scope.sdkVersion()); ps.setString(4, q.seedKey());
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) return result(q, Status.SEED_NOT_FOUND, List.of(), 0, 0, 0, Cutoff.NONE, CountRelation.EXACT, "");
@@ -140,8 +140,8 @@ final class BoundedRelationshipTraversal {
     }
     private Row seek(String id, String after, boolean out, boolean contextual) throws SQLException {
         try (PreparedStatement ps = db.prepareStatement(adjacencySql(out, contextual))) {
-            ps.setInt(1, limits.responseBytes() / 6); ps.setInt(2, limits.responseBytes() / 6); ps.setInt(3, limits.responseBytes() / 6);
-            ps.setString(4, scope.sdkVersion()); ps.setString(5, id); ps.setString(6, after);
+            for (int i = 1; i <= 4; i++) ps.setInt(i, limits.responseBytes() / 6);
+            ps.setString(5, scope.sdkVersion()); ps.setString(6, id); ps.setString(7, after);
             try (ResultSet rs = ps.executeQuery()) {
                 return !rs.next() ? null : new Row(rs.getString(1),rs.getString(2),rs.getString(3),rs.getString(5),rs.getString(6),rs.getString(4));
             }
@@ -156,16 +156,17 @@ final class BoundedRelationshipTraversal {
         return "SELECT e.edge_id,e.source_id,e.target_id,e.type,"
                 + "CASE WHEN s.record_id IS NOT NULL THEN CASE WHEN octet_length(s.canonical_key)<=? THEN s.canonical_key END"
                 + " ELSE CASE WHEN octet_length(x.record_id)<=? THEN x.record_id END END,"
-                + "CASE WHEN octet_length(COALESCE(t.canonical_key,y.record_id))<=? THEN COALESCE(t.canonical_key,y.record_id) END "
+                 + "CASE WHEN t.record_id IS NOT NULL THEN CASE WHEN octet_length(t.canonical_key)<=? THEN t.canonical_key END"
+                 + " ELSE CASE WHEN octet_length(y.record_id)<=? THEN y.record_id END END "
                 + "FROM edges e INDEXED BY " + (out ? "edges_out" : "edges_in")
                 + " LEFT JOIN records s ON s.record_id=e.source_id AND s.sdk_version=e.sdk_version"
                 + " LEFT JOIN knowledge_records x ON x.record_id=e.source_id AND x.sdk_version=e.sdk_version AND x.record_type IN ('EXAMPLE','GUIDE','EXPLANATION')"
                 + " LEFT JOIN records t ON t.record_id=e.target_id AND t.sdk_version=e.sdk_version"
-                + " LEFT JOIN knowledge_records y ON y.record_id=e.target_id AND y.sdk_version=e.sdk_version AND y.record_type='EXAMPLE'"
+                 + " LEFT JOIN knowledge_records y ON y.record_id=e.target_id AND y.sdk_version=e.sdk_version AND y.record_type IN ('EXAMPLE','EXPLANATION')"
                 + " WHERE e.sdk_version=? AND e." + (out ? "source_id" : "target_id") + "=? AND e.edge_id>?"
                 + " AND (s.record_id IS NOT NULL OR x.record_id IS NOT NULL)"
                 + " AND (t.record_id IS NOT NULL OR y.record_id IS NOT NULL)"
-                + " AND e.type " + (contextual ? "IN" : "NOT IN") + " ('EXPLAINS_API','CITES_SAMPLE')"
+                 + " AND e.type " + (contextual ? "IN " : "NOT IN ") + SqliteRelationshipStore.CONTEXTUAL_TYPES_SQL
                 + " ORDER BY e.edge_id LIMIT 1";
     }
     private TraversalResult result(TraversalRequest q, Status status, List<Item> items, int visited,

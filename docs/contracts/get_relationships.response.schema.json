@@ -349,7 +349,9 @@
                           "type": {
                             "enum": [
                               "EXPLAINS_API",
-                              "CITES_SAMPLE"
+                              "CITES_SAMPLE",
+                              "DESCRIBES_SAMPLE",
+                              "RELATED_EXPLANATION"
                             ]
                           }
                         }

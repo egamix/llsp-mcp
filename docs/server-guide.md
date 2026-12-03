@@ -103,6 +103,9 @@ cli ingest --javadoc "<install>/docs/reference/LuciadLightspeed" --samples "<ins
   becomes a searchable guide record citing its path, heading anchor and section; Javadoc links and
   Luciad names in it that resolve to one catalog record become `SEE_ALSO` links. Without the
   allowlist file no guide is read; the report says so. Pass an empty folder to skip guides.
+  To include the official sample descriptions, copy the SDK's `docs/samples.html` to the same
+  relative path under this folder and allowlist `docs/samples.html`. Each sample card becomes a
+  searchable guide with its original file and line range.
 - `--out`: a staging folder outside every input folder.
 - `--sdk-version`: the version label stored with every record; agents see it in citations.
 
@@ -173,6 +176,11 @@ the retained source excerpts and their citations. Follow section links for indiv
 and API-mention evidence. Converted deck citations include the original slide range and
 whether the cited lines contain speaker notes. Use the explanation's ID with `direction: "OUT"`
 and `family: "CONTEXTUAL"` to find exact API links and cited sample records.
+
+From an official sample description, use `family: "CONTEXTUAL"` with `direction: "OUT"` to
+follow `DESCRIBES_SAMPLE` to its Java entry point or `RELATED_EXPLANATION` to an approved AI
+explanation that cites the sample. Use `direction: "IN"` from either target to find the
+official description. Fetch the Java record to read its authored Javadoc and source.
 
 Each `query` validates the bundle first, so on a full SDK it takes about a minute; use a connected
 agent for interactive testing. In Windows PowerShell 5.1, passing JSON with double quotes to a

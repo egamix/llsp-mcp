@@ -1,5 +1,11 @@
 # Contract changes
 
+## 2026-12-03 — Official sample descriptions
+
+The `CONTEXTUAL` family also supports `DESCRIBES_SAMPLE` from an official sample description
+to its Java entry point and `RELATED_EXPLANATION` to an approved explanation associated with
+its cited Java source. Both edge types support incoming and outgoing traversal.
+
 ## 2026-12-02 — Approved explanations (Story 3.10)
 
 Storage schema 5, runtime `catalog-runtime/5` and ingestion recipe `javadoc-lexical/5` add version-scoped `EXPLANATION` records of kind `DERIVED_EXPLANATION`. The `explanation/1` record identity binds the SDK, package digest and claim ID. The `explanation-citation/1` section extension preserves the frozen source ID and SHA-256, inclusive source lines, original page or slide range when available, and notes coverage. Existing documentation sections retain their content hashes.

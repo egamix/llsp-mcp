@@ -109,6 +109,56 @@ class GuidesRoundtripTest {
         return Files.readString(out.resolve(result.manifest().buildId()).resolve(IngestPipelineRunner.REPORT_FILE));
     }
 
+    @Test void officialCardIsSearchableAndLinksToTheJavaEntryPoint() throws Exception {
+        String launcher = "samples.terrain.MainPanel";
+        String page = "docs/samples.html";
+        var result = ingest(temp.resolve("input"), guides -> {
+            write(guides.resolve("guides-allowlist.txt"), page + "\n");
+            write(guides.resolve(page), """
+                    <div class="media"><div class="media-body">
+                      <h4 class="media-heading">Terrain wireframe <small>samples.terrain.MainPanel</small></h4>
+                      <p>Inspect discontinuities in the elevation mesh.</p>
+                      <div class="collapse"><h5>Instructions</h5><ul><li>Toggle the overlay.</li></ul></div>
+                      <p><button data-sample="samples.terrain.MainPanel">Run sample</button></p>
+                    </div></div>
+                    """);
+            write(guides.resolveSibling("samples").resolve("samples/terrain/MainPanel.java"), """
+                    package samples.terrain;
+                    /** Creates the diagnostic terrain layer. */
+                    public class MainPanel {}
+                    """);
+        });
+        assertEquals(List.of(), result.failures());
+        assertEquals(List.of("2-6"), query(result.buildContext().catalogDbPath(), """
+                SELECT source_first_line || '-' || source_last_line FROM knowledge_records
+                WHERE source_path = 'docs/samples.html'
+                """));
+        String description = com.luciadmcp.knowledge.domain.KnowledgeRecord.guideId("1", page, launcher);
+        String example = com.luciadmcp.knowledge.domain.KnowledgeRecord.exampleId("1", "samples/terrain/MainPanel.java", launcher, "");
+        var config = new ApplicationConfig(temp.resolve("index"), "synthetic", 8766, false);
+        var repo = new BundleRepository(config);
+        try (var writer = BundleRepository.writer(config.indexRoot())) {
+            repo.publish(result);
+            repo.activate("1", result.manifest().buildId());
+        }
+        try (var service = new BundleRepository.Serving(repo); var lease = service.lease()) {
+            String search = data(call(lease, "search_knowledge", request("query", "discontinuities elevation mesh"))).toString();
+            assertTrue(search.contains(description), search);
+            String record = data(call(lease, "get_record", request("recordIds", List.of(description, example), "includeContent", true))).toString();
+            assertTrue(record.contains("Toggle the overlay."), record);
+            assertTrue(record.contains("Creates the diagnostic terrain layer."), record);
+            assertFalse(record.contains("Run sample"), record);
+            assertTrue(record.contains(page), record);
+            for (var direction : List.of("OUT", "IN")) {
+                String seed = direction.equals("OUT") ? description : example;
+                var graph = data(call(lease, "get_relationships", request("contractVersion", "read-tools/3", "seed", seed,
+                        "family", "CONTEXTUAL", "direction", direction, "types", List.of("DESCRIBES_SAMPLE"))));
+                assertTrue(graph.toString().contains("DESCRIBES_SAMPLE"), graph.toString());
+                assertTrue(graph.toString().contains(description) && graph.toString().contains(example), graph.toString());
+            }
+        }
+    }
+
     @Test void allowlistedGuidesAreSearchableFetchableAndLinked() throws Exception {
         var result = ingest(temp.resolve("input"), GuidesRoundtripTest::guides);
         assertFalse(result.aborted(), result.failures().toString());

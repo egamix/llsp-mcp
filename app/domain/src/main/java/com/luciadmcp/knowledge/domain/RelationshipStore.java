@@ -62,11 +62,13 @@ public interface RelationshipStore extends AutoCloseable {
     java.util.Set<RelationshipType> EXAMPLE_TYPES = java.util.Set.of(RelationshipType.USES_TYPE, RelationshipType.CONSTRUCTS, RelationshipType.CALLS);
 
     /** Relationship types a guide record may be the source of (Story 3.5). */
-    java.util.Set<RelationshipType> GUIDE_TYPES = java.util.Set.of(RelationshipType.SEE_ALSO);
+    java.util.Set<RelationshipType> GUIDE_TYPES = java.util.Set.of(RelationshipType.SEE_ALSO,
+            RelationshipType.DESCRIBES_SAMPLE, RelationshipType.RELATED_EXPLANATION);
+    java.util.Set<RelationshipType> EXPLANATION_TYPES = java.util.Set.of(RelationshipType.EXPLAINS_API,
+            RelationshipType.CITES_SAMPLE);
 
     /**
-     * Stores a link from a stored content record (an {@code EXAMPLE} with {@link #EXAMPLE_TYPES}, or a {@code GUIDE}
-     * with {@link #GUIDE_TYPES}) to the catalog symbol {@code targetKey}, keeping where it was seen as {@code evidence}.
+     * Stores an evidence-backed link from a content record to a catalog symbol key or a content record ID.
      */
     default PutResult putRecordLink(String sdkVersion, String sourceRecordId, RelationshipType type, String targetKey, String evidence) {
         throw new UnsupportedOperationException("record links require a catalog-backed store");

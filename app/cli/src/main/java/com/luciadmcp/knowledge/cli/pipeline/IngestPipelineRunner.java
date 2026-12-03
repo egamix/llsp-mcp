@@ -143,18 +143,24 @@ public final class IngestPipelineRunner implements IngestPipeline {
                             ctx -> com.luciadmcp.knowledge.catalog.sqlite.SqliteDocumentationStore.batchedWriter(ctx.catalogDbPath()),
                             ctx -> { try (var store = new SqliteCatalogStore(ctx.catalogDbPath())) { return store.allRecords(); } },
                             ctx -> SqliteRelationshipStore.batchedWriter(ctx.catalogDbPath()));
-                    Stage guides = new GuidesStage(args.guides(),
+                    var guides = new GuidesStage(args.guides(),
                             ctx -> com.luciadmcp.knowledge.catalog.sqlite.SqliteDocumentationStore.batchedWriter(ctx.catalogDbPath()),
                             ctx -> { try (var store = new SqliteCatalogStore(ctx.catalogDbPath())) { return store.allRecords(); } },
                             ctx -> SqliteRelationshipStore.batchedWriter(ctx.catalogDbPath()));
                     yield (ctx, failures) -> {
                         examples.execute(ctx, failures);
-                        guides.execute(ctx, failures);
+                        var sampleDescriptions = guides.stage(ctx, failures);
                         if (ctx.analysis().isPresent()) try {
                             ExplanationCompiler.stage(ctx);
                         } catch (java.io.IOException | RuntimeException e) {
                             failures.accept(StageFailure.of(PipelineStage.EXAMPLES_WORKFLOWS,
                                     FailureSeverity.BUILD_INVALIDATING, "EXPLANATION_COMPILATION_FAILED: " + e.getMessage()));
+                        }
+                        try {
+                            SampleDescriptionLinks.stage(ctx, sampleDescriptions, failures);
+                        } catch (RuntimeException e) {
+                            failures.accept(StageFailure.of(PipelineStage.EXAMPLES_WORKFLOWS,
+                                    FailureSeverity.BUILD_INVALIDATING, "SAMPLE_DESCRIPTION_LINKS_FAILED: " + e.getMessage()));
                         }
                     };
                 }

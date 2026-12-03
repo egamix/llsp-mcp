@@ -241,16 +241,19 @@ public final class SqliteRelationshipStore implements RelationshipStore {
                 sourceType = rs.getString(1);
             }
         } catch (SQLException e) { throw new IllegalStateException("could not read link source record", e); }
-        // Story 3.2: examples link with USES_TYPE/CONSTRUCTS/CALLS; Story 3.5: guides link with SEE_ALSO only.
         boolean permitted = switch (sourceType) {
             case "GUIDE" -> GUIDE_TYPES.contains(type);
             case "EXAMPLE" -> EXAMPLE_TYPES.contains(type);
-            default -> type.contextual();
+            case "EXPLANATION" -> EXPLANATION_TYPES.contains(type);
+            default -> false;
         };
         if (!permitted)
             throw new IllegalArgumentException("not a " + sourceType.toLowerCase(java.util.Locale.ROOT) + " relationship type: " + type);
-        String targetId = type == com.luciadmcp.knowledge.domain.RelationshipType.CITES_SAMPLE
-                ? exampleTarget(sdkVersion, targetKey) : resolveRecordId(sdkVersion, targetKey);
+        String targetId = switch (type) {
+            case CITES_SAMPLE, DESCRIBES_SAMPLE -> contentTarget(sdkVersion, targetKey, "EXAMPLE");
+            case RELATED_EXPLANATION -> contentTarget(sdkVersion, targetKey, "EXPLANATION");
+            default -> resolveRecordId(sdkVersion, targetKey);
+        };
         if (targetId == null) throw new IllegalStateException("no catalog record for target key '" + targetKey + "' (SDK version " + sdkVersion + ")");
         String edgeId = ContentHashes.relationshipHash(sdkVersion, sourceRecordId, type, targetId, evidence);
         try (PreparedStatement ps = connection.prepareStatement(
@@ -266,9 +269,9 @@ public final class SqliteRelationshipStore implements RelationshipStore {
         }
     }
 
-    private String exampleTarget(String sdkVersion, String id) {
-        try (var ps = connection.prepareStatement("SELECT record_id FROM knowledge_records WHERE sdk_version=? AND record_id=? AND record_type='EXAMPLE'")) {
-            ps.setString(1, sdkVersion);ps.setString(2, id);
+    private String contentTarget(String sdkVersion, String id, String recordType) {
+        try (var ps = connection.prepareStatement("SELECT record_id FROM knowledge_records WHERE sdk_version=? AND record_id=? AND record_type=?")) {
+            ps.setString(1, sdkVersion);ps.setString(2, id);ps.setString(3, recordType);
             try (var rs = ps.executeQuery()) { return rs.next() ? rs.getString(1) : null; }
         } catch (SQLException e) { throw new IllegalStateException("could not read sample link target", e); }
     }
@@ -519,14 +522,18 @@ public final class SqliteRelationshipStore implements RelationshipStore {
     // Reconstruct the logical edge by joining each stored record_id back to its version-scoped
     // canonical key on the records table (Story 2.4). The store persists ids, not keys, but reads
     // return keys so a submitted logical edge round-trips unchanged (NFR-13).
+    static final String CONTEXTUAL_TYPES_SQL = java.util.Arrays.stream(RelationshipType.values())
+            .filter(RelationshipType::contextual).map(type -> "'" + type.name() + "'")
+            .collect(java.util.stream.Collectors.joining(",", "(", ")"));
+
     private static final String SELECT_EDGE_JOIN =
             "SELECT e.edge_id AS edge_id, e.sdk_version AS sdk_version, e.type AS type, "
                     + "COALESCE(s.canonical_key,x.record_id) AS source_key, COALESCE(t.canonical_key,y.record_id) AS target_key "
                     + "FROM edges e "
                     + "LEFT JOIN records s ON s.record_id=e.source_id AND s.sdk_version=e.sdk_version "
                     + "LEFT JOIN records t ON t.record_id=e.target_id AND t.sdk_version=e.sdk_version "
-                    + "LEFT JOIN knowledge_records x ON x.record_id=e.source_id AND x.sdk_version=e.sdk_version AND e.type IN ('EXPLAINS_API','CITES_SAMPLE') "
-                    + "LEFT JOIN knowledge_records y ON y.record_id=e.target_id AND y.sdk_version=e.sdk_version AND e.type='CITES_SAMPLE'";
+                    + "LEFT JOIN knowledge_records x ON x.record_id=e.source_id AND x.sdk_version=e.sdk_version AND e.type IN " + CONTEXTUAL_TYPES_SQL + " "
+                    + "LEFT JOIN knowledge_records y ON y.record_id=e.target_id AND y.sdk_version=e.sdk_version AND e.type IN " + CONTEXTUAL_TYPES_SQL;
 
     private static StoredRelationshipEdge read(ResultSet rs) throws SQLException {
         String edgeId = rs.getString("edge_id");

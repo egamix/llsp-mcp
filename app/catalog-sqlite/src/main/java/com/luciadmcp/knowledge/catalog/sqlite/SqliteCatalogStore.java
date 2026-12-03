@@ -289,9 +289,13 @@ public final class SqliteCatalogStore implements CatalogStore {
                         boolean guideSource=guideIds.contains(r.getString(3));
                         boolean source=exampleSource ? com.luciadmcp.knowledge.domain.RelationshipStore.EXAMPLE_TYPES.contains(type) && !r.getString(6).isEmpty()
                                 : guideSource ? com.luciadmcp.knowledge.domain.RelationshipStore.GUIDE_TYPES.contains(type) && !r.getString(6).isEmpty()
-                                : explanationIds.contains(r.getString(3)) ? type.contextual() && !r.getString(6).isEmpty()
+                                 : explanationIds.contains(r.getString(3)) ? com.luciadmcp.knowledge.domain.RelationshipStore.EXPLANATION_TYPES.contains(type) && !r.getString(6).isEmpty()
                                 : !type.contextual() && recordIds.contains(r.getString(3));
-                        boolean target=type.name().equals("CITES_SAMPLE") ? exampleIds.contains(r.getString(5)) : recordIds.contains(r.getString(5));
+                        boolean target = switch (type) {
+                            case CITES_SAMPLE, DESCRIBES_SAMPLE -> exampleIds.contains(r.getString(5));
+                            case RELATED_EXPLANATION -> explanationIds.contains(r.getString(5));
+                            default -> recordIds.contains(r.getString(5));
+                        };
                         if(!id.equals(r.getString(1)) || !source || !target) reasons.add(com.luciadmcp.knowledge.domain.BuildValidator.Reason.INVALID_IDENTITY);
                     } catch(IllegalArgumentException e) { reasons.add(com.luciadmcp.knowledge.domain.BuildValidator.Reason.INVALID_IDENTITY); }
                 }

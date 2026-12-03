@@ -130,6 +130,10 @@ for non-guides. Available source kinds depend on the active build.
     unknown names get no edge.
 - For `family: "CONTEXTUAL"` use `EXPLAINS_API` and `CITES_SAMPLE`. Use `direction: "IN"`
   from an API or example to find explanations, or `direction: "OUT"` from an explanation.
+- From an official sample description (`docs/samples.html`), use `direction: "OUT"` with
+  `DESCRIBES_SAMPLE` for the Java entry point and `RELATED_EXPLANATION` for approved summaries
+  that cite its source. Reverse the direction from either target. Fetch the Java example record
+  for its authored Javadoc and full source.
 - `data.nodes[]`: keys reached; `data.edges[]`: `{edgeId, sourceId, targetId, type, proof}`.
   Keys are canonical keys for SDK symbols and record IDs for examples, guides and explanations.
 - `data.nodeSummaries[]`: one per node, same order: `{key, recordId, recordType, kind, signature,
