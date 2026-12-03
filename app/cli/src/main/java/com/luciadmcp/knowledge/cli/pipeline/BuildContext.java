@@ -118,6 +118,7 @@ public record BuildContext(String buildId, String sealedInputDigest, Path stagin
         ordered.add("trainings=" + args.trainings().map(root -> "present").orElse("absent"));
         if (Files.isRegularFile(args.guides().resolve(com.luciadmcp.knowledge.ingest.guides.GuideExtractor.SAMPLE_PAGE_PATH))) {
             ordered.add("sample-page-recipe=sample-cards/1");
+            if (args.analysis().isPresent()) ordered.add("sample-citation-labels=1");
         }
         // The SDK version scopes the whole build (AD-12), so it is part of the sealed input set: a
         // different version is a different build, not a resume. The digest folds a distinct "<absent>"

@@ -30,7 +30,7 @@ public final class ExplanationCompiler {
         // Complete the plan against one pinned read snapshot, then release it before the
         // writers open SQLite transactions on the same build file.
         try (var source = new SqliteSymbolSource(build.catalogDbPath(), BuildValidator.Operation.CLI)) {
-            compiled = compile(batch, source);
+            compiled = compile(batch, source, false);
         }
         try (var documents = SqliteDocumentationStore.batchedWriter(build.catalogDbPath())) {
             for (var item : compiled)
@@ -48,21 +48,25 @@ public final class ExplanationCompiler {
     }
 
     /** Run on publication, CLI validation and every serving load, using retained evidence only. */
-    public static void verify(Path retained, boolean required, SqliteSymbolSource source) {
+    public static void verify(Path retained, boolean required, SqliteSymbolSource source, boolean allowLegacySampleCardLabels) {
         var ids = source.explanationIds();
         if (!required) {
             if (!ids.isEmpty() || java.nio.file.Files.exists(retained)) throw invalid("UNDECLARED_EXPLANATIONS");
             return;
         }
         var batch = ApprovedAnalysis.retained(retained, source.binding().sdkVersion());
-        var expected = compile(batch, source);
+        var expected = compile(batch, source, false);
         if (!ids.equals(expected.stream().map(item -> item.record().id()).sorted().toList()))
             throw invalid("EXPLANATION_BATCH_MISMATCH");
+        if (!contentMatches(expected, source)) {
+            if (!allowLegacySampleCardLabels) throw invalid("EXPLANATION_CONTENT_MISMATCH");
+            // Admit the prior, sealed rendering of the same approved batch for rollback.
+            // Require a complete match, including its original citation labels.
+            expected = compile(batch, source, true);
+            if (!contentMatches(expected, source)) throw invalid("EXPLANATION_CONTENT_MISMATCH");
+        }
         for (var item : expected) {
             String id = item.record().id();
-            if (!source.knowledgeRecord(id).equals(Optional.of(item.record()))
-                    || !source.sectionPage(id, 0, 1).orElseThrow().documentContentHash().equals(item.payload().contentHash()))
-                throw invalid("EXPLANATION_CONTENT_MISMATCH");
             var edges = new HashSet<Edge>();
             for (var link : source.contentLinks(id))
                 edges.add(new Edge(link.type(), link.target(), link.evidence()));
@@ -70,11 +74,19 @@ public final class ExplanationCompiler {
         }
     }
 
-    private static List<Compiled> compile(ApprovedAnalysis batch, SqliteSymbolSource source) {
+    private static boolean contentMatches(List<Compiled> expected, SqliteSymbolSource source) {
+        return expected.stream().allMatch(item -> {
+            String id = item.record().id();
+            return source.knowledgeRecord(id).equals(Optional.of(item.record()))
+                    && source.sectionPage(id, 0, 1).map(page -> page.documentContentHash().equals(item.payload().contentHash())).orElse(false);
+        });
+    }
+
+    private static List<Compiled> compile(ApprovedAnalysis batch, SqliteSymbolSource source, boolean legacySampleCardLabels) {
         var output = batch.output();
         var store = batch.context();
         var grades = new GroundingCheckService().grade(store, output, source);
-        var guideIndex = new GroundingCheckService.GuideIndex(store);
+        var guideIndex = new GroundingCheckService.GuideIndex(store, legacySampleCardLabels);
         var citations = new HashMap<Evidence, Cited>();
         var units = new HashMap<String, PreparationContext.Unit>();
         store.context().units().forEach(unit -> units.put(unit.id(), unit));
