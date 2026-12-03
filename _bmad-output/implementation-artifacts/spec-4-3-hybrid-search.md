@@ -2,7 +2,7 @@
 title: 'Hybrid keyword and vector search (Work Items 4.3, 4.4, 4.5)'
 type: 'feature'
 created: '2026-12-03'
-status: 'in-progress'
+status: 'in-review'
 baseline_commit: 'b96be6f'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -95,3 +95,18 @@ Measured 2026-12-03 on the owner's i9-12900H with ONNX Runtime 1.29.0 and DJL to
 **Commands:**
 - `./gradlew.bat check` (with `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=D:/tmp/jdk`) -- expected: all modules pass, including dependency-direction checks
 - `cli ingest … --model <dir>`, `publish-staged`, `serve` on port 8770 -- expected: vector capability in `index_status`
+
+## Review Triage Log
+
+One capped review, 2026-12-03 (at most five findings; four returned).
+
+| Finding | Verdict | Route | Evidence |
+|---|---|---|---|
+| Publishing a build ID again kept the old vectors and reported success | medium | patched `c45b2d3` | `publish` returned the existing bundle without comparing embeddings; now refused when digests differ. |
+| A wrong explicit `--model` silently made a keyword-only build | medium | patched `6dc6e67` | `ModelFolder.find` treated an empty folder as no model and an absent option as the current folder. |
+| Hybrid results ignored `limits.candidates` | medium | patched `fc71446` | The fused list had no `windowLimit` bound and `candidatesExamined` was clamped. |
+| A failed Ollama run can keep vectors made after a mid-run model change | low | rejected | Needs a model change mid-run, then a failure, then the old version restored. Rolling back on failure would lose resumable progress. |
+
+After the fixes: `gradlew check --rerun-tasks` with the real model present, 494 tests, 0 failures, 1 skipped (symbolic-link privilege). The comparison was not rerun after them; the patches do not change ranking at the default limits it used.
+
+Open: the `--reuse` task. The owner is deciding whether per-source ingestion replaces it.
