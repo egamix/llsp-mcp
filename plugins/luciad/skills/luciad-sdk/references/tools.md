@@ -1,7 +1,8 @@
 # luciad MCP tool reference
 
-All six tools are read-only. Requests below use `"contractVersion": "read-tools/3"`. If the
-server advertises only `read-tools/2`, use its version for SDK, sample and guide lookups.
+All six tools are read-only. Requests below use `"contractVersion": "read-tools/4"`. If the
+server advertises only `read-tools/3`, use that version; search is then keyword-only and `HYBRID`
+is rejected. If it advertises only `read-tools/2`, use its version for SDK, sample and guide lookups.
 Check `index_status` for the active build's `approved-explanations` capability.
 
 ## Fields every request accepts
@@ -34,7 +35,7 @@ possible; use resolve_symbol for signature discovery or disambiguation.
 
 Records (search hits, resolve matches, fetched records) share one shape:
 `recordId`, `recordType` (`API`, `NARRATIVE`, `EXAMPLE`, `GUIDE`, `EXPLANATION`, …), `symbol` (encoded coordinate,
-null for examples, guides, explanations and narratives), `proof`, `matchedBy` (`COORDINATE`, `ALIAS`, `LEXICAL`, …),
+null for examples, guides, explanations and narratives), `proof`, `matchedBy` (`COORDINATE`, `ALIAS`, `LEXICAL`, `VECTOR`, `LEXICAL_AND_VECTOR`, …),
 `citations[]` with `locator` = `{relativePath, anchor, lines: {first, last}, section, …}`, and `snippet`.
 
 `GUIDE` records are one section of an allowlisted guide file under `--guides`: an SDK article
@@ -58,22 +59,25 @@ for non-guides. Available source kinds depend on the active build.
 ## search_knowledge
 
 ```json
-{"contractVersion":"read-tools/3","query":"create a lightspeed layer for vector shapes","pageSize":10}
+{"contractVersion":"read-tools/4","query":"create a lightspeed layer for vector shapes","pageSize":10}
 ```
 - `query`: plain words, a class name or `Type#member`. An exact type/member name is ranked first
   (`matchedBy: COORDINATE`).
-- `mode`: `LEXICAL` (default) or `BROWSE` (empty query, list records).
+- `mode`: leave it out for the default. Default search is `HYBRID` (keyword and meaning, merged)
+  when the build has usable vectors and `LEXICAL` (keyword only) otherwise. `LEXICAL` is always
+  available; `BROWSE` takes an empty query and lists records. Explicit `HYBRID` without usable
+  vectors returns `INVALID_REQUEST`.
 - `kinds`: optional filter on knowledge kind (`AUTHORITATIVE_FACT`, `EXPERT_APPROVED_PRACTICE`,
   `RECIPE`, `DERIVED_EXPLANATION`).
-- `sourceKind`: optional source filter, `guide`, `pdf`, or `slide-deck`; works in lexical and
-  browse modes. Omit it when the task does not require a particular source kind.
+- `sourceKind`: optional source filter, `guide`, `pdf`, or `slide-deck`; works in every
+  mode. Omit it when the task does not require a particular source kind.
 - `data.hits[]`: records with a `snippet`. Common words make `counts.relation` `LOWER_BOUND`;
   ranking still covers all matches.
 
 ## resolve_symbol
 
 ```json
-{"contractVersion":"read-tools/3","symbol":"TLspShapeLayerBuilder#newBuilder()"}
+{"contractVersion":"read-tools/4","symbol":"TLspShapeLayerBuilder#newBuilder()"}
 ```
 - Accepts a fully qualified name (`com.luciad.shape.ILcdShape`), a simple type name
   (`ILcdShape`), or `Type#member(paramTypes)` / `Type.member`. Nested types work as Java source writes
@@ -86,7 +90,7 @@ for non-guides. Available source kinds depend on the active build.
 ## get_record
 
 ```json
-{"contractVersion":"read-tools/3","recordIds":["<id1>","<id2>"],"includeContent":true}
+{"contractVersion":"read-tools/4","recordIds":["<id1>","<id2>"],"includeContent":true}
 ```
 - `recordIds`: IDs from any other tool's results (batch them).
 - `includeContent`: `false` (default) returns section titles only, which is cheap for seeing what records are.
@@ -113,7 +117,7 @@ for non-guides. Available source kinds depend on the active build.
 ## get_relationships
 
 ```json
-{"contractVersion":"read-tools/3","seed":"com.luciad.view.lightspeed.style.TLspLineStyle","direction":"IN","types":["CONSTRUCTS","CALLS","USES_TYPE"]}
+{"contractVersion":"read-tools/4","seed":"com.luciad.view.lightspeed.style.TLspLineStyle","direction":"IN","types":["CONSTRUCTS","CALLS","USES_TYPE"]}
 ```
 - `seed`: a canonical key (`com.luciad.x.Type`, `com.luciad.x.Type#member(params)`), a record ID
   (API, example, guide or explanation), or any name `resolve_symbol` accepts. Ambiguous seeds return no edges.
@@ -154,7 +158,7 @@ for non-guides. Available source kinds depend on the active build.
 ## check_symbols
 
 ```json
-{"contractVersion":"read-tools/3","symbols":["TLcdLonLatPoint","ILcdShape#contains2D(double,double)","TLspShapeLayerBuilder#newBuilder()"]}
+{"contractVersion":"read-tools/4","symbols":["TLcdLonLatPoint","ILcdShape#contains2D(double,double)","TLspShapeLayerBuilder#newBuilder()"]}
 ```
 - Up to 50 names per call, in the same formats as `resolve_symbol`.
 - `data.verdicts[]`: `{input, proof, selectedRecordId, candidateRecordIds, reason}`.
@@ -163,7 +167,8 @@ for non-guides. Available source kinds depend on the active build.
 ## index_status
 
 ```json
-{"contractVersion":"read-tools/3"}
+{"contractVersion":"read-tools/4"}
 ```
-- `data`: `sdkVersion`, `buildId`, `state` (`ACTIVE`), `capabilities`, `mode` (`LEXICAL`),
+- `data`: `sdkVersion`, `buildId`, `state` (`ACTIVE`), `capabilities`, `mode` (default search, `HYBRID` or `LEXICAL`),
+  `vectorSearch` `{state, reason, fingerprint}` (`ACTIVE`, `FALLBACK` with a reason, or `NONE`),
   `coverage` `{pages, records, sections}` counts, and contract/schema versions.
