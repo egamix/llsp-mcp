@@ -22,6 +22,7 @@ public final class LuceneLexicalIndex implements LexicalIndex {
     private final Binding binding;
     private final StandardAnalyzer analyzer = new StandardAnalyzer();
     private static final int SECTION_BATCH=16, ID_BATCH=128, EXCERPT_CHARS=512;
+    private static final float EXPLANATION_TOPIC_BONUS = 12f;
 
     private static Map<String,String> metadata(Binding b) {
         return Map.of("sdk",b.source().sdkVersion(),"build",b.source().buildId(),
@@ -155,6 +156,20 @@ public final class LuceneLexicalIndex implements LexicalIndex {
             }
             request.priorityRecordIds().forEach(id->words.add(new TermQuery(new Term("id",id)),BooleanClause.Occur.SHOULD));
             words.setMinimumNumberShouldMatch(1);all.add(words.build(),BooleanClause.Occur.MUST);
+            if (!request.filters().containsKey("knowledgeKind") && !request.filters().containsKey("recordType")) {
+                var distinct = new LinkedHashSet<>(tokens);
+                if (distinct.size() >= 2) {
+                    // A summary must cover the topic before it gets a boost in mixed results.
+                    var topical = new BooleanQuery.Builder();
+                    distinct.forEach(token -> topical.add(new TermQuery(new Term("prose",token)),BooleanClause.Occur.SHOULD));
+                    topical.setMinimumNumberShouldMatch(Math.max(2,(distinct.size()+1)/2));
+                    var explanation = new BooleanQuery.Builder()
+                            .add(new TermQuery(new Term("knowledgeKind",KnowledgeRecord.KnowledgeKind.DERIVED_EXPLANATION.name())),BooleanClause.Occur.FILTER)
+                            .add(new TermQuery(new Term("approval",KnowledgeRecord.Approval.APPROVED.name())),BooleanClause.Occur.FILTER)
+                            .add(topical.build(),BooleanClause.Occur.MUST);
+                    all.add(new BoostQuery(new ConstantScoreQuery(explanation.build()),EXPLANATION_TOPIC_BONUS),BooleanClause.Occur.SHOULD);
+                }
+            }
         }
         request.filters().forEach((key, value) -> {
             if (key.equals("knowledgeKind") && value.contains(",")) {

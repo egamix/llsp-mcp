@@ -152,6 +152,32 @@ class LuceneLexicalIndexTest {
         assertThrows(IllegalArgumentException.class,()->query("x",10,100,100,Map.of("quality","invented")));
         var filters=new HashMap<String,String>();filters.put("sourceSdk","1");var q=query("",10,100,100,filters);filters.clear();assertEquals("1",q.filters().get("sourceSdk"));
     }
+    @Test void approvedExplanationsWithTopicCoverageRankInOrdinarySearch() {
+        var source = new Source();
+        source.add("api","p.LayerFactory","layer factory descriptor");
+        source.add("summary","","layer factory descriptor " + "more detail about implementation choices ".repeat(12));
+        source.add("weak-summary","","layer");
+        source.add("ordinary","","layer");
+        for (String id : List.of("summary","weak-summary")) {
+            var record = source.records.get(id);
+            source.records.put(id,new KnowledgeRecord(id,"1",KnowledgeRecord.RecordType.EXPLANATION,
+                    KnowledgeRecord.KnowledgeKind.DERIVED_EXPLANATION,Optional.empty(),record.locator(),
+                    record.governance(),record.applicability()));
+            var section = source.content.get(id).getFirst();
+            source.content.put(id,List.of(new DocumentationPayload.Section("explanation",section.title(),section.locator(),section.blocks())));
+        }
+        var folder = temp.resolve("summary-ranking");
+        LuceneLexicalIndex.build(folder,source);
+        try (var index = new LuceneLexicalIndex(folder,LexicalIndex.Binding.of(source))) {
+            var hits = index.search(new LexicalIndex.Query("layer factory descriptor")).hits();
+            assertEquals("summary",hits.getFirst().recordId());
+            assertEquals(hits.stream().filter(hit -> hit.recordId().equals("ordinary")).findFirst().orElseThrow().score(),
+                    hits.stream().filter(hit -> hit.recordId().equals("weak-summary")).findFirst().orElseThrow().score());
+            var sources = index.search(query("layer factory descriptor",10,100,100,Map.of("knowledgeKind","AUTHORITATIVE_FACT")));
+            assertEquals(List.of("api","ordinary"),sources.hits().stream().map(LexicalIndex.Hit::recordId).toList());
+        }
+    }
+
     @Test void informalGuideNotesAreSearchableBelowEquivalentSlideTextAndKindFiltersAreStrict() {
         var source=new Source();
         for(String id:List.of("a-note","z-slide")) {
