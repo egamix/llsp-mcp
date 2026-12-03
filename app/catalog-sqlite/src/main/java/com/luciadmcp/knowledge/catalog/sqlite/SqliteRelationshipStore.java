@@ -234,17 +234,26 @@ public final class SqliteRelationshipStore implements RelationshipStore {
         if (evidence == null || evidence.isBlank() || evidence.length() > 2048) throw new IllegalArgumentException("bounded evidence required");
         String sourceType;
         try (PreparedStatement ps = connection.prepareStatement(
-                "SELECT record_type FROM knowledge_records WHERE record_id=? AND sdk_version=? AND record_type IN ('EXAMPLE','GUIDE')")) {
+                "SELECT record_type FROM knowledge_records WHERE record_id=? AND sdk_version=? AND record_type IN ('EXAMPLE','GUIDE','EXPLANATION')")) {
             ps.setString(1, sourceRecordId); ps.setString(2, sdkVersion);
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) throw new IllegalStateException("no example or guide record " + sourceRecordId + " (SDK version " + sdkVersion + ")");
                 sourceType = rs.getString(1);
             }
         } catch (SQLException e) { throw new IllegalStateException("could not read link source record", e); }
-        // Story 3.2: examples link with USES_TYPE/CONSTRUCTS/CALLS; Story 3.5: guides link with SEE_ALSO only.
-        if (!("GUIDE".equals(sourceType) ? GUIDE_TYPES : EXAMPLE_TYPES).contains(type))
+        boolean permitted = switch (sourceType) {
+            case "GUIDE" -> GUIDE_TYPES.contains(type);
+            case "EXAMPLE" -> EXAMPLE_TYPES.contains(type);
+            case "EXPLANATION" -> EXPLANATION_TYPES.contains(type);
+            default -> false;
+        };
+        if (!permitted)
             throw new IllegalArgumentException("not a " + sourceType.toLowerCase(java.util.Locale.ROOT) + " relationship type: " + type);
-        String targetId = resolveRecordId(sdkVersion, targetKey);
+        String targetId = switch (type) {
+            case CITES_SAMPLE, DESCRIBES_SAMPLE -> contentTarget(sdkVersion, targetKey, "EXAMPLE");
+            case RELATED_EXPLANATION -> contentTarget(sdkVersion, targetKey, "EXPLANATION");
+            default -> resolveRecordId(sdkVersion, targetKey);
+        };
         if (targetId == null) throw new IllegalStateException("no catalog record for target key '" + targetKey + "' (SDK version " + sdkVersion + ")");
         String edgeId = ContentHashes.relationshipHash(sdkVersion, sourceRecordId, type, targetId, evidence);
         try (PreparedStatement ps = connection.prepareStatement(
@@ -260,8 +269,16 @@ public final class SqliteRelationshipStore implements RelationshipStore {
         }
     }
 
+    private String contentTarget(String sdkVersion, String id, String recordType) {
+        try (var ps = connection.prepareStatement("SELECT record_id FROM knowledge_records WHERE sdk_version=? AND record_id=? AND record_type=?")) {
+            ps.setString(1, sdkVersion);ps.setString(2, id);ps.setString(3, recordType);
+            try (var rs = ps.executeQuery()) { return rs.next() ? rs.getString(1) : null; }
+        } catch (SQLException e) { throw new IllegalStateException("could not read sample link target", e); }
+    }
+
     @Override
     public PutResult put(RelationshipEdge edge) {
+        if (edge != null && edge.type().contextual()) throw new IllegalArgumentException("contextual edges require source evidence");
         if (edge == null) {
             throw new IllegalArgumentException("edge must not be null");
         }
@@ -318,7 +335,7 @@ public final class SqliteRelationshipStore implements RelationshipStore {
         if (edgeId == null || edgeId.isBlank()) {
             throw new IllegalArgumentException("edgeId must not be blank");
         }
-        String sql = SELECT_EDGE_JOIN + " WHERE e.edge_id = ?";
+        String sql = SELECT_EDGE_JOIN + " WHERE (s.record_id IS NOT NULL OR x.record_id IS NOT NULL) AND e.edge_id = ?";
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             ps.setString(1, edgeId);
             try (ResultSet rs = ps.executeQuery()) {
@@ -332,7 +349,7 @@ public final class SqliteRelationshipStore implements RelationshipStore {
     @Override
     public List<StoredRelationshipEdge> allEdges() {
         // Ascending edge_id gives a deterministic order independent of insertion sequence (NFR-13).
-        String sql = SELECT_EDGE_JOIN + " ORDER BY e.edge_id ASC";
+        String sql = SELECT_EDGE_JOIN + " WHERE (s.record_id IS NOT NULL OR x.record_id IS NOT NULL) ORDER BY e.edge_id ASC";
         List<StoredRelationshipEdge> out = new ArrayList<>();
         try (Statement stmt = connection.createStatement();
                 ResultSet rs = stmt.executeQuery(sql)) {
@@ -348,7 +365,7 @@ public final class SqliteRelationshipStore implements RelationshipStore {
     @Override
     public List<StoredRelationshipEdge> edges(RelationshipScope scope) {
         List<StoredRelationshipEdge> result = new ArrayList<>();
-        try (PreparedStatement ps = connection.prepareStatement(SELECT_EDGE_JOIN + " WHERE e.sdk_version=? ORDER BY e.edge_id")) {
+        try (PreparedStatement ps = connection.prepareStatement(SELECT_EDGE_JOIN + " WHERE (s.record_id IS NOT NULL OR x.record_id IS NOT NULL) AND e.sdk_version=? ORDER BY e.edge_id")) {
             ps.setString(1, scope.sdkVersion());
             try (ResultSet rs = ps.executeQuery()) { while (rs.next()) result.add(read(rs)); }
         } catch (SQLException e) { throw new IllegalStateException("could not read scoped edges", e); }
@@ -505,12 +522,18 @@ public final class SqliteRelationshipStore implements RelationshipStore {
     // Reconstruct the logical edge by joining each stored record_id back to its version-scoped
     // canonical key on the records table (Story 2.4). The store persists ids, not keys, but reads
     // return keys so a submitted logical edge round-trips unchanged (NFR-13).
+    static final String CONTEXTUAL_TYPES_SQL = java.util.Arrays.stream(RelationshipType.values())
+            .filter(RelationshipType::contextual).map(type -> "'" + type.name() + "'")
+            .collect(java.util.stream.Collectors.joining(",", "(", ")"));
+
     private static final String SELECT_EDGE_JOIN =
             "SELECT e.edge_id AS edge_id, e.sdk_version AS sdk_version, e.type AS type, "
-                    + "s.canonical_key AS source_key, t.canonical_key AS target_key "
+                    + "COALESCE(s.canonical_key,x.record_id) AS source_key, COALESCE(t.canonical_key,y.record_id) AS target_key "
                     + "FROM edges e "
-                    + "JOIN records s ON s.record_id = e.source_id AND s.sdk_version = e.sdk_version "
-                    + "JOIN records t ON t.record_id = e.target_id AND t.sdk_version = e.sdk_version";
+                    + "LEFT JOIN records s ON s.record_id=e.source_id AND s.sdk_version=e.sdk_version "
+                    + "LEFT JOIN records t ON t.record_id=e.target_id AND t.sdk_version=e.sdk_version "
+                    + "LEFT JOIN knowledge_records x ON x.record_id=e.source_id AND x.sdk_version=e.sdk_version AND e.type IN " + CONTEXTUAL_TYPES_SQL + " "
+                    + "LEFT JOIN knowledge_records y ON y.record_id=e.target_id AND y.sdk_version=e.sdk_version AND e.type IN " + CONTEXTUAL_TYPES_SQL;
 
     private static StoredRelationshipEdge read(ResultSet rs) throws SQLException {
         String edgeId = rs.getString("edge_id");

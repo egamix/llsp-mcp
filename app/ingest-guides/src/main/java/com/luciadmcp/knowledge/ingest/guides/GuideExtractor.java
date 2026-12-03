@@ -13,6 +13,7 @@ import java.util.Locale;
  * is malformed: it yields no sections and one failure. Pure: same bytes, same records, IDs and hashes.
  */
 public final class GuideExtractor {
+    public static final String SAMPLE_PAGE_PATH = "docs/samples.html";
     private final HtmlGuideExtractor html = new HtmlGuideExtractor();
     private final MarkdownGuideExtractor markdown = new MarkdownGuideExtractor();
 
@@ -25,6 +26,7 @@ public final class GuideExtractor {
             return new GuideSection.Result(List.of(), List.of(relativePath + ": malformed guide file: not valid UTF-8"), List.of());
         }
         if (text.startsWith("﻿")) text = text.substring(1);
+        if (relativePath.equals(SAMPLE_PAGE_PATH)) return SamplePageExtractor.extract(sdkVersion, text, bytes);
         String lower = relativePath.toLowerCase(Locale.ROOT);
         if (lower.endsWith(".md")) return markdown.extract(sdkVersion, relativePath, text, bytes);
         if (lower.endsWith(".html")) return html.extract(sdkVersion, relativePath, text, bytes);

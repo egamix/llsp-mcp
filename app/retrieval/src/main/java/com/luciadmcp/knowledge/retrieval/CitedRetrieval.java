@@ -37,7 +37,7 @@ public final class CitedRetrieval {
             if(continuation.length()>4096)throw new RetrievalException(Failure.INVALID_CONTINUATION,"cursor too large");
         }
     }
-    public record Item(KnowledgeRecord record,SymbolSourceBinding source,String sectionId,SourceLocator locator,
+    public record Item(KnowledgeRecord record,SymbolSourceBinding source,String sectionId,SourceLocator locator,Optional<DocumentationPayload.Citation> citation,
             String label,String snippet,List<LexicalIndex.Span> highlights,float score,boolean exactIdentity,
             boolean snippetTruncated) {
         public Item { highlights=List.copyOf(highlights); }
@@ -163,7 +163,8 @@ public final class CitedRetrieval {
             if(sections.isEmpty())break;
             if(sections.size()!=1)throw error(Failure.INVALID_CONTENT,"unbounded section response");
             var section=sections.getFirst();
-            if(!section.locator().equals(record.locator()))throw error(Failure.INVALID_CONTENT,"foreign section locator");
+            if(record.recordType()==KnowledgeRecord.RecordType.EXPLANATION ? section.citation().isEmpty() : !section.locator().equals(record.locator()))
+                throw error(Failure.INVALID_CONTENT,"foreign section locator");
             if(!section.id().equals(hit.sectionId()))continue;
             String projection=null;
             if(hit.label().equals("title") && section.title().contains(hit.excerpt()))projection=section.title();
@@ -172,7 +173,7 @@ public final class CitedRetrieval {
             }
             if(projection==null)throw error(Failure.INVALID_CONTENT,"excerpt is not from cited section");
             if(hit.highlights().size()>32 || hit.highlights().stream().anyMatch(s->s.end()>hit.excerpt().length()))throw error(Failure.INVALID_CONTENT,"invalid highlights");
-            return new Item(record,binding.source(),section.id(),section.locator(),hit.label(),hit.excerpt(),hit.highlights(),hit.score(),exact,projection.length()>hit.excerpt().length());
+            return new Item(record,binding.source(),section.id(),section.locator(),section.citation(),hit.label(),hit.excerpt(),hit.highlights(),hit.score(),exact,projection.length()>hit.excerpt().length());
         }
         throw error(Failure.INVALID_CONTENT,"missing cited section");
     }

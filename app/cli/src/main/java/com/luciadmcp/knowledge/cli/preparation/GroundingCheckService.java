@@ -5,6 +5,7 @@ import com.luciadmcp.knowledge.config.ApplicationConfig;
 import com.luciadmcp.knowledge.domain.*;
 import com.luciadmcp.knowledge.ingest.examples.SampleContextExtractor;
 import com.luciadmcp.knowledge.ingest.guides.GuideContextExtractor;
+import com.luciadmcp.knowledge.ingest.guides.GuideExtractor;
 import com.luciadmcp.knowledge.ingest.guides.GuideSection;
 import com.luciadmcp.knowledge.retrieval.ExactSymbolResolver;
 import java.io.IOException;
@@ -395,7 +396,7 @@ public final class GroundingCheckService {
         return depth==0?out.toString():null;
     }
 
-    private static EvidenceResult describe(PreparationContext.Unit unit,PreparationContext.Evidence ref,boolean verified,GuideIndex guides) {
+    static EvidenceResult describe(PreparationContext.Unit unit,PreparationContext.Evidence ref,boolean verified,GuideIndex guides) {
         if(unit==null)return new EvidenceResult(ref.sourceId(),null,null,null,null,ref.first(),ref.last(),false,null,null,null);
         String application=unit.application().isEmpty()?null:unit.application();
         if(unit.kind()!=PreparationContext.Kind.GUIDE || !verified)
@@ -414,13 +415,25 @@ public final class GroundingCheckService {
         private static final Pattern MARKER=Pattern.compile("^<!--\\s*(page|slide)\\s*:\\s*(\\d{1,9})\\s*-->$");
         private static final Pattern NOTES_OPEN=Pattern.compile("^<!--\\s*notes\\s*-->$"),NOTES_CLOSE=Pattern.compile("^<!--\\s*/notes\\s*-->$");
         private final ContextStore store;
+        private final boolean legacySampleCardLabels;
         private final Map<String,List<Line>> lines=new HashMap<>();
         private final Map<String,List<Section>> sections=new HashMap<>();
-        GuideIndex(ContextStore store) { this.store=store; }
+        GuideIndex(ContextStore store) { this(store,false); }
+        GuideIndex(ContextStore store,boolean legacySampleCardLabels) {
+            this.store=store;
+            this.legacySampleCardLabels=legacySampleCardLabels;
+        }
 
         Context context(PreparationContext.Unit unit,int first,int last) {
             var perLine=lines.computeIfAbsent(unit.id(),id->scan(unit));
-            String section=all(unit).stream().filter(s->s.first()>0 && s.first()<=last && s.last()>=first).map(Section::title).findFirst().orElse(null);
+            var located=all(unit).stream().filter(s->s.first()>0);
+            String section;
+            if (usesSampleCardRanges(unit)) {
+                var enclosing=located.filter(s->s.first()<=first && s.last()>=last).limit(2).toList();
+                section=enclosing.size()==1?enclosing.getFirst().title():null;
+            } else {
+                section=located.filter(s->s.first()<=last && s.last()>=first).map(Section::title).findFirst().orElse(null);
+            }
             int low=0,high=0;String kind=null;int cited=0,inNotes=0;
             for(int i=first;i<=last && i<=perLine.size();i++) {
                 var line=perLine.get(i-1);
@@ -433,6 +446,9 @@ public final class GroundingCheckService {
         }
         /** Every section of the guide: located ones in their original order, then any whose lines were not found. */
         List<Section> all(PreparationContext.Unit unit) { return sections.computeIfAbsent(unit.id(),id->sections(unit)); }
+        private boolean usesSampleCardRanges(PreparationContext.Unit unit) {
+            return !legacySampleCardLabels && GuideExtractor.SAMPLE_PAGE_PATH.equals(unit.path());
+        }
         private String text(PreparationContext.Unit unit) {
             return store.content(new PreparationContext.Evidence(unit.id(),unit.sourceHash(),1,unit.lines(),unit.descriptor()),PreparationContext.MAX_READ_BYTES);
         }
@@ -450,13 +466,13 @@ public final class GroundingCheckService {
             }
             return out;
         }
-        /** Markdown sections carry their own line ranges; HTML sections start at the line holding their heading id. */
+        /** Markdown and official sample cards carry exact line ranges; other HTML uses heading anchors. */
         private List<Section> sections(PreparationContext.Unit unit) {
             GuideSection.Result result;
             try { result=new GuideContextExtractor().sections(store,unit.id(),PreparationContext.MAX_READ_BYTES); }
             catch(RuntimeException e) { return List.of(); }
             var out=new ArrayList<Section>();
-            if(unit.path().endsWith(".md")) {
+            if(unit.path().endsWith(".md") || usesSampleCardRanges(unit)) {
                 var unlocated=new ArrayList<Section>();
                 for(var s:result.sections()) {
                     var range=s.record().locator().lines();String title=s.payload().sections().getFirst().title();

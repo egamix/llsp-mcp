@@ -3,9 +3,7 @@ package com.luciadmcp.knowledge.domain;
 /**
  * The fixed set of relationship-edge types in the knowledge graph.
  *
- * <p>Exactly these 15 {@code UPPER_SNAKE_CASE} values are permitted (brief §6,
- * ARCHITECTURE-SPINE.md#Consistency-Conventions). Adding, removing, or renaming a value
- * requires an architecture-decision amendment — no ad-hoc extras.
+ * <p>SDK and contextual types are exposed as separate relationship families.
  */
 public enum RelationshipType {
     EXTENDS_CLASS,
@@ -24,5 +22,16 @@ public enum RelationshipType {
     USES_TYPE,
     CONSTRUCTS,
     CALLS,
-    WORKFLOW_REQUIRES
+    WORKFLOW_REQUIRES,
+    EXPLAINS_API,
+    CITES_SAMPLE,
+    DESCRIBES_SAMPLE,
+    RELATED_EXPLANATION;
+
+    public boolean contextual() {
+        return switch (this) {
+            case EXPLAINS_API, CITES_SAMPLE, DESCRIBES_SAMPLE, RELATED_EXPLANATION -> true;
+            default -> false;
+        };
+    }
 }

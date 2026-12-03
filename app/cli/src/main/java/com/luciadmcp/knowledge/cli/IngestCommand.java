@@ -113,6 +113,10 @@ public final class IngestCommand {
         requireNotAncestor(IngestArgumentParser.OPT_GUIDES, args.guides(), out);
 
         args.trainings().ifPresent(t -> requireNotAncestor(IngestArgumentParser.OPT_TRAININGS, t, out));
+        args.analysis().ifPresent(analysis -> {
+            requireExistingDirectory(IngestArgumentParser.OPT_ANALYSIS_CONTEXT, analysis.context());
+            requireNotAncestor(IngestArgumentParser.OPT_ANALYSIS_CONTEXT, analysis.context(), out);
+        });
     }
 
     private static void requireNotAncestor(String inputOption, Path input, Path out) {

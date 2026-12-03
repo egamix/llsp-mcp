@@ -11,7 +11,12 @@ import java.util.Optional;
  * One stored guide section: its {@code GUIDE} record, the single-section payload whose locator equals the
  * record locator, and the Luciad names the section mentions (raw evidence; resolution happens later).
  */
-public record GuideSection(KnowledgeRecord record, DocumentationPayload payload, List<NameMention> mentions) {
+public record GuideSection(KnowledgeRecord record, DocumentationPayload payload, List<NameMention> mentions,
+        Optional<String> sampleLauncher) {
+    public GuideSection(KnowledgeRecord record, DocumentationPayload payload, List<NameMention> mentions) {
+        this(record, payload, mentions, Optional.empty());
+    }
+
     public GuideSection { mentions = List.copyOf(mentions); }
 
     /** Payload section id; there is exactly one section per guide record. */

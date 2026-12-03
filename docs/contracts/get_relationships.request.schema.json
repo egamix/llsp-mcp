@@ -4,7 +4,10 @@
   "type": "object",
   "properties": {
     "contractVersion": {
-      "const": "read-tools/2"
+      "enum": [
+        "read-tools/2",
+        "read-tools/3"
+      ]
     },
     "buildId": {
       "anyOf": [
@@ -47,7 +50,8 @@
     "family": {
       "enum": [
         "SDK",
-        "KNOWLEDGE_DEPENDENCY"
+        "KNOWLEDGE_DEPENDENCY",
+        "CONTEXTUAL"
       ],
       "default": "SDK"
     },
@@ -141,28 +145,58 @@
         }
       },
       "else": {
-        "properties": {
-          "types": {
-            "items": {
-              "enum": [
-                "EXTENDS_CLASS",
-                "EXTENDS_INTERFACE",
-                "IMPLEMENTS",
-                "IMPLEMENTED_BY",
-                "DIRECT_SUBCLASS",
-                "RETURN_TYPE",
-                "PARAMETER_TYPE",
-                "THROWS_TYPE",
-                "FIELD_TYPE",
-                "CONSTRUCTOR_PARAMETER_TYPE",
-                "OVERRIDES",
-                "SPECIFIED_BY",
-                "SEE_ALSO",
-                "WORKFLOW_REQUIRES",
-                "USES_TYPE",
-                "CONSTRUCTS",
-                "CALLS"
-              ]
+        "if": {
+          "properties": {
+            "family": {
+              "const": "CONTEXTUAL"
+            }
+          },
+          "required": [
+            "family"
+          ]
+        },
+        "then": {
+          "properties": {
+            "contractVersion": {
+              "const": "read-tools/3"
+            },
+            "types": {
+              "items": {
+                "enum": [
+                  "EXPLAINS_API",
+                  "CITES_SAMPLE",
+                  "DESCRIBES_SAMPLE",
+                  "RELATED_EXPLANATION"
+                ]
+              },
+              "maxItems": 4
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "types": {
+              "items": {
+                "enum": [
+                  "EXTENDS_CLASS",
+                  "EXTENDS_INTERFACE",
+                  "IMPLEMENTS",
+                  "IMPLEMENTED_BY",
+                  "DIRECT_SUBCLASS",
+                  "RETURN_TYPE",
+                  "PARAMETER_TYPE",
+                  "THROWS_TYPE",
+                  "FIELD_TYPE",
+                  "CONSTRUCTOR_PARAMETER_TYPE",
+                  "OVERRIDES",
+                  "SPECIFIED_BY",
+                  "SEE_ALSO",
+                  "WORKFLOW_REQUIRES",
+                  "USES_TYPE",
+                  "CONSTRUCTS",
+                  "CALLS"
+                ]
+              }
             }
           }
         }

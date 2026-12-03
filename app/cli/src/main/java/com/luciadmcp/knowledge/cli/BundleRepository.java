@@ -40,17 +40,20 @@ public final class BundleRepository {
     public Path publish(PipelineResult result) {
         if(result.aborted() || result.failures().stream().anyMatch(f->f.severity().name().equals("BUILD_INVALIDATING")))throw invalid("BUILD_INVALIDATING_OUTCOME");
         var context=result.buildContext();var destination=bundle(context.sdkVersion(),context.buildId());
-        if(Files.exists(destination)) { try(var handle=scoped(admit(destination,BuildValidator.Operation.CLI),context.sdkVersion(),context.buildId())) { return destination; } }
+        if(Files.exists(destination)) { try(var handle=scoped(admit(destination,BuildValidator.Operation.CLI,false),context.sdkVersion(),context.buildId())) { return destination; } }
         Path temporary=config.indexRoot().resolve(".publishing").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(temporary);
             Files.copy(context.catalogDbPath(),temporary.resolve("catalog.sqlite"));
             copyTree(context.lexicalIndexPath(),temporary.resolve("lexical-index"));
+            String approved=com.luciadmcp.knowledge.cli.preparation.ApprovedAnalysis.DIRECTORY;
+            if(result.manifest().capabilities().contains(IndexManifest.EXPLANATIONS))
+                copyTree(context.stagingDir().resolve(approved),temporary.resolve(approved));
             Path report=context.stagingDir().getParent().getParent().resolve(context.buildId()).resolve("ingestion-report.json");
             Files.copy(report,temporary.resolve("ingestion-report.json"));
             Files.write(temporary.resolve("manifest.json"),Wire.bytes(result.manifest()));
             Files.write(temporary.resolve("bundle.json"),Wire.bytes(map("bundleVersion",1,"assets",inventory(temporary))));
-            try(var candidate=admit(temporary,BuildValidator.Operation.CLI)) { }
+            try(var candidate=admit(temporary,BuildValidator.Operation.CLI,false)) { }
             Files.createDirectories(destination.getParent());
             Files.move(temporary,destination,StandardCopyOption.ATOMIC_MOVE);
             return destination;
@@ -85,6 +88,10 @@ public final class BundleRepository {
         if(!handle.manifest.sdkVersion().equals(sdk) || !handle.manifest.buildId().equals(build)) { handle.close();throw invalid("INVALID_SCOPE"); }return handle;
     }
     public Handle admit(Path directory,BuildValidator.Operation operation) {
+        return admit(directory,operation,true);
+    }
+
+    private Handle admit(Path directory,BuildValidator.Operation operation,boolean allowLegacySampleCardLabels) {
         SqliteSymbolSource source=null;LuceneLexicalIndex index=null;SqliteRelationshipStore graph=null;
         try {
             if(!Files.isDirectory(directory) || Files.isSymbolicLink(directory))throw invalid("BUNDLE_UNAVAILABLE");
@@ -92,7 +99,8 @@ public final class BundleRepository {
             if(seal.size()!=2 || seal.path("bundleVersion").asInt()!=1 || !seal.path("assets").equals(Wire.JSON.valueToTree(inventory(directory))))throw invalid("BUNDLE_INTEGRITY");
             var manifestNode=read(directory.resolve("manifest.json"),65536);Wire.validate("manifest",manifestNode);
             IndexManifest manifest=Wire.JSON.treeToValue(manifestNode,IndexManifest.class);
-            if(!manifest.capabilities().equals(IndexManifest.withDocumentation(manifest.buildId(),manifest.sdkVersion(),manifest.toolchainFingerprint()).capabilities()) || !ContractVersions.PROFILE.equals(manifest.profile()) || !ContentHashes.runtimeFingerprint().equals(manifest.runtimeDigest())
+            boolean explanations=manifest.capabilities().contains(IndexManifest.EXPLANATIONS);
+            if(!manifest.capabilities().equals(IndexManifest.withDocumentation(manifest.buildId(),manifest.sdkVersion(),manifest.toolchainFingerprint(),explanations).capabilities()) || !ContractVersions.PROFILE.equals(manifest.profile()) || !ContentHashes.runtimeFingerprint().equals(manifest.runtimeDigest())
                 || !ContentHashes.recipeFingerprint(ContractVersions.PROFILE,List.of()).equals(manifest.recipeDigest())
                 || !manifest.buildId().equals("b-"+manifest.inputDigest()))throw invalid("INCOMPATIBLE_PROFILE");
             var report=read(directory.resolve("ingestion-report.json"),Wire.MAX_REPORT_BYTES);Wire.validate("ingestion-report",report);
@@ -108,6 +116,9 @@ public final class BundleRepository {
             source=new SqliteSymbolSource(directory.resolve("catalog.sqlite"),operation);source.verifyManifest(manifest);
             index=new LuceneLexicalIndex(directory.resolve("lexical-index"),LexicalIndex.Binding.of(source));index.verifyIntegrity();
             graph=new SqliteRelationshipStore(directory.resolve("catalog.sqlite"),manifest.buildId(),new RelationshipScope(manifest.sdkVersion()),key);
+            com.luciadmcp.knowledge.cli.preparation.ExplanationCompiler.verify(
+                    directory.resolve(com.luciadmcp.knowledge.cli.preparation.ApprovedAnalysis.DIRECTORY),
+                    explanations,source,allowLegacySampleCardLabels);
             boolean complete=report.path("completion").asText().equals("COMPLETE_FOR_PROFILE");
             var status=new ReadTools.Status(operation==BuildValidator.Operation.CLI?"VALIDATED":"ACTIVE",manifest,report);
             return new Handle(directory,manifest,source,index,graph,new ReadTools(source,source,index,graph,status,key,complete,

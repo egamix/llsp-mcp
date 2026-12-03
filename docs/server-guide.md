@@ -55,9 +55,30 @@ cli ingest --javadoc "<install>/docs/reference/LuciadLightspeed" --samples "<ins
   becomes a searchable guide record citing its path, heading anchor and section; Javadoc links and
   Luciad names in it that resolve to one catalog record become `SEE_ALSO` links. Without the
   allowlist file no guide is read; the report says so. Pass an empty folder to skip guides.
+  To include the official sample descriptions, copy the SDK's `docs/samples.html` to the same
+  relative path under this folder and allowlist `docs/samples.html`. Each sample card becomes a
+  searchable guide with its original file and line range.
 - `--out`: a staging folder outside every input folder.
 - `--sdk-version`: the version label stored with every record and shown in citations. Use the same
   label for preparation, ingestion, publication, and activation.
+
+### Include an approved explanation batch
+
+Review the proposed claims and their cited lines before publication. Record the authorized
+owner's decision in an [analysis approval](contracts/analysis-approval.schema.json) with version
+`analysis-approval/1` and the exact `owner`, `outputDigest`, `contextDigest` and `evidenceDigest`.
+Supply the frozen context directory, package and approval together.
+
+```powershell
+cli ingest --javadoc "<install>/docs/reference/LuciadLightspeed" --samples "<install>/samples/src" --guides <guides-dir> --out <staging-dir> --sdk-version 2024.0 --analysis-context <frozen-context-dir> --analysis-package <package.json> --analysis-approval <approval.json>
+```
+
+Stage the SDK's HTML articles and converted Markdown decks under that one guide root, and
+allowlist both sets. Preserve the decks' paths relative to the frozen guide root. The Java
+citations use paths relative to `samples/src`. The compiler checks every cited range against
+the frozen bytes and the staged documentation. It uses the staged Javadoc catalog for exact
+API links. Ambiguous and unresolved mentions remain available as cited notes in `get_record`.
+An invalid or ungrounded batch aborts staging before publication.
 
 A full LuciadLightspeed SDK (about 17,600 pages and 2,000 sample files) takes 20–30 minutes.
 Problems in individual pages or samples, such as members without a description or a sample that
@@ -79,8 +100,8 @@ cli serve
 - `publish-staged` checks the build and copies it into `indexRoot` as an immutable bundle. Run
   `cli validate 2024.0 <buildId>` to re-check a published bundle at any time.
 - `activate` points the server at that bundle.
-- Use a compatible runtime to publish, activate, and serve the build. The active pointer
-  changes after bundle admission succeeds.
+- The current runtime uses storage schema 5. Rebuild schema 4 bundles before serving them with
+  this runtime. The active pointer changes after bundle admission succeeds.
 - `serve` prints `Luciad MCP listening at http://127.0.0.1:8766/mcp` when ready. On a full SDK,
   startup takes about a minute while it validates the bundle. Logs go to stderr.
 
@@ -97,10 +118,25 @@ other `Host`/`Origin` headers). Run one server per port.
 `cli query <tool> '<json>'` runs one tool call against the active build, the same as an agent would:
 
 ```powershell
-cli query index_status '{"contractVersion":"read-tools/2"}'
-cli query search_knowledge '{"contractVersion":"read-tools/2","query":"dashed line style"}'
-cli query resolve_symbol '{"contractVersion":"read-tools/2","symbol":"TLspShapeLayerBuilder"}'
+cli query index_status '{"contractVersion":"read-tools/3"}'
+cli query search_knowledge '{"contractVersion":"read-tools/3","query":"custom styler","kinds":["DERIVED_EXPLANATION"]}'
+cli query resolve_symbol '{"contractVersion":"read-tools/3","symbol":"TLspShapeLayerBuilder"}'
+cli query get_relationships '{"contractVersion":"read-tools/3","seed":"TLspShapeLayerBuilder","family":"CONTEXTUAL","direction":"IN","types":["EXPLAINS_API"]}'
 ```
+
+Fetch an explanation ID with `get_record` and `includeContent: true` to read the explanation,
+the retained source excerpts and their citations. Follow section links for individual claim
+and API-mention evidence. Converted deck citations include the original slide range and
+whether the cited lines contain speaker notes. Use the explanation's ID with `direction: "OUT"`
+and `family: "CONTEXTUAL"` to find exact API links and cited sample records.
+
+From an official sample description, use `family: "CONTEXTUAL"` with `direction: "OUT"` to
+follow `DESCRIBES_SAMPLE` to its Java entry point or `RELATED_EXPLANATION` to an approved AI
+explanation that cites the sample. Use `direction: "IN"` from either target to find the
+official description. Fetch the Java record to read its authored Javadoc and source.
+
+Existing agents can continue to use `read-tools/2` for source records and SDK links.
+Use `read-tools/3` for approved explanations and contextual links.
 
 Each `query` validates the bundle first, so on a full SDK it takes about a minute; use a connected
 agent for interactive testing. In Windows PowerShell 5.1, passing JSON with double quotes to a
@@ -122,7 +158,8 @@ to include allowlisted HTML and Markdown guides, or omit `--samples` for guides 
 The command saves a digest-named bundle containing the manifest and frozen sources. The configuration
 reachability profile retains eligible XML, CFG and properties from `samples/resources/samples`.
 Reprepare older bundles to retain the new per-application shared helper and configuration selection.
-[Configuration verification](../_bmad-output/implementation-artifacts/verification/PRE-3-9-LUCY-CONFIGURATION.md) See [grouping and partial coverage](contracts/contextual-preparation.md#grouping-profiles-and-partial-coverage)
+[Configuration verification](../_bmad-output/implementation-artifacts/verification/PRE-3-9-LUCY-CONFIGURATION.md).
+See [grouping and partial coverage](contracts/contextual-preparation.md#grouping-profiles-and-partial-coverage)
 for supported inputs and bounds. Use the [agent handoff](agent-analysis-instructions.md) to save
 `selection.json` and `recipe.txt` and write a draft from those sources.
 
@@ -143,7 +180,8 @@ is never overwritten. A simultaneous acceptance in the same output directory ret
 `OUTPUT_BUSY`; retry after it finishes. A crash can leave `.accept-analysis.lock`; after verifying
 that no acceptance is running, remove only that lock before retrying.
 
-A saved candidate is input for offline grounding checks. Publishing reviewed explanations is Work Item 3.10. See the
+A saved candidate is input for offline grounding checks. After checking a batch and recording
+approval, [include it during ingestion](#include-an-approved-explanation-batch). See the
 [preparation contract](contracts/contextual-preparation.md#accept-an-agent-draft-story-38) for an
 executable synthetic example.
 

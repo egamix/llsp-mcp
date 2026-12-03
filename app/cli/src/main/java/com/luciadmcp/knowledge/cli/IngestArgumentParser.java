@@ -35,6 +35,9 @@ public final class IngestArgumentParser {
     static final String OPT_TRAININGS = "--trainings";
     static final String OPT_FAILURE_POLICY = "--failure-policy";
     static final String OPT_SDK_VERSION = "--sdk-version";
+    static final String OPT_ANALYSIS_CONTEXT = "--analysis-context";
+    static final String OPT_ANALYSIS_PACKAGE = "--analysis-package";
+    static final String OPT_ANALYSIS_APPROVAL = "--analysis-approval";
 
     static final String POLICY_FAIL_FAST = "fail-fast";
     static final String POLICY_COLLECT_AND_CONTINUE = "collect-and-continue";
@@ -62,7 +65,7 @@ public final class IngestArgumentParser {
                             CliErrorCode.UNKNOWN_OPTION,
                             "unknown option; ingest accepts only "
                                     + "--javadoc, --samples, --guides, --model, --out, --trainings, "
-                                    + "--failure-policy, --sdk-version",
+                                    + "--failure-policy, --sdk-version, --analysis-context, --analysis-package, --analysis-approval",
                             token));
                 }
                 throw new CliException(CliError.of(
@@ -102,14 +105,20 @@ public final class IngestArgumentParser {
         Optional<String> sdkVersion = parseSdkVersion(values.get(OPT_SDK_VERSION));
         FailurePolicy policy = parsePolicy(values.get(OPT_FAILURE_POLICY));
 
+        Optional<IngestArguments.AnalysisInputs> analysis = Optional.empty();
+        if (values.containsKey(OPT_ANALYSIS_CONTEXT) || values.containsKey(OPT_ANALYSIS_PACKAGE)
+                || values.containsKey(OPT_ANALYSIS_APPROVAL)) {
+            analysis = Optional.of(new IngestArguments.AnalysisInputs(required(values, OPT_ANALYSIS_CONTEXT),
+                    required(values, OPT_ANALYSIS_PACKAGE), required(values, OPT_ANALYSIS_APPROVAL)));
+        }
         return new IngestInvocation(
-                new IngestArguments(javadoc, samples, guides, model, out, trainings, sdkVersion), policy);
+                new IngestArguments(javadoc, samples, guides, model, out, trainings, sdkVersion, analysis), policy);
     }
 
     private static boolean isKnownOption(String token) {
         return switch (token) {
             case OPT_JAVADOC, OPT_SAMPLES, OPT_GUIDES, OPT_MODEL, OPT_OUT, OPT_TRAININGS,
-                    OPT_FAILURE_POLICY, OPT_SDK_VERSION -> true;
+                    OPT_FAILURE_POLICY, OPT_SDK_VERSION, OPT_ANALYSIS_CONTEXT, OPT_ANALYSIS_PACKAGE, OPT_ANALYSIS_APPROVAL -> true;
             default -> false;
         };
     }

@@ -1,5 +1,19 @@
 # Contract changes
 
+## 2026-12-03 — Official sample descriptions
+
+The `CONTEXTUAL` family also supports `DESCRIBES_SAMPLE` from an official sample description
+to its Java entry point and `RELATED_EXPLANATION` to an approved explanation associated with
+its cited Java source. Both edge types support incoming and outgoing traversal.
+
+## 2026-12-02 — Approved explanations (Story 3.10)
+
+Storage schema 5, runtime `catalog-runtime/5` and ingestion recipe `javadoc-lexical/5` add version-scoped `EXPLANATION` records of kind `DERIVED_EXPLANATION`. The `explanation/1` record identity binds the SDK, package digest and claim ID. The `explanation-citation/1` section extension preserves the frozen source ID and SHA-256, inclusive source lines, original page or slide range when available, and notes coverage. Existing documentation sections retain their content hashes.
+
+An explanation build advertises `approved-explanations` and retains the `analysis-package/1` output, its `analysis-approval/1` owner decision, and the frozen evidence needed for offline admission. The approval binds the output, context and evidence digests. Ingestion and immutable bundle admission recheck grounding, staged source identity, explanation content and exact edges.
+
+`read-tools/3` exposes explanations through the six existing tools. `search_knowledge` accepts `DERIVED_EXPLANATION`, `get_record` returns paged explanation and citation sections, and `get_relationships` adds the `CONTEXTUAL` family with `EXPLAINS_API` and `CITES_SAMPLE`. The existing `SDK` family keeps its established edge vocabulary. Clients can still request `read-tools/2` for source records and the SDK graph. Schema 5 builds require the updated runtime.
+
 ## 2026-11-07 — Grounding report, analysis status and guides in context bundles (Story 3.9; technical review pending)
 
 New offline preparation formats, outside every runtime contract: `grounding-report/1` (a sidecar `<package-digest>.grounding.json` beside each saved candidate, per-claim verdicts `GROUNDED|WITHHELD|INCOMPLETE`, mention statuses `EXACT|AMBIGUOUS|UNRESOLVED|INCOMPLETE|UNSUPPORTED`, guide section/page/slide/notes context and per-unit `sourcesDigest` over domain `analysis-unit-sources/1`) and `analysis-status/1` (read-only per-unit `COVERED|STALE|MISSING` ledger). `prepare-context --guides` adds allowlisted Markdown decks and HTML articles to a bundle: combined profile `<sample profile>+converted-guides/1`, recipe domain `context-recipe-combined/1`; guide recipes add `html-article/1` only when HTML is retained. `context/1`, `analysis-package/1`, `analysis-draft/1`, their digests and fixture known answers are unchanged; samples-only and Markdown-only guide bundles keep their identities. The six MCP tools, runtime schema and identity are unchanged. See [contextual preparation](contextual-preparation.md#grounding-check-story-39).

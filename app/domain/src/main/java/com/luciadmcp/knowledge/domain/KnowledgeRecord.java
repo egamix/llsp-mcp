@@ -9,8 +9,8 @@ public record KnowledgeRecord(String id, String sdkVersion, RecordType recordTyp
     public KnowledgeRecord(String id,String sdkVersion,RecordType recordType,KnowledgeKind knowledgeKind,Optional<SymbolCoordinate> symbol,SourceLocator locator,Governance governance,Applicability applicability) {
         this(id,sdkVersion,recordType,knowledgeKind,symbol,locator,governance,applicability,Optional.empty());
     }
-    public enum RecordType { API, NARRATIVE, RECIPE, PRACTICE, EXAMPLE, GUIDE }
-    public enum KnowledgeKind { AUTHORITATIVE_FACT, EXPERT_APPROVED_PRACTICE, RECIPE, CANDIDATE_LEARNING }
+    public enum RecordType { API, NARRATIVE, RECIPE, PRACTICE, EXAMPLE, GUIDE, EXPLANATION }
+    public enum KnowledgeKind { AUTHORITATIVE_FACT, EXPERT_APPROVED_PRACTICE, RECIPE, CANDIDATE_LEARNING, DERIVED_EXPLANATION }
     public enum Approval { CANDIDATE, APPROVED }
     public record Governance(Approval approval, String owner, String provenance, String approvalEvidence) {
         public Governance { if (approval == null || owner == null || provenance == null || approvalEvidence == null) throw new IllegalArgumentException("governance required"); }
@@ -42,5 +42,8 @@ public record KnowledgeRecord(String id, String sdkVersion, RecordType recordTyp
     }
     public static String narrativeId(String sdkVersion, String relativePath, String narrativeKind) {
         return ContentHashes.digest("narrative/1", List.of("LuciadLightspeed", sdkVersion, relativePath, narrativeKind));
+    }
+    public static String explanationId(String sdkVersion, String outputDigest, String claimId) {
+        return ContentHashes.digest("explanation/1", List.of("LuciadLightspeed", sdkVersion, outputDigest, claimId));
     }
 }

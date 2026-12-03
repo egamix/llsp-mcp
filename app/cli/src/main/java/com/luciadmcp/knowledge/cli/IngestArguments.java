@@ -38,7 +38,15 @@ public record IngestArguments(
         Path model,
         Path out,
         Optional<Path> trainings,
-        Optional<String> sdkVersion) {
+        Optional<String> sdkVersion,
+        Optional<AnalysisInputs> analysis) {
+
+    public record AnalysisInputs(Path context, Path output, Path approval) {}
+
+    public IngestArguments(Path javadoc, Path samples, Path guides, Path model, Path out,
+            Optional<Path> trainings, Optional<String> sdkVersion) {
+        this(javadoc, samples, guides, model, out, trainings, sdkVersion, Optional.empty());
+    }
 
     public IngestArguments {
         if (javadoc == null || samples == null || guides == null || model == null || out == null) {
@@ -46,5 +54,6 @@ public record IngestArguments(
         }
         trainings = trainings == null ? Optional.empty() : trainings;
         sdkVersion = sdkVersion == null ? Optional.empty() : sdkVersion;
+        analysis = analysis == null ? Optional.empty() : analysis;
     }
 }

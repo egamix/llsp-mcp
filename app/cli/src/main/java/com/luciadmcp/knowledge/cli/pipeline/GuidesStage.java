@@ -44,11 +44,15 @@ public final class GuidesStage implements Stage {
     }
 
     @Override public void execute(BuildContext context, Consumer<StageFailure> failures) {
+        stage(context, failures);
+    }
+
+    List<GuideSection> stage(BuildContext context, Consumer<StageFailure> failures) {
         List<Path> files = guides != null && Files.isDirectory(guides) ? SourceAdmission.enumerate(guides) : List.of();
         Path allowlistFile = guides == null ? null : guides.resolve(GuideAllowlist.FILE);
         if (allowlistFile == null || !Files.isRegularFile(allowlistFile)) {
             new GuidesReport("NOT_FOUND", 0, files.size(), List.of()).write(context);
-            return;
+            return List.of();
         }
         GuideAllowlist allowlist;
         try {
@@ -69,11 +73,11 @@ public final class GuidesStage implements Stage {
             if (GuideAllowlist.isGuideFile(relative) && allowlist.matches(relative)) selected.add(file); else skipped++;
         }
         var entries = new ArrayList<GuidesReport.FileEntry>();
-        if (!selected.isEmpty()) {
-            var stored = store(context, selected, failures);
-            entries.addAll(link(context, stored, failures));
-        }
+        var stored = selected.isEmpty() ? List.<Stored>of() : store(context, selected, failures);
+        if (!stored.isEmpty()) entries.addAll(link(context, stored, failures));
         new GuidesReport("FOUND", allowlist.patternCount(), skipped, entries).write(context);
+        return stored.stream().flatMap(file -> file.sections().stream())
+                .filter(section -> section.sampleLauncher().isPresent()).toList();
     }
 
     private List<Stored> store(BuildContext context, List<Path> selected, Consumer<StageFailure> failures) {

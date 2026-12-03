@@ -12,32 +12,36 @@ Luciad's API is large (100k+ members) and changes between versions. Do not write
 class or method names from memory. Look them up with the `luciad` MCP tools, base the answer
 or code on what they return, and cite it.
 
-Every request must include `"contractVersion": "read-tools/2"`.
+Use `"contractVersion": "read-tools/3"` for the requests below. If the server advertises only
+`read-tools/2`, use that version for SDK documentation, sample and guide lookups. Check
+`index_status` for the active build's `approved-explanations` capability.
 
 ## Tools
 
 | Tool | Use it to | Minimal request |
 |---|---|---|
-| `search_knowledge` | Find API docs, samples, guides and decks for a task or keyword | `{"contractVersion":"read-tools/2","query":"dashed line style"}` |
-| `resolve_symbol` | Turn a name into the exact type/member, with overloads | `{"contractVersion":"read-tools/2","symbol":"TLspShapeLayerBuilder"}` |
-| `get_record` | Read saved documentation, code or guide sections for record IDs | `{"contractVersion":"read-tools/2","recordIds":["<id>"],"includeContent":true}` |
-| `get_relationships` | Supertypes, implementations, param/return types; sample code using an API | `{"contractVersion":"read-tools/2","seed":"ILcdModel","direction":"IN"}` |
-| `check_symbols` | Verify up to 50 names at once before presenting code | `{"contractVersion":"read-tools/2","symbols":["ILcdShape#contains2D(double,double)"]}` |
-| `index_status` | Which SDK version and build the answers come from | `{"contractVersion":"read-tools/2"}` |
+| `search_knowledge` | Find API docs, samples, guides, decks and approved explanations | `{"contractVersion":"read-tools/3","query":"dashed line style"}` |
+| `resolve_symbol` | Turn a name into the exact type/member, with overloads | `{"contractVersion":"read-tools/3","symbol":"TLspShapeLayerBuilder"}` |
+| `get_record` | Read saved documentation, code, explanations and evidence for record IDs | `{"contractVersion":"read-tools/3","recordIds":["<id>"],"includeContent":true}` |
+| `get_relationships` | SDK structure, sample usage and approved explanation links | `{"contractVersion":"read-tools/3","seed":"ILcdModel","direction":"IN"}` |
+| `check_symbols` | Verify up to 50 names at once before presenting code | `{"contractVersion":"read-tools/3","symbols":["ILcdShape#contains2D(double,double)"]}` |
+| `index_status` | Which SDK version and build the answers come from | `{"contractVersion":"read-tools/3"}` |
 
 Full request fields, response shapes and limits: [references/tools.md](references/tools.md).
 
-Available content depends on the active build; do not assume samples or guides are present.
+The active build determines which samples, guides and approved explanations are available.
 
 ## Workflows
 
 **Answer "how do I …" / write code**
 1. `search_knowledge` with the task in plain words. Results mix `API` records (Javadoc),
    `EXAMPLE` records (shipped sample methods and classes) and `GUIDE` records (one section of a
-   selected SDK guide article or converted training deck).
+   selected SDK guide article or converted training deck), plus `EXPLANATION` records when the
+   active build includes a reviewed batch.
 2. Batch `get_record` with `includeContent: true` on the 2–5 most relevant IDs. Sample records
    contain real code in a `CODE` block; API records contain the signature and description;
    guide records contain the section's prose, lists, tables, notes and code in source order.
+   Explanation records include the reviewed claim, mention status and cited source excerpts.
 3. Use `resolve_symbol` when you need signature discovery or disambiguation beyond the fetched
    evidence. For overloaded methods pick the overload from the returned candidates; never guess.
 4. Optional: `get_relationships` from the main type to find what it extends, what
@@ -62,6 +66,16 @@ Available content depends on the active build; do not assume samples or guides a
   Guides that mention a type: seed = the type, `"direction":"IN"`, `"types":["SEE_ALSO"]`.
 - Only guide sections chosen for the build are ingested; a missing guide hit is not proof the
   SDK documentation says nothing on the topic.
+
+**Find an approved explanation**
+
+- Search by topic with `"kinds":["DERIVED_EXPLANATION"]`. From a known API, call
+  `get_relationships` with `"family":"CONTEXTUAL"`, `"direction":"IN"` and
+  `"types":["EXPLAINS_API"]`.
+- Fetch matching explanation IDs with `get_record` and `includeContent: true`. Cite the
+  original sources the claim relies on. Treat ambiguous or unresolved mentions as unverified.
+- From an explanation ID use the `CONTEXTUAL` family with `direction: "OUT"` to find its
+  exact API links and cited sample records. Use `get_record` on the returned record IDs.
 
 **Use guide or training material**
 

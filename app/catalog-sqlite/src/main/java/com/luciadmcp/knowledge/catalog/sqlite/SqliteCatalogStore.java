@@ -211,6 +211,12 @@ public final class SqliteCatalogStore implements CatalogStore {
         }
         return records;
     }
+    private static boolean validCapabilities(String buildId, String sdk, String digest) {
+        return new com.luciadmcp.knowledge.domain.IndexManifest(buildId,sdk,"validation").capabilityFingerprint().equals(digest)
+                || com.luciadmcp.knowledge.domain.IndexManifest.withDocumentation(buildId,sdk,"validation").capabilityFingerprint().equals(digest)
+                || com.luciadmcp.knowledge.domain.IndexManifest.withDocumentation(buildId,sdk,"validation",true).capabilityFingerprint().equals(digest);
+    }
+
     static com.luciadmcp.knowledge.domain.BuildValidator.Result validatePersisted(Connection db,
             com.luciadmcp.knowledge.domain.BuildValidator validator, com.luciadmcp.knowledge.domain.BuildValidator.Operation operation,
             String buildId,String sdkVersion) throws SQLException {
@@ -242,7 +248,7 @@ public final class SqliteCatalogStore implements CatalogStore {
                 else {
                     if(!buildId.equals(r.getString(1)) || !buildId.equals("b-"+r.getString(5))) reasons.add(com.luciadmcp.knowledge.domain.BuildValidator.Reason.INVALID_IDENTITY);
                     if(!"LuciadLightspeed".equals(r.getString(2)) || !sdkVersion.equals(r.getString(3))) reasons.add(com.luciadmcp.knowledge.domain.BuildValidator.Reason.INVALID_SCOPE);
-                    if(!com.luciadmcp.knowledge.domain.ContractVersions.PROFILE.equals(r.getString(4)) || !com.luciadmcp.knowledge.domain.ContentHashes.recipeFingerprint(com.luciadmcp.knowledge.domain.ContractVersions.PROFILE,java.util.List.of()).equals(r.getString(6)) || (!com.luciadmcp.knowledge.domain.ContentHashes.digest("capabilities/1",java.util.List.of("api-documentation","catalog","narrative-documentation","relationships","structured-documentation")).equals(r.getString(8)) && !com.luciadmcp.knowledge.domain.ContentHashes.digest("capabilities/1",java.util.List.of("catalog","relationships")).equals(r.getString(8)))) reasons.add(com.luciadmcp.knowledge.domain.BuildValidator.Reason.INCOMPATIBLE_RUNTIME);
+                    if(!com.luciadmcp.knowledge.domain.ContractVersions.PROFILE.equals(r.getString(4)) || !com.luciadmcp.knowledge.domain.ContentHashes.recipeFingerprint(com.luciadmcp.knowledge.domain.ContractVersions.PROFILE,java.util.List.of()).equals(r.getString(6)) || !validCapabilities(buildId,sdkVersion,r.getString(8))) reasons.add(com.luciadmcp.knowledge.domain.BuildValidator.Reason.INCOMPATIBLE_RUNTIME);
                     if(!runtime.equals(r.getString(7))) reasons.add(com.luciadmcp.knowledge.domain.BuildValidator.Reason.INCOMPATIBLE_RUNTIME);
                     if(!"[]".equals(r.getString(9))) reasons.add(com.luciadmcp.knowledge.domain.BuildValidator.Reason.BUILD_INVALIDATING_OUTCOME);
                     if(r.next()) reasons.add(com.luciadmcp.knowledge.domain.BuildValidator.Reason.INVALID_IDENTITY);
@@ -257,9 +263,17 @@ public final class SqliteCatalogStore implements CatalogStore {
             java.util.Set<String> recordIds=records.stream().map(com.luciadmcp.knowledge.domain.StoredCatalogRecord::recordId).collect(java.util.stream.Collectors.toSet());
             // Story 3.2: example records may be the source of USES_TYPE/CONSTRUCTS/CALLS edges, and only of those.
             // Story 3.5: guide records may be the source of SEE_ALSO edges, and only of those.
-            java.util.Set<String> exampleIds=new java.util.HashSet<>(),guideIds=new java.util.HashSet<>();
-            try(ResultSet r=statement.executeQuery("SELECT record_id,record_type FROM knowledge_records WHERE record_type IN ('EXAMPLE','GUIDE') LIMIT "+(com.luciadmcp.knowledge.domain.StandardBuildValidator.MAX_RECORDS+1))) {
-                while(r.next()) { if(exampleIds.size()+guideIds.size()>=com.luciadmcp.knowledge.domain.StandardBuildValidator.MAX_RECORDS) throw new IllegalStateException("WORK_LIMIT: example records");("GUIDE".equals(r.getString(2))?guideIds:exampleIds).add(r.getString(1)); }
+            java.util.Set<String> exampleIds=new java.util.HashSet<>(),guideIds=new java.util.HashSet<>(),explanationIds=new java.util.HashSet<>();
+            try(ResultSet r=statement.executeQuery("SELECT record_id,record_type FROM knowledge_records WHERE record_type IN ('EXAMPLE','GUIDE','EXPLANATION') LIMIT "+(com.luciadmcp.knowledge.domain.StandardBuildValidator.MAX_RECORDS+1))) {
+                while(r.next()) {
+                    if(exampleIds.size()+guideIds.size()+explanationIds.size()>=com.luciadmcp.knowledge.domain.StandardBuildValidator.MAX_RECORDS)
+                        throw new IllegalStateException("WORK_LIMIT: content records");
+                    switch(r.getString(2)) {
+                        case "GUIDE" -> guideIds.add(r.getString(1));
+                        case "EXPLANATION" -> explanationIds.add(r.getString(1));
+                        default -> exampleIds.add(r.getString(1));
+                    }
+                }
             }
             int count=0;long bytes=0;
             try(ResultSet r=statement.executeQuery("SELECT octet_length(edge_id),octet_length(sdk_version),octet_length(source_id),octet_length(type),octet_length(target_id),octet_length(evidence) FROM edges LIMIT "+(com.luciadmcp.knowledge.domain.StandardBuildValidator.MAX_DEPENDENCIES+1))) {
@@ -274,8 +288,15 @@ public final class SqliteCatalogStore implements CatalogStore {
                         boolean exampleSource=exampleIds.contains(r.getString(3));
                         boolean guideSource=guideIds.contains(r.getString(3));
                         boolean source=exampleSource ? com.luciadmcp.knowledge.domain.RelationshipStore.EXAMPLE_TYPES.contains(type) && !r.getString(6).isEmpty()
-                                : guideSource ? com.luciadmcp.knowledge.domain.RelationshipStore.GUIDE_TYPES.contains(type) && !r.getString(6).isEmpty() : recordIds.contains(r.getString(3));
-                        if(!id.equals(r.getString(1)) || !source || !recordIds.contains(r.getString(5))) reasons.add(com.luciadmcp.knowledge.domain.BuildValidator.Reason.INVALID_IDENTITY);
+                                : guideSource ? com.luciadmcp.knowledge.domain.RelationshipStore.GUIDE_TYPES.contains(type) && !r.getString(6).isEmpty()
+                                 : explanationIds.contains(r.getString(3)) ? com.luciadmcp.knowledge.domain.RelationshipStore.EXPLANATION_TYPES.contains(type) && !r.getString(6).isEmpty()
+                                : !type.contextual() && recordIds.contains(r.getString(3));
+                        boolean target = switch (type) {
+                            case CITES_SAMPLE, DESCRIBES_SAMPLE -> exampleIds.contains(r.getString(5));
+                            case RELATED_EXPLANATION -> explanationIds.contains(r.getString(5));
+                            default -> recordIds.contains(r.getString(5));
+                        };
+                        if(!id.equals(r.getString(1)) || !source || !target) reasons.add(com.luciadmcp.knowledge.domain.BuildValidator.Reason.INVALID_IDENTITY);
                     } catch(IllegalArgumentException e) { reasons.add(com.luciadmcp.knowledge.domain.BuildValidator.Reason.INVALID_IDENTITY); }
                 }
             }

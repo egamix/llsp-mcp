@@ -21,6 +21,10 @@ or slides. Serving runs offline.
 - **HTML guides and tutorials** go in through the guide allowlist. This includes all 929 Lightspeed
   articles.
 - **Markdown guides** go in through the guide allowlist.
+- **Official sample descriptions** from `docs/samples.html` are searchable and linked to their
+  Java entry points and approved explanations that cite them.
+- **Approved AI-written explanations** go in with their frozen sources and approval record.
+  Coding agents can search them and follow citations and two-way links to the exact APIs.
 - **Sample configuration files** (`.cfg`, `.xml`, `.properties`) are retained during preparation as
   sample-analysis context only.
 
@@ -33,8 +37,6 @@ or slides. Serving runs offline.
 
 - **Team workflow recipes and engineering practices.** Their text can already go in as Markdown
   guides. Import as approved recipes or practices is still pending (3.3, 3.4, 3.6).
-- **Official sample descriptions and approved explanations.** Their publication and two-way
-  retrieval are under development on a separate branch.
 - **A resumable analysis run across the full corpus.** Commands prepare sources, accept drafts,
   check grounding, and report coverage. Work Item 3.11 coordinates the full workflow.
 - **SDK JARs and decompiled classes.** Ingestion is unsupported. Decompiled output is parked as a
@@ -45,9 +47,8 @@ or slides. Serving runs offline.
 ## Local development index snapshot
 
 The LuciadLightspeed 2024.0.07 development index was checked on 2026-12-03 against build
-`b-a8f8520e8e41…`. This was built and deployed from the separate sample descriptions branch.
-Its sample cards and published explanations are development results. For commands supported
-on `master`, see the [server guide](server-guide.md).
+`b-a8f8520e8e41…`. For the commands used to publish sample cards and explanations, see the
+[server guide](server-guide.md).
 
 | Material | What the configured build contains |
 |---|---|
@@ -86,8 +87,8 @@ establish membership before analysis. [Grouping evidence](../_bmad-output/implem
 
 ## Agreed order
 
-The first batch is live on the separate sample-publication branch. This order
-describes the milestones for bringing that workflow to `master`.
+The first batch is live in the configured development index. This order describes the MVP
+milestones from loading the source material to measuring the benefit for coding agents.
 
 **The MVP needs to help a coding agent complete a real Luciad task using the configured app.**
 Load the source material and publish the first batch of AI-written explanations before testing

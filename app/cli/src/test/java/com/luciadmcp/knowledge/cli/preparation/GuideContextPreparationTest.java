@@ -10,6 +10,34 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class GuideContextPreparationTest {
     @TempDir Path temp;
+
+    @Test void sampleCitationsUseTheMatchedCardRangeWithoutAnAnchor() throws Exception {
+        Path input = Files.createDirectory(temp.resolve("input"));
+        Files.createDirectory(input.resolve("docs"));
+        Files.writeString(input.resolve(GuideAllowlist.FILE), GuideExtractor.SAMPLE_PAGE_PATH + "\n");
+        Files.writeString(input.resolve(GuideExtractor.SAMPLE_PAGE_PATH), """
+                <div class="media"><div class="media-body">
+                <h4 class="media-heading">GeoJSON <small>samples.geojson.Main</small></h4>
+                <p>Write GeoJSON.</p>
+                </div></div>
+                <div class="media"><div class="media-body">
+                <h4 class="media-heading">Thematic mapping <small>samples.thematic.Main</small></h4>
+                <p>Apply population colors.</p>
+                </div></div>
+                """);
+        var store = new GuideContextPreparationService().prepare(input, "1", temp.resolve("contexts"));
+        var unit = store.context().units().getFirst();
+        var first = new PreparationContext.Evidence(unit.id(), unit.sourceHash(), 2, 4, unit.descriptor());
+        var second = new PreparationContext.Evidence(unit.id(), unit.sourceHash(), 6, 8, unit.descriptor());
+        var acrossCards = new PreparationContext.Evidence(unit.id(), unit.sourceHash(), 4, 6, unit.descriptor());
+        var guides = new GroundingCheckService.GuideIndex(store);
+        assertEquals("GeoJSON", GroundingCheckService.describe(unit, first, true, guides).section());
+        assertEquals("Thematic mapping", GroundingCheckService.describe(unit, second, true, guides).section());
+        assertNull(GroundingCheckService.describe(unit, acrossCards, true, guides).section());
+        assertEquals("GeoJSON", GroundingCheckService.describe(unit, second, true,
+                new GroundingCheckService.GuideIndex(store, true)).section());
+    }
+
     @Test void retainedMarkdownReopensWithoutOriginalsAndRejectsMissingOrAlteredEvidence() throws Exception {
         Path input=Files.createDirectory(temp.resolve("input"));
         Files.writeString(input.resolve(GuideAllowlist.FILE),"*.md\n");

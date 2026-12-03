@@ -39,7 +39,8 @@
           "catalog",
           "narrative-documentation",
           "relationships",
-          "structured-documentation"
+          "structured-documentation",
+          "approved-explanations"
         ]
       }
     },

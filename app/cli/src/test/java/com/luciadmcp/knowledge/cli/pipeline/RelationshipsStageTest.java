@@ -38,9 +38,8 @@ class RelationshipsStageTest {
 
     private static final String VERSION = "2024.0";
 
-    // The 13 structural types (everything except the example/workflow types out of scope for 2.5).
-    private static final Set<RelationshipType> STRUCTURAL = EnumSet.complementOf(
-            EnumSet.of(RelationshipType.USES_TYPE, RelationshipType.CONSTRUCTS, RelationshipType.CALLS, RelationshipType.WORKFLOW_REQUIRES));
+    // The 13 Javadoc structural types, ending with SEE_ALSO.
+    private static final Set<RelationshipType> STRUCTURAL = EnumSet.range(RelationshipType.EXTENDS_CLASS, RelationshipType.SEE_ALSO);
 
     // --- synthetic documented SDK tree (modern layout), all under com/example -----------------------
 

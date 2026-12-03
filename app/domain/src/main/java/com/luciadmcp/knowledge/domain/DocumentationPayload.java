@@ -38,9 +38,28 @@ public record DocumentationPayload(String recordId, String sourceHash, List<Sect
 
     }
 
-    public record Section(String id, String title, SourceLocator locator, List<Block> blocks) {
+    public record Citation(String sourceId, String sourceHash, String notes) {
+        public Citation {
+            if (sourceId == null || !sourceId.matches("s-[0-9a-f]{64}"))
+                throw new IllegalArgumentException("invalid citation source ID");
+            PreparationContext.hash(sourceHash);
+            if (!java.util.Set.of("none", "only", "some", "not-applicable").contains(notes))
+                throw new IllegalArgumentException("invalid notes coverage");
+        }
+    }
 
-        public Section { if (id == null || id.isBlank() || title == null || locator == null || blocks == null) throw new IllegalArgumentException("section fields required"); blocks = List.copyOf(blocks); }
+    public record Section(String id, String title, SourceLocator locator, List<Block> blocks,
+            java.util.Optional<Citation> citation) {
+        public Section(String id, String title, SourceLocator locator, List<Block> blocks) {
+            this(id, title, locator, blocks, java.util.Optional.empty());
+        }
+        public Section {
+            if (id == null || id.isBlank() || title == null || locator == null || blocks == null || citation == null)
+                throw new IllegalArgumentException("section fields required");
+            if (citation.isPresent() && (locator.kind() != SourceLocator.Kind.SOURCE || locator.lines().isEmpty()))
+                throw new IllegalArgumentException("citation requires source lines");
+            blocks = List.copyOf(blocks);
+        }
 
     }
 
@@ -108,6 +127,7 @@ public record DocumentationPayload(String recordId, String sourceHash, List<Sect
                 for (Link l : b.links()) { fields.add(l.label()); fields.add(l.originalTarget()); fields.add(l.sdkVersion()); locatorFields(fields, l.locator()); }
 
             }
+            s.citation().ifPresent(c -> fields.addAll(List.of("explanation-citation/1", c.sourceId(), c.sourceHash(), c.notes())));
 
         }
 

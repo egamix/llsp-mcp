@@ -5,15 +5,21 @@ import java.util.Set;
 
 /** Query scope is supplied by a trusted, immutable-build store handle before seed lookup. */
 public record TraversalRequest(String seedKey, Mode mode, Direction direction,
-        Set<RelationshipType> types, TraversalLimits limits, String continuation) {
+        Set<RelationshipType> types, TraversalLimits limits, String continuation, boolean contextual) {
     public enum Mode { DIRECT, RECURSIVE }
     public enum Direction { OUT, IN, BOTH }
     public TraversalRequest(String seedKey) { this(seedKey, null, null, null, null, null); }
+    public TraversalRequest(String seedKey, Mode mode, Direction direction, Set<RelationshipType> types,
+            TraversalLimits limits, String continuation) {
+        this(seedKey, mode, direction, types, limits, continuation, false);
+    }
     public TraversalRequest {
         boundedText(seedKey);
         mode = mode == null ? Mode.DIRECT : mode;
         direction = direction == null ? Direction.OUT : direction;
         types = types == null ? Set.of() : Set.copyOf(types);
+        if (types.stream().anyMatch(type -> type.contextual() != contextual))
+            throw new IllegalArgumentException("relationship type outside family");
         limits = limits == null ? TraversalLimits.DEFAULT : limits;
         if (mode == Mode.DIRECT && limits.depth() != 1) limits = new TraversalLimits(1,
                 limits.visitedNodes(), limits.adjacencyRows(), limits.resultItems(), limits.pageItems(),

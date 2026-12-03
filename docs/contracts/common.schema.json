@@ -264,6 +264,9 @@
               "type": "null"
             }
           ]
+        },
+        "sourceEvidence": {
+          "$ref": "#/$defs/sourceEvidence"
         }
       },
       "required": [
@@ -290,7 +293,8 @@
             "RECIPE",
             "PRACTICE",
             "EXAMPLE",
-            "GUIDE"
+            "GUIDE",
+            "EXPLANATION"
           ]
         },
         "knowledgeKind": {
@@ -298,7 +302,8 @@
             "AUTHORITATIVE_FACT",
             "EXPERT_APPROVED_PRACTICE",
             "RECIPE",
-            "CANDIDATE_LEARNING"
+            "CANDIDATE_LEARNING",
+            "DERIVED_EXPLANATION"
           ]
         },
         "symbol": {
@@ -691,6 +696,33 @@
         "notesBaseline",
         "notesBaselineSha256",
         "range"
+      ],
+      "additionalProperties": false
+    },
+    "sourceEvidence": {
+      "type": "object",
+      "properties": {
+        "sourceId": {
+          "type": "string",
+          "pattern": "^s-[0-9a-f]{64}$"
+        },
+        "sourceHash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "notes": {
+          "enum": [
+            "none",
+            "only",
+            "some",
+            "not-applicable"
+          ]
+        }
+      },
+      "required": [
+        "sourceId",
+        "sourceHash",
+        "notes"
       ],
       "additionalProperties": false
     }

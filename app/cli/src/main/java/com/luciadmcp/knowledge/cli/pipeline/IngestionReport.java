@@ -1,5 +1,6 @@
 package com.luciadmcp.knowledge.cli.pipeline;
 
+import com.luciadmcp.knowledge.domain.IndexManifest;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -16,9 +17,7 @@ import java.util.List;
  * content. It is a diagnostic artifact only; it does not implement activation or the active-index
  * pointer (Epic 6).
  *
- * @param buildId              the build identity
- * @param sdkVersion           the SDK version this build was produced from
- * @param toolchainFingerprint the AD-6 compatibility fingerprint carried by the manifest
+ * @param manifest             the build identity and compatibility fingerprints
  * @param aborted              whether the run stopped early (fail-fast, or a build-invalidating failure)
  * @param activationOccurred   whether the ACTIVATION stage ran to completion
  * @param stages               per-stage throughput (ran / skipped-on-resume / completed / not-run)
@@ -30,24 +29,12 @@ import java.util.List;
  *                             guides stage has not run for this build
  */
 record IngestionReport(
-        String buildId,
-        String sdkVersion,
-        String toolchainFingerprint,
+        IndexManifest manifest,
         boolean aborted,
         boolean activationOccurred,
         List<StageEntry> stages,
         List<FailureEntry> failures,
         ResolutionSummary relationshipResolution, CoverageSnapshot coverage, String guides) {
-
-    IngestionReport(String buildId,String sdkVersion,String toolchainFingerprint,boolean aborted,boolean activationOccurred,
-            List<StageEntry> stages,List<FailureEntry> failures,ResolutionSummary relationships) {
-        this(buildId,sdkVersion,toolchainFingerprint,aborted,activationOccurred,stages,failures,relationships,null,null);
-    }
-
-    IngestionReport(String buildId,String sdkVersion,String toolchainFingerprint,boolean aborted,boolean activationOccurred,
-            List<StageEntry> stages,List<FailureEntry> failures,ResolutionSummary relationships,CoverageSnapshot coverage) {
-        this(buildId,sdkVersion,toolchainFingerprint,aborted,activationOccurred,stages,failures,relationships,coverage,null);
-    }
 
     public IngestionReport {
         stages = List.copyOf(stages);
@@ -120,17 +107,17 @@ record IngestionReport(
         StringBuilder sb = new StringBuilder(512);
         sb.append("{\n");
         sb.append("  \"reportVersion\": 2,\n");
-        field(sb, "  ", "profile", com.luciadmcp.knowledge.domain.ContractVersions.PROFILE).append(",\n");
-        field(sb, "  ", "runtimeFingerprint", com.luciadmcp.knowledge.domain.ContentHashes.runtimeFingerprint()).append(",\n");
-        field(sb, "  ", "recipeFingerprint", com.luciadmcp.knowledge.domain.ContentHashes.recipeFingerprint(com.luciadmcp.knowledge.domain.ContractVersions.PROFILE, List.of())).append(",\n");
-        field(sb, "  ", "capabilityFingerprint", com.luciadmcp.knowledge.domain.ContentHashes.digest("capabilities/1", List.of("api-documentation", "catalog", "narrative-documentation", "relationships", "structured-documentation"))).append(",\n");
+        field(sb, "  ", "profile", manifest.profile()).append(",\n");
+        field(sb, "  ", "runtimeFingerprint", manifest.runtimeDigest()).append(",\n");
+        field(sb, "  ", "recipeFingerprint", manifest.recipeDigest()).append(",\n");
+        field(sb, "  ", "capabilityFingerprint", manifest.capabilityFingerprint()).append(",\n");
         field(sb, "  ", "technicalRatification", "PENDING").append(",\n");
         field(sb, "  ", "completion", aborted ? "ABORTED" : failures.isEmpty() && coverage != null && coverage.completeForProfile() ? "COMPLETE_FOR_PROFILE" : "PARTIAL").append(",\n");
         sb.append("  \"coverage\": ").append(coverage==null ? "{\"availability\":\"UNAVAILABLE\",\"reason\":\"MISSING_CORRUPT_OR_MISMATCHED_SNAPSHOT\",\"pages\":null,\"records\":null,\"sections\":null,\"independentExpectations\":null}" : coverage.toJson()).append(",\n");
-        field(sb, "  ", "buildId", buildId).append(",\n");
-        field(sb, "  ", "sdkVersion", sdkVersion).append(",\n");
-        field(sb, "  ", "relationshipScope", new com.luciadmcp.knowledge.domain.RelationshipScope(sdkVersion).boundary()).append(",\n");
-        field(sb, "  ", "toolchainFingerprint", toolchainFingerprint).append(",\n");
+        field(sb, "  ", "buildId", manifest.buildId()).append(",\n");
+        field(sb, "  ", "sdkVersion", manifest.sdkVersion()).append(",\n");
+        field(sb, "  ", "relationshipScope", new com.luciadmcp.knowledge.domain.RelationshipScope(manifest.sdkVersion()).boundary()).append(",\n");
+        field(sb, "  ", "toolchainFingerprint", manifest.toolchainFingerprint()).append(",\n");
         sb.append("  \"aborted\": ").append(aborted).append(",\n");
         sb.append("  \"activationOccurred\": ").append(activationOccurred).append(",\n");
 
