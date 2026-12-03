@@ -86,37 +86,37 @@ establish membership before analysis. [Grouping evidence](../_bmad-output/implem
 
 ## Agreed order
 
-The guide ingester (3.5), conversion and guide citations (9.1–9.2), application preparation (3.7)
-and current-agent handoff (3.8) are complete. Loading the full article and sample inputs uses the
-existing ingestion path. The order for the model-written explanations is **3.9 → 3.3 → 3.10 → 3.11**.
+**The MVP needs to help a coding agent complete a real Luciad task using the configured app.**
+Load the source material and publish the first batch of AI-written explanations before testing
+that coding workflow end to end.
 
-1. **3.9 — Finish checking explanations against the source.** The merged pilot checked eight
-   Lightspeed apps and one deck. It accepted 26 of 41 statements and held back 15 with insufficient
-   evidence. The sprint tracker records 3.9 in review. The follow-up branch now counts applications
-   made entirely of shared files and tracks stale reports after indirect helper or configuration
-   changes. Its SDK checks listed 218 applications and 424 guide sections. [Pilot results](../_bmad-output/implementation-artifacts/verification/STORY-3-9-VERIFICATION.md) · [Follow-up verification](../_bmad-output/implementation-artifacts/spec-3-9-analysis-status-fixes.md)
-2. **3.3 — Record human approval.** Attach approval to reviewed batches before publication. This
-   also enables the approved workflows and practices in 3.4 and 3.6.
-3. **3.10 — Publish explanations and two-way links.** Make approved explanations searchable,
-   fetchable and linked to evidence through the six existing MCP tools. This is the agreed
-   publishing path. Importing model-written Markdown through `--guides` was a proposed shortcut.
-4. **3.11 — Run and resume the full workflow.** Prepare sources, analyze, check evidence, pause for
-   review and publish. Reuse unchanged analysis and report anything missing or stale. The current
-   coding agent writes drafts. Compilation, serving and Javadoc-only ingestion stay model-free.
+1. **Load the material the coding agent needs.** Use the completed example and guide importers
+   (3.2 and 3.5) to add the installed Java samples and HTML developer articles to the configured
+   index alongside Javadoc and converted decks. Validate the build before activation and use the
+   ingestion report to confirm coverage and record failures. Run a few searches to check that the
+   new sources can be retrieved and cited. [Corpus inventory](#whats-actually-ingested)
+2. **Publish the first batch of approved AI-written explanations.** Finish review of the existing
+   evidence checks (3.9), record human approval (3.3), and publish through the existing MCP tools
+   (3.10). Verify that a coding agent can find an explanation by topic, follow it to the source and
+   exact APIs, and find it again starting from one of those APIs. The pilot checked eight apps and
+   one deck and grounded 26 of 41 claims. [Pilot results](../_bmad-output/implementation-artifacts/verification/STORY-3-9-VERIFICATION.md) · [Follow-up verification](../_bmad-output/implementation-artifacts/spec-3-9-analysis-status-fixes.md)
+3. **Try a real development task through the configured MCP app.** Pick a task covered by the
+   published batch. Check that the agent can find and use an approved explanation, follow its links
+   to the API docs, tutorial and sample, and produce code that passes the SDK project's build and
+   available runtime checks. Start 10.1 early so the formal comparison uses a frozen protocol and
+   keeps held-out solutions out of the evaluation build.
+4. **Measure the benefit before expanding.** Use 10.2–10.4 to compare plain file lookup, source-only
+   MCP and MCP with approved explanations under the 10.1 protocol. Keep clustering and expression
+   styling as held-out cases and verify the shipped solutions are inaccessible. Record correctness,
+   actual behavior, effort and time. Use the results to guide the full-corpus workflow (3.11),
+   which makes preparation, analysis, review and publication resumable. The November 6 comparison
+   found a missing HTML tutorial and some exposed held-out snippets. Its results are saved in
+   `D:/tmp/clustering-compare`. [Comparison setup and earlier pilots](compare-luciad-approaches.md)
 
-**Prove the benefit on real coding tasks (Feature 10).** Compare the same weaker model, such as
-Haiku, with MCP and with local files, using the same tasks, SDK and Gradle build loop. Check actual
-behavior, correctness, effort and time. Keep clustering and expression styling as evaluation cases
-with the shipped solutions withheld. The saved pilots did not establish a clear MCP advantage.
-In expression styling, the local agent found the HTML tutorial missing from the index and used the
-requested mechanism. Some held-out snippets surfaced in earlier search results, so the comparison
-needs a clean rerun. The November 6 results are saved in `D:/tmp/clustering-compare`. Formal
-evaluation (10.1–10.4) remains open. [Comparison setup and earlier pilots](compare-luciad-approaches.md) · [Held-out paths](../_bmad-output/implementation-artifacts/spec-3-9-grounded-knowledge.md)
-
-**Content and demonstrated value come before remaining hardening.** Build validation (6.1, 6.2,
-6.5) precedes rollback/retention (6.3) and backups (6.4). Citation coverage (7.2), offline server
-packaging and CLI exit codes (Feature 8), and packaging the Docling worker and models (9.3) remain
-release work. Docling may download models once before offline use.
+**Release requirements still apply.** Meet the minimum build validation and serving requirements
+for proof acceptance (5.5, 5.6, 6.1, 6.2 and 6.5). Schedule remaining rollback, backup, citation
+coverage and packaging work around the existing release gates. Approved team workflows and
+practices (3.4 and 3.6) follow the first working source and summary paths.
 
 ## Parked on purpose
 

@@ -1,4 +1,4 @@
-# Plain-language status for people: docs/roadmap.md. This file is the machine record for the BMAD tooling.
+# Plain-language status and MVP delivery order: docs/roadmap.md. This file tracks individual Work Item states.
 # generated: 2026-08-24
 # project: luciad-mcp
 # project_key: NOKEY
@@ -318,6 +318,21 @@ delivery_dependencies:
     - 3-8-run-configurable-analysis-providers
     - 3-9-produce-grounded-concept-and-implementation-knowledge
     - 3-10-store-and-retrieve-contextual-knowledge
+
+mvp_delivery_order:
+  recorded_at: 2026-12-02
+  roadmap: "../../docs/roadmap.md#agreed-order"
+  activate_source_corpus: "Use the existing example and guide importers to add Java samples and HTML developer articles. Validate and activate the configured MCP build, then check search and citations."
+  publish_first_approved_batch:
+    - 3-9-produce-grounded-concept-and-implementation-knowledge
+    - 3-3-apply-governance-supplied-quality-labels-and-technique-tags
+    - 3-10-store-and-retrieve-contextual-knowledge
+  verify_development_task: "Have an agent use an approved explanation and follow its evidence to complete one real development task. Start 10.1 early to isolate held-out evidence and freeze the formal comparison protocol."
+  evaluate_and_scale:
+    - 10-2-build-controlled-external-evaluation-harness
+    - 10-3-evaluate-outcomes-and-decide-expansion
+    - 10-4-govern-corrections-and-retain-regressions
+    - 3-11-complete-resumable-contextual-ingestion
 
 contextual_ingestion_planning:
   approved_at: 2026-11-02

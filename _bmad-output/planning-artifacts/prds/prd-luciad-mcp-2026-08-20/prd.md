@@ -424,6 +424,8 @@ Contract freeze (2.8), source-bound exact/BM25 retrieval with optional target co
 
 **Current forward scope/order (2026-11-02):** Preserve the delivered Javadoc/sample slice and completed-story history. Extend Epic 3 with contextual ingestion before remaining hardening, retaining minimum lifecycle correctness. Start 3.7 and the 3.5/9.2 source path, then 3.8–3.11. Guides/samples are not fully ingested until the required analysis, review and compilation outcomes are complete. Use synthetic fixtures first; 10.1 precedes evaluation-material tuning and outcome claims. Webpage, vectors and additional tool names are not included.
 
+The 2026-12-02 [MVP delivery order](../../../../docs/roadmap.md#agreed-order) puts the configured source build first, followed by a first approved batch of linked explanations and a real development task that uses them. Compare that batch under the agreed evaluation protocol before expanding across the corpus. The existing proof and release requirements apply.
+
 ### 6.2 Production release
 
 Complete lifecycle/rollback/backup, offline packaging, approved NFR evidence, corpus/legal/governance and release sign-offs. A successful product proof does not establish production release acceptance.
