@@ -189,7 +189,7 @@ public final class IngestPipelineRunner implements IngestPipeline {
     public void run(IngestArguments args) {
         PipelineResult result = runToResult(args);
         if (result.aborted() || containsSeverity(result.failures(), FailureSeverity.BUILD_INVALIDATING))
-            throw new IllegalStateException("BUILD_INVALID: " + result.failures());
+            throw new IllegalStateException("BUILD_INVALID: " + decisive(result.failures()));
     }
 
     /**
@@ -293,6 +293,14 @@ public final class IngestPipelineRunner implements IngestPipeline {
             manifest = manifest.withEmbedding(EmbeddingsStage.selected(context));
         return new PipelineResult(
                 context, manifest, checkpoint.completedStages(), collected, activationOccurred, false);
+    }
+
+    /** What stopped the build. A full SDK has thousands of recoverable failures, listed in the report, that would hide it. */
+    private static String decisive(List<StageFailure> failures) {
+        var invalidating = failures.stream().filter(f -> f.severity() == FailureSeverity.BUILD_INVALIDATING).toList();
+        if (invalidating.isEmpty()) return failures.toString();
+        int others = failures.size() - invalidating.size();
+        return invalidating + (others == 0 ? "" : " and " + others + " recoverable failures");
     }
 
     private static boolean stillValid(RevalidatedStage stage, BuildContext context) {

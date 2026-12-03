@@ -340,4 +340,17 @@ class IngestPipelineRunnerTest {
         assertFalse(java.nio.file.Files.exists(args.out().resolve(context.buildId()).resolve("ingestion-report.json")));
     }
 
+
+    @Test
+    void errorNamesWhatStoppedTheBuildNotEveryRecoverableFailure(@TempDir Path tmp) throws Exception {
+        List<Stage> stages = PipelineTestSupport.recordingStages(new ArrayList<>());
+        PipelineTestSupport.injectFailure(stages, PipelineStage.CATALOG,
+                StageFailure.of(PipelineStage.CATALOG, FailureSeverity.RECOVERABLE, "one page skipped"));
+        PipelineTestSupport.injectFailure(stages, PipelineStage.EMBEDDINGS,
+                StageFailure.of(PipelineStage.EMBEDDINGS, FailureSeverity.BUILD_INVALIDATING, "run embed"));
+        var runner = new IngestPipelineRunner(stages, FailurePolicy.COLLECT_AND_CONTINUE);
+        String message = assertThrows(IllegalStateException.class, () -> runner.run(PipelineTestSupport.argsIn(tmp))).getMessage();
+        assertTrue(message.startsWith("BUILD_INVALID: ") && message.contains("run embed"), message);
+        assertTrue(message.endsWith("and 1 recoverable failures"), message);
+    }
 }
