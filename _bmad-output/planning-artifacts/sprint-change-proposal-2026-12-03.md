@@ -32,7 +32,7 @@ guide sections have none. 814 article pictures and 205 sample thumbnails are on 
 | Feature | Impact |
 |---|---|
 | 2, 5, 7 (exact API use) | No change. [Catalogue check](../implementation-artifacts/verification/api-catalogue-vs-jars/result.md). |
-| 3 (examples, guides, knowledge) | Owns idea links. Change 3.10; add 3.12 and 3.13. |
+| 3 (examples, guides, knowledge) | Owns idea links. Change 3.10; add 3.12, 3.13 and 3.14. |
 | 4 (retrieval) | Return 4.4 to in-progress; note the 4.6 limit; add 4.7. |
 | 9 (PDF and deck conversion) | Add 9.4. |
 | 10 (evaluation) | No scope change. New links are one more treatment. |
@@ -45,9 +45,27 @@ guide sections have none. 814 article pictures and 205 sample thumbnails are on 
 
 ## 3. Approach
 
-**Direct adjustment.** Finish 3.9, 3.10 and 4.4 as agreed and add four Work Items. Effort medium to high; risk medium: grouping quality
+**Direct adjustment.** Finish 3.9, 3.10 and 4.4 as agreed and add five Work Items. Effort medium to high; risk medium: grouping quality
 and picture embedding are untested. Rollback gains nothing. The MVP does not need reducing.
 A small 3.12 test on several topics comes first and the owner looks at the groups; if they are poor, stop there.
+
+### Method: RAPTOR and GraphRAG
+
+Descriptions are from general knowledge of the published methods and were not rechecked for this proposal.
+
+| Step | Taken from | Work Item |
+|---|---|---|
+| Group pieces by vector closeness; a piece can belong to several groups | RAPTOR | 3.12 |
+| Find communities in a graph of relationships | GraphRAG. The graph combines the stored exact code links with vector closeness | 3.12 |
+| A model names each group and writes a cited summary | Both | 3.9 |
+| A model extracts how ideas and classes relate (uses, configures, replaces, requires) | GraphRAG. Class names come from the catalogue and are never invented by the model | 3.14 |
+| Embed the summaries, group them again and summarize, up to broad topics | RAPTOR | 3.14 |
+| Search summaries and source pieces together; broad questions use the upper levels | Both | 3.14, 4.4 |
+
+The methods are used; their libraries are not installed. Those libraries are Python, and GraphRAG calls a model for
+every passage. Here the current coding agent writes the drafts (2026-11-04 decision), published output is checked
+and approved, and serving stays in Java and offline. 3.12 compares vector grouping alone with grouping
+on the combined graph.
 
 ## 4. Changes
 
@@ -59,13 +77,22 @@ A small 3.12 test on several topics comes first and the owner looks at the group
 **Story 4.6.** No status change. Note that `searchWithRelated` is not exposed through MCP; 4.4 delivers linked results to agents and may reuse it. This changes the `search_knowledge` contract.
 
 **New 3.12: Find the docs, samples and pictures that belong to one idea.**
-1. Propose groups of related article sections, training sections, whole samples and pictures from saved vectors and stored links. Nothing is re-ingested or re-embedded for the text.
+1. Propose groups of related article sections, training sections, whole samples and pictures. Compare RAPTOR-style grouping on saved vectors with GraphRAG-style communities on vectors plus stored links. A member can be in several groups. Text is not re-ingested or re-embedded; a whole sample is represented by its saved passage vectors.
 2. Show why each member is in the group: vector closeness, shared API, or both.
 3. No topic-specific rules. Held-out clustering and expression-styling material is not used for tuning.
 4. Test on several different topics. The owner reviews the groups before any wider run.
 5. Accepted groups are input to 3.9, which names the idea and writes what each member does in it, cited and checked. Closeness alone never publishes a link. Application membership (3.9 AC3, AD-37) is unchanged.
 
 Depends on 3.9, 4.3 and 4.5. Coverage FR-52, FR-54; AD-37.
+
+**New 3.14: Build the idea hierarchy and the relations between ideas.**
+1. Approved idea summaries are embedded, grouped and summarized again until the groups are broad topics. Every summary cites the ideas below it, down to the original sources.
+2. Relations between ideas, and between ideas and classes, are drafted with cited evidence and checked like 3.9 claims. An unsupported relation is withheld.
+3. `get_relationships` moves up, down and across the hierarchy. Search covers all levels.
+4. When a source changes, the summaries above it are marked stale.
+5. Compare with 3.9 ideas alone on broad and specific questions. Keep the upper levels only if they help.
+
+Depends on 3.9, 3.10, 3.12 and 4.3–4.5. Coverage FR-52, FR-54, FR-55; AD-37.
 
 **New 3.13: Keep article pictures and sample thumbnails.**
 1. Each picture is stored with its file hash, caption or alt text, and its article section or sample. A thumbnail's file name identifies its sample.
@@ -84,7 +111,7 @@ Depends on 4.3–4.5 and 3.13. Coverage FR-18, FR-20, FR-57; AD-8, AD-21.
 
 **New 9.4: Keep training slide pictures.** Docling keeps slide and page pictures with their page or slide number; converted text stays the same. Depends on 9.1 and 3.13. Coverage FR-39, FR-57; AD-28.
 
-**Order:** the 3.12 test → 3.9 on accepted groups → 3.10 and 4.4 → the real task (agreed order step 3). 3.13 → 4.7 → 9.4 follow; when pictures are ready they join the groups.
+**Order:** the 3.12 test → 3.9 on accepted groups → 3.10 and 4.4 → 3.14 → the real task (agreed order step 3). 3.13 → 4.7 → 9.4 follow; when pictures are ready they join the groups.
 
 ## 5. Handoff
 
