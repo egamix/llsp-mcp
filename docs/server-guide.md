@@ -157,7 +157,8 @@ keyword-only instead, and `index_status` reports `vectorSearch.state: FALLBACK` 
 Damaged vector index files always fail validation.
 
 Clients using `read-tools/4` get hybrid search by default, and can send `"mode": "LEXICAL"` for
-keyword-only. `read-tools/2` and `read-tools/3` stay keyword-only.
+keyword-only. `read-tools/2` and `read-tools/3` stay keyword-only. With `read-tools/4`, the first five
+results also list up to six linked records each; see the [contract notes](contracts/CHANGELOG.md).
 
 ## Check it from the command line
 

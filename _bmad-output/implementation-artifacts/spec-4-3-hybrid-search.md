@@ -77,6 +77,7 @@ context: []
 - [x] module tests -- cover every matrix row with a small fake embedder, plus one real-model check skipped when the model is absent
 - [x] `tools/compare-search/` and `verification/4-3-search-comparison.md` -- run both modes through MCP and record results -- comparison
 - [x] `docs/server-guide.md`, `docs/roadmap.md`, sprint tracker -- setup, results, status
+- [x] (added 2026-12-04, omitted 4.4 criterion) `RelationshipStore.neighbors`, `app/retrieval/.../LinkedRecords.java`, `ReadTools.search`, contracts, plugin -- each of the first five results carries up to six linked records with citations under `read-tools/4`
 
 **Acceptance Criteria:**
 - Given the real 2024.0 corpus on a separate index and port, when both modes run every committed task, then the report gives first-relevant rank, relevant hits in the top 10 and latency per task and mode, including losses.
@@ -110,3 +111,12 @@ One capped review, 2026-12-03 (at most five findings; four returned).
 After the fixes: `gradlew check --rerun-tasks` with the real model present, 494 tests, 0 failures, 1 skipped (symbolic-link privilege). The comparison was not rerun after them; the patches do not change ranking at the default limits it used.
 
 Open: the `--reuse` task. The owner is deciding whether per-source ingestion replaces it.
+
+## Linked results (2026-12-04)
+
+The 4.4 criterion "each top result includes its bounded relationship neighborhood" was omitted above. It is now
+built; `docs/contracts/CHANGELOG.md` has the rules. No topic-specific rule, schema change or new build is needed.
+
+Measured on the 2024.0 test build through MCP:
+[result](verification/4-4-linked-results.md). `gradlew check`: 500 tests, 0 failures, 2 skipped (symbolic-link
+privilege and the real-model check, which needs the model folder). This change has had no separate review.

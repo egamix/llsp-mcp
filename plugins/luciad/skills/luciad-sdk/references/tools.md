@@ -71,6 +71,11 @@ for non-guides. Available source kinds depend on the active build.
   `RECIPE`, `DERIVED_EXPLANATION`).
 - `sourceKind`: optional source filter, `guide`, `pdf`, or `slide-deck`; works in every
   mode. Omit it when the task does not require a particular source kind.
+- `data.hits[].linked`: on the first five hits, up to six records linked to the hit in the SDK or
+  in reviewed explanations, with `relation`, `direction`, `title` and citation: the samples that
+  use a class, its guide sections and explanations, the types a sample uses. Fetch them with
+  `get_record` when they fit the task. `linkedTruncated: true` means more links may exist; use
+  `get_relationships` to list them all. An empty list does not prove nothing is related.
 - `data.hits[]`: records with a `snippet`. Common words make `counts.relation` `LOWER_BOUND`;
   ranking still covers all matches.
 

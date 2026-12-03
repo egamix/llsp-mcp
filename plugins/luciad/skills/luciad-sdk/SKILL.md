@@ -39,7 +39,9 @@ The active build determines which samples, guides and approved explanations are 
    `EXAMPLE` records (shipped sample methods and classes) and `GUIDE` records (one section of a
    selected SDK guide article or converted training deck), plus `EXPLANATION` records when the
    active build includes a reviewed batch.
-2. Batch `get_record` with `includeContent: true` on the 2–5 most relevant IDs. Sample records
+   The first five results also carry `linked` records: samples that use the class, guide sections,
+   explanations, or the API types a sample uses.
+2. Batch `get_record` with `includeContent: true` on the 2–5 most relevant IDs, from results and their `linked` records. Sample records
    contain real code in a `CODE` block; API records contain the signature and description;
    guide records contain the section's prose, lists, tables, notes and code in source order.
    Explanation records include the reviewed claim, mention status and cited source excerpts.
