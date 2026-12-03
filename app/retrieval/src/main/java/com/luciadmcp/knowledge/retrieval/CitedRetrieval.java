@@ -143,6 +143,8 @@ public final class CitedRetrieval {
                 || lexical.hits().size()>lexicalPage)throw error(Failure.INVALID_CONTENT,"invalid lexical response");
         budget.refund(lexicalWork-lexical.workCharged());
         var fused=hybrid?fuse(lexical.hits(),near,priority):lexical.hits().stream().map(h->new Candidate(h,Matched.LEXICAL)).toList();
+        int known=fused.size();boolean cut=hybrid && known>windowLimit;
+        if(cut)fused=fused.subList(0,windowLimit);
         // Only a timed-out scan is unrepeatable; a work-limited one is ranked over the whole match set.
         boolean repeatable=!lexical.reason().equals("TIME_LIMIT");
         var page=hybrid?fused.subList(Math.min(offset,fused.size()),Math.min(offset+request.limits().pageSize(),fused.size())):fused;
@@ -163,12 +165,12 @@ public final class CitedRetrieval {
         }
         budget.check();int next=offset+consumed;
         if(hybrid) {
-            boolean all=lexical.countRelation()==LexicalIndex.CountRelation.EXACT && lexical.matchedCount()<=lexical.hits().size() && nearExhausted;
+            boolean all=lexical.countRelation()==LexicalIndex.CountRelation.EXACT && lexical.matchedCount()<=lexical.hits().size() && nearExhausted && !cut;
             boolean remaining=next<fused.size();
-            if(remaining && reason.equals("COMPLETE"))reason="PAGE_LIMIT";else if(!remaining && !all)reason=repeatable?"CANDIDATE_WINDOW_EXHAUSTED":"TIME_LIMIT";
+            if(remaining && reason.equals("COMPLETE"))reason="PAGE_LIMIT";else if(!remaining && !all)reason=cut || repeatable?"CANDIDATE_WINDOW_EXHAUSTED":"TIME_LIMIT";
             return new Page(source,request.targetSdk(),items,proof,!items.isEmpty()?Outcome.MATCHES:filtered>0 || !filters.equals(Map.of("approval","APPROVED"))?Outcome.FILTERED_CONTENT:
-                    proof==ExactSymbolResult.Proof.INCOMPLETE_EVIDENCE || !all?Outcome.INSUFFICIENT_EVIDENCE:Outcome.NO_MATCH,fused.size(),
-                    filtered>0?CountRelation.UNKNOWN:all?CountRelation.EXACT:CountRelation.LOWER_BOUND,budget.used,Math.min(request.limits().candidates(),exactCandidates+fused.size()),
+                    proof==ExactSymbolResult.Proof.INCOMPLETE_EVIDENCE || !all?Outcome.INSUFFICIENT_EVIDENCE:Outcome.NO_MATCH,known,
+                    filtered>0?CountRelation.UNKNOWN:all?CountRelation.EXACT:CountRelation.LOWER_BOUND,budget.used,exactCandidates+fused.size(),
                     remaining || !all || filtered>0,reason,remaining && repeatable && consumed>0 && next<windowLimit?encode(digest,next):"");
         }
         boolean more=next<windowLimit && (next<lexical.matchedCount() || consumed<lexical.hits().size());

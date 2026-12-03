@@ -176,6 +176,38 @@ class HybridRetrievalTest {
                 () -> service.search(request("labelling", 10, "", Mode.HYBRID, Map.of()))).failure());
     }
 
+    @Test void fusedListStaysWithinTheCandidateLimit() {
+        open(corpus());
+        // Keyword search finds two records and vector search three; together four.
+        for (int candidates : new int[] {3, 4}) {
+            var page = hybrid().search(limited("labelling", candidates, 10, ""));
+            boolean cut = candidates == 3;
+            assertEquals(candidates, page.items().size());
+            assertEquals(candidates, page.candidatesExamined());
+            assertEquals(cut ? "CANDIDATE_WINDOW_EXHAUSTED" : "COMPLETE", page.reason());
+            assertEquals(cut ? CitedRetrieval.CountRelation.LOWER_BOUND : CitedRetrieval.CountRelation.EXACT, page.countRelation());
+            assertEquals(cut, page.truncated());
+            assertEquals("", page.continuation());
+            assertFalse(cut && names(page).contains("Far"), "the lowest-ranked record is the one cut");
+        }
+        // The bound holds across pages.
+        var all = new ArrayList<String>();
+        String cursor = "";
+        do {
+            var page = hybrid().search(limited("labelling", 3, 2, cursor));
+            all.addAll(names(page));
+            assertEquals(3, page.candidatesExamined());
+            cursor = page.continuation();
+            assertEquals(cursor.isEmpty() ? "CANDIDATE_WINDOW_EXHAUSTED" : "PAGE_LIMIT", page.reason());
+        } while (!cursor.isEmpty());
+        assertEquals(3, new HashSet<>(all).size());
+        assertEquals(3, all.size());
+    }
+    private static CitedRetrieval.Request limited(String text, int candidates, int page, String cursor) {
+        return new CitedRetrieval.Request(text, Map.of(), Optional.empty(), Optional.empty(), Optional.empty(),
+                new CitedRetrieval.Limits(candidates, 5000, 5000, page, 1_048_576), cursor, Mode.HYBRID);
+    }
+
     @Test void pagesAreStableAndTokensAreBoundToTheEmbedding() {
         var texts = new LinkedHashMap<String, String>();
         for (int i = 0; i < 150; i++) texts.put("Item" + i, (i % 2 == 0 ? "labelling " : "other ") + "@" + (i + 1));
