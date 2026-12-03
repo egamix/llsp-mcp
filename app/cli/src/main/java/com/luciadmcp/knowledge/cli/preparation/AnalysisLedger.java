@@ -82,7 +82,7 @@ public final class AnalysisLedger {
             for(var c:coverage.getOrDefault(unit.unit(),List.of()).stream().sorted(Comparator.comparing(c->c.analysis().digest())).toList()) {
                 var reasons=new ArrayList<String>();
                 // The recorded fingerprint is recomputed with this bundle's members, shared sources and hashes.
-                String current=GroundingCheckService.sourcesDigest(context,unit.members(),unit.shared(),c.unit().citedSourceIds());
+                String current=GroundingCheckService.sourcesDigest(context,unit,c.unit().citedSourceIds());
                 if(!current.equals(c.unit().sourcesDigest()))reasons.add(StaleReason.SOURCES_CHANGED.name());
                 if(!c.analysis().recipeDigest().equals(recipeDigest))reasons.add(StaleReason.RECIPE_CHANGED.name());
                 if(!c.analysis().provider().name().equals(provider))reasons.add(StaleReason.PROVIDER_CHANGED.name());

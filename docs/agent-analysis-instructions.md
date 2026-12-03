@@ -51,7 +51,10 @@ inclusive 1-based lines of that retained blob, with first <= last. Do not comput
 
 Start every concept with exactly one kind prefix, then a short name:
   "application: <name>"  what one application does, which of its files cooperate, and how it
-                         starts; cite its entry file and every member file the explanation uses.
+                         starts. Cite every member file. For an application with only shared
+                         sources, cite every usable indexed launch file for that application.
+                         An indexed launch hint matches its own src/<fully-qualified-name>.java
+                         path, with dots in the name converted to slashes.
   "component: <name>"    the role of each cooperating file or class in one application.
   "interaction: <name>"  the ordered interaction across files, written as numbered steps
                          "1. ... 2. ..."; cite the lines of every step in that order.
@@ -157,11 +160,11 @@ take minutes. Fix withheld claims in a new draft; never edit the package or the 
   --recipe recipe.txt --provider <name-or-unknown> --model <name-or-unknown> [--format json]
 ```
 
-Units are the bundle's applications and guide sections. An application is covered only by a
-grounded `application:` claim that cites every member file; a guide section only by grounded claims
-citing lines inside it. `COVERED` units also need unchanged members, shared helpers and cited
-sources (guides included) and the same recipe bytes and labels; skip them. `STALE` names the
-changed input; `MISSING` units have no grounded coverage. Use the unit's listed `sourceIds`
+Units are the bundle's applications and guide sections. An application is covered by a grounded
+`application:` claim citing every member file, or every usable indexed launch file when the
+application has only shared sources. Grounded claims citing lines inside a guide section cover
+that section. `COVERED` units have matching source fingerprints, recipe bytes and labels. Skip
+them. `STALE` names the mismatch. `MISSING` units have no grounded coverage. Use the unit's listed `sourceIds`
 (`--format json`) as the selection for the next agent run (it includes shared helpers and previously
 cited sources), accept and check that draft, and rerun the status. Unchecked candidates are counted
 and cover nothing.

@@ -1,6 +1,10 @@
 package com.luciadmcp.knowledge.cli.preparation;
 
 import com.luciadmcp.knowledge.cli.CliMain;
+import com.luciadmcp.knowledge.domain.AnalysisPackage;
+import com.luciadmcp.knowledge.domain.ContentHashes;
+import com.luciadmcp.knowledge.domain.PreparationContext;
+import com.luciadmcp.knowledge.ingest.examples.ContextPreparationService;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
@@ -144,6 +148,141 @@ class AnalysisStatusCommandTest {
         assertEquals(List.copyOf(expected),routes.sourceIds());
         check(helper,accept(helper,ids("routes-application","routes-components","routes-interaction","layer-builder-concept"),"unknown",routes.sourceIds()));
         assertEquals(expect("COVERED",ROUTES,CREATING),statuses(status(helper,"unknown")));
+    }
+
+    @Test void aSharedOnlyLaunchRootCanBeCoveredAndTracksUncitedIndirectDependencies() throws Exception {
+        String index="<index><sample main=\"samples.alpha.Main\"/><sample main=\"samples.beta.Main\"/></index>";
+        var sources=Map.of(
+                "index.xml",index,
+                "src/samples/alpha/Main.java","package samples.alpha; import samples.beta.Main; class Main {}",
+                "src/samples/beta/Main.java","package samples.beta; import samples.helper.Helper; class Main {}",
+                "src/samples/beta/Peer.java","package samples.beta; class Peer {}",
+                "src/samples/helper/Helper.java","package samples.helper; import samples.leaf.Leaf; class Helper {}",
+                "src/samples/leaf/Leaf.java","package samples.leaf; import samples.helper.Helper; class Leaf {}");
+        Path samples=writeSamples(sources);
+
+        var store=prepareIndexed(samples);
+        var beta=RubricSupport.unit(store,"src/samples/beta/Main.java");
+        var leaf=RubricSupport.unit(store,"src/samples/leaf/Leaf.java");
+        assertEquals(PreparationContext.Membership.SHARED,beta.membership());
+        var missing=entry(status(store,"unknown"),"samples.beta.Main");
+        assertEquals(PreparationContext.applicationId(RubricSupport.SDK,"src/samples/beta"),missing.unit());
+        assertEquals("MISSING",missing.status());
+        assertTrue(missing.sourceIds().containsAll(List.of(beta.id(),leaf.id())));
+        var alpha=RubricSupport.unit(store,"src/samples/alpha/Main.java");
+        saveApplicationClaim(store,alpha,beta);
+        assertEquals(Map.of("samples.alpha.Main","COVERED","samples.beta.Main","MISSING"),statuses(status(store,"unknown")));
+        saveApplicationClaim(store,beta);
+        assertEquals("COVERED",entry(status(store,"unknown"),"samples.beta.Main").status());
+
+        Files.writeString(samples.resolve("index.xml"),index.replace("</index>","<sample main=\"samples.beta.Peer\"/></index>"));
+        var extraLauncher=entry(status(prepareIndexed(samples),"unknown"),"samples.beta.Main");
+        assertEquals(missing.sourceIds(),extraLauncher.sourceIds());
+        assertEquals(List.of("SOURCES_CHANGED"),extraLauncher.reasons());
+
+        var helper=RubricSupport.unit(store,"src/samples/helper/Helper.java");
+        Files.writeString(samples.resolve("index.xml"),index.replace("</index>","<sample main=\"samples.helper.Helper\"/></index>"));
+        var secondRoot=prepareIndexed(samples);
+        saveApplicationClaim(secondRoot,beta,helper);
+        assertEquals("MISSING",entry(status(secondRoot,"unknown"),"samples.helper.Helper").status());
+        Files.writeString(samples.resolve("index.xml"),index);
+
+        var peer=RubricSupport.unit(store,"src/samples/beta/Peer.java");
+        var legacyLinks=Map.of(alpha.path(),List.of(beta.id()),beta.path(),List.of(peer.id(),helper.id()));
+        var oldStore=prepareLegacy(samples,legacyLinks);
+        assertEquals("COVERED",entry(status(oldStore,"unknown"),"samples.beta.Main").status());
+
+        Files.writeString(samples.resolve(leaf.path()),sources.get(leaf.path())+" // edited");
+        var stale=entry(status(prepareIndexed(samples),"unknown"),"samples.beta.Main");
+        assertEquals("STALE",stale.status());
+        assertEquals(List.of("SOURCES_CHANGED"),stale.reasons());
+        assertEquals(missing.sourceIds(),stale.sourceIds());
+        assertEquals(stale,entry(status(prepareLegacy(samples,legacyLinks),"unknown"),"samples.beta.Main"));
+    }
+
+    @Test void configurationOnlySharedChangesStaleOnlyApplicationsThatReachThem() throws Exception {
+        String cop="samples.cop.Main",show="samples.show.Main",other="samples.other.Main";
+        String base="resources/samples/base.xml",config="resources/samples/only.cfg",java="src/samples/shared/Used.java";
+        var sources=Map.ofEntries(
+                Map.entry("index.xml","<index><sample main=\""+cop+"\"/><sample main=\""+show+"\"/><sample main=\""+other+"\"/></index>"),
+                Map.entry("src/samples/cop/Main.java",launcher("cop","cop")),
+                Map.entry("src/samples/show/Main.java",launcher("show","show")),
+                Map.entry("src/samples/other/Main.java",launcher("other","show")),
+                Map.entry("src/samples/front/Main.java","package samples.front; class Main extends com.luciad.lucy.TLcyMain {"
+                        +"static final String DEFAULT_ADD_ONS_FILE=\"samples/show.xml\"; static void main() {} }"),
+                Map.entry(java,"package samples.shared; class Used {}"),
+                Map.entry(base,"<addonConfiguration><addons><addon><class>samples.shared.Used</class>"
+                        +"<configFile>samples/only.cfg</configFile></addon></addons></addonConfiguration>"),
+                Map.entry("resources/samples/cop.xml","<addonConfiguration><addons><include>samples/base.xml</include>"
+                        +"<addon><class>samples.shared.Used</class><exclude/></addon></addons></addonConfiguration>"),
+                Map.entry("resources/samples/show.xml","<addonConfiguration><addons><include>samples/base.xml</include></addons></addonConfiguration>"),
+                Map.entry(config,"example=value\n"));
+        Path samples=writeSamples(sources);
+        var store=prepareIndexed(samples);
+        for(String launch:List.of(cop,show,other)) {
+            String root="src/"+launch.substring(0,launch.lastIndexOf('.')).replace('.','/');
+            String id=PreparationContext.applicationId(RubricSupport.SDK,root);
+            saveApplicationClaim(store,store.context().units().stream().filter(u->u.application().equals(id)).toArray(PreparationContext.Unit[]::new));
+        }
+        var original=status(store,"unknown");
+        assertEquals(Map.of(cop,"COVERED",show,"COVERED",other,"COVERED"),statuses(original));
+        for(String path:List.of(java,config,base)) {
+            var unit=RubricSupport.unit(store,path);
+            assertEquals(PreparationContext.Membership.SHARED,unit.membership());
+            assertEquals(path.equals(base),entry(original,cop).sourceIds().contains(unit.id()));
+            assertTrue(entry(original,show).sourceIds().contains(unit.id()));
+            assertTrue(entry(original,other).sourceIds().contains(unit.id()));
+
+            Files.writeString(samples.resolve(path),sources.get(path)+"\n");
+            var changed=status(prepareIndexed(samples),"unknown");
+            assertEquals(Map.of(cop,path.equals(base)?"STALE":"COVERED",show,"STALE",other,"STALE"),statuses(changed));
+            assertEquals(List.of("SOURCES_CHANGED"),entry(changed,show).reasons());
+            Files.writeString(samples.resolve(path),sources.get(path));
+        }
+    }
+
+    private static String launcher(String packageName,String defaults) {
+        return "package samples."+packageName+"; class Main extends com.luciad.lucy.TLcyMain {"
+                +"static final String DEFAULT_ADD_ONS_FILE=\"samples/"+defaults+".xml\";"
+                +"void start() { samples.front.Main.main(); } }";
+    }
+
+    private Path writeSamples(Map<String,String> sources) throws IOException {
+        Path samples=Files.createDirectory(temp.resolve("indexed-samples"));
+        for(var source:sources.entrySet()) {
+            Path target=samples.resolve(source.getKey());
+            Files.createDirectories(target.getParent());
+            Files.writeString(target,source.getValue());
+        }
+        return samples;
+    }
+
+    private ContextSnapshotStore prepareIndexed(Path samples) {
+        return (ContextSnapshotStore)new ContextPreparationService().prepare(samples,RubricSupport.SDK,null,
+                ContextSnapshotStore.writer(temp.resolve("contexts"),samples));
+    }
+
+    private ContextSnapshotStore prepareLegacy(Path samples,Map<String,List<String>> originalLinks) {
+        var writer=ContextSnapshotStore.writer(temp.resolve("contexts"),samples);
+        return (ContextSnapshotStore)new ContextPreparationService().prepare(samples,RubricSupport.SDK,null,(context,blobs)->{
+            var units=context.units().stream().map(u->originalLinks.containsKey(u.path())
+                    ?new PreparationContext.Unit(u.id(),u.path(),u.sourceHash(),u.bytes(),u.lines(),u.kind(),u.packageName(),
+                            u.imports(),u.recordIds(),u.membership(),u.application(),originalLinks.get(u.path()),u.entryHints(),u.descriptor())
+                    :u).toList();
+            var legacy=PreparationContext.create(context.sdkVersion(),"luciad-configuration-reachability/3",context.layoutDigest(),
+                    context.recipeDigest(),units,context.issues());
+            return writer.write(legacy,blobs);
+        });
+    }
+
+    private void saveApplicationClaim(ContextSnapshotStore store,PreparationContext.Unit... sources) throws IOException {
+        var evidence=Arrays.stream(sources).map(u->new PreparationContext.Evidence(u.id(),u.sourceHash(),1,1,u.descriptor())).toList();
+        var claim=new AnalysisPackage.Claim("application",AnalysisPackage.Classification.EXPLANATION_CANDIDATE,
+                "application: Demo interaction","Starts the demo.",evidence,List.of());
+        String digest=ContentHashes.sourceHash(Files.readAllBytes(recipe));
+        var provider=new AnalysisPackage.Provider("rubric","unknown",digest);
+        var analysis=AnalysisPackage.create(store.context().digest(),provider,digest,List.of(claim),List.of(),List.of());
+        check(store,ContextSnapshotStore.writeAnalysis(temp.resolve("candidates"),analysis,store));
     }
 
     @Test void cliPrintsUnitsAndCountsOrJsonAndRejectsBadOptions() throws Exception {

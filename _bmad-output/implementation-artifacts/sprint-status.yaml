@@ -1,6 +1,5 @@
-# Plain-language status for people: docs/roadmap.md. This file is the machine record for the BMAD tooling.
+# Plain-language status and MVP delivery order: docs/roadmap.md. This file tracks individual Work Item states.
 # generated: 2026-08-24
-# last_updated: 2026-10-29 (Epic 9 replaced by PDF/PPTX conversion into guides; content before hardening)
 # project: luciad-mcp
 # project_key: NOKEY
 # tracking_system: file-system
@@ -42,7 +41,7 @@
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
 generated: 2026-08-24
-last_updated: 2026-11-04  # 3.7 review: implemented and independently reviewed; technical ratification/Gradle-host verification pending; 3.5 done (guides ingester, verified on real 2024.0, review fixes applied); ingest writes batched (13.6 min full build); 9.1 done (conversion worker); Epic 9 replaced by PDF/PPTX conversion into guides; 5.3c retired; 8.4 superseded by 9.3 (prior: 2026-10-28 synced: 3.2 done, 7.1 plugin shipped, Epic 1 closed, six-tool MVP recorded)
+last_updated: 2026-12-02
 project: luciad-mcp
 project_key: NOKEY
 tracking_system: file-system
@@ -83,11 +82,10 @@ development_status:
   # Rescoped: selected allowed local guide sections only.
   3-5-parse-and-link-guide-tutorial-articles: done
   3-6-compile-approved-engineering-practices: backlog
-  # Approved contextual-ingestion extension (2026-11-02); implementation not started.
   3-7-preserve-application-context-and-freeze-contextual-contracts: done
   # 3.7 code review, Gradle-host verification and owner format ratification complete (2026-11-03).
   3-8-run-configurable-analysis-providers: done  # Implementation verified; parent acceptance and independent review passed; owner closed 2026-11-06. Owner rescope 2026-11-04: current-agent draft handoff; automated adapters deferred.
-  3-9-produce-grounded-concept-and-implementation-knowledge: review  # 2026-11-07 implemented on story/3-9-grounded-knowledge: guides in prepare-context, check-analysis, analysis-status; rubric 120/120; real slice 26/41 claims grounded (15 withheld by the loop-2 owner-in-evidence rule), status 15 covered (7 applications, 8 deck sections) / 586 missing after review loops 1-2 (application-claim coverage, section units, shared/cited fingerprints, valid reanalysis selections, metadata members, constructor mentions, owner check). See verification/STORY-3-9-VERIFICATION.md. Independent review and owner sign-off pending.
+  3-9-produce-grounded-concept-and-implementation-knowledge: review  # Evidence and follow-up linked from docs/roadmap.md.
   3-10-store-and-retrieve-contextual-knowledge: backlog
   3-11-complete-resumable-contextual-ingestion: backlog
   epic-3-retrospective: optional
@@ -321,6 +319,21 @@ delivery_dependencies:
     - 3-9-produce-grounded-concept-and-implementation-knowledge
     - 3-10-store-and-retrieve-contextual-knowledge
 
+mvp_delivery_order:
+  recorded_at: 2026-12-02
+  roadmap: "../../docs/roadmap.md#agreed-order"
+  activate_source_corpus: "Use the existing example and guide importers to add Java samples and HTML developer articles. Validate and activate the configured MCP build, then check search and citations."
+  publish_first_approved_batch:
+    - 3-9-produce-grounded-concept-and-implementation-knowledge
+    - 3-3-apply-governance-supplied-quality-labels-and-technique-tags
+    - 3-10-store-and-retrieve-contextual-knowledge
+  verify_development_task: "Have an agent use an approved explanation and follow its evidence to complete one real development task. Start 10.1 early to isolate held-out evidence and freeze the formal comparison protocol."
+  evaluate_and_scale:
+    - 10-2-build-controlled-external-evaluation-harness
+    - 10-3-evaluate-outcomes-and-decide-expansion
+    - 10-4-govern-corrections-and-retain-regressions
+    - 3-11-complete-resumable-contextual-ingestion
+
 contextual_ingestion_planning:
   approved_at: 2026-11-02
   applied_at: 2026-11-02
@@ -330,7 +343,7 @@ contextual_ingestion_planning:
   providers: "Owner rescope 2026-11-04: current coding agent writes analysis-draft/1; offline accept-analysis saves the common analysis-package/1. Automated paid/local endpoint adapters deferred."
   publication: "Corpus-owner batch approval of derived explanations before activation"
   technical_approval: "Existing contracts ratified; new contextual extensions need 3.7 technical review"
-  implementation: "3.7 complete; 3.8 current-agent handoff verified and independently reviewed; 3.9 implemented and in review (grounding check, unit status, real slice); 3.10-3.11 backlog. Import grouping prerequisite verified 2026-11-04; semantic quality, publication and orchestration remain separate."
+  implementation: "Current Work Item states are in development_status. Delivery order and evidence links are in docs/roadmap.md."
   scheduling: "Sample-only 3.9 development may start early; guide/converted paths required for full acceptance"
   network_boundary: "Current-agent execution is user-controlled; accept-analysis, deterministic compiler/serve and Docling remain offline. No provider/MCP config added."
   docling: "9.1 and 9.2 done; 9.3 backlog"

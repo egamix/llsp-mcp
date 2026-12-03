@@ -2,6 +2,8 @@
 
 <!-- Compiled from planning artifacts. Edit freely. Regenerate with compile-epic-context if planning docs change. -->
 
+[Roadmap](../../docs/roadmap.md) for current capabilities and delivery order. [Sprint tracker](sprint-status.yaml) for Work Item states.
+
 ## Goal
 
 Make the owner's PDF and PPTX material searchable by coding agents through the existing six tools. A separate offline Docling step converts the material to frozen Markdown; the guides ingester retains source sections as cited, catalog-linked Guide records. This replaces the retired Training record type, training tools and network-enabled ingestion image. All of the owner's PDF/PPTX material remains in scope. Source ingestion also supplies retained document evidence to the separate contextual-analysis workflow, without making extracted source and generated explanations interchangeable.
@@ -30,11 +32,13 @@ The conversion worker is outside the Gradle build and ships separately from the 
 
 Guide records follow the same canonical catalog and two-pass linking discipline as other records. Original source and exact Javadoc evidence remain authoritative for their respective claims. Broad technique tags, inferred practice approval and extra relationship/tool vocabularies cannot be introduced as a shortcut for contextual explanations. Schema, identity and tool-contract changes require the usual version/changelog treatment and technical review; planning authorization does not by itself ratify a new contract.
 
-Contextual preparation is owned by Stories 3.7-3.11. Explicitly configured paid-agent or local/self-hosted providers may be contacted only during preparation; provider settings and credentials are operator-owned, never MCP inputs. Deterministic compilation and serving consume frozen, validated, approved knowledge offline. Analysis-only changes do not require Docling reconversion, and Story 9.3 remains limited to conversion packaging rather than provider packaging.
+Contextual preparation is owned by Stories 3.7–3.11. The current coding agent reads retained
+guide sections and writes a draft. Deterministic compilation and serving consume frozen,
+validated, approved knowledge offline. Analysis-only changes reuse existing Docling output.
+Story 9.3 packages the conversion worker and models.
 
 ## Cross-Story Dependencies
 
 - Story 9.2 depends on completed conversion output from 9.1 and the guides ingester from 3.5. The guides path accepts 9.1 provenance headers and page/slide markers.
 - Story 9.2 hands retained converted sections and provenance to 3.9 under the contextual contracts established by 3.7. Source ingestion and enrichment remain separately reported; full orchestration belongs to 3.11.
 - Story 9.3 depends on 9.1 and on 8.1 for verification of serving-image contents. It supplies the worker/model packaging required for offline-host deployment.
-- Epic 9 is scheduled with content delivery ahead of remaining Epic 6 hardening. The current delivery guidance places 9.2 before deployment-focused 9.3; unrelated evaluation and release gates remain in force.

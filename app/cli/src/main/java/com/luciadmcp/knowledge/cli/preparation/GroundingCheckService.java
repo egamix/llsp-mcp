@@ -3,6 +3,7 @@ package com.luciadmcp.knowledge.cli.preparation;
 import com.luciadmcp.knowledge.cli.BundleRepository;
 import com.luciadmcp.knowledge.config.ApplicationConfig;
 import com.luciadmcp.knowledge.domain.*;
+import com.luciadmcp.knowledge.ingest.examples.SampleContextExtractor;
 import com.luciadmcp.knowledge.ingest.guides.GuideContextExtractor;
 import com.luciadmcp.knowledge.ingest.guides.GuideSection;
 import com.luciadmcp.knowledge.retrieval.ExactSymbolResolver;
@@ -21,6 +22,7 @@ public final class GroundingCheckService {
     public static final String VERSION="grounding-report/1";
     public static final String UNIT_SOURCES_DOMAIN="analysis-unit-sources/2";
     public static final String REPORT_SUFFIX=".grounding.json";
+    private static final int MAX_SHARED_TRAVERSAL=1_000_000;
 
     public enum Code { INVALID_OPTIONS, INVALID_INPUT, STALE_CONTEXT, WRONG_CATALOG, CATALOG_UNAVAILABLE, SOURCE_ESCAPE, IO_FAILURE }
     public enum Verdict { GROUNDED, WITHHELD, INCOMPLETE }
@@ -64,12 +66,14 @@ public final class GroundingCheckService {
     }
     public enum UnitKind { APPLICATION, GUIDE_SECTION }
     /**
-     * A unit of the current bundle. Applications group APPLICATION-membership Java by application ID; guide sections
-     * are one per {@link GuideContextExtractor#sections} entry with their retained line range (null when unlocated).
+     * A unit of the current bundle. Shared-only applications use their indexed launch sources for coverage.
+     * Guide sections retain their line range (null when unlocated).
      */
-    public record UnitDefinition(String unit,UnitKind kind,String label,Integer first,Integer last,List<String> members,List<String> shared) {
-        public UnitDefinition { members=List.copyOf(members);shared=List.copyOf(shared); }
+    public record UnitDefinition(String unit,UnitKind kind,String label,Integer first,Integer last,List<String> members,List<String> shared,
+            List<String> launchSources) {
+        public UnitDefinition { members=List.copyOf(members);shared=List.copyOf(shared);launchSources=List.copyOf(launchSources); }
         boolean located() { return first!=null && last!=null; }
+        List<String> coverageSources() { return members.isEmpty()?launchSources:members; }
     }
     public record Summary(int claims,int grounded,int withheld,int incomplete,Map<String,Integer> mentionsByStatus,Map<String,Integer> claimsByKind) {}
     public record Report(String version,String packageDigest,String contextDigest,String catalogBuildId,String catalogSdkVersion,
@@ -120,6 +124,9 @@ public final class GroundingCheckService {
         if(!catalog.binding().sdkVersion().equals(context.sdkVersion()))throw new Failure(Code.WRONG_CATALOG,"SDK_MISMATCH");
         var units=new HashMap<String,PreparationContext.Unit>();context.units().forEach(u->units.put(u.id(),u));
         var guides=new GuideIndex(store);var resolver=new MentionResolver(catalog);
+        var definitions=units(store,guides);
+        var sharedLaunches=new HashMap<String,UnitDefinition>();
+        for(var unit:definitions)if(unit.members().isEmpty())for(String source:unit.launchSources())sharedLaunches.put(source,unit);
         var claims=new ArrayList<ClaimResult>();var graded=new ArrayList<Graded>();
         for(var claim:analysis.claims()) {
             Kind kind=kind(claim.concept());var reasons=EnumSet.noneOf(Reason.class);
@@ -147,6 +154,13 @@ public final class GroundingCheckService {
                 if(association.type()==AnalysisPackage.AssociationType.SHARED_IMPORT && target.membership()!=PreparationContext.Membership.SHARED)
                     reasons.add(Reason.MISATTRIBUTED_APPLICATION);
             }
+            if(kind==Kind.APPLICATION && applications.isEmpty()) {
+                var evidenceIds=new HashSet<String>();claim.evidence().forEach(ref->evidenceIds.add(ref.sourceId()));
+                for(String source:evidenceIds) {
+                    var launch=sharedLaunches.get(source);
+                    if(launch!=null && evidenceIds.containsAll(launch.launchSources()))applications.add(launch.unit());
+                }
+            }
             if(SINGLE_APPLICATION.contains(kind) && applications.size()>1)reasons.add(Reason.MIXED_APPLICATIONS);
             var linked=EnumSet.copyOf(kinds);linked.addAll(targets);
             if(linked.contains(PreparationContext.Kind.GUIDE) && linked.contains(PreparationContext.Kind.JAVA)
@@ -171,16 +185,16 @@ public final class GroundingCheckService {
                 cited.add(association.targetSourceId());association.evidence().forEach(r->cited.add(r.sourceId()));
             }
             cited.retainAll(units.keySet());
-            graded.add(new Graded(claim,kind,verdict==Verdict.GROUNDED,cited));
+            graded.add(new Graded(claim,kind,verdict==Verdict.GROUNDED,cited,applications));
         }
         return new Report(VERSION,analysis.digest(),context.digest(),catalog.binding().buildId(),catalog.binding().sdkVersion(),analysis.recipeDigest(),
-                analysis.provider().name(),analysis.provider().model(),claims,coverage(context,units(store,guides),graded),summary(claims));
+                analysis.provider().name(),analysis.provider().model(),claims,coverage(context,definitions,graded),summary(claims));
     }
-    private record Graded(AnalysisPackage.Claim claim,Kind kind,boolean grounded,Set<String> cited) {}
+    private record Graded(AnalysisPackage.Claim claim,Kind kind,boolean grounded,Set<String> cited,Set<String> applications) {}
 
     /**
      * Units the claims cite. An application is covered only by a GROUNDED application claim whose evidence cites every
-     * member file; its claims are all GROUNDED claims citing a member. A guide section is covered when GROUNDED claims
+     * member file (or the indexed launch sources for a shared-only application). A guide section is covered when GROUNDED claims
      * cite lines inside it.
      */
     private static List<UnitCoverage> coverage(PreparationContext context,List<UnitDefinition> definitions,List<Graded> graded) {
@@ -190,18 +204,19 @@ public final class GroundingCheckService {
             if(citing.isEmpty())continue;
             var grounded=citing.stream().filter(Graded::grounded).toList();
             boolean covered=unit.kind()==UnitKind.GUIDE_SECTION?!grounded.isEmpty():grounded.stream().anyMatch(g->g.kind()==Kind.APPLICATION
-                    && g.claim().evidence().stream().map(PreparationContext.Evidence::sourceId).toList().containsAll(unit.members()));
+                    && g.applications().contains(unit.unit())
+                    && g.claim().evidence().stream().map(PreparationContext.Evidence::sourceId).toList().containsAll(unit.coverageSources()));
             var cited=new TreeSet<String>();grounded.forEach(g->cited.addAll(g.cited()));
             out.add(new UnitCoverage(unit.unit(),unit.kind().name(),unit.label(),unit.first(),unit.last(),covered,
                     grounded.stream().map(g->g.claim().id()).toList(),unit.members(),unit.shared(),List.copyOf(cited),
-                    sourcesDigest(context,unit.members(),unit.shared(),cited)));
+                     sourcesDigest(context,unit,cited)));
         }
         return out;
     }
-    /** Applications are cited by claim evidence on a member file; guide sections by claim evidence overlapping their lines. */
+    /** Applications are cited by claim evidence on a coverage source; guide sections by evidence overlapping their lines. */
     private static boolean cites(UnitDefinition unit,AnalysisPackage.Claim claim) {
         for(var ref:claim.evidence()) {
-            if(unit.kind()==UnitKind.APPLICATION) { if(unit.members().contains(ref.sourceId()))return true; }
+            if(unit.kind()==UnitKind.APPLICATION) { if(unit.coverageSources().contains(ref.sourceId()))return true; }
             else if(unit.located() && unit.members().getFirst().equals(ref.sourceId()) && ref.first()<=unit.last() && ref.last()>=unit.first())return true;
         }
         return false;
@@ -219,28 +234,71 @@ public final class GroundingCheckService {
     }
 
     /**
-     * Every application and guide section of the bundle: applications in application-ID order, then sections in unit-ID
-     * order. Shared and unassigned Java are no unit; an application whose files are all shared has no member and no unit.
+     * Every application and guide section of the bundle: applications in application-ID order, then sections in unit-ID order.
      */
     public static List<UnitDefinition> units(ContextStore store) { return units(store,new GuideIndex(store)); }
     private static List<UnitDefinition> units(ContextStore store,GuideIndex guides) {
         var context=store.context();
         var members=new TreeMap<String,List<PreparationContext.Unit>>();
-        for(var u:context.units())if(u.membership()==PreparationContext.Membership.APPLICATION)
-            members.computeIfAbsent(u.application(),k->new ArrayList<>()).add(u);
+        var byId=new HashMap<String,PreparationContext.Unit>();
+        var launches=new HashMap<String,SortedMap<String,PreparationContext.Unit>>();
+        String sampleProfile=context.profile().split("\\+",2)[0];
+        boolean indexed=!sampleProfile.equals(SampleContextExtractor.OVERRIDE_PROFILE);
+        boolean flattened=sampleProfile.equals(SampleContextExtractor.INDEX_PROFILE);
+        var issues=new HashSet<>(context.issues());
+        for(var u:context.units()) {
+            byId.put(u.id(),u);
+            if(u.membership()==PreparationContext.Membership.APPLICATION)
+                members.computeIfAbsent(u.application(),k->new ArrayList<>()).add(u);
+            if(!indexed || u.kind()!=PreparationContext.Kind.JAVA
+                    || u.membership()==PreparationContext.Membership.UNASSIGNED)continue;
+            for(String entry:u.entryHints())if(u.path().equals("src/"+entry.replace('.','/')+".java")
+                    && !issues.contains("UNUSABLE_ENTRY_SOURCE: "+entry)) {
+                String id=PreparationContext.applicationId(context.sdkVersion(),u.path().substring(0,u.path().lastIndexOf('/')));
+                launches.computeIfAbsent(id,k->new TreeMap<>()).put(entry,u);
+                members.computeIfAbsent(id,k->new ArrayList<>());
+            }
+        }
         var out=new ArrayList<UnitDefinition>();
+        var legacyClosures=new HashMap<Set<String>,Set<String>>();
+        int work=0;
         for(var e:members.entrySet()) {
-            var sources=e.getValue();var shared=new TreeSet<String>();sources.forEach(u->shared.addAll(u.sharedSourceIds()));
-            // Labelled by the launch entry when the bundle records one, else by the members' common folder.
-            String entry=sources.stream().flatMap(u->u.entryHints().stream()).sorted().findFirst().orElse(null);
+            var sources=e.getValue();var entries=launches.get(e.getKey());
+            var shared=new TreeSet<String>();
+            if(flattened && entries!=null) {
+                var anchor=entries.get(entries.firstKey());
+                shared.addAll(anchor.sharedSourceIds());
+                if(anchor.membership()==PreparationContext.Membership.SHARED)shared.add(anchor.id());
+            } else {
+                var direct=new HashSet<String>();
+                sources.forEach(source->direct.addAll(source.sharedSourceIds()));
+                if(entries!=null)for(var launch:entries.values()) {
+                    if(launch.membership()==PreparationContext.Membership.SHARED)direct.add(launch.id());
+                    direct.addAll(launch.sharedSourceIds());
+                }
+                var cached=legacyClosures.get(direct);
+                if(!indexed)shared.addAll(direct);
+                else if(cached!=null)shared.addAll(cached);
+                else {
+                    shared.addAll(direct);
+                    var queue=new ArrayDeque<>(direct);
+                    while(!queue.isEmpty())for(String dependency:byId.get(queue.remove()).sharedSourceIds()) {
+                        if(++work>MAX_SHARED_TRAVERSAL)throw new Failure(Code.INVALID_INPUT,"GROUPING_WORK_LIMIT");
+                        if(shared.add(dependency))queue.add(dependency);
+                    }
+                    legacyClosures.put(direct,shared);
+                }
+            }
+            String entry=entries==null?sources.stream().flatMap(u->u.entryHints().stream()).min(String::compareTo).orElse(null):entries.firstKey();
+            var launchIds=entries==null?List.<String>of():entries.values().stream().map(PreparationContext.Unit::id).sorted().toList();
             out.add(new UnitDefinition(e.getKey(),UnitKind.APPLICATION,entry!=null?entry:commonDirectory(sources),null,null,
-                    sources.stream().map(PreparationContext.Unit::id).sorted().toList(),List.copyOf(shared)));
+                    sources.stream().map(PreparationContext.Unit::id).sorted().toList(),List.copyOf(shared),launchIds));
         }
         var sections=new ArrayList<UnitDefinition>();
         for(var u:context.units()) {
             if(u.kind()!=PreparationContext.Kind.GUIDE)continue;
             for(var s:guides.all(u))sections.add(new UnitDefinition(u.id()+"#"+s.recordId(),UnitKind.GUIDE_SECTION,u.path()+" :: "+s.title(),
-                    s.first()>0?s.first():null,s.first()>0?s.last():null,List.of(u.id()),List.of()));
+                    s.first()>0?s.first():null,s.first()>0?s.last():null,List.of(u.id()),List.of(),List.of()));
         }
         sections.sort(Comparator.comparing(UnitDefinition::unit));out.addAll(sections);
         return out;
@@ -258,13 +316,16 @@ public final class GroundingCheckService {
     /**
      * Fingerprint of a unit against a context: domain {@code analysis-unit-sources/2}, then the labelled arrays
      * {@code members}, {@code shared} and {@code cited}, each a decimal count and sorted (source ID, source hash) pairs;
-     * a source absent from the context frames the hash {@code absent}. A change to a member, a shared helper or any
-     * cited source (a guide included) changes the digest.
+     * a source absent from the context frames the hash {@code absent}. Shared-only applications append a
+     * {@code launches} array to distinguish changes to required launch evidence from changes to source bytes.
      */
-    static String sourcesDigest(PreparationContext context,Collection<String> members,Collection<String> shared,Collection<String> cited) {
+    static String sourcesDigest(PreparationContext context,UnitDefinition unit,Collection<String> cited) {
         var hashes=new HashMap<String,String>();context.units().forEach(u->hashes.put(u.id(),u.sourceHash()));
         var fields=new ArrayList<String>();
-        for(var part:List.of(Map.entry("members",members),Map.entry("shared",shared),Map.entry("cited",cited))) {
+        var parts=new LinkedHashMap<String,Collection<String>>();
+        parts.put("members",unit.members());parts.put("shared",unit.shared());parts.put("cited",cited);
+        if(unit.members().isEmpty())parts.put("launches",unit.launchSources());
+        for(var part:parts.entrySet()) {
             var ids=new TreeSet<>(part.getValue());fields.add(part.getKey());fields.add(""+ids.size());
             for(String id:ids) { fields.add(id);fields.add(hashes.getOrDefault(id,"absent")); }
         }

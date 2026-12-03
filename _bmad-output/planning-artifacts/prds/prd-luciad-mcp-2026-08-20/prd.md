@@ -11,15 +11,22 @@ implementation_application: not-applied
 
 ## 0. Document Purpose
 
-This is the current requirements reference. The [approved Evidence-Backed Luciad First Proof change](../../../initiative-luciad-mcp/change-evidence-backed-first-proof/change-evidence-backed-first-proof.md), approved 2026-10-02, governs first-proof scope, interfaces, identity/evidence contracts and delivery order where it conflicts with the [historical implementation brief](../../../../docs/luciad-knowledge-mcp-implementation-brief.md). Earlier approved shared internal-host deployment remains binding. Historical text is retained for provenance, not as an instruction to reintroduce deferred work.
+This file defines product requirements. The [roadmap](../../../../docs/roadmap.md) tracks current
+capabilities, corpus scope and delivery order. The [approved first-proof change](../../../initiative-luciad-mcp/change-evidence-backed-first-proof/change-evidence-backed-first-proof.md)
+sets the first-proof interface and evidence requirements. The approved shared internal-host
+deployment remains binding. The [original implementation brief](../../../../docs/luciad-knowledge-mcp-implementation-brief.md)
+records the earlier design.
 
-Planning reconciliation applied 2026-10-02; implementation is not applied by this document. Completed 1.1–1.4/2.1–2.4 and current Story 2.5 history remain intact. Story 2.5 review/status reconciliation still gates active delivery; this amendment does not close it. FR-37 remains reserved. Final wire/schema contracts and B1–B6 require their own sign-offs.
+FR-37 remains reserved. The [sprint tracker](../../../implementation-artifacts/sprint-status.yaml)
+records individual Work Item states.
 
 ## Approved contextual-ingestion amendment — 2026-11-02
 
-The owner approved [the contextual-ingestion proposal](../../sprint-change-proposal-2026-11-02.md), including batch review before publication. This amendment governs conflicting historical offline-ingestion/non-goal wording for preparation only. The existing deterministic Java compiler and serving runtime remain offline. Planning is applied; implementation and new technical contract ratification are not.
-
-Stories 3.1/3.2 and 9.1 are done and remain unchanged. Converted-guide ingestion (9.2) and Docling packaging (9.3) remain backlog. Existing identity/schema/interface contracts were ratified 2026-10-23; the dependent-story gate is open. Older pending-gate statements describe history, not the current baseline. Story 3.7 owns fresh contextual contract extensions.
+The owner approved [the contextual-ingestion proposal](../../sprint-change-proposal-2026-11-02.md),
+including batch review before publication. The current coding agent prepares drafts. Automated
+provider integrations are parked. The deterministic Java compiler and serving runtime remain
+offline. See the roadmap for delivery status and the [contract approvals](../../../../docs/contracts/sign-offs.json)
+for technical decisions.
 
 ## 1. Vision
 
@@ -416,6 +423,8 @@ No public or authenticated multi-tenant deployment, no public-base/private-overl
 Contract freeze (2.8), source-bound exact/BM25 retrieval with optional target context, the six tools, selected approved task-relevant content, initial guidance, immutable validation/atomic activation and controlled evaluation. Freeze 10.1 protocol and reserve held-out tasks before curation. Finish 2.5 review, then 2.6/2.7 → 2.8 → 4.1/4.2/4.6 + 6.1/6.2/6.5 + 5.7 → tools/content/guidance → 10.2/10.3/10.4. Minimum lifecycle cannot be bypassed for proof acceptance.
 
 **Current forward scope/order (2026-11-02):** Preserve the delivered Javadoc/sample slice and completed-story history. Extend Epic 3 with contextual ingestion before remaining hardening, retaining minimum lifecycle correctness. Start 3.7 and the 3.5/9.2 source path, then 3.8–3.11. Guides/samples are not fully ingested until the required analysis, review and compilation outcomes are complete. Use synthetic fixtures first; 10.1 precedes evaluation-material tuning and outcome claims. Webpage, vectors and additional tool names are not included.
+
+The 2026-12-02 [MVP delivery order](../../../../docs/roadmap.md#agreed-order) puts the configured source build first, followed by a first approved batch of linked explanations and a real development task that uses them. Compare that batch under the agreed evaluation protocol before expanding across the corpus. The existing proof and release requirements apply.
 
 ### 6.2 Production release
 

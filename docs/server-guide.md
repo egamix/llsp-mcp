@@ -121,6 +121,7 @@ to include allowlisted HTML and Markdown guides, or omit `--samples` for guides 
 
 The command saves a digest-named bundle containing the manifest and frozen sources. The configuration
 reachability profile retains eligible XML, CFG and properties from `samples/resources/samples`.
+Reprepare older bundles to retain the new per-application shared helper and configuration selection.
 [Configuration verification](../_bmad-output/implementation-artifacts/verification/PRE-3-9-LUCY-CONFIGURATION.md) See [grouping and partial coverage](contracts/contextual-preparation.md#grouping-profiles-and-partial-coverage)
 for supported inputs and bounds. Use the [agent handoff](agent-analysis-instructions.md) to save
 `selection.json` and `recipe.txt` and write a draft from those sources.
@@ -173,14 +174,14 @@ cli analysis-status `
   --recipe recipe.txt --provider <name-or-unknown> --model <name-or-unknown> [--format json]
 ```
 
-Units are the bundle's applications and guide sections. An application is covered only by a
-grounded `application:` claim that cites every member file; a guide section only by grounded claims
-citing lines inside it. `COVERED` units also need unchanged members, shared helpers and cited
-sources (guides included) and the same recipe bytes and labels; skip them. `STALE` names the
-changed input; `MISSING` units have no grounded coverage. Use the unit's listed `sourceIds`
-(`--format json`) as the selection for the next agent run (it includes shared helpers and previously
-cited sources), accept and check that draft, and rerun the status. Unchecked candidates are counted
-and cover nothing.
+Units are the bundle's applications and guide sections. An application with its own files is
+covered by a grounded `application:` claim citing every member file. For an application made
+entirely of shared files, cite every usable indexed launch file. A guide section is covered by
+grounded claims citing its lines. `COVERED` units match the current reachable source fingerprints,
+recipe bytes and labels. `STALE` names the changed input, and `MISSING` means there is no grounded
+coverage. Use the unit's `sourceIds` in `--format json` to select sources for the next agent run,
+including shared helpers and previously cited sources. Accept and check the new draft, then
+rerun status. The report counts unchecked candidates as uncovered.
 
 ## What agents get
 

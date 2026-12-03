@@ -20,13 +20,20 @@ companions:
 
 # Architecture Spine — LuciadLightspeed Knowledge MCP
 
+See the [roadmap](../../../../docs/roadmap.md) for current capabilities and delivery order. This
+document records design decisions and boundaries.
+
 ## Approved contextual-ingestion amendment — 2026-11-02
 
-The owner approved [the contextual-ingestion proposal](../../sprint-change-proposal-2026-11-02.md), including reviewed batch publication. The preparation boundary and AD-37 below supersede conflicting historical all-ingestion/no-model wording. Existing contracts are ratified; new 3.7 contract extensions still require technical review. Planning is applied, implementation is not. Completed 3.1/3.2/9.1 remain done; no webpage is included.
+The owner approved [the contextual-ingestion proposal](../../sprint-change-proposal-2026-11-02.md),
+including reviewed batch publication. AD-37 describes the preparation boundary. The current
+coding agent prepares drafts, and deterministic compilation and serving stay offline.
 
 ## System Structure
 
-Planning amendment applied 2026-10-02 under the [approved change](../../../initiative-luciad-mcp/change-evidence-backed-first-proof/change-evidence-backed-first-proof.md). This is prospective design, not an implementation or schema-approval claim. Story 2.5 review remains the active-delivery gate. Historical briefs are superseded where conflicting; existing scaffolds remain in place.
+The [approved first-proof change](../../../initiative-luciad-mcp/change-evidence-backed-first-proof/change-evidence-backed-first-proof.md)
+sets the design for this delivery scope. The [contract approvals](../../../../docs/contracts/sign-offs.json)
+record ratified formats and interfaces.
 
 One Java 21/Gradle process uses domain-owned ports with embedded SQLite and Lucene. Shared query/proof/validation services serve both CLI diagnostics and MCP. Source modules retain their established names; no new runtime/database is introduced. `packaging` is a deployment concern rather than a Java module.
 
