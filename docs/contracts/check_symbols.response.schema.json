@@ -90,6 +90,32 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 2048
+                  },
+                  "qualifiedName": {
+                    "description": "read-tools/4: canonical name of the selected symbol, with its package (the import for a type); null unless EXACT.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2048
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "inheritedFrom": {
+                    "description": "read-tools/4: the supertype that declares the member when the named type inherits it; otherwise null.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2048
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [

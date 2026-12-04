@@ -331,6 +331,7 @@
           "enum": [
             "COORDINATE",
             "ALIAS",
+            "INHERITED",
             "LEXICAL",
             "VECTOR",
             "LEXICAL_AND_VECTOR",

@@ -161,13 +161,22 @@ public final class ReadTools {
         var p=new ExactSymbolResolver(timed(budget)).resolve(new ExactSymbolQuery(text(q,"symbol",""),!Boolean.FALSE.equals(q.get("includeAliases")),page,candidates,budget.max,
             opt(q,"sourceSdkVersion"),opt(q,"buildId"),opt(q,"targetSdkVersion")),offset);
         budget.used=p.workCharged();budget.check();
+        boolean inherited=false;
+        if(p.proof()==ExactSymbolResult.Proof.UNKNOWN_IN_SCOPE && offset==0 && currentVersion(q) && relationships!=null
+                && !Boolean.FALSE.equals(q.get("includeAliases"))) {
+            var found=new InheritedMembers(timed(budget),relationships).resolve(new ExactSymbolQuery(text(q,"symbol",""),true,page,candidates,Math.max(1,budget.max-budget.used),
+                opt(q,"sourceSdkVersion"),opt(q,"buildId"),opt(q,"targetSdkVersion")));
+            budget.check();
+            if(found.isPresent()) { budget.used+=found.get().work(); p=found.get().result(); inherited=true; }
+        }
         var matches=new ArrayList<Map<String,Object>>();
         for(var m:p.matches()) {
             budget.charge();var record=content.knowledgeRecord(m.recordId()).orElseThrow(()->new IllegalStateException("MISSING_CONTENT"));
-            matches.add(item(record,p.proof().name(),m.matchedBy().equals("canonical")?"COORDINATE":"ALIAS",null,null));
+            matches.add(item(record,p.proof().name(),inherited?"INHERITED":m.matchedBy().equals("canonical")?"COORDINATE":"ALIAS",null,null));
         }
         int next=offset+matches.size();boolean more=next<p.candidatesMatched();
-        String cursor=more && !matches.isEmpty()?cursor(q,"resolve",next):"";
+        // Inherited matches come from another query, so they are not paged.
+        String cursor=more && !inherited && !matches.isEmpty()?cursor(q,"resolve",next):"";
         var r=envelope("resolve_symbol",q,p.proof().name(),map("matches",matches));
         finish(r,p.candidatesMatched(),p.complete()?"EXACT":"LOWER_BOUND",budget.used,p.candidatesMatched(),more||!p.complete(),cursor,matches.isEmpty()?p.proof().name():null,
             matches.stream().map(i->(String)i.get("matchedBy")).distinct().toList());return r;
@@ -422,10 +431,22 @@ public final class ReadTools {
                 proofs.add("INCOMPLETE_EVIDENCE");truncated=true;continue;
             }
             budget.used+=p.workCharged();
+            InheritedMembers.Found inherited=null;
+            if(p.proof()==ExactSymbolResult.Proof.UNKNOWN_IN_SCOPE && currentVersion(q) && relationships!=null) {
+                try {
+                    inherited=new InheritedMembers(timed(budget),relationships).resolve(new ExactSymbolQuery(s,true,50,Math.min(candidates,10000),Math.max(1,budget.max-budget.used),
+                        opt(q,"sourceSdkVersion"),opt(q,"buildId"),opt(q,"targetSdkVersion"))).orElse(null);
+                    budget.check();
+                } catch(Limit e) { inherited=null; }
+                if(inherited!=null) { budget.used+=inherited.work(); p=inherited.result(); }
+            }
             var ids=p.matches().stream().map(ExactSymbolResult.Match::recordId).limit(50).toList();
             boolean exact=p.proof()==ExactSymbolResult.Proof.EXACT && ids.size()==1;
+            String qualified=exact && currentVersion(q)?symbols.byRecordId(ids.getFirst()).map(r->r.record().canonicalKey()).orElse(null):null;
             String reason=switch(p.proof()) {
-                case EXACT -> "Exact match in source "+symbols.binding().sdkVersion();
+                case EXACT -> "Exact match in source "+symbols.binding().sdkVersion()+(qualified==null?""
+                    :inherited!=null?": "+inherited.ownerType()+" inherits "+qualified
+                    :qualified.contains("#")?": "+qualified:": import "+qualified);
                 case AMBIGUOUS -> p.candidatesMatched()+" candidates match: "+String.join(", ",p.matches().stream().limit(3).map(ReadTools::signature).toList())
                     +(p.candidatesMatched()>3?", …":"")+"; write the one you mean";
                 case UNKNOWN_IN_SCOPE -> "No symbol with this name in source "+symbols.binding().sdkVersion();
@@ -433,8 +454,13 @@ public final class ReadTools {
                     ?"Method name without parameter list; write the overload, e.g. "+String.join(" or ",p.matches().stream().limit(3).map(ReadTools::signature).toList())
                     :p.reason()==null || p.reason().isBlank()?"Evidence incomplete within request budget":p.reason();
             };
-            verdicts.add(map("input",s,"proof",p.proof().name(),"selectedRecordId",exact?ids.getFirst():null,
-                "candidateRecordIds",exact || !withCandidates?List.of():ids,"reason",reason.length()>2048?reason.substring(0,2048):reason));
+            var verdict=map("input",s,"proof",p.proof().name(),"selectedRecordId",exact?ids.getFirst():null,
+                "candidateRecordIds",exact || !withCandidates?List.of():ids,"reason",reason.length()>2048?reason.substring(0,2048):reason);
+            if(currentVersion(q)) {
+                verdict.put("qualifiedName",qualified);
+                verdict.put("inheritedFrom",inherited==null?null:inherited.declaringType());
+            }
+            verdicts.add(verdict);
             proofs.add(p.proof().name());truncated|=p.truncated();
         }
         String proof=proofs.equals(Set.of("EXACT"))?"EXACT":proofs.contains("INCOMPLETE_EVIDENCE")?"INCOMPLETE_EVIDENCE":proofs.contains("UNKNOWN_IN_SCOPE")?"UNKNOWN_IN_SCOPE":"AMBIGUOUS";

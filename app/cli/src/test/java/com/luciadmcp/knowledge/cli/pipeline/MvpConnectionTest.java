@@ -156,4 +156,41 @@ class MvpConnectionTest {
             assertNull(type.get("signature"));assertNull(type.get("summary"));
         }
     }
+
+    /** read-tools/4 names the package of every exact symbol and finds members a type inherits; read-tools/3 is unchanged. */
+    @Test void checkSymbolsNamesPackagesAndFindsInheritedMembers() throws Exception {
+        var result=ingest(temp.resolve("input"));var context=result.buildContext();byte[] key=new byte[32];
+        try(var source=new com.luciadmcp.knowledge.catalog.sqlite.SqliteSymbolSource(context.catalogDbPath());
+            var index=new com.luciadmcp.knowledge.search.lucene.LuceneLexicalIndex(context.lexicalIndexPath(),com.luciadmcp.knowledge.domain.LexicalIndex.Binding.of(source));
+            var graph=new com.luciadmcp.knowledge.catalog.sqlite.SqliteRelationshipStore(context.catalogDbPath(),result.manifest().buildId(),new com.luciadmcp.knowledge.domain.RelationshipScope("1"),key)) {
+            var tools=new ReadTools(source,source,index,graph,null,key,false,"Synthetic inheritance specimen");
+            var current=request("symbols",List.of("T","p.U#run()","U#run()","p.U#make()","p.U#U()","p.U#missing()","q.T"));current.put("contractVersion","read-tools/4");
+            var body=tools.call("check_symbols",current);
+            assertNull(body.get("error"),body.toString());Wire.validate("check_symbols.response",body);
+            var verdicts=(List<Map<String,Object>>)((Map<?,?>)body.get("data")).get("verdicts");
+            assertEquals(List.of("EXACT","EXACT","EXACT","EXACT","UNKNOWN_IN_SCOPE","UNKNOWN_IN_SCOPE","UNKNOWN_IN_SCOPE"),verdicts.stream().map(v->v.get("proof")).toList());
+            assertEquals("p.T",verdicts.get(0).get("qualifiedName"));assertTrue(((String)verdicts.get(0).get("reason")).contains("import p.T"),verdicts.get(0).toString());
+            assertNull(verdicts.get(0).get("inheritedFrom"));
+            for(int i:new int[]{1,2}) {
+                assertEquals("p.T#run()",verdicts.get(i).get("qualifiedName"),verdicts.get(i).toString());assertEquals("p.T",verdicts.get(i).get("inheritedFrom"));
+                assertTrue(((String)verdicts.get(i).get("reason")).contains("p.U inherits p.T#run()"),verdicts.get(i).toString());
+            }
+            assertEquals("p.U#make()",verdicts.get(3).get("qualifiedName"));assertNull(verdicts.get(3).get("inheritedFrom"));
+            for(int i:new int[]{4,5,6}) { assertNull(verdicts.get(i).get("qualifiedName"));assertNull(verdicts.get(i).get("inheritedFrom")); }
+
+            var resolved=request("symbol","p.U#run()");resolved.put("contractVersion","read-tools/4");
+            var match=tools.call("resolve_symbol",resolved);
+            assertNull(match.get("error"),match.toString());Wire.validate("resolve_symbol.response",match);assertEquals("EXACT",match.get("proof"));
+            var matches=(List<Map<String,Object>>)((Map<?,?>)match.get("data")).get("matches");
+            assertEquals(1,matches.size());assertEquals("INHERITED",matches.getFirst().get("matchedBy"));
+            assertEquals("p/T.html",((Map<?,?>)((Map<?,?>)((List<?>)matches.getFirst().get("citations")).getFirst()).get("locator")).get("relativePath"),matches.toString());
+
+            var earlier=request("symbols",List.of("T","p.U#run()"));earlier.put("contractVersion","read-tools/3");
+            var old=tools.call("check_symbols",earlier);
+            assertNull(old.get("error"),old.toString());Wire.validate("check_symbols.response",old);
+            var oldVerdicts=(List<Map<String,Object>>)((Map<?,?>)old.get("data")).get("verdicts");
+            assertEquals(List.of("EXACT","UNKNOWN_IN_SCOPE"),oldVerdicts.stream().map(v->v.get("proof")).toList());
+            assertFalse(oldVerdicts.getFirst().containsKey("qualifiedName"));assertFalse(oldVerdicts.getFirst().containsKey("inheritedFrom"));
+        }
+    }
 }

@@ -1,5 +1,9 @@
 # Contract changes
 
+## 2026-12-04 — check_symbols names packages and inherited members
+
+Under `read-tools/4`, each `check_symbols` verdict adds `qualifiedName`, the selected symbol's canonical name with its package (null unless `EXACT`), and `inheritedFrom`. A member that a type inherits but does not declare, such as `TLspCreateController#appendController(ILspController)` declared on `ALspController`, is now `EXACT` instead of `UNKNOWN_IN_SCOPE`: lookup follows Java, superclass chain first, then interfaces, nearest first, up to 64 supertypes. `inheritedFrom` names the declaring supertype; constructors are never inherited. `resolve_symbol` returns such a match with the new `matchedBy` value `INHERITED`, unpaged. `read-tools/2` and `read-tools/3` results are unchanged. Grounding checks keep exact resolution, so stored explanations and builds are unaffected; no reingestion is needed.
+
 ## 2026-12-03 — Hybrid search (Work Items 4.3–4.5; owner review pending)
 
 `read-tools/4` adds `mode: HYBRID` to `search_knowledge`, `matchedBy` values `VECTOR` and `LEXICAL_AND_VECTOR`, and `index_status.data.vectorSearch` (`ACTIVE`, `FALLBACK` with a reason, or `NONE`). Under `read-tools/4`, search without a mode is hybrid when the active build has usable vectors and keyword-only otherwise; explicit `HYBRID` without usable vectors returns `INVALID_REQUEST`. `read-tools/2` and `read-tools/3` keep keyword-only search, reject `HYBRID` and never return the new values. Exact symbol matches still rank first. A `HYBRID` continuation is bound to the embedding fingerprint.
