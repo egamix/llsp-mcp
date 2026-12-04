@@ -83,3 +83,33 @@ Open: gap 1 (interfaces behind hidden superclasses). Plan: in `RelationshipsStag
 page's "all implemented interfaces" / "all superinterfaces" blocks, and after all pages add
 IMPLEMENTS / EXTENDS_INTERFACE edges only for interfaces not reachable through declared edges.
 Needs an index rebuild (vectors are cached, so no re-embedding). Sonnet reruns not done yet.
+
+## Gap 1 fix: interfaces behind hidden superclasses (2026-12-04)
+
+- The Javadoc extractor now reads each type page's "All Implemented Interfaces" / "All Superinterfaces"
+  list (`ExtractedType.allInterfaces`).
+- After all pages, `RelationshipsStage` adds an `IMPLEMENTS` (class) or `EXTENDS_INTERFACE` (interface)
+  edge for each listed interface the declared edges do not reach. It then drops each added edge that
+  another path already covers, so subclasses and sub-interfaces get no redundant links.
+
+Checked by running only the catalog and relationship stages on the 2024.0.07 Javadoc into a scratch
+folder, then `H.java` against the jars:
+
+| | Live build `b-f18b8d9f…` | With the fix |
+|---|---|---|
+| Types missing supertype links | 138 | 3 |
+| Missing links | 249 | 9 |
+| `IMPLEMENTS` edges | 2,869 | 2,971 |
+| `EXTENDS_INTERFACE` edges | 756 | 765 |
+| `IMPLEMENTED_BY ILspSnapper` | — | `TLspPointToPointSnapper` |
+
+Stage failures are unchanged (31,158, none build-invalidating). Full test suite passes (523 tests).
+
+Still open:
+
+- The 3 remaining types (`TLcyAPP6AAddOn`, `TLcyMS2525bAddOn`, `TLcyPIMGXYLayer`) name a public
+  `com.luciad.internal` superclass in their header. The page's inheritance tree has the documented chain.
+- The live index is not rebuilt yet; the server still serves the old graph.
+- Found in passing: the type-level "Since" and "See Also" reader takes the first notes list on the page.
+  On 4,112 of 7,432 type pages that is the interface list, so their type "Since" and "See Also" are lost
+  (example: `TLcdAWTImageIcon` has no type `SEE_ALSO` evidence).
