@@ -71,3 +71,15 @@ types loaded). Names and signatures match the jars; the gaps are in types and in
    `TLcdUndoManager#addChangeListener` does not exist after passing `PropertyChangeListener`.
 5. **Single-overload method without parameters is INCOMPLETE** (24 of 25 incomplete verdicts).
 6. **Sample-only classes** (`ControllerFactory`) read as plain UNKNOWN, not "sample code".
+
+## Status of the remaining gaps (2026-12-04, commit e8ce4fe)
+
+Fixed under read-tools/4 (gaps 2–6): modifiers, `toImplement`, JDK-inherited members, single
+overload without parameters, wrong-parameter overload lists, sample-class answers. `toImplement`
+matches the jars for 1,525 of 1,532 abstract types and interfaces that load (`B.java` reflection);
+the other 7 differ only in generic parameter names. Full test suite passes.
+
+Open: gap 1 (interfaces behind hidden superclasses). Plan: in `RelationshipsStage`, read the type
+page's "all implemented interfaces" / "all superinterfaces" blocks, and after all pages add
+IMPLEMENTS / EXTENDS_INTERFACE edges only for interfaces not reachable through declared edges.
+Needs an index rebuild (vectors are cached, so no re-embedding). Sonnet reruns not done yet.
