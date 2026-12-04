@@ -172,6 +172,8 @@ for non-guides. Available source kinds depend on the active build.
 - A member the type inherits (`TLspCreateController#appendController(ILspController)`) is `EXACT`;
   `inheritedFrom` names the declaring supertype and `qualifiedName` the declared member.
   Constructors are never inherited. `resolve_symbol` returns such a match with `matchedBy: INHERITED`.
+- Constructors: write `TLcdUndoManager#TLcdUndoManager()`, `TLcdUndoManager#<init>()` or
+  `new TLcdUndoManager()` (read-tools/4); all three resolve to the same record.
 - Envelope `proof`: `EXACT` only if every name is exact. Otherwise it is the worst verdict.
 
 ## index_status

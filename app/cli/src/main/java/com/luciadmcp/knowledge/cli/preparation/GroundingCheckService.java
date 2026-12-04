@@ -533,13 +533,7 @@ public final class GroundingCheckService {
          * {@code Owner#<init>(args)} and {@code Owner.<init>(args)} are rewritten; anything else is returned unchanged.
          */
         static String constructor(String t,boolean created) {
-            String owner,rest;int init=t.indexOf("#<init>");if(init<0)init=t.lastIndexOf(".<init>");
-            if(init>=0) { owner=t.substring(0,init);rest=t.substring(init+7); }
-            else if(created && t.indexOf('(')>0) { owner=t.substring(0,t.indexOf('('));rest=t.substring(t.indexOf('(')); }
-            else return t;
-            String erased=erase(owner);if(erased==null || erased.isEmpty())return t;
-            String simple=erased.substring(Math.max(erased.lastIndexOf('.'),erased.lastIndexOf('$'))+1);
-            return erased+"#"+simple+rest.strip();
+            return com.luciadmcp.knowledge.retrieval.ConstructorForm.of(created?"new "+t:t);
         }
         private String key(String recordId) { return source.byRecordId(recordId).map(r->r.record().canonicalKey()).orElse(recordId); }
         /**

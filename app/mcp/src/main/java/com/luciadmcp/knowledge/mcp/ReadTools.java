@@ -158,13 +158,15 @@ public final class ReadTools {
     }
     private Map<String,Object> resolve(Map<String,Object> q,int page,int candidates,Budget budget) {
         int offset=offset(q,"resolve",candidates);
-        var p=new ExactSymbolResolver(timed(budget)).resolve(new ExactSymbolQuery(text(q,"symbol",""),!Boolean.FALSE.equals(q.get("includeAliases")),page,candidates,budget.max,
+        // read-tools/4 also accepts constructors as Owner#<init>(...) or new Owner(...).
+        String symbol=currentVersion(q)?ConstructorForm.of(text(q,"symbol","")):text(q,"symbol","");
+        var p=new ExactSymbolResolver(timed(budget)).resolve(new ExactSymbolQuery(symbol,!Boolean.FALSE.equals(q.get("includeAliases")),page,candidates,budget.max,
             opt(q,"sourceSdkVersion"),opt(q,"buildId"),opt(q,"targetSdkVersion")),offset);
         budget.used=p.workCharged();budget.check();
         boolean inherited=false;
         if(p.proof()==ExactSymbolResult.Proof.UNKNOWN_IN_SCOPE && offset==0 && currentVersion(q) && relationships!=null
                 && !Boolean.FALSE.equals(q.get("includeAliases"))) {
-            var found=new InheritedMembers(timed(budget),relationships).resolve(new ExactSymbolQuery(text(q,"symbol",""),true,page,candidates,Math.max(1,budget.max-budget.used),
+            var found=new InheritedMembers(timed(budget),relationships).resolve(new ExactSymbolQuery(symbol,true,page,candidates,Math.max(1,budget.max-budget.used),
                 opt(q,"sourceSdkVersion"),opt(q,"buildId"),opt(q,"targetSdkVersion")));
             budget.check();
             if(found.isPresent()) { budget.used+=found.get().work(); p=found.get().result(); inherited=true; }
@@ -422,8 +424,9 @@ public final class ReadTools {
                 proofs.add("INCOMPLETE_EVIDENCE");truncated=true;continue;
             }
             ExactSymbolResult p;
+            String lookup=currentVersion(q)?ConstructorForm.of(s):s;
             try {
-                p=new ExactSymbolResolver(timed(budget)).resolve(new ExactSymbolQuery(s,true,50,Math.min(candidates,10000),remaining,
+                p=new ExactSymbolResolver(timed(budget)).resolve(new ExactSymbolQuery(lookup,true,50,Math.min(candidates,10000),remaining,
                     opt(q,"sourceSdkVersion"),opt(q,"buildId"),opt(q,"targetSdkVersion")));
                 budget.check();
             } catch(Limit e) {
@@ -434,7 +437,7 @@ public final class ReadTools {
             InheritedMembers.Found inherited=null;
             if(p.proof()==ExactSymbolResult.Proof.UNKNOWN_IN_SCOPE && currentVersion(q) && relationships!=null) {
                 try {
-                    inherited=new InheritedMembers(timed(budget),relationships).resolve(new ExactSymbolQuery(s,true,50,Math.min(candidates,10000),Math.max(1,budget.max-budget.used),
+                    inherited=new InheritedMembers(timed(budget),relationships).resolve(new ExactSymbolQuery(lookup,true,50,Math.min(candidates,10000),Math.max(1,budget.max-budget.used),
                         opt(q,"sourceSdkVersion"),opt(q,"buildId"),opt(q,"targetSdkVersion"))).orElse(null);
                     budget.check();
                 } catch(Limit e) { inherited=null; }
@@ -450,7 +453,7 @@ public final class ReadTools {
                 case AMBIGUOUS -> p.candidatesMatched()+" candidates match: "+String.join(", ",p.matches().stream().limit(3).map(ReadTools::signature).toList())
                     +(p.candidatesMatched()>3?", …":"")+"; write the one you mean";
                 case UNKNOWN_IN_SCOPE -> "No symbol with this name in source "+symbols.binding().sdkVersion();
-                case INCOMPLETE_EVIDENCE -> p.complete() && !ids.isEmpty() && !s.strip().endsWith(")")
+                case INCOMPLETE_EVIDENCE -> p.complete() && !ids.isEmpty() && !lookup.strip().endsWith(")")
                     ?"Method name without parameter list; write the overload, e.g. "+String.join(" or ",p.matches().stream().limit(3).map(ReadTools::signature).toList())
                     :p.reason()==null || p.reason().isBlank()?"Evidence incomplete within request budget":p.reason();
             };

@@ -20,6 +20,8 @@ class MvpConnectionTest {
     @TempDir Path temp;
     static final String SUBTYPE="<html><body class=\"class-declaration-page\"><h1 class=\"title\">Class U</h1><section class=\"class-description\" id=\"type-doc\">"
         +"<div class=\"type-signature\">public class U extends <a href=\"T.html\">T</a></div><div class=\"block\"><p>Subtype of T.</p></div></section>"
+        +"<section class=\"constructor-details\" id=\"constructor-detail\"><section class=\"detail\" id=\"&lt;init&gt;(int)\"><h3>U</h3>"
+        +"<div class=\"member-signature\">public U(int size)</div><div class=\"block\"><p>Creates a U.</p></div></section></section>"
         +"<section class=\"method-details\"><section class=\"detail\" id=\"make()\"><h3>make</h3><div class=\"member-signature\"><a href=\"T.html\">T</a> make()</div>"
         +"<div class=\"block\"><p>Makes a T.</p></div></section></section></body></html>";
     PipelineResult ingest(Path root) throws Exception {
@@ -164,11 +166,11 @@ class MvpConnectionTest {
             var index=new com.luciadmcp.knowledge.search.lucene.LuceneLexicalIndex(context.lexicalIndexPath(),com.luciadmcp.knowledge.domain.LexicalIndex.Binding.of(source));
             var graph=new com.luciadmcp.knowledge.catalog.sqlite.SqliteRelationshipStore(context.catalogDbPath(),result.manifest().buildId(),new com.luciadmcp.knowledge.domain.RelationshipScope("1"),key)) {
             var tools=new ReadTools(source,source,index,graph,null,key,false,"Synthetic inheritance specimen");
-            var current=request("symbols",List.of("T","p.U#run()","U#run()","p.U#make()","p.U#U()","p.U#missing()","q.T"));current.put("contractVersion","read-tools/4");
+            var current=request("symbols",List.of("T","p.U#run()","U#run()","p.U#make()","p.U#T()","p.U#missing()","q.T","p.U#<init>(int)","U.<init>(int)","new U(int)","p.U#U(int)"));current.put("contractVersion","read-tools/4");
             var body=tools.call("check_symbols",current);
             assertNull(body.get("error"),body.toString());Wire.validate("check_symbols.response",body);
             var verdicts=(List<Map<String,Object>>)((Map<?,?>)body.get("data")).get("verdicts");
-            assertEquals(List.of("EXACT","EXACT","EXACT","EXACT","UNKNOWN_IN_SCOPE","UNKNOWN_IN_SCOPE","UNKNOWN_IN_SCOPE"),verdicts.stream().map(v->v.get("proof")).toList());
+            assertEquals(List.of("EXACT","EXACT","EXACT","EXACT","UNKNOWN_IN_SCOPE","UNKNOWN_IN_SCOPE","UNKNOWN_IN_SCOPE","EXACT","EXACT","EXACT","EXACT"),verdicts.stream().map(v->v.get("proof")).toList());
             assertEquals("p.T",verdicts.get(0).get("qualifiedName"));assertTrue(((String)verdicts.get(0).get("reason")).contains("import p.T"),verdicts.get(0).toString());
             assertNull(verdicts.get(0).get("inheritedFrom"));
             for(int i:new int[]{1,2}) {
@@ -177,6 +179,9 @@ class MvpConnectionTest {
             }
             assertEquals("p.U#make()",verdicts.get(3).get("qualifiedName"));assertNull(verdicts.get(3).get("inheritedFrom"));
             for(int i:new int[]{4,5,6}) { assertNull(verdicts.get(i).get("qualifiedName"));assertNull(verdicts.get(i).get("inheritedFrom")); }
+            // Constructors resolve in the Javadoc/bytecode form and as Java source writes them; the input is echoed unchanged.
+            for(int i:new int[]{7,8,9,10}) { assertEquals("p.U#U(int)",verdicts.get(i).get("qualifiedName"),verdicts.get(i).toString());assertNull(verdicts.get(i).get("inheritedFrom")); }
+            assertEquals("p.U#<init>(int)",verdicts.get(7).get("input"));
 
             var resolved=request("symbol","p.U#run()");resolved.put("contractVersion","read-tools/4");
             var match=tools.call("resolve_symbol",resolved);
@@ -184,6 +189,10 @@ class MvpConnectionTest {
             var matches=(List<Map<String,Object>>)((Map<?,?>)match.get("data")).get("matches");
             assertEquals(1,matches.size());assertEquals("INHERITED",matches.getFirst().get("matchedBy"));
             assertEquals("p/T.html",((Map<?,?>)((Map<?,?>)((List<?>)matches.getFirst().get("citations")).getFirst()).get("locator")).get("relativePath"),matches.toString());
+
+            var init=request("symbol","U#<init>(int)");init.put("contractVersion","read-tools/4");
+            var constructed=tools.call("resolve_symbol",init);
+            assertNull(constructed.get("error"),constructed.toString());assertEquals("EXACT",constructed.get("proof"),constructed.toString());
 
             var earlier=request("symbols",List.of("T","p.U#run()"));earlier.put("contractVersion","read-tools/3");
             var old=tools.call("check_symbols",earlier);
