@@ -51,3 +51,23 @@ methods (`TLcdUndoManager#canUndo()`, `#addPropertyChangeListener`, checked agai
 
 All three new programs compile again from their folders (`javac` exit 0, rechecked). Runtime is
 not tested: the bundled development licence expired. Sample size is small (3 vs 4 runs).
+
+## Remaining gaps (2026-12-04)
+
+Measured against the 2024.0.07 jars by reflection (`api-catalogue-vs-jars/H.java`, 7,425 of 7,432
+types loaded). Names and signatures match the jars; the gaps are in types and in how answers read.
+
+1. **Hidden superclasses drop interfaces.** 138 types miss 249 supertype links. Example:
+   `TLspPointToPointSnapper` is an `ILspSnapper` through the package-private `ALspPointSnapper`;
+   the graph only has `ILspSnapperProvider`. "What implements ILspSnapper" misses it. The members
+   themselves are fine: Javadoc copies them (`TLspPointToPointSnapper#snap(...)` is EXACT).
+2. **JDK parents are not in the catalogue.** 593 SDK types extend a JDK class (310 enums, 46
+   `JPanel`, 40 `EventObject`, ...). Members they inherit from it come back UNKNOWN:
+   `ILspView.ViewType#name()`, `TLcdSWAction#addPropertyChangeListener(PropertyChangeListener)`.
+3. **No modifiers in answers.** abstract, static, final and protected appear only in the
+   signature text of `get_record`. Nothing answers "which methods must I implement when I extend
+   ALspCreateControllerModel", and there is no tool that lists a type's members.
+4. **Wrong parameter types read as "no symbol with this name".** Sonnet concluded
+   `TLcdUndoManager#addChangeListener` does not exist after passing `PropertyChangeListener`.
+5. **Single-overload method without parameters is INCOMPLETE** (24 of 25 incomplete verdicts).
+6. **Sample-only classes** (`ControllerFactory`) read as plain UNKNOWN, not "sample code".
