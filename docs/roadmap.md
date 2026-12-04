@@ -137,8 +137,8 @@ that coding workflow end to end.
    `D:/tmp/clustering-compare`. [Comparison setup and earlier pilots](compare-luciad-approaches.md)
 
 **Hybrid keyword and vector search (4.3–4.5) is active.** The owner reactivated it on 2026-12-03 as
-one task, after keyword search missed guidance such as `labelling data`. It is built and waiting for
-review on `codex/hybrid-search`; it is not on `master` or in the configured development index. On 20
+one task, after keyword search missed guidance such as `labelling data`. It is built and was
+merged to `master` on 2026-12-04 with the owner\'s approval; the configured development index does not use it yet. On 20
 committed tasks it found sources better than keyword search on 9, the same on 10 and worse on 1; on 5
 tasks neither found an expected source. This is search quality, not coding benefit. `ingest --reuse`
 (built 2026-12-04) copies stored records when only the model changes; ingesting each source

@@ -94,9 +94,9 @@ development_status:
   epic-4: in-progress
   4-1-detect-and-prioritize-exact-symbol-queries: done
   4-2-index-canonical-and-lexical-fields-for-bm25: done
-  4-3-local-onnx-vector-search-with-explicit-failure-semantics: review
-  4-4-fuse-lexical-and-vector-results-under-exact-priority: review
-  4-5-enforce-a-consistent-embedding-fingerprint: review
+  4-3-local-onnx-vector-search-with-explicit-failure-semantics: done
+  4-4-fuse-lexical-and-vector-results-under-exact-priority: done
+  4-5-enforce-a-consistent-embedding-fingerprint: done
   4-6-assemble-bounded-cited-lexical-results: done
   epic-4-retrospective: optional
 

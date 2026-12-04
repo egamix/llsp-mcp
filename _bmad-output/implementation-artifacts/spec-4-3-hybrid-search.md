@@ -2,7 +2,7 @@
 title: 'Hybrid keyword and vector search (Work Items 4.3, 4.4, 4.5)'
 type: 'feature'
 created: '2026-12-03'
-status: 'in-review'
+status: 'done'
 baseline_commit: 'b96be6f'
 route: 'dispatch'
 review_loop_iteration: 0
