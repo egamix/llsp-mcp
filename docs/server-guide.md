@@ -160,6 +160,29 @@ Clients using `read-tools/4` get hybrid search by default, and can send `"mode":
 keyword-only. `read-tools/2` and `read-tools/3` stay keyword-only. With `read-tools/4`, the first five
 results also list up to six linked records each; see the [contract notes](contracts/CHANGELOG.md).
 
+### Reuse an earlier build's records
+
+To add, drop or replace only the embedding model, pass a published bundle to `--reuse` so the
+sources are not parsed again:
+
+```powershell
+cli ingest --javadoc ... --out <new-staging-dir> --sdk-version 2024.0 --model <model-dir> --reuse <index-root>/2024.0/<buildId>
+```
+
+- The records, sections, links and recorded failures are copied from the bundle. Search indexes are
+  rebuilt. The new report names the bundle in `reusedFrom`. The bundle itself is never written.
+- `ingest` still reads every source file once to check its hash, because that is how it knows the
+  inputs are unchanged.
+- Every input except the model must be the same: source files, guides, approved explanations, SDK
+  version and tool version. Anything else is refused with `REUSE_REFUSED` and the cause. After a
+  source change, run a full `ingest`.
+- The bundle must have been made by `ingest`. A bundle derived another way has no input identity to
+  match and is refused.
+- Use a new `--out`. To keep saved vectors, copy `.vectors` from the old staging folder into it.
+  With `--model`, still run `embed` and then the same `ingest` again; `embed` computes only missing
+  vectors.
+- A resumed run keeps the copied records; pass the same arguments again.
+
 ## Check it from the command line
 
 `cli query <tool> '<json>'` runs one tool call against the active build, the same as an agent would, except that it does not
