@@ -110,6 +110,23 @@ Still open:
 - The 3 remaining types (`TLcyAPP6AAddOn`, `TLcyMS2525bAddOn`, `TLcyPIMGXYLayer`) name a public
   `com.luciad.internal` superclass in their header. The page's inheritance tree has the documented chain.
 - The live index is not rebuilt yet; the server still serves the old graph.
-- Found in passing: the type-level "Since" and "See Also" reader takes the first notes list on the page.
-  On 4,112 of 7,432 type pages that is the interface list, so their type "Since" and "See Also" are lost
-  (example: `TLcdAWTImageIcon` has no type `SEE_ALSO` evidence).
+- Found in passing, then fixed (next section): the type-level "Since" and "See Also" reader took only
+  the first notes list on the page.
+
+## Type "Since" / "See Also" fix (2026-12-04)
+
+On 4,112 of 7,432 type pages the first notes list is the interface list, and "Since" / "See Also" sit in a
+second list below the description. The extractor read only the first list, so those notes were lost.
+It now reads every notes list in the type description.
+
+Extractor output on the 2024.0.07 Javadoc compared with the pages themselves:
+
+| | Pages | Extractor after fix | Live graph `b-f18b8d9f…` |
+|---|---|---|---|
+| Types with "Since" | 4,402 | 4,402 | — |
+| Types with "See Also" | 2,943 | 2,932 | 387 (with `SEE_ALSO` evidence) |
+| Type "See Also" links | 3,897 | 3,896 | 509 |
+
+About 1,800 of the recovered links are "Serialized Form" boilerplate; about 1,400 point to SDK classes or
+members (for example `ILcdAerodrome` → `ILcdAerodromeFeature`). Full test suite passes (523 tests). The
+live index is not rebuilt.
