@@ -393,50 +393,52 @@ public final class JavadocFieldExtractor {
     /** The tag notes ({@code @param}/{@code @return}/{@code @throws}/{@code @since}) parsed from a scope. */
     private Notes parseNotes(Element scope, String relativePath, String memberName, List<String> issues) {
         Notes notes = new Notes();
-        Element dl = notesList(scope);
-        if (dl == null) {
-            return notes; // no tag notes is normal, not an issue
-        }
-
-        String currentLabel = null;
-        int ddsForCurrent = 0;
-        for (Element el : dl.children()) {
-            String tag = el.tagName();
-            if (tag.equals("dt")) {
-                if (currentLabel != null && ddsForCurrent == 0 && isConsumedLabel(currentLabel)) {
-                    issues.add(relativePath + ": member '" + memberName
-                            + "' has a truncated '" + currentLabel + "' tag with no value");
+        for (Element dl : notesLists(scope)) { // no tag notes is normal, not an issue
+            String currentLabel = null;
+            int ddsForCurrent = 0;
+            for (Element el : dl.children()) {
+                String tag = el.tagName();
+                if (tag.equals("dt")) {
+                    if (currentLabel != null && ddsForCurrent == 0 && isConsumedLabel(currentLabel)) {
+                        issues.add(relativePath + ": member '" + memberName
+                                + "' has a truncated '" + currentLabel + "' tag with no value");
+                    }
+                    currentLabel = normalizeLabel(el.text());
+                    ddsForCurrent = 0;
+                } else if (tag.equals("dd") && currentLabel != null) {
+                    dispatchNote(currentLabel, el, notes, relativePath);
+                    ddsForCurrent++;
                 }
-                currentLabel = normalizeLabel(el.text());
-                ddsForCurrent = 0;
-            } else if (tag.equals("dd") && currentLabel != null) {
-                dispatchNote(currentLabel, el, notes, relativePath);
-                ddsForCurrent++;
             }
-        }
-        if (currentLabel != null && ddsForCurrent == 0 && isConsumedLabel(currentLabel)) {
-            issues.add(relativePath + ": member '" + memberName
-                    + "' has a truncated '" + currentLabel + "' tag with no value");
+            if (currentLabel != null && ddsForCurrent == 0 && isConsumedLabel(currentLabel)) {
+                issues.add(relativePath + ": member '" + memberName
+                        + "' has a truncated '" + currentLabel + "' tag with no value");
+            }
         }
         return notes;
     }
 
     /**
-     * The structural tag-notes {@code dl} within {@code scope}: prefer {@code dl.notes}; otherwise
-     * fall back to the first {@code dl} that is <b>not</b> nested inside a description {@code .block}
-     * (an author-written definition list inside the prose must never be mistaken for the notes list).
+     * The structural tag-notes {@code dl}s within {@code scope}, in page order: every owned
+     * {@code dl.notes}; otherwise every owned {@code dl} that is <b>not</b> nested inside a description
+     * {@code .block} (an author-written definition list inside the prose must never be mistaken for the
+     * notes). A type page can have more than one: the interface list sits above the description and the
+     * Since / See Also notes below it.
      */
-    private static Element notesList(Element scope) {
-        Element dl = firstOwned(scope,"dl.notes");
-        if (dl != null) {
-            return dl;
+    private static List<Element> notesLists(Element scope) {
+        List<Element> lists = new ArrayList<>();
+        for (Element dl : scope.select("dl.notes")) {
+            if (owned(scope, dl)) lists.add(dl);
+        }
+        if (!lists.isEmpty()) {
+            return lists;
         }
         for (Element candidate : scope.select("dl")) {
             if (owned(scope,candidate) && candidate.closest(BLOCK) == null) {
-                return candidate;
+                lists.add(candidate);
             }
         }
-        return null;
+        return lists;
     }
 
     private static void dispatchNote(String label, Element dd, Notes notes, String relativePath) {
@@ -502,17 +504,15 @@ public final class JavadocFieldExtractor {
 
     /** The value of a {@code dl}/{@code dl.notes} label within {@code scope} (e.g. type-level Since:). */
     private static String notesValue(Element scope, String labelWanted) {
-        Element dl = notesList(scope);
-        if (dl == null) {
-            return "";
-        }
-        String currentLabel = null;
-        for (Element el : dl.children()) {
-            String tag = el.tagName();
-            if (tag.equals("dt")) {
-                currentLabel = normalizeLabel(el.text());
-            } else if (tag.equals("dd") && labelWanted.equals(currentLabel)) {
-                return norm(el);
+        for (Element dl : notesLists(scope)) {
+            String currentLabel = null;
+            for (Element el : dl.children()) {
+                String tag = el.tagName();
+                if (tag.equals("dt")) {
+                    currentLabel = normalizeLabel(el.text());
+                } else if (tag.equals("dd") && labelWanted.equals(currentLabel)) {
+                    return norm(el);
+                }
             }
         }
         return "";
@@ -726,18 +726,16 @@ public final class JavadocFieldExtractor {
 
     /** The type-level {@code See Also} references gathered from the notes list in {@code scope}. */
     private static List<TypeRef> seeAlsoRefs(Element scope, String relativePath) {
-        Element dl = notesList(scope);
-        if (dl == null) {
-            return List.of();
-        }
         List<TypeRef> refs = new ArrayList<>();
-        String currentLabel = null;
-        for (Element el : dl.children()) {
-            String tag = el.tagName();
-            if (tag.equals("dt")) {
-                currentLabel = normalizeLabel(el.text());
-            } else if (tag.equals("dd") && "see also".equals(currentLabel)) {
-                refs.addAll(allLinkRefs(el, relativePath));
+        for (Element dl : notesLists(scope)) {
+            String currentLabel = null;
+            for (Element el : dl.children()) {
+                String tag = el.tagName();
+                if (tag.equals("dt")) {
+                    currentLabel = normalizeLabel(el.text());
+                } else if (tag.equals("dd") && "see also".equals(currentLabel)) {
+                    refs.addAll(allLinkRefs(el, relativePath));
+                }
             }
         }
         return refs;

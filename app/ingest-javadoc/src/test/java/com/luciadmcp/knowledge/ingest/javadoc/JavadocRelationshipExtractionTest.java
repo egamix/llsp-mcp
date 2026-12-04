@@ -122,7 +122,8 @@ class JavadocRelationshipExtractionTest {
                <span class="extends-implements">extends Object
                implements <a href="../other/Snappable.html">Snappable</a></span></div>
               <div class="block">A snapper.</div>
-              <dl class="notes"><dt>Since:</dt><dd>2020.0</dd></dl>
+              <dl class="notes"><dt>Since:</dt><dd>2020.0</dd>
+               <dt>See Also:</dt><dd><a href="Point.html"><code>Point</code></a></dd></dl>
             </section>
             </main></body></html>
             """;
@@ -152,6 +153,8 @@ class JavadocRelationshipExtractionTest {
                 modern.allInterfaces().stream().map(TypeRef::relativePath).toList());
         assertEquals(1, modern.implementedInterfaces().size(), "the header still names only Snappable");
         assertTrue(!modern.isInterface());
+        assertEquals("2020.0", modern.since(), "Since sits in the notes list after the interface list");
+        assertEquals(List.of("com/example/Point.html"), modern.seeAlso().stream().map(TypeRef::relativePath).toList());
 
         // The legacy documentation extractor reports the list as an unsupported definition list; that note
         // is not about relationships, so this reads the type directly.
