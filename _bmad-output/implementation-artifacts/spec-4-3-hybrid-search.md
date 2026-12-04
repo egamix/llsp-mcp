@@ -73,7 +73,7 @@ context: []
 - [x] `app/retrieval/.../CitedRetrieval.java` -- reciprocal rank fusion under exact matches -- 4.4
 - [x] `app/mcp/`, `docs/contracts/` -- modes, `matchedBy`, status, interface version, and the closed `ingestion-report` and `manifest` schemas -- 4.4
 - [x] `ARCHITECTURE-SPINE.md` AD-8 (two pinned copies proven equivalent), AD-9 (`embed` is a preparation step, not ingest), AD-21 (shared text preparation) -- record the owner's decisions
-- [ ] `app/cli/.../pipeline/`, `IngestArgumentParser` -- `--reuse`: copy from a published bundle whose input identity without the embedding model matches; rebind build metadata; carry over recorded failures and coverage; prove on the real corpus that reusing a copy of `b-a8f8520e…` yields the same records, sections and edges as the ingested test build, and report the time -- after the comparison is recorded
+- [x] `app/cli/.../pipeline/`, `IngestArgumentParser` -- `--reuse`: copy from a published bundle whose input identity without the embedding model matches; rebind build metadata; carry over recorded failures and coverage; prove on the real corpus that reusing a copy of `b-a8f8520e…` yields the same records, sections and edges as the ingested test build, and report the time -- after the comparison is recorded
 - [x] module tests -- cover every matrix row with a small fake embedder, plus one real-model check skipped when the model is absent
 - [x] `tools/compare-search/` and `verification/4-3-search-comparison.md` -- run both modes through MCP and record results -- comparison
 - [x] `docs/server-guide.md`, `docs/roadmap.md`, sprint tracker -- setup, results, status
@@ -110,7 +110,7 @@ One capped review, 2026-12-03 (at most five findings; four returned).
 
 After the fixes: `gradlew check --rerun-tasks` with the real model present, 494 tests, 0 failures, 1 skipped (symbolic-link privilege). The comparison was not rerun after them; the patches do not change ranking at the default limits it used.
 
-Open: the `--reuse` task. The owner is deciding whether per-source ingestion replaces it.
+`--reuse` was built on 2026-12-04 ([result](verification/4-3-reuse.md)). The live build `b-a8f8520e…` cannot be its source: it was not made by `ingest`, so its recorded inputs match nothing. The ingested test build was used instead. `gradlew check`: 504 tests, 0 failures, 2 skipped. No separate review.
 
 ## Linked results (2026-12-04)
 

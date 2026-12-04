@@ -140,9 +140,9 @@ that coding workflow end to end.
 one task, after keyword search missed guidance such as `labelling data`. It is built and waiting for
 review on `codex/hybrid-search`; it is not on `master` or in the configured development index. On 20
 committed tasks it found sources better than keyword search on 9, the same on 10 and worse on 1; on 5
-tasks neither found an expected source. This is search quality, not coding benefit. Reusing stored
-records between builds (`ingest --reuse`) is on hold while the owner considers ingesting each source
-separately. [Results](../_bmad-output/implementation-artifacts/verification/4-3-search-comparison.md) · [Setup](server-guide.md#hybrid-search) [Spec](../_bmad-output/implementation-artifacts/spec-4-3-hybrid-search.md)
+tasks neither found an expected source. This is search quality, not coding benefit. `ingest --reuse`
+(built 2026-12-04) copies stored records when only the model changes; ingesting each source
+separately is still undecided. [Results](../_bmad-output/implementation-artifacts/verification/4-3-search-comparison.md) · [Setup](server-guide.md#hybrid-search) [Spec](../_bmad-output/implementation-artifacts/spec-4-3-hybrid-search.md)
 
 **Release requirements still apply.** Meet the minimum build validation and serving requirements
 for proof acceptance (5.5, 5.6, 6.1, 6.2 and 6.5). Schedule remaining rollback, backup, citation
