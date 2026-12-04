@@ -109,6 +109,61 @@ class JavadocRelationshipExtractionTest {
             </body></html>
             """;
 
+    private static final String MODERN_HIDDEN_PARENT = """
+            <!DOCTYPE html><html><head><title>Snapper</title></head>
+            <body class="class-declaration-page">
+            <main>
+            <h1 class="title">Class Snapper</h1>
+            <section class="class-description" id="class-description">
+              <dl class="notes"><dt>All Implemented Interfaces:</dt>
+               <dd><code><a href="Drawable.html">Drawable</a></code>, <code><a href="../other/Snappable.html">Snappable</a></code></dd></dl>
+              <hr>
+              <div class="type-signature"><span class="modifiers">public class </span><span class="element-name">Snapper</span>
+               <span class="extends-implements">extends Object
+               implements <a href="../other/Snappable.html">Snappable</a></span></div>
+              <div class="block">A snapper.</div>
+              <dl class="notes"><dt>Since:</dt><dd>2020.0</dd></dl>
+            </section>
+            </main></body></html>
+            """;
+
+    private static final String LEGACY_HIDDEN_PARENT = """
+            <!DOCTYPE html><html><head><title>Shape</title></head>
+            <body>
+            <div class="header"><h2 class="title">Interface Shape</h2></div>
+            <div class="contentContainer">
+            <div class="description"><ul class="blockList"><li class="blockList">
+              <dl><dt>All Superinterfaces:</dt>
+               <dd><a href="Drawable.html" title="interface in com.example">Drawable</a>, <a href="Base.html" title="interface in com.example">Base</a></dd></dl>
+              <hr>
+              <pre>public interface Shape
+            extends <a href="Drawable.html" title="interface in com.example">Drawable</a></pre>
+              <div class="block">A shape.</div>
+            </li></ul></div>
+            </div>
+            </body></html>
+            """;
+
+    /** The full interface list is read in both layouts, including interfaces the header leaves out. */
+    @Test
+    void fullInterfaceListIsCapturedInBothLayouts() {
+        ExtractedType modern = extract(MODERN_HIDDEN_PARENT, "com/example/Snapper.html");
+        assertEquals(List.of("com/example/Drawable.html", "com/other/Snappable.html"),
+                modern.allInterfaces().stream().map(TypeRef::relativePath).toList());
+        assertEquals(1, modern.implementedInterfaces().size(), "the header still names only Snappable");
+        assertTrue(!modern.isInterface());
+
+        // The legacy documentation extractor reports the list as an unsupported definition list; that note
+        // is not about relationships, so this reads the type directly.
+        ExtractedType legacy = extractor.extract(Jsoup.parse(LEGACY_HIDDEN_PARENT), "com/example/Shape.html").type();
+        assertEquals(List.of("com/example/Drawable.html", "com/example/Base.html"),
+                legacy.allInterfaces().stream().map(TypeRef::relativePath).toList());
+        assertTrue(legacy.isInterface());
+
+        assertTrue(extract(MODERN_WIDGET, "com/example/Widget.html").allInterfaces().isEmpty(),
+                "a page without the list has none");
+    }
+
     private ExtractedType extract(String html, String path) {
         Document doc = Jsoup.parse(html);
         ExtractionResult result = extractor.extract(doc, path);

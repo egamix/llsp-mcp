@@ -130,9 +130,11 @@ public final class RelationshipsStage implements Stage {
             return;
         }
         try {
+            Supertypes supertypes = new Supertypes();
             for (JavadocCatalogSource.PageResult page : parsed.pages()) {
-                emitPage(version, page, index, store, failures);
+                emitPage(version, page, index, store, failures, supertypes);
             }
+            emitInheritedInterfaces(version, supertypes, index, store, failures);
         } catch (RuntimeException e) {
             // A genuine storage/integrity error (e.g. an endpoint key with no catalog record) compromises
             // graph integrity — route it through the policy as build-invalidating, not raw.
@@ -158,7 +160,8 @@ public final class RelationshipsStage implements Stage {
             JavadocCatalogSource.PageResult page,
             ResolutionIndex index,
             RelationshipStore store,
-            Consumer<StageFailure> failures) {
+            Consumer<StageFailure> failures,
+            Supertypes supertypes) {
         Path file = javadocRoot.resolve(page.relativePath());
         ExtractedType type = page.type();
         var keyCounts = new java.util.HashMap<String, Integer>();
@@ -192,6 +195,13 @@ public final class RelationshipsStage implements Stage {
                 emitTypeRef(version, typeKey, ref, RelationshipType.IMPLEMENTS, index, store, file, failures);
             for (TypeRef ref : type.seeAlso())
                 emitTypeRef(version, typeKey, ref, RelationshipType.SEE_ALSO, index, store, file, failures);
+            supertypes.declared(typeKey, type.superclass(), index, version, RelationshipType.EXTENDS_CLASS);
+            for (TypeRef ref : type.superInterfaces())
+                supertypes.declared(typeKey, ref, index, version, RelationshipType.EXTENDS_INTERFACE);
+            for (TypeRef ref : type.implementedInterfaces())
+                supertypes.declared(typeKey, ref, index, version, RelationshipType.IMPLEMENTS);
+            if (!type.allInterfaces().isEmpty())
+                supertypes.listed.put(typeKey, new Listed(type.allInterfaces(), type.isInterface(), file));
         }
 
         List<ExtractedMember> members = type == null ? List.of() : type.members();
@@ -201,6 +211,85 @@ public final class RelationshipsStage implements Stage {
                 continue; // the type record, an out-of-range member, or a colliding member the catalog skipped
             }
             emitMember(version, record, members.get(idx), index, store, file, failures);
+        }
+    }
+
+    /**
+     * Adds the interface links that the declaration headers leave out. A type page lists every interface
+     * the type has ("All Implemented Interfaces" / "All Superinterfaces"), but its header names only
+     * documented supertypes. When an interface comes through an undocumented superclass, no declared edge
+     * reaches it. This adds an {@code IMPLEMENTS} (class/enum) or {@code EXTENDS_INTERFACE} (interface)
+     * edge for each listed interface that the declared edges do not reach, then drops each added edge
+     * that another path already covers (another added interface extends it, or a supertype that got the
+     * same link). Runs after every page, so the declared graph is complete.
+     */
+    private void emitInheritedInterfaces(
+            String version, Supertypes supertypes, ResolutionIndex index, RelationshipStore store,
+            Consumer<StageFailure> failures) {
+        Map<String, Map<String, ReferenceResolution>> added = new java.util.TreeMap<>();
+        for (var entry : new java.util.TreeMap<>(supertypes.listed).entrySet()) {
+            String typeKey = entry.getKey();
+            Listed listed = entry.getValue();
+            java.util.Set<String> reachable = supertypes.reachable(typeKey);
+            for (TypeRef ref : listed.refs()) {
+                if (ref == null || !ref.hasHref()) continue;
+                ReferenceResolution evidence = index.resolve(typeKey, ref, listed.relationshipType(), version);
+                if (evidence.status() != ReferenceResolution.Status.EXACT) continue;
+                String target = index.byId.get(evidence.selectedTargetId()).record().canonicalKey();
+                if (!target.equals(typeKey) && !reachable.contains(target))
+                    added.computeIfAbsent(typeKey, k -> new java.util.LinkedHashMap<>()).putIfAbsent(target, evidence);
+            }
+        }
+        added.forEach((typeKey, targets) -> targets.keySet().forEach(target -> supertypes.add(typeKey, target)));
+        for (var entry : added.entrySet()) {
+            String typeKey = entry.getKey();
+            Listed listed = supertypes.listed.get(typeKey);
+            RelationshipType type = listed.relationshipType();
+            for (var candidate : entry.getValue().entrySet()) {
+                String target = candidate.getKey();
+                boolean otherPath = supertypes.direct.get(typeKey).stream()
+                        .anyMatch(other -> !other.equals(target) && supertypes.reachable(other).contains(target));
+                if (otherPath) continue;
+                store.putResolution(candidate.getValue());
+                submit(store, version, typeKey, target, type, listed.file(), failures);
+                if (type == RelationshipType.IMPLEMENTS)
+                    submit(store, version, target, typeKey, RelationshipType.IMPLEMENTED_BY, listed.file(), failures);
+            }
+        }
+    }
+
+    /** A type page's full interface list, whether the type is an interface, and the page file. */
+    private record Listed(List<TypeRef> refs, boolean isInterface, Path file) {
+        RelationshipType relationshipType() {
+            return isInterface ? RelationshipType.EXTENDS_INTERFACE : RelationshipType.IMPLEMENTS;
+        }
+    }
+
+    /** The declared supertype graph (type key to resolved supertype keys) and each page's interface list. */
+    private static final class Supertypes {
+        private final Map<String, java.util.Set<String>> direct = new HashMap<>();
+        private final Map<String, Listed> listed = new HashMap<>();
+
+        void declared(String typeKey, TypeRef ref, ResolutionIndex index, String version,
+                RelationshipType type) {
+            if (ref == null || (ref.name().isBlank() && !ref.hasHref()) || isPrimitiveOrVoid(ref.name())) return;
+            ReferenceResolution evidence = index.resolve(typeKey, ref, type, version);
+            if (evidence.status() != ReferenceResolution.Status.EXACT) return;
+            add(typeKey, index.byId.get(evidence.selectedTargetId()).record().canonicalKey());
+        }
+
+        void add(String typeKey, String supertypeKey) {
+            direct.computeIfAbsent(typeKey, k -> new java.util.HashSet<>()).add(supertypeKey);
+        }
+
+        /** Every supertype key reachable from {@code typeKey} through declared edges. */
+        java.util.Set<String> reachable(String typeKey) {
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            java.util.Deque<String> queue = new java.util.ArrayDeque<>(List.of(typeKey));
+            while (!queue.isEmpty())
+                for (String next : direct.getOrDefault(queue.pop(), java.util.Set.of()))
+                    if (seen.add(next)) queue.add(next);
+            return seen;
         }
     }
 

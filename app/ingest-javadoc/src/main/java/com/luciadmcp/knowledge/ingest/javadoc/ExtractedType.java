@@ -32,6 +32,10 @@ import java.util.Optional;
  * @param implementedInterfaces the direct interface references implemented by a class/enum (empty for an
  *                              interface)
  * @param seeAlso               the type-level {@code See Also} references (empty if none)
+ * @param allInterfaces         every interface the page lists under "All Implemented Interfaces" (a
+ *                              class/enum) or "All Superinterfaces" (an interface), direct and inherited.
+ *                              It includes interfaces inherited through undocumented superclasses, which
+ *                              the declaration header leaves out (empty if the page has no such list)
  */
 public record ExtractedType(
         String relativePath,
@@ -42,7 +46,12 @@ public record ExtractedType(
         TypeRef superclass,
         List<TypeRef> superInterfaces,
         List<TypeRef> implementedInterfaces,
-        List<TypeRef> seeAlso, String signature, List<Param> typeParameters, Optional<String> anchor, List<com.luciadmcp.knowledge.domain.DocumentationPayload.Block> documentationBlocks) {
+        List<TypeRef> seeAlso, String signature, List<Param> typeParameters, Optional<String> anchor, List<com.luciadmcp.knowledge.domain.DocumentationPayload.Block> documentationBlocks,
+        List<TypeRef> allInterfaces) {
+
+    public ExtractedType(String relativePath,String description,String since,Deprecation deprecation,List<ExtractedMember> members,TypeRef superclass,List<TypeRef> superInterfaces,List<TypeRef> implementedInterfaces,List<TypeRef> seeAlso,String signature,List<Param> typeParameters,Optional<String> anchor,List<com.luciadmcp.knowledge.domain.DocumentationPayload.Block> documentationBlocks) {
+        this(relativePath,description,since,deprecation,members,superclass,superInterfaces,implementedInterfaces,seeAlso,signature,typeParameters,anchor,documentationBlocks,List.of());
+    }
 
     public ExtractedType(String relativePath,String description,String since,Deprecation deprecation,List<ExtractedMember> members,TypeRef superclass,List<TypeRef> superInterfaces,List<TypeRef> implementedInterfaces,List<TypeRef> seeAlso,String signature,List<Param> typeParameters,Optional<String> anchor) {
         this(relativePath,description,since,deprecation,members,superclass,superInterfaces,implementedInterfaces,seeAlso,signature,typeParameters,anchor,List.of());
@@ -63,6 +72,7 @@ public record ExtractedType(
         typeParameters = typeParameters == null ? List.of() : List.copyOf(typeParameters);
         anchor = anchor == null ? Optional.empty() : anchor;
         documentationBlocks = documentationBlocks == null ? List.of() : List.copyOf(documentationBlocks);
+        allInterfaces = allInterfaces == null ? List.of() : List.copyOf(allInterfaces);
     }
 
     public ExtractedType(String relativePath, String description, String since, Deprecation deprecation,
@@ -83,5 +93,10 @@ public record ExtractedType(
             Deprecation deprecation,
             List<ExtractedMember> members) {
         this(relativePath, description, since, deprecation, members, null, List.of(), List.of(), List.of());
+    }
+
+    /** Whether the declaration is an interface or annotation interface, by its signature keyword. */
+    public boolean isInterface() {
+        return signature.matches("(?s).*\\binterface\\b.*");
     }
 }

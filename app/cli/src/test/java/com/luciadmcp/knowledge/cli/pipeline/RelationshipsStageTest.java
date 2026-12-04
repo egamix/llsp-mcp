@@ -257,6 +257,80 @@ class RelationshipsStageTest {
         assertTrue(hasEdge(edges, "com.example.Drawable", "com.example.Widget", RelationshipType.IMPLEMENTED_BY));
     }
 
+    // --- Interfaces that come through an undocumented superclass -------------------------------------
+
+    private static String iface(String name, String header, String all) {
+        return page("interface-declaration-page", "Interface " + name, """
+                <section class="class-description" id="class-description">
+                  %s
+                  <div class="type-signature"><span class="modifiers">public interface </span><span class="element-name">%s</span>%s</div>
+                  <div class="block">%s.</div>
+                </section>
+                """.formatted(all, name, header, name));
+    }
+
+    private static String cls(String name, String header, String all) {
+        return page("class-declaration-page", "Class " + name, """
+                <section class="class-description" id="class-description">
+                  %s
+                  <div class="type-signature"><span class="modifiers">public class </span><span class="element-name">%s</span>
+                   <span class="extends-implements">%s</span></div>
+                  <div class="block">%s.</div>
+                </section>
+                """.formatted(all, name, header, name));
+    }
+
+    private static String allList(String label, String... names) {
+        return "<dl class=\"notes\"><dt>" + label + ":</dt><dd>" + java.util.Arrays.stream(names)
+                .map(n -> "<code><a href=\"" + n + ".html\">" + n + "</a></code>")
+                .collect(Collectors.joining(", ")) + "</dd></dl>";
+    }
+
+    /**
+     * Snapper's documented header names only IOther; ISub and ILeaf come through an undocumented
+     * superclass and appear only in its "All Implemented Interfaces" list. Pass two adds Snapper → ISub
+     * (ILeaf is reached through ISub), adds nothing to Child (reached through Snapper), and adds IExt → ILeaf
+     * from "All Superinterfaces".
+     */
+    @Test
+    void interfacesListedOnlyInTheFullListAreAddedWithoutRedundantEdges(@TempDir Path tmp) throws Exception {
+        Path javadoc = Files.createDirectories(tmp.resolve("javadoc"));
+        write(javadoc, "com/example/ILeaf.html", iface("ILeaf", "", ""));
+        write(javadoc, "com/example/IOther.html", iface("IOther", "", ""));
+        write(javadoc, "com/example/ISub.html", iface("ISub",
+                " <span class=\"extends-implements\">extends <a href=\"ILeaf.html\">ILeaf</a></span>",
+                allList("All Superinterfaces", "ILeaf")));
+        write(javadoc, "com/example/IExt.html", iface("IExt",
+                " <span class=\"extends-implements\">extends <a href=\"IOther.html\">IOther</a></span>",
+                allList("All Superinterfaces", "ILeaf", "IOther")));
+        write(javadoc, "com/example/Snapper.html", cls("Snapper",
+                "extends Object implements <a href=\"IOther.html\">IOther</a>",
+                allList("All Implemented Interfaces", "ILeaf", "IOther", "ISub")));
+        write(javadoc, "com/example/Child.html", cls("Child",
+                "extends <a href=\"Snapper.html\">Snapper</a>",
+                allList("All Implemented Interfaces", "ILeaf", "IOther", "ISub")));
+        BuildContext ctx = context(tmp);
+
+        List<StageFailure> failures = runBothPasses(javadoc, ctx);
+        assertTrue(failures.isEmpty(), () -> "no failures expected: " + failures.stream().map(StageFailure::message).toList());
+        List<StoredRelationshipEdge> edges = readEdges(ctx);
+
+        assertTrue(hasEdge(edges, "com.example.Snapper", "com.example.IOther", RelationshipType.IMPLEMENTS));
+        assertTrue(hasEdge(edges, "com.example.Snapper", "com.example.ISub", RelationshipType.IMPLEMENTS));
+        assertTrue(hasEdge(edges, "com.example.ISub", "com.example.Snapper", RelationshipType.IMPLEMENTED_BY));
+        assertFalse(hasEdge(edges, "com.example.Snapper", "com.example.ILeaf", RelationshipType.IMPLEMENTS),
+                "ILeaf is reached through ISub");
+        assertTrue(hasEdge(edges, "com.example.Child", "com.example.Snapper", RelationshipType.EXTENDS_CLASS));
+        assertTrue(edges.stream().noneMatch(e -> e.edge().sourceSymbol().equals("com.example.Child")
+                        && e.edge().type() == RelationshipType.IMPLEMENTS),
+                "Child reaches every interface through Snapper");
+        assertTrue(hasEdge(edges, "com.example.IExt", "com.example.ILeaf", RelationshipType.EXTENDS_INTERFACE));
+        assertTrue(hasEdge(edges, "com.example.IExt", "com.example.IOther", RelationshipType.EXTENDS_INTERFACE));
+        assertFalse(hasEdge(edges, "com.example.ISub", "com.example.ILeaf", RelationshipType.IMPLEMENTS));
+        assertEquals(1, edges.stream().filter(e -> e.edge().sourceSymbol().equals("com.example.ISub")
+                && e.edge().type() == RelationshipType.EXTENDS_INTERFACE).count(), "declared links stay single");
+    }
+
     // --- Matrix: linked reference (href) vs plain-name resolution -----------------------------------
 
     @Test

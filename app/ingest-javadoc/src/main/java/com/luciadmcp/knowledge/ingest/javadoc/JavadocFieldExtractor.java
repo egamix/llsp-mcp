@@ -142,7 +142,8 @@ public final class JavadocFieldExtractor {
                 header.superclass(), header.superInterfaces(), header.implementedInterfaces(), typeSeeAlso,
                 scope == null || firstOwned(scope,".type-signature, .typeSignature, pre") == null ? "" : norm(firstOwned(scope,".type-signature, .typeSignature, pre")),
                 scope == null ? List.of() : parseNotes(scope, relativePath, "type", issues).typeParameters,
-                scope == null ? Optional.empty() : actualAnchor(scope),OwnedDocumentationExtractor.extract(scope,relativePath,issues));
+                scope == null ? Optional.empty() : actualAnchor(scope),OwnedDocumentationExtractor.extract(scope,relativePath,issues),
+                allInterfaceRefs(doc, scope, relativePath));
         return new ExtractionResult(type, issues);
     }
 
@@ -738,6 +739,41 @@ public final class JavadocFieldExtractor {
             } else if (tag.equals("dd") && "see also".equals(currentLabel)) {
                 refs.addAll(allLinkRefs(el, relativePath));
             }
+        }
+        return refs;
+    }
+
+    /**
+     * Every interface listed under "All Implemented Interfaces" (class/enum) or "All Superinterfaces"
+     * (interface). The doclet computes these lists from the compiled types, so they include interfaces
+     * that come through an undocumented (package-private) superclass, which the declaration header leaves
+     * out. Searches every owned definition list in the type description, then the page header for doclets
+     * that render the list before the description section.
+     */
+    private static List<TypeRef> allInterfaceRefs(Document doc, Element scope, String relativePath) {
+        List<Element> lists = new ArrayList<>();
+        if (scope != null) {
+            for (Element dl : scope.select("dl")) {
+                if (owned(scope, dl) && dl.closest(BLOCK) == null) lists.add(dl);
+            }
+        }
+        if (lists.isEmpty()) {
+            for (Element dl : doc.select("dl")) {
+                if (dl.closest(BLOCK) == null && dl.closest(".summary, .details, section.detail, nav") == null) lists.add(dl);
+            }
+        }
+        List<TypeRef> refs = new ArrayList<>();
+        for (Element dl : lists) {
+            String currentLabel = null;
+            for (Element el : dl.children()) {
+                if (el.tagName().equals("dt")) {
+                    currentLabel = normalizeLabel(el.text());
+                } else if (el.tagName().equals("dd")
+                        && ("all implemented interfaces".equals(currentLabel) || "all superinterfaces".equals(currentLabel))) {
+                    refs.addAll(allLinkRefs(el, relativePath));
+                }
+            }
+            if (!refs.isEmpty()) break;
         }
         return refs;
     }
