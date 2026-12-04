@@ -47,7 +47,8 @@ or slides. Serving runs offline.
 ## Local development index snapshot
 
 The LuciadLightspeed 2024.0.07 development index was checked on 2026-12-03 against build
-`b-a8f8520e8e41…`. For the commands used to publish sample cards and explanations, see the
+`b-a8f8520e8e41…`. The server moved to build `b-f18b8d9f6aa3…` on 2026-12-04, which holds the same
+records plus search vectors. For the commands used to publish sample cards and explanations, see the
 [server guide](server-guide.md).
 
 | Material | What the configured build contains |
@@ -138,7 +139,8 @@ that coding workflow end to end.
 
 **Hybrid keyword and vector search (4.3–4.5) is active.** The owner reactivated it on 2026-12-03 as
 one task, after keyword search missed guidance such as `labelling data`. It is built and was
-merged to `master` on 2026-12-04 with the owner\'s approval; the configured development index does not use it yet. On 20
+merged to `master` on 2026-12-04 with the owner's approval. The configured server
+has used it since then, with build `b-f18b8d9f…`. On 20
 committed tasks it found sources better than keyword search on 9, the same on 10 and worse on 1; on 5
 tasks neither found an expected source. This is search quality, not coding benefit. `ingest --reuse`
 (built 2026-12-04) copies stored records when only the model changes; ingesting each source
