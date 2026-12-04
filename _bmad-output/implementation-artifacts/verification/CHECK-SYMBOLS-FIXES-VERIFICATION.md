@@ -130,3 +130,7 @@ Extractor output on the 2024.0.07 Javadoc compared with the pages themselves:
 About 1,800 of the recovered links are "Serialized Form" boilerplate; about 1,400 point to SDK classes or
 members (for example `ILcdAerodrome` → `ILcdAerodromeFeature`). Full test suite passes (523 tests). The
 live index is not rebuilt.
+
+Follow-up (owner request): "Since" is now left out of keyword search and search excerpts, as it already
+was for embeddings, so the ~4,000 recovered Since values do not make the word "since" or a version number
+match records. `get_record` still returns it.
