@@ -525,6 +525,11 @@
         }
       ]
     },
+    "reusedFrom": {
+      "type": "string",
+      "pattern": "^b-[0-9a-f]{64}$",
+      "description": "Present only when records were copied from this build of the same inputs."
+    },
     "embeddings": {
       "type": "object",
       "description": "Present only for builds with an embedding model.",

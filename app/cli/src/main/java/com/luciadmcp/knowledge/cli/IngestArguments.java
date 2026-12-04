@@ -30,6 +30,8 @@ import java.util.Optional;
  * @param out        local output directory (created if absent)
  * @param trainings  local training-materials directory, or empty when not ingesting trainings (AD-28)
  * @param sdkVersion the SDK version the ingested corpus belongs to, or empty when not supplied (AD-12)
+ * @param analysis   the approved analysis batch, or empty
+ * @param reuse      a published bundle made from the same inputs whose records are copied, or empty
  */
 public record IngestArguments(
         Path javadoc,
@@ -39,13 +41,19 @@ public record IngestArguments(
         Path out,
         Optional<Path> trainings,
         Optional<String> sdkVersion,
-        Optional<AnalysisInputs> analysis) {
+        Optional<AnalysisInputs> analysis,
+        Optional<Path> reuse) {
 
     public record AnalysisInputs(Path context, Path output, Path approval) {}
 
     public IngestArguments(Path javadoc, Path samples, Path guides, Path model, Path out,
             Optional<Path> trainings, Optional<String> sdkVersion) {
         this(javadoc, samples, guides, model, out, trainings, sdkVersion, Optional.empty());
+    }
+
+    public IngestArguments(Path javadoc, Path samples, Path guides, Path model, Path out,
+            Optional<Path> trainings, Optional<String> sdkVersion, Optional<AnalysisInputs> analysis) {
+        this(javadoc, samples, guides, model, out, trainings, sdkVersion, analysis, Optional.empty());
     }
 
     public IngestArguments {
@@ -55,5 +63,6 @@ public record IngestArguments(
         trainings = trainings == null ? Optional.empty() : trainings;
         sdkVersion = sdkVersion == null ? Optional.empty() : sdkVersion;
         analysis = analysis == null ? Optional.empty() : analysis;
+        reuse = reuse == null ? Optional.empty() : reuse;
     }
 }

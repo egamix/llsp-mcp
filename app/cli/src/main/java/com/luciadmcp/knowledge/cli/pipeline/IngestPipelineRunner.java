@@ -201,23 +201,22 @@ public final class IngestPipelineRunner implements IngestPipeline {
      * @return the outcome: completed stages, collected failures, and whether activation occurred
      */
     public PipelineResult runToResult(IngestArguments args) {
-        BuildContext context = BuildContext.forInputs(args);
+        BuildContext.Inputs inputs = BuildContext.Inputs.read(args);
+        BuildContext context = inputs.context(args);
         // Without a model folder the build is keyword-only, as before.
         var unsupported = new java.util.HashSet<>(this.unsupported);
         if (context.embedding().isPresent()) unsupported.removeAll(java.util.Set.of(PipelineStage.EMBEDDINGS, PipelineStage.VECTOR_INDEX));
-        CheckpointStore checkpoint = new CheckpointStore(context);
-        String toolchainFingerprint = ContentHashes.toolchainFingerprint(
-                STUB_PARSER_VERSION,
-                STUB_SCHEMA_VERSION,
-                STUB_NORMALIZER_VERSION,
-                STUB_RELATIONSHIP_RULES_VERSION,
-                context.embedding().map(com.luciadmcp.knowledge.domain.EmbeddingFingerprint.Model::digest).orElse(STUB_EMBEDDING_CONFIG_ID));
+        String toolchainFingerprint = toolchainFingerprint(context.embedding());
         // Story 2.4: the manifest now carries the build's real SDK version threaded through
         // BuildContext (AD-12). STUB_SDK_VERSION survives only as BuildContext.forInputs' fallback
         // when no --sdk-version is supplied — the persisted path uses the real value.
         IndexManifest manifest =
                 unsupported.isEmpty() ? new IndexManifest(context.buildId(), context.sdkVersion(), toolchainFingerprint)
                         : IndexManifest.withDocumentation(context.buildId(), context.sdkVersion(), toolchainFingerprint, context.analysis().isPresent(), context.embedding().isPresent());
+
+        if (args.reuse().isPresent()) ReusedRecords.copy(args.reuse().get(), inputs, context, manifest);
+        var reused = ReusedRecords.restore(context);
+        CheckpointStore checkpoint = new CheckpointStore(context);
 
         List<StageFailure> collected = new ArrayList<>();
         PipelineStage[] all = PipelineStage.values();
@@ -232,6 +231,15 @@ public final class IngestPipelineRunner implements IngestPipeline {
             PipelineStage stage = all[i];
             if (unsupported.contains(stage)) {
                 statuses.put(stage, StageStatus.SKIPPED_UNSUPPORTED);
+                continue;
+            }
+            if (reused.isPresent() && ReusedRecords.STAGES.contains(stage)) {
+                var carried = reused.get().failures(stage);
+                collected.addAll(carried);
+                // A stage with recorded failures stays FAILED, as it was in the source build's report.
+                statuses.put(stage, carried.isEmpty() ? StageStatus.SKIPPED_ON_RESUME : StageStatus.FAILED);
+                if (carried.isEmpty()) checkpoint.markCompleted(stage);
+                else if (policy == FailurePolicy.FAIL_FAST) return aborted(args, context, manifest, checkpoint, collected, statuses);
                 continue;
             }
             if (stage == PipelineStage.CATALOG && checkpoint.isCompleted(stage) && !unsupported.isEmpty()
@@ -293,6 +301,15 @@ public final class IngestPipelineRunner implements IngestPipeline {
             manifest = manifest.withEmbedding(EmbeddingsStage.selected(context));
         return new PipelineResult(
                 context, manifest, checkpoint.completedStages(), collected, activationOccurred, false);
+    }
+
+    static String toolchainFingerprint(java.util.Optional<com.luciadmcp.knowledge.domain.EmbeddingFingerprint.Model> embedding) {
+        return ContentHashes.toolchainFingerprint(
+                STUB_PARSER_VERSION,
+                STUB_SCHEMA_VERSION,
+                STUB_NORMALIZER_VERSION,
+                STUB_RELATIONSHIP_RULES_VERSION,
+                embedding.map(com.luciadmcp.knowledge.domain.EmbeddingFingerprint.Model::digest).orElse(STUB_EMBEDDING_CONFIG_ID));
     }
 
     /** What stopped the build. A full SDK has thousands of recoverable failures, listed in the report, that would hide it. */
@@ -373,7 +390,8 @@ public final class IngestPipelineRunner implements IngestPipeline {
                 CoverageSnapshot.restore(new BuildContext(manifest.buildId(), manifest.inputDigest(),
                         args.out().resolve(".staging").resolve(manifest.buildId()),manifest.sdkVersion())).orElse(null),
                 GuidesReport.restore(args.out().resolve(".staging").resolve(manifest.buildId())).orElse(null),
-                EmbeddingsReport.restore(args.out().resolve(".staging").resolve(manifest.buildId())).orElse(null));
+                EmbeddingsReport.restore(args.out().resolve(".staging").resolve(manifest.buildId())).orElse(null),
+                ReusedRecords.source(args.out().resolve(".staging").resolve(manifest.buildId())).orElse(null));
 
         Path reportPath = args.out().resolve(manifest.buildId()).resolve(REPORT_FILE);
         try {

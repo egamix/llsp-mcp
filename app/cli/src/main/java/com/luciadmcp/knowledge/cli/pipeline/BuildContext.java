@@ -118,6 +118,33 @@ public record BuildContext(String buildId, String sealedInputDigest, Path stagin
      * @return the coordinator-owned build context for this invocation
      */
     public static BuildContext forInputs(IngestArguments args) {
+        return Inputs.read(args).context(args);
+    }
+
+    /** One reading of the input set; the embedding model is the only part that varies between builds of it. */
+    record Inputs(List<String> beforeModel, List<String> afterModel, String sdkVersion,
+            java.util.Optional<com.luciadmcp.knowledge.cli.preparation.ApprovedAnalysis> analysis) {
+        static Inputs read(IngestArguments args) { return readInputs(args); }
+
+        /** The sealed input digest of these inputs with the given embedding model, or without one. */
+        String digest(java.util.Optional<com.luciadmcp.knowledge.domain.EmbeddingFingerprint.Model> embedding) {
+            var ordered = new ArrayList<>(beforeModel);
+            // Without a model the identity is the keyword-only build's, unchanged.
+            embedding.ifPresent(model -> ordered.add("embedding=" + model.digest()));
+            ordered.addAll(afterModel);
+            return ContentHashes.digest("build/1", ordered);
+        }
+
+        BuildContext context(IngestArguments args) {
+            var embedding = java.util.Optional.ofNullable(args.model())
+                    .flatMap(com.luciadmcp.knowledge.embeddings.onnx.ModelFolder::find)
+                    .map(com.luciadmcp.knowledge.embeddings.onnx.ModelFolder::model);
+            String digest = digest(embedding), buildId = "b-" + digest;
+            return new BuildContext(buildId, digest, args.out().resolve(".staging").resolve(buildId), sdkVersion, analysis, embedding);
+        }
+    }
+
+    private static Inputs readInputs(IngestArguments args) {
         List<String> ordered = new ArrayList<>();
         ordered.add("profile=" + com.luciadmcp.knowledge.domain.ContractVersions.PROFILE);
         ordered.add("recipe=" + ContentHashes.recipeFingerprint(com.luciadmcp.knowledge.domain.ContractVersions.PROFILE, List.of()));
@@ -142,17 +169,9 @@ public record BuildContext(String buildId, String sealedInputDigest, Path stagin
         hashRootFiles(ordered, "javadoc", args.javadoc());
         hashRootFiles(ordered, "samples", args.samples());
         hashRootFiles(ordered, "guides", args.guides());
-        // Without a model folder the identity is the keyword-only build's, unchanged.
-        var embedding = java.util.Optional.ofNullable(args.model())
-                .flatMap(com.luciadmcp.knowledge.embeddings.onnx.ModelFolder::find)
-                .map(com.luciadmcp.knowledge.embeddings.onnx.ModelFolder::model);
-        embedding.ifPresent(model -> ordered.add("embedding=" + model.digest()));
-        args.trainings().ifPresent(root -> hashRootFiles(ordered, "trainings", root));
-
-        String digest = ContentHashes.digest("build/1", ordered);
-        String buildId = "b-" + digest;
-        Path stagingDir = args.out().resolve(".staging").resolve(buildId);
-        return new BuildContext(buildId, digest, stagingDir, sdkVersion, analysis, embedding);
+        List<String> afterModel = new ArrayList<>();
+        args.trainings().ifPresent(root -> hashRootFiles(afterModel, "trainings", root));
+        return new Inputs(ordered, afterModel, sdkVersion, analysis);
     }
 
     /**

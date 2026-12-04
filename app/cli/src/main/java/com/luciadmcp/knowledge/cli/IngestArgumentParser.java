@@ -38,6 +38,7 @@ public final class IngestArgumentParser {
     static final String OPT_ANALYSIS_CONTEXT = "--analysis-context";
     static final String OPT_ANALYSIS_PACKAGE = "--analysis-package";
     static final String OPT_ANALYSIS_APPROVAL = "--analysis-approval";
+    static final String OPT_REUSE = "--reuse";
 
     static final String POLICY_FAIL_FAST = "fail-fast";
     static final String POLICY_COLLECT_AND_CONTINUE = "collect-and-continue";
@@ -65,7 +66,7 @@ public final class IngestArgumentParser {
                             CliErrorCode.UNKNOWN_OPTION,
                             "unknown option; ingest accepts only "
                                     + "--javadoc, --samples, --guides, --model, --out, --trainings, "
-                                    + "--failure-policy, --sdk-version, --analysis-context, --analysis-package, --analysis-approval",
+                                    + "--failure-policy, --sdk-version, --analysis-context, --analysis-package, --analysis-approval, --reuse",
                             token));
                 }
                 throw new CliException(CliError.of(
@@ -112,13 +113,14 @@ public final class IngestArgumentParser {
                     required(values, OPT_ANALYSIS_PACKAGE), required(values, OPT_ANALYSIS_APPROVAL)));
         }
         return new IngestInvocation(
-                new IngestArguments(javadoc, samples, guides, model, out, trainings, sdkVersion, analysis), policy);
+                new IngestArguments(javadoc, samples, guides, model, out, trainings, sdkVersion, analysis,
+                        Optional.ofNullable(values.get(OPT_REUSE)).map(Path::of)), policy);
     }
 
     private static boolean isKnownOption(String token) {
         return switch (token) {
             case OPT_JAVADOC, OPT_SAMPLES, OPT_GUIDES, OPT_MODEL, OPT_OUT, OPT_TRAININGS,
-                    OPT_FAILURE_POLICY, OPT_SDK_VERSION, OPT_ANALYSIS_CONTEXT, OPT_ANALYSIS_PACKAGE, OPT_ANALYSIS_APPROVAL -> true;
+                    OPT_FAILURE_POLICY, OPT_SDK_VERSION, OPT_ANALYSIS_CONTEXT, OPT_ANALYSIS_PACKAGE, OPT_ANALYSIS_APPROVAL, OPT_REUSE -> true;
             default -> false;
         };
     }

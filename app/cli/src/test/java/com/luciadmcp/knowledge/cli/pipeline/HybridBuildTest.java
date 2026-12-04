@@ -386,6 +386,184 @@ class HybridBuildTest {
         assertThrows(IllegalStateException.class, () -> new BundleRepository.Serving(new BundleRepository(config(args.model(), true), HybridBuildTest::queryEmbedder)));
     }
 
+    private static IngestArguments reusing(IngestArguments a, Path bundle, Path out) {
+        return new IngestArguments(a.javadoc(), a.samples(), a.guides(), a.model(), out, a.trainings(), a.sdkVersion(), a.analysis(), Optional.of(bundle));
+    }
+
+    private Path bundle(PipelineResult result) { return temp.resolve("index").resolve("1").resolve(result.manifest().buildId()); }
+
+    private static com.fasterxml.jackson.databind.JsonNode report(IngestArguments args, String build) throws Exception {
+        return Wire.JSON.readTree(args.out().resolve(build).resolve("ingestion-report.json").toFile());
+    }
+
+    private static String stage(com.fasterxml.jackson.databind.JsonNode report, PipelineStage stage) {
+        for (var entry : report.path("stages")) if (entry.path("stage").asText().equals(stage.name())) return entry.path("status").asText();
+        throw new AssertionError(stage);
+    }
+
+    /** Every stored row except the build's own identity. */
+    private static Map<String, List<String>> rows(Path catalog) throws Exception {
+        var rows = new TreeMap<String, List<String>>();
+        try (var db = java.sql.DriverManager.getConnection("jdbc:sqlite:" + catalog); var s = db.createStatement()) {
+            var tables = new ArrayList<String>();
+            try (var r = s.executeQuery("SELECT name FROM sqlite_master WHERE type='table' AND name<>'build_metadata'")) { while (r.next()) tables.add(r.getString(1)); }
+            for (String table : tables) try (var r = s.executeQuery("SELECT * FROM " + table)) {
+                var lines = new ArrayList<String>();
+                while (r.next()) {
+                    var line = new StringBuilder();
+                    for (int i = 1; i <= r.getMetaData().getColumnCount(); i++) {
+                        byte[] bytes = r.getBytes(i);
+                        line.append(bytes == null ? "null" : HexFormat.of().formatHex(bytes)).append('|');
+                    }
+                    lines.add(line.toString());
+                }
+                Collections.sort(lines);
+                rows.put(table, lines);
+            }
+        }
+        return rows;
+    }
+
+    private static Map<String, String> bytes(Path root) throws Exception {
+        var files = new TreeMap<String, String>();
+        try (var paths = Files.walk(root)) {
+            for (Path p : paths.filter(Files::isRegularFile).toList()) files.put(root.relativize(p).toString(), ContentHashes.sourceFileHash(p));
+        }
+        return files;
+    }
+
+    private static String refusal(IngestArguments args) {
+        String message = assertThrows(IllegalStateException.class, () -> ingest(args)).getMessage();
+        assertTrue(message.startsWith("BUILD_INVALID: REUSE_REFUSED: "), message);
+        return message;
+    }
+
+    @Test void reuseCopiesRecordsAndReportInsteadOfReadingTheSources() throws Exception {
+        var args = args("input");
+        // A page the parser reports, so the source build has failures to carry over.
+        Files.writeString(args.javadoc().resolve("p/Broken.html"), "<html><body>not a javadoc page</body></html>");
+        var keyword = ingest(withoutModel(args, temp.resolve("none")));
+        assertFalse(keyword.aborted(), keyword.failures().toString());
+        assertFalse(keyword.failures().isEmpty(), "the fixture must record a failure");
+        published(keyword, null);
+        var sealed = bytes(bundle(keyword));
+
+        var reusing = reusing(args, bundle(keyword), temp.resolve("reused"));
+        var stopped = ingest(reusing);
+        assertTrue(stopped.aborted(), "vectors are still to be made");
+        var stoppedReport = report(reusing, stopped.manifest().buildId());
+        assertEquals(stage(report(args, keyword.manifest().buildId()), PipelineStage.CATALOG), stage(stoppedReport, PipelineStage.CATALOG));
+        assertEquals("SKIPPED_ON_RESUME", stage(stoppedReport, PipelineStage.RELATIONSHIPS));
+        embed(reusing, stopped.buildContext(), new Fake("1"));
+
+        // The copied stages are not redone, with or without the option.
+        Path catalog = stopped.buildContext().catalogDbPath();
+        Object staged = Files.readAttributes(catalog, java.nio.file.attribute.BasicFileAttributes.class).creationTime();
+        var plain = new IngestArguments(args.javadoc(), args.samples(), args.guides(), args.model(), reusing.out(), args.trainings(), args.sdkVersion());
+        assertFalse(ingest(plain).aborted());
+        var result = ingest(reusing);
+        assertFalse(result.aborted(), result.failures().toString());
+        assertEquals(staged, Files.readAttributes(catalog, java.nio.file.attribute.BasicFileAttributes.class).creationTime());
+
+        var read = build(args);
+        assertEquals(read.manifest(), result.manifest());
+        assertEquals(rows(read.buildContext().catalogDbPath()), rows(catalog));
+        assertEquals(read.failures(), result.failures());
+        var reusedReport = report(reusing, result.manifest().buildId());
+        var readReport = report(args, read.manifest().buildId());
+        Wire.validate("ingestion-report", reusedReport);
+        for (String part : List.of("coverage", "failures", "relationshipResolution", "guides", "embeddings", "completion"))
+            assertEquals(readReport.path(part), reusedReport.path(part), part);
+        assertEquals(keyword.manifest().buildId(), reusedReport.path("reusedFrom").asText());
+        assertFalse(readReport.has("reusedFrom"));
+        assertEquals(sealed, bytes(bundle(keyword)), "the source bundle is only read");
+
+        var config = published(result, args.model());
+        try (var service = new BundleRepository.Serving(new BundleRepository(config, HybridBuildTest::queryEmbedder))) {
+            assertEquals("ACTIVE", vectorSearch(service).get("state"));
+            assertEquals("VECTOR", hits(call(service, "search_knowledge", "query", "rotor")).getFirst().get("matchedBy"));
+        }
+    }
+
+    @Test void reuseDropsOrReplacesTheEmbeddingModel() throws Exception {
+        var args = args("input");
+        var vectors = build(args);
+        published(vectors, args.model());
+        var keyword = ingest(reusing(withoutModel(args, temp.resolve("none")), bundle(vectors), temp.resolve("keyword")));
+        assertFalse(keyword.aborted(), keyword.failures().toString());
+        assertNull(keyword.manifest().embedding());
+        assertEquals(rows(vectors.buildContext().catalogDbPath()), rows(keyword.buildContext().catalogDbPath()));
+        published(keyword, null);
+
+        Files.writeString(args.model().resolve("tokenizer.json"), "changed");
+        var other = reusing(args, bundle(vectors), temp.resolve("other"));
+        var stopped = ingest(other);
+        assertNotEquals(vectors.manifest().buildId(), stopped.manifest().buildId());
+        embed(other, stopped.buildContext(), new Fake("1"));
+        assertFalse(ingest(other).aborted());
+    }
+
+    @Test void reuseRefusesOtherInputsVersionsAndDamagedBundles() throws Exception {
+        var args = args("input");
+        var keyword = ingest(withoutModel(args, temp.resolve("none")));
+        published(keyword, null);
+        Path source = bundle(keyword);
+
+        var version = new IngestArguments(args.javadoc(), args.samples(), args.guides(), args.model(), temp.resolve("v"), args.trainings(),
+                Optional.of("2"), args.analysis(), Optional.of(source));
+        assertTrue(refusal(version).contains("SDK_VERSION"));
+        assertTrue(refusal(reusing(args, temp.resolve("input"), temp.resolve("w"))).contains("INVALID_BUNDLE"));
+
+        var occupied = withoutModel(args, temp.resolve("none"));
+        assertTrue(refusal(reusing(occupied, source, args.out())).contains("ALREADY_STAGED"));
+
+        Path sample = args.samples().resolve("demo/Spinner.java");
+        String original = Files.readString(sample);
+        Files.writeString(sample, original + "// changed\n");
+        Path out = temp.resolve("changed");
+        assertTrue(refusal(reusing(args, source, out)).contains("INPUTS"));
+        assertFalse(Files.exists(out.resolve(".staging")), "nothing is staged on refusal");
+        Files.writeString(sample, original);
+
+        Path damaged = temp.resolve("damaged");
+        try (var paths = Files.walk(source)) { for (Path p : paths.toList()) Files.copy(p, damaged.resolve(source.relativize(p).toString())); }
+        Path catalog = damaged.resolve("catalog.sqlite");
+        byte[] content = Files.readAllBytes(catalog);
+        content[content.length / 2] ^= 1;
+        Files.write(catalog, content);
+        assertTrue(refusal(reusing(args, damaged, temp.resolve("x"))).contains("BUNDLE_INTEGRITY"));
+
+        var err = new ByteArrayOutputStream();
+        assertEquals(CliMain.EXIT_USAGE_ERROR, CliMain.run(new String[] {"ingest", "--javadoc", args.javadoc().toString(), "--samples", args.samples().toString(),
+                "--guides", args.guides().toString(), "--out", source.resolve("out").toString(), "--sdk-version", "1", "--reuse", source.toString()},
+                SILENT, new PrintStream(err)));
+        assertTrue(err.toString().contains("OUTPUT_NESTED_IN_INPUT"), err::toString);
+        assertFalse(Files.exists(source.resolve("out")));
+    }
+
+    @Test void anInterruptedCopyIsRepeatedOrReplacedByReadingTheSources() throws Exception {
+        var args = withoutModel(args("input"), temp.resolve("none"));
+        var keyword = ingest(args);
+        published(keyword, null);
+        var reusing = reusing(args, bundle(keyword), temp.resolve("reused"));
+        var first = ingest(reusing);
+        Path staging = first.buildContext().stagingDir(), catalog = first.buildContext().catalogDbPath(), marker = staging.resolve(ReusedRecords.FILE);
+        // Stopped between writing the marker and moving the catalog into place.
+        Files.delete(catalog);
+        Files.delete(staging.resolve(CheckpointStore.CHECKPOINT_FILE));
+        assertFalse(ingest(reusing).aborted());
+        assertTrue(Files.exists(marker));
+        assertEquals(rows(keyword.buildContext().catalogDbPath()), rows(catalog));
+
+        Files.delete(catalog);
+        Files.delete(staging.resolve(CheckpointStore.CHECKPOINT_FILE));
+        var plain = new IngestArguments(args.javadoc(), args.samples(), args.guides(), args.model(), reusing.out(), args.trainings(), args.sdkVersion());
+        assertFalse(ingest(plain).aborted());
+        assertFalse(Files.exists(marker));
+        assertFalse(report(plain, first.manifest().buildId()).has("reusedFrom"));
+        assertEquals(rows(keyword.buildContext().catalogDbPath()), rows(catalog));
+    }
+
     @Test void buildsWithoutVectorsStayKeywordOnly() throws Exception {
         var args = withoutModel(args("input"), temp.resolve("none"));
         var result = ingest(args);

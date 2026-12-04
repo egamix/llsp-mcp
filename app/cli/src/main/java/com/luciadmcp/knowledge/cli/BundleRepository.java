@@ -122,6 +122,8 @@ public final class BundleRepository {
     private static Handle scoped(Handle handle,String sdk,String build) {
         if(!handle.manifest.sdkVersion().equals(sdk) || !handle.manifest.buildId().equals(build)) { handle.close();throw invalid("INVALID_SCOPE"); }return handle;
     }
+    /** Checks a sealed bundle wherever it lies. CLI admission reads no serving configuration. */
+    public static Handle inspect(Path directory) { return new BundleRepository((ApplicationConfig)null).admit(directory,BuildValidator.Operation.CLI); }
     public Handle admit(Path directory,BuildValidator.Operation operation) {
         return admit(directory,operation,true);
     }
