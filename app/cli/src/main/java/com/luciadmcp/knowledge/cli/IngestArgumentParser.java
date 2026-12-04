@@ -39,6 +39,8 @@ public final class IngestArgumentParser {
     static final String OPT_ANALYSIS_PACKAGE = "--analysis-package";
     static final String OPT_ANALYSIS_APPROVAL = "--analysis-approval";
     static final String OPT_REUSE = "--reuse";
+    /** Takes no value. */
+    static final String OPT_VERIFY_HASHES = "--verify-hashes";
 
     static final String POLICY_FAIL_FAST = "fail-fast";
     static final String POLICY_COLLECT_AND_CONTINUE = "collect-and-continue";
@@ -66,7 +68,7 @@ public final class IngestArgumentParser {
                             CliErrorCode.UNKNOWN_OPTION,
                             "unknown option; ingest accepts only "
                                     + "--javadoc, --samples, --guides, --model, --out, --trainings, "
-                                    + "--failure-policy, --sdk-version, --analysis-context, --analysis-package, --analysis-approval, --reuse",
+                                    + "--failure-policy, --sdk-version, --analysis-context, --analysis-package, --analysis-approval, --reuse, --verify-hashes",
                             token));
                 }
                 throw new CliException(CliError.of(
@@ -77,6 +79,11 @@ public final class IngestArgumentParser {
             if (values.containsKey(token)) {
                 throw new CliException(CliError.of(
                         CliErrorCode.DUPLICATE_OPTION, "option supplied more than once", token));
+            }
+            if (token.equals(OPT_VERIFY_HASHES)) {
+                values.put(token, "");
+                i++;
+                continue;
             }
             if (i + 1 >= ingestArgs.length) {
                 throw new CliException(CliError.of(
@@ -114,13 +121,13 @@ public final class IngestArgumentParser {
         }
         return new IngestInvocation(
                 new IngestArguments(javadoc, samples, guides, model, out, trainings, sdkVersion, analysis,
-                        Optional.ofNullable(values.get(OPT_REUSE)).map(Path::of)), policy);
+                        Optional.ofNullable(values.get(OPT_REUSE)).map(Path::of), values.containsKey(OPT_VERIFY_HASHES)), policy);
     }
 
     private static boolean isKnownOption(String token) {
         return switch (token) {
             case OPT_JAVADOC, OPT_SAMPLES, OPT_GUIDES, OPT_MODEL, OPT_OUT, OPT_TRAININGS,
-                    OPT_FAILURE_POLICY, OPT_SDK_VERSION, OPT_ANALYSIS_CONTEXT, OPT_ANALYSIS_PACKAGE, OPT_ANALYSIS_APPROVAL, OPT_REUSE -> true;
+                    OPT_FAILURE_POLICY, OPT_SDK_VERSION, OPT_ANALYSIS_CONTEXT, OPT_ANALYSIS_PACKAGE, OPT_ANALYSIS_APPROVAL, OPT_REUSE, OPT_VERIFY_HASHES -> true;
             default -> false;
         };
     }

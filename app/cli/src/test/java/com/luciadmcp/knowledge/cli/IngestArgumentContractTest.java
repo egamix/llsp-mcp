@@ -80,6 +80,17 @@ class IngestArgumentContractTest {
         }
     }
 
+    @Test void verifyHashesTakesNoValue(@TempDir Path tmp) throws Exception {
+        String[] base=validOfflineArgs(tmp);
+        var tokens=new java.util.ArrayList<>(java.util.Arrays.asList(base).subList(1,base.length));
+        assertFalse(IngestArgumentParser.parse(tokens.toArray(String[]::new)).arguments().verifyHashes());
+        tokens.add(0,"--verify-hashes");
+        assertTrue(IngestArgumentParser.parse(tokens.toArray(String[]::new)).arguments().verifyHashes());
+        tokens.add("--verify-hashes");
+        assertEquals(CliErrorCode.DUPLICATE_OPTION,
+                org.junit.jupiter.api.Assertions.assertThrows(CliException.class,()->IngestArgumentParser.parse(tokens.toArray(String[]::new))).error().code());
+    }
+
     @Test
     void validOfflineInvocationSucceeds(@TempDir Path tmp) throws Exception {
         Result r = run(validOfflineArgs(tmp));

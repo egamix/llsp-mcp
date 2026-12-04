@@ -166,11 +166,13 @@ public record BuildContext(String buildId, String sealedInputDigest, Path stagin
         analysis.ifPresent(batch -> ordered.addAll(batch.identityFields()));
 
         // Fold in the bytes of every input file under each input root (never the out destination).
-        hashRootFiles(ordered, "javadoc", args.javadoc());
-        hashRootFiles(ordered, "samples", args.samples());
-        hashRootFiles(ordered, "guides", args.guides());
         List<String> afterModel = new ArrayList<>();
-        args.trainings().ifPresent(root -> hashRootFiles(afterModel, "trainings", root));
+        try (var hashes = new FileHashes(args.out(), args.verifyHashes())) {
+            hashRootFiles(ordered, "javadoc", args.javadoc(), hashes);
+            hashRootFiles(ordered, "samples", args.samples(), hashes);
+            hashRootFiles(ordered, "guides", args.guides(), hashes);
+            args.trainings().ifPresent(root -> hashRootFiles(afterModel, "trainings", root, hashes));
+        }
         return new Inputs(ordered, afterModel, sdkVersion, analysis);
     }
 
@@ -179,14 +181,15 @@ public record BuildContext(String buildId, String sealedInputDigest, Path stagin
      * in sorted relative-path order. A non-existent root contributes nothing. Reading input files is
      * the only I/O here and never touches the network (AD-9).
      */
-    private static void hashRootFiles(List<String> ordered, String label, Path root) {
+    private static void hashRootFiles(List<String> ordered, String label, Path root, FileHashes hashes) {
         if (!Files.isDirectory(root)) {
             return;
         }
         Path base = root.toAbsolutePath().normalize();
         for (Path file : com.luciadmcp.knowledge.domain.SourceAdmission.enumerate(base)) {
-            ordered.add("file:" + label + "/" + relativeKey(base, file) + "=" + ContentHashes.sourceFileHash(file));
+            ordered.add("file:" + label + "/" + relativeKey(base, file) + "=" + hashes.hash(file));
         }
+        hashes.finished(base);
     }
 
     /** Relative path with '/' separators, so the key is stable across operating systems. */

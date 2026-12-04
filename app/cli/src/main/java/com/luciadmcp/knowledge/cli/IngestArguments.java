@@ -32,6 +32,7 @@ import java.util.Optional;
  * @param sdkVersion the SDK version the ingested corpus belongs to, or empty when not supplied (AD-12)
  * @param analysis   the approved analysis batch, or empty
  * @param reuse      a published bundle made from the same inputs whose records are copied, or empty
+ * @param verifyHashes whether to read every source file instead of trusting saved hashes of unchanged ones
  */
 public record IngestArguments(
         Path javadoc,
@@ -42,7 +43,8 @@ public record IngestArguments(
         Optional<Path> trainings,
         Optional<String> sdkVersion,
         Optional<AnalysisInputs> analysis,
-        Optional<Path> reuse) {
+        Optional<Path> reuse,
+        boolean verifyHashes) {
 
     public record AnalysisInputs(Path context, Path output, Path approval) {}
 
@@ -54,6 +56,11 @@ public record IngestArguments(
     public IngestArguments(Path javadoc, Path samples, Path guides, Path model, Path out,
             Optional<Path> trainings, Optional<String> sdkVersion, Optional<AnalysisInputs> analysis) {
         this(javadoc, samples, guides, model, out, trainings, sdkVersion, analysis, Optional.empty());
+    }
+
+    public IngestArguments(Path javadoc, Path samples, Path guides, Path model, Path out, Optional<Path> trainings,
+            Optional<String> sdkVersion, Optional<AnalysisInputs> analysis, Optional<Path> reuse) {
+        this(javadoc, samples, guides, model, out, trainings, sdkVersion, analysis, reuse, false);
     }
 
     public IngestArguments {
