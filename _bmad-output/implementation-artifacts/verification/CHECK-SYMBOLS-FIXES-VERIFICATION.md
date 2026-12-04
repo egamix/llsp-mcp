@@ -1,0 +1,53 @@
+# check_symbols fixes: verification (2026-12-04)
+
+Branch `codex/check-symbols-fixes`. Test server on port 8773 serving the live index (build
+`b-f18b8d9f…`) read-only; the live server on 8766 was not changed.
+
+## Gaps found in the Sonnet + skill runs
+
+Coding runs that followed the skill still guessed names:
+
+1. `check_symbols` returned no package, so agents guessed import lines (`com.luciad.gui.TLcdSWAction`
+   instead of `com.luciad.gui.swing.TLcdSWAction`). Every earlier skill run needed 2–3 compiles.
+2. Inherited members came back `UNKNOWN_IN_SCOPE` (`TLspCreateController#appendController` is
+   declared on `ALspController`). Javadoc lists only declared members.
+3. Constructors written `Type#<init>(...)` came back `UNKNOWN_IN_SCOPE`. The catalog stores
+   `Type#Type(...)`. The grounding check already rewrote this form; the read tools did not.
+
+## Fixes (read-tools/4 only; read-tools/2 and /3 unchanged)
+
+- Each verdict adds `qualifiedName` (with package) and `inheritedFrom`.
+- Inherited lookup: superclass chain, then interfaces, nearest first, at most 64 supertypes.
+  Constructors are never inherited. `resolve_symbol` marks such matches `matchedBy: INHERITED`.
+- `Owner#<init>(...)`, `Owner.<init>(...)` and `new Owner(...)` resolve as `Owner#Owner(...)`.
+  One rule (`ConstructorForm`) now serves both the read tools and the grounding check.
+- Grounding keeps exact resolution, so stored explanations do not change. No reingestion.
+- The skill tells agents to write imports from `qualifiedName`.
+
+## Real symbol names from all comparison runs
+
+234 distinct names that agents passed to `check_symbols` (all `calls.log` files plus 9 extras),
+checked on 8766 (old) and 8773 (fixed):
+
+| Old → fixed | Count |
+|---|---|
+| EXACT → EXACT | 162 |
+| UNKNOWN → EXACT | 21 (7 inherited members, 14 `<init>` constructors) |
+| UNKNOWN → UNKNOWN | 25 |
+| INCOMPLETE → INCOMPLETE | 25 |
+| AMBIGUOUS → AMBIGUOUS | 1 |
+
+Every `EXACT` verdict has a `qualifiedName`. The 25 still unknown are real mistakes: invented
+methods (`TLcdUndoManager#canUndo()`, `#addPropertyChangeListener`, checked against the jar with
+`javap`), wrong packages (`com.luciad.model.shp.TLcdSHPModelDecoder`, real package
+`com.luciad.format.shp`), and types that do not exist (`TLspNavigateController`).
+
+## Sonnet + skill, snapping-and-undo task (TASK-snap)
+
+| Runs | Server | Elapsed (s) | Compile attempts |
+|---|---|---|---|
+| skill-base-1, -2, skill-ideas-1, -2 (earlier) | 8766 / 8772, old skill | 166, 168, 170, 150 | 2, 2, 2, 3 (wrong-package errors) |
+| fix-1, fix-2, fix-3 | 8773, updated skill | 138, 135, 145 | 1, 1, 1 |
+
+All three new programs compile again from their folders (`javac` exit 0, rechecked). Runtime is
+not tested: the bundled development licence expired. Sample size is small (3 vs 4 runs).

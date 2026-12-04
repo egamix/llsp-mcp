@@ -222,6 +222,9 @@ practices (3.4 and 3.6) follow the first working source and summary paths.
 - Older extraction findings are in the deferred-work log. The current coverage baseline comes
   from the saved index report above. Real-corpus performance, complete citations and consistent
   CLI exit codes remain open.
+- Fixed on `codex/check-symbols-fixes` (2026-12-04, not yet live): `check_symbols` now returns
+  the package, finds inherited members and accepts `Type#<init>(...)` constructors. Sonnet runs
+  that follow the skill went from 2–3 compiles to 1. [Verification](../_bmad-output/implementation-artifacts/verification/CHECK-SYMBOLS-FIXES-VERIFICATION.md)
 
 ## Open decisions (the B items)
 
