@@ -171,6 +171,7 @@ public final class ReadTools {
             budget.check();
             if(found.isPresent()) { budget.used+=found.get().work(); p=found.get().result(); inherited=true; }
         }
+        if(currentVersion(q))p=single(p);
         var matches=new ArrayList<Map<String,Object>>();
         for(var m:p.matches()) {
             budget.charge();var record=content.knowledgeRecord(m.recordId()).orElseThrow(()->new IllegalStateException("MISSING_CONTENT"));
@@ -289,6 +290,7 @@ public final class ReadTools {
             public List<StoredCatalogRecord> after(String id,int limit) { budget.check();return symbols.after(id,limit); }
             public Optional<StoredCatalogRecord> byRecordId(String id) { budget.check();return symbols.byRecordId(id); }
             public Optional<List<StoredCatalogRecord>> bySimpleName(String name,int limit) { budget.check();return symbols.bySimpleName(name,limit); }
+            public Optional<List<StoredCatalogRecord>> members(String key,int limit) { budget.check();return symbols.members(key,limit); }
             public void close() {}
         };
     }
@@ -413,10 +415,60 @@ public final class ReadTools {
     private static Map<String,Object> trace(Map<String,Object> r,String normalized) {
         ((Map<String,Object>)r.get("trace")).put("normalizedQuery",normalized.length()>2048?normalized.substring(0,2048):normalized);return r;
     }
+    /** read-tools/4: a method named without parameters that has exactly one overload is exact. */
+    private static ExactSymbolResult single(ExactSymbolResult p) {
+        if(p.proof()!=ExactSymbolResult.Proof.INCOMPLETE_EVIDENCE || !p.complete() || p.candidatesMatched()!=1 || p.matches().size()!=1)return p;
+        return new ExactSymbolResult(p.source(),p.targetSdkVersion(),ExactSymbolResult.Proof.EXACT,p.matches(),1,p.workCharged(),true,false,"Exact within this source");
+    }
+    /** JDK members the type named in {@code symbol} inherits; empty when it names no SDK type or member. */
+    private List<TypeFacts.JdkMember> jdkMembers(TypeFacts facts,String symbol,boolean anyParameters,Budget budget) {
+        var parts=InheritedMembers.split(symbol);
+        if(parts==null)return List.of();
+        var src=timed(budget);
+        var owner=new ExactSymbolResolver(src).resolve(new ExactSymbolQuery(parts[0],true,10,100,Math.max(1,budget.max-budget.used),Optional.empty(),Optional.empty(),Optional.empty()));
+        budget.used+=owner.workCharged();budget.check();
+        if(owner.proof()!=ExactSymbolResult.Proof.EXACT || owner.matches().size()!=1)return List.of();
+        var type=src.byRecordId(owner.matches().getFirst().recordId());
+        if(type.isEmpty() || !type.get().record().kind().equals("TYPE"))return List.of();
+        String member=parts[1],name=member.contains("(")?member.substring(0,member.indexOf('(')):member;
+        if(name.equals("<init>") || name.equals(type.get().record().simpleName()))return List.of();
+        var lineage=new InheritedMembers(src,relationships).lineage(type.get().recordId());
+        return TypeFacts.jdkMembers(facts.jdkSupertypes(lineage),anyParameters?name:member);
+    }
+    /** The symbol without its parameter list: {@code Owner#name}. */
+    private static String byName(String symbol) {
+        int open=symbol.indexOf('(');return open<0?symbol:symbol.substring(0,open);
+    }
+    /** SDK overloads of the named method, declared or inherited; empty when the name is unknown. */
+    private List<ExactSymbolResult.Match> overloadMatches(String symbol,Budget budget) {
+        var src=timed(budget);var name=byName(symbol);
+        var q=new ExactSymbolQuery(name,true,50,1000,Math.max(1,budget.max-budget.used),Optional.empty(),Optional.empty(),Optional.empty());
+        var p=new ExactSymbolResolver(src).resolve(q);budget.used+=p.workCharged();budget.check();
+        if(p.proof()==ExactSymbolResult.Proof.UNKNOWN_IN_SCOPE) {
+            var found=new InheritedMembers(src,relationships).resolve(q);
+            if(found.isEmpty())return List.of();
+            budget.used+=found.get().work();p=found.get().result();
+        }
+        return p.matches();
+    }
+    private List<String> overloadIds(String symbol,Budget budget) {
+        return overloadMatches(symbol,budget).stream().map(ExactSymbolResult.Match::recordId).limit(50).toList();
+    }
+    /** For a method that exists but not with the given parameter types: which overloads it has. */
+    private String overloads(TypeFacts facts,String symbol,Budget budget) {
+        var sdk=overloadMatches(symbol,budget);
+        if(!sdk.isEmpty())return "No overload with these parameter types; it has "+String.join(", ",sdk.stream().limit(5).map(ReadTools::signature).toList())
+            +(sdk.size()>5?", …":"");
+        var jdk=jdkMembers(facts,symbol,true,budget);
+        if(!jdk.isEmpty())return "No overload with these parameter types; the JDK declares "+String.join(", ",jdk.stream().limit(5).map(TypeFacts.JdkMember::key).toList())
+            +(jdk.size()>5?", …":"");
+        return null;
+    }
     /** One resolve per input under a shared budget; inputs beyond the budget report INCOMPLETE_EVIDENCE rather than failing the batch. */
     private Map<String,Object> check(Map<String,Object> q,int candidates,Budget budget) {
         boolean withCandidates=!Boolean.FALSE.equals(q.get("includeCandidates")),truncated=false;
         var verdicts=new ArrayList<Map<String,Object>>();var proofs=new HashSet<String>();
+        var facts=new ArrayList<Map.Entry<Map<String,Object>,String>>();
         for(String s:strings(q,"symbols")) {
             int remaining=budget.max-budget.used;
             if(remaining<1 || System.nanoTime()>budget.deadline) {
@@ -443,10 +495,39 @@ public final class ReadTools {
                 } catch(Limit e) { inherited=null; }
                 if(inherited!=null) { budget.used+=inherited.work(); p=inherited.result(); }
             }
+            boolean current=currentVersion(q);
+            if(current)p=single(p);
             var ids=p.matches().stream().map(ExactSymbolResult.Match::recordId).limit(50).toList();
             boolean exact=p.proof()==ExactSymbolResult.Proof.EXACT && ids.size()==1;
-            String qualified=exact && currentVersion(q)?symbols.byRecordId(ids.getFirst()).map(r->r.record().canonicalKey()).orElse(null):null;
-            String reason=switch(p.proof()) {
+            String proof=p.proof().name(),qualified=exact && current?symbols.byRecordId(ids.getFirst()).map(r->r.record().canonicalKey()).orElse(null):null;
+            String declaring=inherited==null?null:inherited.declaringType(),advice=null;
+            List<String> candidateIds=ids,modifiers=null,toImplement=null;
+            if(current && relationships!=null) {
+                var reader=new TypeFacts(content,timed(budget),relationships,budget::charge);
+                try {
+                    if(p.proof()==ExactSymbolResult.Proof.UNKNOWN_IN_SCOPE) {
+                        // Members a type inherits from a JDK class are not in the catalog; the Java runtime has them.
+                        var jdk=jdkMembers(reader,lookup,false,budget);
+                        if(jdk.size()==1) {
+                            proof="EXACT";qualified=jdk.getFirst().key();declaring=jdk.getFirst().declaringType();modifiers=jdk.getFirst().modifiers();
+                            advice="Exact match in the Java runtime: "+InheritedMembers.split(lookup)[0]+" inherits "+qualified+" from a JDK class";
+                        } else if(jdk.size()>1) {
+                            proof="AMBIGUOUS";advice=jdk.size()+" JDK overloads match: "+String.join(", ",jdk.stream().limit(3).map(TypeFacts.JdkMember::key).toList())+"; write the one you mean";
+                        } else if(lookup.contains("(")) {
+                            advice=overloads(reader,lookup,budget);
+                            if(advice!=null)candidateIds=overloadIds(lookup,budget);
+                        } else {
+                            var samples=reader.sampleClass(lookup);
+                            if(!samples.isEmpty()) {
+                                candidateIds=samples;
+                                advice="Not in the SDK jars: "+lookup.strip()+" is sample code ("+reader.samplePath(samples.getFirst())+"). Copy it into your project or write your own";
+                            }
+                        }
+                    }
+                } catch(Limit e) { truncated=true; }
+            }
+            boolean selected=exact && proof.equals("EXACT");
+            String reason=advice!=null?advice:switch(p.proof()) {
                 case EXACT -> "Exact match in source "+symbols.binding().sdkVersion()+(qualified==null?""
                     :inherited!=null?": "+inherited.ownerType()+" inherits "+qualified
                     :qualified.contains("#")?": "+qualified:": import "+qualified);
@@ -457,14 +538,37 @@ public final class ReadTools {
                     ?"Method name without parameter list; write the overload, e.g. "+String.join(" or ",p.matches().stream().limit(3).map(ReadTools::signature).toList())
                     :p.reason()==null || p.reason().isBlank()?"Evidence incomplete within request budget":p.reason();
             };
-            var verdict=map("input",s,"proof",p.proof().name(),"selectedRecordId",exact?ids.getFirst():null,
-                "candidateRecordIds",exact || !withCandidates?List.of():ids,"reason",reason.length()>2048?reason.substring(0,2048):reason);
-            if(currentVersion(q)) {
-                verdict.put("qualifiedName",qualified);
-                verdict.put("inheritedFrom",inherited==null?null:inherited.declaringType());
+            var verdict=map("input",s,"proof",proof,"selectedRecordId",selected?ids.getFirst():null,
+                "candidateRecordIds",proof.equals("EXACT") || !withCandidates?List.of():candidateIds.stream().limit(50).toList(),"reason",reason.length()>2048?reason.substring(0,2048):reason);
+            if(current) {
+                verdict.put("qualifiedName",proof.equals("EXACT")?qualified:null);
+                verdict.put("inheritedFrom",proof.equals("EXACT")?declaring:null);
+                verdict.put("modifiers",proof.equals("EXACT")?modifiers:null);
+                verdict.put("toImplement",proof.equals("EXACT")?toImplement:null);
+                if(selected && relationships!=null)facts.add(Map.entry(verdict,ids.getFirst()));
             }
             verdicts.add(verdict);
-            proofs.add(p.proof().name());truncated|=p.truncated();
+            proofs.add(proof);truncated|=p.truncated();
+        }
+        // Modifiers and methods to implement come after every name is resolved, from the budget left, so they never
+        // cost another name its verdict.
+        if(!facts.isEmpty()) {
+            var reader=new TypeFacts(content,timed(budget),relationships,budget::charge);
+            for(int i=0;i<facts.size();i++) {
+                var verdict=facts.get(i).getKey();
+                try {
+                    var record=symbols.byRecordId(facts.get(i).getValue()).orElseThrow();
+                    verdict.put("modifiers",reader.modifiersOf(record));
+                    if(record.record().kind().equals("TYPE")) {
+                        var open=reader.toImplement(record);
+                        verdict.put("toImplement",open==null?null:open.methods());
+                        if(open!=null && !open.complete())verdict.put("reason",verdict.get("reason")+"; toImplement is partial");
+                    }
+                } catch(Limit e) {
+                    for(int j=i;j<facts.size();j++)facts.get(j).getKey().put("reason",facts.get(j).getKey().get("reason")+"; modifiers and toImplement not computed within the request budget");
+                    break;
+                }
+            }
         }
         String proof=proofs.equals(Set.of("EXACT"))?"EXACT":proofs.contains("INCOMPLETE_EVIDENCE")?"INCOMPLETE_EVIDENCE":proofs.contains("UNKNOWN_IN_SCOPE")?"UNKNOWN_IN_SCOPE":"AMBIGUOUS";
         var r=envelope("check_symbols",q,proof,map("verdicts",verdicts));

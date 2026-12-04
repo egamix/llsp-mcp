@@ -76,6 +76,17 @@ public final class SqliteSymbolSource implements SymbolSource, DocumentationSour
         var matches=simpleNames.getOrDefault(name,List.of());
         return Optional.of(matches.subList(0,Math.min(limit,matches.size())));
     }
+    @Override public synchronized Optional<List<StoredCatalogRecord>> members(String typeKey,int limit) {
+        if(typeKey==null || typeKey.isBlank() || limit<1 || limit>10000)throw new IllegalArgumentException("bounded batch required");
+        if(closed)throw new SymbolSourceException(BUILD_UNAVAILABLE,"Pinned source closed");
+        // Member keys are typeKey + '#' + member; '$' is the next character after '#', so this is a key range.
+        try(var p=db.prepareStatement("SELECT "+COLUMNS+" FROM records WHERE sdk_version=? AND canonical_key>? AND canonical_key<? ORDER BY canonical_key LIMIT ?")) {
+            p.setString(1,binding.sdkVersion());p.setString(2,typeKey+"#");p.setString(3,typeKey+"$");p.setInt(4,limit);
+            var rows=new ArrayList<StoredCatalogRecord>();
+            try(var r=p.executeQuery()) { while(r.next())rows.add(new StoredCatalogRecord(r.getString(1),new CatalogRecord(r.getString(2),r.getString(3),r.getString(4),r.getString(5),r.getString(6),r.getString(7),r.getString(8)))); }
+            return Optional.of(List.copyOf(rows));
+        }catch(SQLException e) { throw new SymbolSourceException(BUILD_UNAVAILABLE,"Pinned source read failed",e); }
+    }
     @Override public synchronized List<StoredCatalogRecord> after(String recordId,int limit) {
         if(recordId==null || limit<1 || limit>256)throw new IllegalArgumentException("bounded cursor and batch required");
         return rows("SELECT "+COLUMNS+" FROM records WHERE sdk_version=? AND record_id>? ORDER BY record_id LIMIT ?",recordId,limit);
@@ -111,6 +122,20 @@ public final class SqliteSymbolSource implements SymbolSource, DocumentationSour
         try(var p=db.prepareStatement("SELECT CASE WHEN octet_length(d.metadata)<=1310724 THEN d.metadata END FROM documentation d JOIN knowledge_records k USING(record_id) WHERE d.record_id=? AND k.sdk_version=?")) {
             p.setString(1,id);p.setString(2,binding.sdkVersion());
             try(var r=p.executeQuery()) { if(!r.next())return Optional.empty();return Optional.of(SqliteDocumentationStore.decodeMetadata(DocumentationCodec.decode(r.getBytes(1)))); }
+        }catch(SQLException e) { throw new SymbolSourceException(BUILD_UNAVAILABLE,"Pinned knowledge read failed",e); }
+    }
+    @Override public synchronized List<String> exampleRecordsInFile(String relativePath,int limit) {
+        if(relativePath==null || relativePath.isBlank() || limit<1 || limit>256)throw new IllegalArgumentException("bounded batch required");
+        boolean folder=relativePath.contains("/");
+        String sql="SELECT record_id FROM knowledge_records WHERE sdk_version=? AND record_type='EXAMPLE' AND "
+            +(folder?"source_path=?":"(source_path=? OR source_path LIKE ? ESCAPE '!')")+" ORDER BY source_path,source_first_line,record_id LIMIT ?";
+        try(var p=db.prepareStatement(sql)) {
+            int i=1;p.setString(i++,binding.sdkVersion());p.setString(i++,relativePath);
+            if(!folder)p.setString(i++,"%/"+relativePath.replace("!","!!").replace("%","!%").replace("_","!_"));
+            p.setInt(i,limit);
+            var ids=new ArrayList<String>();
+            try(var r=p.executeQuery()) { while(r.next())ids.add(r.getString(1)); }
+            return List.copyOf(ids);
         }catch(SQLException e) { throw new SymbolSourceException(BUILD_UNAVAILABLE,"Pinned knowledge read failed",e); }
     }
     @Override public synchronized List<DocumentationPayload.Section> sections(String id,int offset,int limit) {

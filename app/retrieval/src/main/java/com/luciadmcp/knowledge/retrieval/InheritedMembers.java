@@ -68,7 +68,7 @@ public final class InheritedMembers {
         var level = new ArrayList<String>();
         for (String id : chain) level.addAll(supertypes(id, INTERFACES, visited));
         while (!level.isEmpty() && visited.size() <= MAX_TYPES) {
-            level.sort(Comparator.comparing(this::key));
+            level.sort(Comparator.comparing(this::key, Comparator.nullsLast(Comparator.naturalOrder())));
             for (String id : level) {
                 var found = tryOn(query, id, member, ownerKey);
                 work += found.work;
@@ -79,6 +79,33 @@ public final class InheritedMembers {
             level = next;
         }
         return Optional.empty();
+    }
+
+    /**
+     * The type {@code typeRecordId} and its supertypes in lookup order: itself, the superclass chain, then the
+     * interfaces breadth first, at most {@link #MAX_TYPES}.
+     */
+    public List<String> lineage(String typeRecordId) {
+        var visited = new HashSet<String>();
+        visited.add(typeRecordId);
+        var out = new ArrayList<String>();
+        out.add(typeRecordId);
+        for (String current = typeRecordId; out.size() < MAX_TYPES; ) {
+            var next = supertypes(current, SUPERCLASS, visited);
+            if (next.isEmpty()) break;
+            current = next.getFirst();
+            out.add(current);
+        }
+        var level = new ArrayList<String>();
+        for (String id : List.copyOf(out)) level.addAll(supertypes(id, INTERFACES, visited));
+        while (!level.isEmpty()) {
+            level.sort(Comparator.comparing(this::key, Comparator.nullsLast(Comparator.naturalOrder())));
+            out.addAll(level);
+            var next = new ArrayList<String>();
+            for (String id : level) next.addAll(supertypes(id, INTERFACES, visited));
+            level = next;
+        }
+        return out;
     }
 
     private record Attempt(Found result, int work) {}
@@ -114,7 +141,7 @@ public final class InheritedMembers {
     }
 
     /** Owner and member of {@code Owner#member(...)} or {@code Owner.member(...)}; null when no member is named. */
-    static String[] split(String text) {
+    public static String[] split(String text) {
         String t = text.strip();
         int paren = t.indexOf('(');
         String head = paren < 0 ? t : t.substring(0, paren);

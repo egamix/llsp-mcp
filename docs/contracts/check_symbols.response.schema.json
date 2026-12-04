@@ -92,7 +92,7 @@
                     "maxLength": 2048
                   },
                   "qualifiedName": {
-                    "description": "read-tools/4: canonical name of the selected symbol, with its package (the import for a type); null unless EXACT.",
+                    "description": "read-tools/4: canonical name of the selected symbol, with its package (the import for a type); for a member inherited from a JDK class, its JDK name. Null unless EXACT.",
                     "anyOf": [
                       {
                         "type": "string",
@@ -105,12 +105,46 @@
                     ]
                   },
                   "inheritedFrom": {
-                    "description": "read-tools/4: the supertype that declares the member when the named type inherits it; otherwise null.",
+                    "description": "read-tools/4: the supertype (SDK or JDK) that declares the member when the named type inherits it; otherwise null. A JDK declaration has no selectedRecordId.",
                     "anyOf": [
                       {
                         "type": "string",
                         "minLength": 1,
                         "maxLength": 2048
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "modifiers": {
+                    "description": "read-tools/4: Java modifiers of the exact symbol from its signature, including those an interface implies (public abstract methods); null unless EXACT.",
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 32
+                        },
+                        "maxItems": 16
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "toImplement": {
+                    "description": "read-tools/4: for an exact abstract class or interface, the abstract methods of it and its SDK supertypes that a concrete subclass must implement, as declaring canonical keys; null otherwise. JDK supertypes are not included.",
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2048
+                        },
+                        "maxItems": 50
                       },
                       {
                         "type": "null"

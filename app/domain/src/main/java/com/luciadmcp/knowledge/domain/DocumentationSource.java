@@ -38,5 +38,11 @@ public interface DocumentationSource extends AutoCloseable {
             if (ids.size() < 128) return;
         }
     }
+    /**
+     * Example records from the sample source file at {@code relativePath} (such as
+     * {@code samples/x/Foo.java}), or from every sample file named {@code Foo.java} when {@code relativePath} has no
+     * folder; ordered by path, then first line. Empty when the source cannot look this up.
+     */
+    default List<String> exampleRecordsInFile(String relativePath, int limit) { return List.of(); }
     @Override void close();
 }
