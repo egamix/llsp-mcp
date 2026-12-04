@@ -20,12 +20,26 @@ class MvpConnectionTest {
     @TempDir Path temp;
     static final String SUBTYPE="<html><body class=\"class-declaration-page\"><h1 class=\"title\">Class U</h1><section class=\"class-description\" id=\"type-doc\">"
         +"<div class=\"type-signature\">public class U extends <a href=\"T.html\">T</a></div><div class=\"block\"><p>Subtype of T.</p></div></section>"
+        +"<section class=\"constructor-details\" id=\"constructor-detail\"><section class=\"detail\" id=\"&lt;init&gt;(int)\"><h3>U</h3>"
+        +"<div class=\"member-signature\">public U(int size)</div><div class=\"block\"><p>Creates a U.</p></div></section></section>"
         +"<section class=\"method-details\"><section class=\"detail\" id=\"make()\"><h3>make</h3><div class=\"member-signature\"><a href=\"T.html\">T</a> make()</div>"
         +"<div class=\"block\"><p>Makes a T.</p></div></section></section></body></html>";
+    /** An interface with one abstract and one default method. */
+    static final String FACE="<html><body class=\"class-declaration-page\"><h1 class=\"title\">Interface Face</h1><section class=\"class-description\" id=\"type-doc\">"
+        +"<div class=\"type-signature\">public interface Face</div><div class=\"block\"><p>A face.</p></div></section>"
+        +"<section class=\"method-details\"><section class=\"detail\" id=\"spin()\"><h3>spin</h3><div class=\"member-signature\">void spin()</div><div class=\"block\"><p>Spins.</p></div></section>"
+        +"<section class=\"detail\" id=\"stop()\"><h3>stop</h3><div class=\"member-signature\">default void stop()</div><div class=\"block\"><p>Stops.</p></div></section></section></body></html>";
+    /** A class whose superclass is a JDK class, linked to the JDK documentation as Javadoc does. */
+    static final String ACT="<html><body class=\"class-declaration-page\"><h1 class=\"title\">Class Act</h1><section class=\"class-description\" id=\"type-doc\">"
+        +"<div class=\"type-signature\">public class Act extends <a href=\"https://docs.oracle.com/en/java/javase/21/docs/api/java.desktop/javax/swing/AbstractAction.html\" class=\"external-link\">AbstractAction</a></div>"
+        +"<div class=\"block\"><p>An action.</p></div></section><section class=\"method-details\"><section class=\"detail\" id=\"actionPerformed(java.awt.event.ActionEvent)\"><h3>actionPerformed</h3>"
+        +"<div class=\"member-signature\">public final void actionPerformed(ActionEvent e)</div><div class=\"block\"><p>Acts.</p></div></section></section></body></html>";
     PipelineResult ingest(Path root) throws Exception {
         var args=StructuredDocumentationRoundtripTest.args(root);
         StructuredDocumentationRoundtripTest.copy(StructuredDocumentationRoundtripTest.fixtures().resolve("modern"),args.javadoc());
         Files.writeString(args.javadoc().resolve("p/U.html"),SUBTYPE);
+        Files.writeString(args.javadoc().resolve("p/Face.html"),FACE);
+        Files.writeString(args.javadoc().resolve("p/Act.html"),ACT);
         Files.createDirectories(args.samples().resolve("demo"));
         Files.writeString(args.samples().resolve("demo/Spinner.java"),"package demo;\nimport p.T;\n/** Spins a widget. */\npublic class Spinner {\n  void spinWidget(T t) {\n    t.run();\n    t.run();\n  }\n}\n");
         // This clean protocol specimen has no empty link target; separate test covers the stored/wire gap.
@@ -154,6 +168,84 @@ class MvpConnectionTest {
             assertNotNull(type.get("recordId"));assertEquals("API",type.get("recordType"));assertEquals("TYPE",type.get("kind"));
             assertEquals("p/T.html",((Map<?,?>)type.get("locator")).get("relativePath"));
             assertNull(type.get("signature"));assertNull(type.get("summary"));
+        }
+    }
+
+    /** read-tools/4 names the package of every exact symbol and finds members a type inherits; read-tools/3 is unchanged. */
+    @Test void checkSymbolsNamesPackagesAndFindsInheritedMembers() throws Exception {
+        var result=ingest(temp.resolve("input"));var context=result.buildContext();byte[] key=new byte[32];
+        try(var source=new com.luciadmcp.knowledge.catalog.sqlite.SqliteSymbolSource(context.catalogDbPath());
+            var index=new com.luciadmcp.knowledge.search.lucene.LuceneLexicalIndex(context.lexicalIndexPath(),com.luciadmcp.knowledge.domain.LexicalIndex.Binding.of(source));
+            var graph=new com.luciadmcp.knowledge.catalog.sqlite.SqliteRelationshipStore(context.catalogDbPath(),result.manifest().buildId(),new com.luciadmcp.knowledge.domain.RelationshipScope("1"),key)) {
+            var tools=new ReadTools(source,source,index,graph,null,key,false,"Synthetic inheritance specimen");
+            var current=request("symbols",List.of("T","p.U#run()","U#run()","p.U#make()","p.U#T()","p.U#missing()","q.T","p.U#<init>(int)","U.<init>(int)","new U(int)","p.U#U(int)"));current.put("contractVersion","read-tools/4");
+            var body=tools.call("check_symbols",current);
+            assertNull(body.get("error"),body.toString());Wire.validate("check_symbols.response",body);
+            var verdicts=(List<Map<String,Object>>)((Map<?,?>)body.get("data")).get("verdicts");
+            assertEquals(List.of("EXACT","EXACT","EXACT","EXACT","UNKNOWN_IN_SCOPE","UNKNOWN_IN_SCOPE","UNKNOWN_IN_SCOPE","EXACT","EXACT","EXACT","EXACT"),verdicts.stream().map(v->v.get("proof")).toList());
+            assertEquals("p.T",verdicts.get(0).get("qualifiedName"));assertTrue(((String)verdicts.get(0).get("reason")).contains("import p.T"),verdicts.get(0).toString());
+            assertNull(verdicts.get(0).get("inheritedFrom"));
+            for(int i:new int[]{1,2}) {
+                assertEquals("p.T#run()",verdicts.get(i).get("qualifiedName"),verdicts.get(i).toString());assertEquals("p.T",verdicts.get(i).get("inheritedFrom"));
+                assertTrue(((String)verdicts.get(i).get("reason")).contains("p.U inherits p.T#run()"),verdicts.get(i).toString());
+            }
+            assertEquals("p.U#make()",verdicts.get(3).get("qualifiedName"));assertNull(verdicts.get(3).get("inheritedFrom"));
+            for(int i:new int[]{4,5,6}) { assertNull(verdicts.get(i).get("qualifiedName"));assertNull(verdicts.get(i).get("inheritedFrom")); }
+            // Constructors resolve in the Javadoc/bytecode form and as Java source writes them; the input is echoed unchanged.
+            for(int i:new int[]{7,8,9,10}) { assertEquals("p.U#U(int)",verdicts.get(i).get("qualifiedName"),verdicts.get(i).toString());assertNull(verdicts.get(i).get("inheritedFrom")); }
+            assertEquals("p.U#<init>(int)",verdicts.get(7).get("input"));
+
+            var resolved=request("symbol","p.U#run()");resolved.put("contractVersion","read-tools/4");
+            var match=tools.call("resolve_symbol",resolved);
+            assertNull(match.get("error"),match.toString());Wire.validate("resolve_symbol.response",match);assertEquals("EXACT",match.get("proof"));
+            var matches=(List<Map<String,Object>>)((Map<?,?>)match.get("data")).get("matches");
+            assertEquals(1,matches.size());assertEquals("INHERITED",matches.getFirst().get("matchedBy"));
+            assertEquals("p/T.html",((Map<?,?>)((Map<?,?>)((List<?>)matches.getFirst().get("citations")).getFirst()).get("locator")).get("relativePath"),matches.toString());
+
+            var init=request("symbol","U#<init>(int)");init.put("contractVersion","read-tools/4");
+            var constructed=tools.call("resolve_symbol",init);
+            assertNull(constructed.get("error"),constructed.toString());assertEquals("EXACT",constructed.get("proof"),constructed.toString());
+
+            var earlier=request("symbols",List.of("T","p.U#run()"));earlier.put("contractVersion","read-tools/3");
+            var old=tools.call("check_symbols",earlier);
+            assertNull(old.get("error"),old.toString());Wire.validate("check_symbols.response",old);
+            var oldVerdicts=(List<Map<String,Object>>)((Map<?,?>)old.get("data")).get("verdicts");
+            assertEquals(List.of("EXACT","UNKNOWN_IN_SCOPE"),oldVerdicts.stream().map(v->v.get("proof")).toList());
+            assertFalse(oldVerdicts.getFirst().containsKey("qualifiedName"));assertFalse(oldVerdicts.getFirst().containsKey("inheritedFrom"));
+        }
+    }
+
+    /** read-tools/4 answers the questions code needs about types: modifiers, methods to implement, JDK parents, overloads, samples. */
+    @Test void checkSymbolsAnswersTypeQuestions() throws Exception {
+        var result=ingest(temp.resolve("input"));var context=result.buildContext();byte[] key=new byte[32];
+        try(var source=new com.luciadmcp.knowledge.catalog.sqlite.SqliteSymbolSource(context.catalogDbPath());
+            var index=new com.luciadmcp.knowledge.search.lucene.LuceneLexicalIndex(context.lexicalIndexPath(),com.luciadmcp.knowledge.domain.LexicalIndex.Binding.of(source));
+            var graph=new com.luciadmcp.knowledge.catalog.sqlite.SqliteRelationshipStore(context.catalogDbPath(),result.manifest().buildId(),new com.luciadmcp.knowledge.domain.RelationshipScope("1"),key)) {
+            var tools=new ReadTools(source,source,index,graph,null,key,false,"Synthetic type specimen");
+            var request=request("symbols",List.of("p.Face","p.Face#spin()","p.U#make","p.U#make(int)","p.U#hashCode()","p.Act#getKeys()","p.Act#actionPerformed(ActionEvent)","Spinner","p.U#equals"));
+            request.put("contractVersion","read-tools/4");
+            var body=tools.call("check_symbols",request);
+            assertNull(body.get("error"),body.toString());Wire.validate("check_symbols.response",body);
+            var v=(List<Map<String,Object>>)((Map<?,?>)body.get("data")).get("verdicts");
+            assertEquals(List.of("EXACT","EXACT","EXACT","UNKNOWN_IN_SCOPE","EXACT","EXACT","EXACT","UNKNOWN_IN_SCOPE","EXACT"),v.stream().map(x->x.get("proof")).toList(),v.toString());
+            // An interface lists the abstract methods a class must write; the default method is not one of them.
+            assertEquals(List.of("p.Face#spin()"),v.get(0).get("toImplement"));assertEquals(List.of("public"),v.get(0).get("modifiers"));
+            assertEquals(List.of("public","abstract"),v.get(1).get("modifiers"));assertNull(v.get(1).get("toImplement"));
+            // One overload, no parameter list: exact.
+            assertEquals("p.U#make()",v.get(2).get("qualifiedName"));
+            // Wrong parameter types name the overloads that exist.
+            assertTrue(((String)v.get(3).get("reason")).contains("U#make()"),v.get(3).toString());assertEquals(1,((List<?>)v.get(3).get("candidateRecordIds")).size());
+            // Members inherited from JDK classes come from the Java runtime and have no record.
+            assertEquals("java.lang.Object#hashCode()",v.get(4).get("qualifiedName"));assertEquals("java.lang.Object",v.get(4).get("inheritedFrom"));assertNull(v.get(4).get("selectedRecordId"));
+            assertEquals("javax.swing.AbstractAction#getKeys()",v.get(5).get("qualifiedName"));assertEquals("javax.swing.AbstractAction",v.get(5).get("inheritedFrom"));
+            assertEquals(List.of("public","final"),v.get(6).get("modifiers"));
+            // A sample class is not in the SDK; the answer says where it is.
+            assertTrue(((String)v.get(7).get("reason")).contains("sample code (demo/Spinner.java)"),v.get(7).toString());assertFalse(((List<?>)v.get(7).get("candidateRecordIds")).isEmpty());
+            assertEquals("java.lang.Object#equals(Object)",v.get(8).get("qualifiedName"));
+
+            var older=request("symbols",List.of("p.U#make","p.U#hashCode()"));older.put("contractVersion","read-tools/3");
+            var old=(List<Map<String,Object>>)((Map<?,?>)tools.call("check_symbols",older).get("data")).get("verdicts");
+            assertEquals(List.of("INCOMPLETE_EVIDENCE","UNKNOWN_IN_SCOPE"),old.stream().map(x->x.get("proof")).toList());
         }
     }
 }

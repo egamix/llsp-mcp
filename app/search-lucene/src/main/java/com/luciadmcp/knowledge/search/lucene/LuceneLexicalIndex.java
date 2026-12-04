@@ -101,7 +101,10 @@ public final class LuceneLexicalIndex implements LexicalIndex {
                         d.add(new TextField("prose",String.join(" ",new LinkedHashSet<>(Arrays.asList(text.split("[^A-Za-z0-9_$]+")))),Field.Store.NO));
                     totalBytes+=text.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
                     if(totalBytes>DocumentationPayload.MAX_BYTES)throw new IllegalStateException("PAYLOAD_TOO_LARGE");
-                    addSegment(d,section.id(),block.label(),text, r.recordType()==KnowledgeRecord.RecordType.GUIDE && block.kind()==DocumentationPayload.BlockKind.NOTE && block.label().equals("notes"));
+                    // The @since version is record metadata, not content: keep it out of matching and
+                    // excerpts (as the embedding text does); get_record still returns it.
+                    if(!block.label().equals("since"))
+                        addSegment(d,section.id(),block.label(),text, r.recordType()==KnowledgeRecord.RecordType.GUIDE && block.kind()==DocumentationPayload.BlockKind.NOTE && block.label().equals("notes"));
                     deprecated|=RecordFields.deprecated(block);
                 }
             }

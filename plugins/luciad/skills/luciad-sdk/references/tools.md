@@ -166,7 +166,31 @@ for non-guides. Available source kinds depend on the active build.
 {"contractVersion":"read-tools/4","symbols":["TLcdLonLatPoint","ILcdShape#contains2D(double,double)","TLspShapeLayerBuilder#newBuilder()"]}
 ```
 - Up to 50 names per call, in the same formats as `resolve_symbol`.
-- `data.verdicts[]`: `{input, proof, selectedRecordId, candidateRecordIds, reason}`.
+- `data.verdicts[]`: `{input, proof, selectedRecordId, candidateRecordIds, reason, qualifiedName, inheritedFrom, modifiers, toImplement}`.
+- `qualifiedName` (read-tools/4, `EXACT` only): the full name with its package, e.g.
+  `com.luciad.gui.swing.TLcdSWAction` for `TLcdSWAction`. Use it for the `import` line.
+- A member the type inherits (`TLspCreateController#appendController(ILspController)`) is `EXACT`;
+  `inheritedFrom` names the declaring supertype and `qualifiedName` the declared member.
+  Constructors are never inherited. `resolve_symbol` returns such a match with `matchedBy: INHERITED`.
+- Constructors: write `TLcdUndoManager#TLcdUndoManager()`, `TLcdUndoManager#<init>()` or
+  `new TLcdUndoManager()` (read-tools/4); all three resolve to the same record.
+- A method with one overload may be written without parameters (`TLspShapeLayerBuilder#snapTarget`);
+  it comes back `EXACT` with the full signature in `qualifiedName`. With several overloads write the one you mean.
+- `modifiers` (read-tools/4, `EXACT` only): e.g. `["public","abstract"]`, `["public","final"]`,
+  `["protected"]`. Interface methods include the implied `public abstract`. Do not override a
+  `final` method; call a `protected` one only from a subclass; call a `static` one on the type.
+- `toImplement` (read-tools/4): for an abstract class or interface, the abstract methods a class
+  that extends or implements it must write, from it and its SDK supertypes, as declared keys
+  (`ILspSnapper#snap(TLspEditOperation,TLspEditContext)`). Methods a JDK supertype requires are
+  not listed. A reason ending "toImplement is partial" means the list was capped.
+- Members inherited from a JDK class (`ILspView.ViewType#name()`, `TLcdSWAction#getKeys()`,
+  any `#hashCode()`) are `EXACT` with `selectedRecordId: null`, `qualifiedName` the JDK member
+  and `inheritedFrom` the JDK class. They come from the Java runtime, not the SDK index.
+- `UNKNOWN_IN_SCOPE` with a reason "No overload with these parameter types; it has …": the method
+  exists, the parameter types are wrong. Use one of the listed overloads (`candidateRecordIds`).
+- `UNKNOWN_IN_SCOPE` with a reason "… is sample code (samples/…)": the class is in the SDK
+  samples, not in the jars. Copy it into the project or write your own; `candidateRecordIds`
+  are its example records.
 - Envelope `proof`: `EXACT` only if every name is exact. Otherwise it is the worst verdict.
 
 ## index_status

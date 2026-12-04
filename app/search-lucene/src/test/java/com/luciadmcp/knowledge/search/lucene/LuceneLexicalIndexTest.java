@@ -102,6 +102,18 @@ class LuceneLexicalIndexTest {
             var late=index.search(new LexicalIndex.Query("durabletail")).hits().getFirst();assertEquals("0000",late.recordId());assertEquals("section16",late.sectionId());assertEquals("Implementation Note",late.label());
         }
     }
+    @Test void sinceVersionIsNotSearchTextOrExcerpt() {
+        var source=new Source();source.add("a","","Paints shapes.");var r=source.records.get("a");
+        source.content.put("a",List.of(new DocumentationPayload.Section("api","Title",r.locator(),List.of(
+                new DocumentationPayload.Block(DocumentationPayload.BlockKind.PARAGRAPH,"description","Paints shapes.",List.of()),
+                new DocumentationPayload.Block(DocumentationPayload.BlockKind.PARAGRAPH,"since","2020.0",List.of())))));
+        Path path=temp.resolve("index");LuceneLexicalIndex.build(path,source);
+        try(var index=new LuceneLexicalIndex(path,LexicalIndex.Binding.of(source))) {
+            assertTrue(index.search(new LexicalIndex.Query("since")).hits().isEmpty());
+            assertTrue(index.search(new LexicalIndex.Query("2020.0")).hits().isEmpty());
+            var hit=index.search(new LexicalIndex.Query("paints since")).hits().getFirst();assertEquals("description",hit.label());
+        }
+    }
     @Test void excerptsAndResultPayloadAreBoundedWithoutTruncatingSectionIdentity() {
         var source=new Source();source.add("a","","start "+"x ".repeat(500)+"lateword ending");
         source.add("b","","payloadword");var r=source.records.get("b");source.content.put("b",List.of(new DocumentationPayload.Section("s".repeat(180000),"Title",r.locator(),List.of(new DocumentationPayload.Block(DocumentationPayload.BlockKind.PARAGRAPH,"description","payloadword",List.of())))));
