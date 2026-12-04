@@ -110,7 +110,7 @@ One capped review, 2026-12-03 (at most five findings; four returned).
 
 After the fixes: `gradlew check --rerun-tasks` with the real model present, 494 tests, 0 failures, 1 skipped (symbolic-link privilege). The comparison was not rerun after them; the patches do not change ranking at the default limits it used.
 
-`--reuse` was built on 2026-12-04 ([result](verification/4-3-reuse.md)). The live build `b-a8f8520e…` cannot be its source: it was not made by `ingest`, so its recorded inputs match nothing. The ingested test build was used instead. `gradlew check`: 504 tests, 0 failures, 2 skipped. No separate review.
+`--reuse` was built on 2026-12-04 ([result](verification/4-3-reuse.md)). The live build `b-a8f8520e…` cannot be its source: it was not made by `ingest`, so its recorded inputs match nothing. The ingested test build was used instead. `gradlew check`: 510 tests, 0 failures, 2 skipped. No separate review. Unchanged source files are not read again after the first ingest into an `--out`.
 
 ## Linked results (2026-12-04)
 

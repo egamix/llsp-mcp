@@ -89,6 +89,11 @@ doesn't parse, are recorded in the report and the run continues; add
 `--failure-policy fail-fast` to stop at the first one instead. If a run is interrupted, run the
 same command again: completed stages are skipped.
 
+`ingest` saves each source file's hash in `<out>/.file-hashes.json`. The next `ingest` into the same
+`--out` checks every file's size and times, and hashes only new or changed files. A file edited without a
+change to its size or times is missed; add `--verify-hashes` to read every file. Parsing still reads the
+sources.
+
 Progress goes to stderr. The build ID is the `b-...` folder created under `--out`;
 `<out>/<buildId>/ingestion-report.json` lists what was stored, what was skipped and why.
 
@@ -166,20 +171,19 @@ To add, drop or replace only the embedding model, pass a published bundle to `--
 sources are not parsed again:
 
 ```powershell
-cli ingest --javadoc ... --out <new-staging-dir> --sdk-version 2024.0 --model <model-dir> --reuse <index-root>/2024.0/<buildId>
+cli ingest --javadoc ... --out <staging-dir> --sdk-version 2024.0 --model <model-dir> --reuse <index-root>/2024.0/<buildId>
 ```
 
 - The records, sections, links and recorded failures are copied from the bundle. Search indexes are
   rebuilt. The new report names the bundle in `reusedFrom`. The bundle itself is never written.
-- `ingest` still reads every source file once to check its hash, because that is how it knows the
-  inputs are unchanged.
+- Use the `--out` the bundle was staged from. It has the saved file hashes, so unchanged sources are not
+  opened, and the saved vectors. In another `--out`, every file is read once to hash it.
 - Every input except the model must be the same: source files, guides, approved explanations, SDK
   version and tool version. Anything else is refused with `REUSE_REFUSED` and the cause. After a
   source change, run a full `ingest`.
 - The bundle must have been made by `ingest`. A bundle derived another way has no input identity to
   match and is refused.
-- Use a new `--out`. To keep saved vectors, copy `.vectors` from the old staging folder into it.
-  With `--model`, still run `embed` and then the same `ingest` again; `embed` computes only missing
+- With `--model`, still run `embed` and then the same `ingest` again; `embed` computes only missing
   vectors.
 - A resumed run keeps the copied records; pass the same arguments again.
 

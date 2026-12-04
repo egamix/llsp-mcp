@@ -23,8 +23,26 @@ scratch folder; the configured server and its builds were not touched.
 The first ingest of this build took 34 minutes: about 19 reading every source file to check its hash and
 15 for the rest. With `--reuse`, hashing took about 10 to 11 minutes and the rest about 2.5 (run 1). Hash time
 depends on the file cache: an earlier run took 17 minutes and one resumed run about 1. So `--reuse`
-saves about 13 minutes per ingest of the full SDK. It does not shorten hashing, which is how it proves the
-inputs are unchanged. The 47-minute embedding is saved by the vector cache, not by `--reuse`.
+saves about 13 minutes per ingest of the full SDK. The 47-minute embedding is saved by the vector cache, not by `--reuse`.
+
+## Saved file hashes (later on 2026-12-04)
+
+The approved task says the sources' contents are not read again, but the first version read every file to hash
+it. `ingest` now saves each file's hash, size and times in `<out>/.file-hashes.json` and reads only new or
+changed files. Same inputs, one `--out`:
+
+| Step | Every file read | Saved hashes |
+| --- | --- | --- |
+| Reuse the keyword-only build and add the model | 11 min 26 s | 2 min 46 s |
+| `embed`, 0 passages to make | 1 min 13 s | 1 min 3 s |
+| Repeat ingest: vector index and validation | 14 min 55 s | 5 min 48 s |
+| Total | 27 min 34 s | 9 min 37 s |
+
+- The build ID is again `b-f18b8d9f…`, all nine tables equal the ingested build's, and the report differs only
+  by `reusedFrom`. 22,306 files are in the list.
+- The first ingest into an `--out` still reads everything: 12 min 47 s here for the keyword-only reuse.
+- A file edited without a change to its size, modified time or creation time is missed. `--verify-hashes` reads
+  every file. A file modified within two seconds of hashing is always read again next time.
 
 ## The live build is refused
 
