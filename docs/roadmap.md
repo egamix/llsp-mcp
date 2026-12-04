@@ -12,6 +12,15 @@ is to cover the whole SDK and its related documentation, then use a model to exp
 works. Serve those explanations through MCP with citations to the original files, lines, sections
 or slides. Serving runs offline.
 
+## Goals and their Features
+
+Stated by the owner on 2026-12-03.
+
+| Goal | Features | Where it stands |
+|---|---|---|
+| Correct API use, nothing invented | 2 (Javadoc), 5 (tools), 7 (agent guidance) | The catalogue matches the 2024.0.07 jars, apart from 720 JavaFX-dependent records not checked. An agent can still ignore a failed check. [Result](../_bmad-output/implementation-artifacts/verification/api-catalogue-vs-jars/result.md) |
+| Ideas linked to their docs, code and pictures | 3 (knowledge), 4 (search), 9 (decks) | Links are by class and method name. There are no idea links or pictures. [Change proposal](../_bmad-output/planning-artifacts/sprint-change-proposal-2026-12-03.md) |
+
 ## What can be ingested
 
 ### Ingest now
@@ -37,6 +46,11 @@ or slides. Serving runs offline.
 
 - **Team workflow recipes and engineering practices.** Their text can already go in as Markdown
   guides. Import as approved recipes or practices is still pending (3.3, 3.4, 3.6).
+- **Images** (added by the owner, 2026-12-03). Ingestion drops pictures from articles, sample pages,
+  Javadoc and training decks. The hybrid branch embeds text only. Include the 814 article pictures and 205 sample
+  thumbnails, whose file names identify their samples. Training slide pictures need a Docling
+  rerun and have not been counted. Most of the 1,726 Javadoc images look like icons; whether to include
+  them is open. First check that EmbeddingGemma 2's image files run in this setup.
 - **A resumable analysis run across the full corpus.** Commands prepare sources, accept drafts,
   check grounding, and report coverage. Work Item 3.11 coordinates the full workflow.
 - **SDK JARs and decompiled classes.** Ingestion is unsupported. Decompiled output is parked as a
@@ -79,6 +93,21 @@ builds are validated before switching the active pointer. [Plugin setup](../READ
 - **A browsable SDK capability map.** Let someone find a capability using their own terms and
   follow it to a guide, a working sample and the exact Javadoc. Links work both ways. Starting from
   an API class or method also finds the explanations and sample implementations that use it.
+
+### Idea links
+
+Added by the owner on 2026-12-03. Embedding gives each piece a position by meaning. It does not group
+pieces, name ideas or say how pieces relate. This is the missing step. RAPTOR and GraphRAG are known
+examples of the method.
+
+1. **Group** related article sections, training sections, samples and pictures, using their vectors and the stored
+   class and method links. Represent whole samples as well as single methods.
+2. **Name each idea** with a model, and have it say what each piece does in the idea, with a citation.
+3. **Check** each link against the exact code links, then review and approve it like other explanations.
+4. **Store the links both ways** and return them with search results. In the labelling test neither
+   app run called `get_relationships`; the test told them not to use skills, so neither saw the Luciad skill.
+
+Work Items 3.12, 3.9, 3.10, 4.4 and 3.14, starting with a small 3.12 test the owner reviews. The groups also supply the evidence for capability guides and the browsable map.
 
 ### Path to capability guides
 
@@ -124,23 +153,36 @@ that coding workflow end to end.
    exact APIs, and find it again starting from one of those APIs. The pilot checked eight apps and
    one deck and grounded 26 of 41 claims. The follow-up fixes cover shared-only applications
    and keep status fresh when indirect helpers or configuration change. [Pilot results](../_bmad-output/implementation-artifacts/verification/STORY-3-9-VERIFICATION.md) · [Follow-up verification](../_bmad-output/implementation-artifacts/spec-3-9-analysis-status-fixes.md)
-3. **Try a real development task through the configured MCP app.** Pick a task covered by the
+3. **Build the idea links and pictures.** All of it is in the MVP (owner, 2026-12-04). Work Item numbers are not the order.
+
+   | Work | Result |
+   |---|---|
+   | 3.12 test | Groups for a few topics, reviewed by the owner |
+   | 3.13, 9.4, 4.7 | Article, thumbnail and slide pictures kept and embedded |
+   | 3.12, 3.9, 3.3 | Groups with pictures, then ideas named, cited, checked and approved |
+   | 3.10 | Idea links published both ways, with stored relation types that 4.4 search results include. 4.3–4.5 are merged |
+   | 3.14 | Idea hierarchy and relations between ideas |
+   | 3.11 | The whole corpus, resumable |
+
+   New full ingestion or embedding runs need the owner's go-ahead.
+4. **Try a real development task through the configured MCP app.** Pick a task covered by the
    published batch. Check that the agent can find and use an approved explanation, follow its links
    to the API docs, tutorial and sample, and produce code that passes the SDK project's build and
    available runtime checks. Start 10.1 early so the formal comparison uses a frozen protocol and
    keeps held-out solutions out of the evaluation build.
-4. **Measure the benefit before expanding.** Use 10.2–10.4 to compare plain file lookup, source-only
+5. **Measure the benefit.** Use 10.2–10.4 to compare plain file lookup, source-only
    MCP and MCP with approved explanations under the 10.1 protocol. Keep clustering and expression
    styling as held-out cases and verify the shipped solutions are inaccessible. Record correctness,
-   actual behavior, effort and time. Use the results to guide the full-corpus workflow (3.11),
-   which makes preparation, analysis, review and publication resumable. The November 6 comparison
+   actual behavior, effort and time. The November 6 comparison
    found a missing HTML tutorial and some exposed held-out snippets. Its results are saved in
    `D:/tmp/clustering-compare`. [Comparison setup and earlier pilots](compare-luciad-approaches.md)
 
 **Hybrid keyword and vector search (4.3–4.5) is active.** The owner reactivated it on 2026-12-03 as
 one task, after keyword search missed guidance such as `labelling data`. It is built and was
 merged to `master` on 2026-12-04 with the owner's approval. The configured server
-has used it since then, with build `b-f18b8d9f…`. On 20
+has used it since then, with build `b-f18b8d9f…`. Search results also return the links already stored
+(4.4). 46 of the top 100 hits on the test tasks have none, and no link joins a guide section to a sample;
+3.12 and 3.9 supply those. On 20
 committed tasks it found sources better than keyword search on 9, the same on 10 and worse on 1; on 5
 tasks neither found an expected source. This is search quality, not coding benefit. `ingest --reuse`
 (built 2026-12-04) copies stored records when only the model changes; ingesting each source

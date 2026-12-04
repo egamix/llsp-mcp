@@ -202,7 +202,9 @@ Keep optional user target SDK separate from actual source SDK/build. Missing exa
 
 Index canonical/normalized exact, prefix and camel-case fields plus prose, params, returns, exceptions and selected example/workflow/guide/practice text. Support highlighting and SDK version, record type, knowledge kind, applicability, governance/provenance, package/kind/deprecation/quality filters. Stable record IDs identify and deduplicate all content, including symbol-less records. No model or technique vocabulary is required.
 
-#### FR-18: Local ONNX vector search with lexical fallback [DEFERRED]
+#### FR-18: Local ONNX vector search with lexical fallback
+
+**Reactivated by the owner 2026-12-03** (4.3–4.5, 4.7). The disposition below is history.
 
 **Disposition (2026-10-02):** Historical intent below is retained for reactivation only, not first-proof acceptance. No placeholder capability is exposed. Reactivation requires a diagnosed task gap, controlled benefit, preserved safety metrics and owner approval; training also requires provenance/governance/version decisions.
 Vector search runs over normalized semantic records using a locally-supplied ONNX model + tokenizer; the service never downloads a model; model-load failure is explicit; fallback to lexical occurs only when configured and is visible in `index_status`. `→ brief §9`
@@ -214,7 +216,9 @@ Vector search runs over normalized semantic records using a locally-supplied ONN
 
 Story 4.6 assembles exact/lexical candidates with governance/applicability/content-citation checks, deterministic stable-ID deduplication/order and bounded relationship enrichment. Filter-only browse is deterministic. Bound internal work as well as payload and expose exact/lower-bound/unknown counts, empty reason, truncation and continuation. Vector fusion stays deferred in 4.4, never marked completed by this capability transfer.
 
-#### FR-20: Fingerprint-consistent embedding [DEFERRED]
+#### FR-20: Fingerprint-consistent embedding
+
+**Reactivated by the owner 2026-12-03.** The disposition below is history.
 
 **Disposition (2026-10-02):** Historical intent below is retained for reactivation only, not first-proof acceptance. No placeholder capability is exposed. Reactivation requires a diagnosed task gap, controlled benefit, preserved safety metrics and owner approval; training also requires provenance/governance/version decisions.
 The same pinned model, tokenizer, preprocessing, normalization, dimensions, and query instructions are used for indexing and runtime queries; navigation/duplicate/boilerplate/empty content is excluded from embedding. The embedding fingerprint is a schema-level property, not per-record-type — adding the guide record type does not itself change the fingerprint definition (see NFR-14), only what content is embedded under it. `→ brief §9`
@@ -386,6 +390,8 @@ Preserve sample directory/package hierarchy and derive application grouping and 
 
 Normal guide/sample ingestion produces concept descriptions and explanations of implementations/procedures across relevant sections/files and APIs. Each substantive claim links to evidence with stable source IDs, hashes and typed locators. Preserve original material separately; unsupported claims or insufficient context are explicit outcomes.
 
+**Amendment (2026-12-03):** Related article sections, training sections, whole samples and pictures are grouped across sources by vectors and exact links. Cited, checked analysis names each idea, its members' roles and its relations to other ideas and APIs. Summaries form levels up to broad topics. Sample application membership is unchanged.
+
 #### FR-53 — Configurable providers
 
 Support a paid coding-agent execution adapter and local/self-hosted LLM endpoint adapters, including LiteLLM/Ollama configurations. All emit one versioned output contract. Operator settings own provider/model/endpoint, credential references, input scope and bounded concurrency/time/token/cost/retry controls where supported. No implicit provider substitution or runtime provider dependency.
@@ -397,6 +403,12 @@ Retain analysis provenance, evidence associations, scope, review state, input/re
 #### FR-55 — Stored retrieval
 
 Approved contextual knowledge and application/concept/evidence associations are stored in the existing canonical backend and indexed for existing `search_knowledge`, `get_record` and `get_relationships`. Bound multi-source evidence and traversal; expose derived provenance and honest coverage. Serving requires neither credentials nor the original model. Exact API lookup/checking behavior stays unchanged.
+
+**Amendment (2026-12-03):** Links run both ways between an idea and its sources and APIs, and search results return them.
+
+#### FR-57 — Pictures
+
+Keep article pictures, sample thumbnails and training slide pictures as cited evidence of their section or sample, and embed them in the same vector space as text. Javadoc pictures are an open owner decision.
 
 **Publication policy:** Generated explanations begin as candidate interpretations outside active stores. The corpus owner approves a frozen batch before publication, recording owner, evidence and output digest. Changed source or generated output invalidates that approval. Published explanations retain an explicit derived classification and multiple source-evidence references; model output is not authoritative API proof and cannot assign practice approval or activate builds.
 
@@ -425,6 +437,8 @@ Contract freeze (2.8), source-bound exact/BM25 retrieval with optional target co
 **Current forward scope/order (2026-11-02):** Preserve the delivered Javadoc/sample slice and completed-story history. Extend Epic 3 with contextual ingestion before remaining hardening, retaining minimum lifecycle correctness. Start 3.7 and the 3.5/9.2 source path, then 3.8–3.11. Guides/samples are not fully ingested until the required analysis, review and compilation outcomes are complete. Use synthetic fixtures first; 10.1 precedes evaluation-material tuning and outcome claims. Webpage, vectors and additional tool names are not included.
 
 The 2026-12-02 [MVP delivery order](../../../../docs/roadmap.md#agreed-order) puts the configured source build first, followed by a first approved batch of linked explanations and a real development task that uses them. Compare that batch under the agreed evaluation protocol before expanding across the corpus. The existing proof and release requirements apply.
+
+**MVP scope (owner, 2026-12-04):** 3.12–3.14, 4.7, 9.4, 3.11 and 4.4 linked results are in the MVP, in the order of the [change proposal](../../sprint-change-proposal-2026-12-03.md). This replaces the vector exclusions above and below.
 
 ### 6.2 Production release
 
