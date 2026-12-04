@@ -166,7 +166,12 @@ for non-guides. Available source kinds depend on the active build.
 {"contractVersion":"read-tools/4","symbols":["TLcdLonLatPoint","ILcdShape#contains2D(double,double)","TLspShapeLayerBuilder#newBuilder()"]}
 ```
 - Up to 50 names per call, in the same formats as `resolve_symbol`.
-- `data.verdicts[]`: `{input, proof, selectedRecordId, candidateRecordIds, reason}`.
+- `data.verdicts[]`: `{input, proof, selectedRecordId, candidateRecordIds, reason, qualifiedName, inheritedFrom}`.
+- `qualifiedName` (read-tools/4, `EXACT` only): the full name with its package, e.g.
+  `com.luciad.gui.swing.TLcdSWAction` for `TLcdSWAction`. Use it for the `import` line.
+- A member the type inherits (`TLspCreateController#appendController(ILspController)`) is `EXACT`;
+  `inheritedFrom` names the declaring supertype and `qualifiedName` the declared member.
+  Constructors are never inherited. `resolve_symbol` returns such a match with `matchedBy: INHERITED`.
 - Envelope `proof`: `EXACT` only if every name is exact. Otherwise it is the worst verdict.
 
 ## index_status

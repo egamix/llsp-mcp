@@ -50,7 +50,10 @@ The active build determines which samples, guides and approved explanations are 
 4. Optional: `get_relationships` from the main type to find what it extends, what
    implements it, or what its methods take and return.
 5. Write the code from that evidence. Then run `check_symbols` on every Luciad type and
-   member the code uses (batch up to 50 names per call). Fix or flag anything not `EXACT`.
+   member the code uses (batch up to 50 names per call), before compiling. Write every `import`
+   from the verdict's `qualifiedName`, never from memory. Members a type inherits come back
+   `EXACT` with `inheritedFrom`. Fix or flag anything not `EXACT`: `UNKNOWN_IN_SCOPE` means the
+   name does not exist on that type in this build.
 6. Compile and run tests if the project allows it; on failure, look up the failing symbol
    again rather than guessing.
 
