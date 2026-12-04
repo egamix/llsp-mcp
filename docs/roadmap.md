@@ -79,6 +79,24 @@ builds are validated before switching the active pointer. [Plugin setup](../READ
   follow it to a guide, a working sample and the exact Javadoc. Links work both ways. Starting from
   an API class or method also finds the explanations and sample implementations that use it.
 
+### Path to capability guides
+
+Recorded 2026-12-03 at the owner's request. The sources and links are loaded; there are no
+capability guides yet. Existing explanations are 218 sample summaries and six training claims.
+
+1. **List the capabilities** (labelling, editing, tracks, terrain and so on) from the article folders
+   and sample groups.
+2. **Gather evidence for each one.** Search finds starting points; stored links lead to the related
+   classes and samples. Hybrid search (4.3–4.5) is meant to help here. It does not write guides.
+3. **Have a model write one page per capability** with a citation for each claim.
+4. **Check and approve.** The 3.9 check withholds unsupported claims and the owner approves the batch (3.3).
+5. **Publish with two-way links** (3.10), so a capability leads to its classes and a class leads back.
+6. **Join the pages into a browsable map and refresh stale pages.** The map is not built. 3.11 covers refresh.
+
+Commands for steps 3–5 exist but have not been run on a full capability guide. The proposed first
+pilot is one labelling guide, then a real coding task to see whether it helps. Guides can only
+explain what the sources say: the 3.9 pilot withheld 15 of 41 claims for lack of evidence.
+
 The Lightspeed [sample catalogue](../_bmad-output/implementation-artifacts/analysis/lightspeed-2024.0.07-catalogue/catalogue.md)
 is preparation data for those pages. It lists 218 applications, 34 feature/helper groups and 62
 shared-helper groups. All 2,038 Java files appear in named groups. Of these, 175 have no assigned
@@ -118,6 +136,14 @@ that coding workflow end to end.
    found a missing HTML tutorial and some exposed held-out snippets. Its results are saved in
    `D:/tmp/clustering-compare`. [Comparison setup and earlier pilots](compare-luciad-approaches.md)
 
+**Hybrid keyword and vector search (4.3–4.5) is active.** The owner reactivated it on 2026-12-03 as
+one task, after keyword search missed guidance such as `labelling data`. It is built and was
+merged to `master` on 2026-12-04 with the owner\'s approval; the configured development index does not use it yet. On 20
+committed tasks it found sources better than keyword search on 9, the same on 10 and worse on 1; on 5
+tasks neither found an expected source. This is search quality, not coding benefit. `ingest --reuse`
+(built 2026-12-04) copies stored records when only the model changes; ingesting each source
+separately is still undecided. [Results](../_bmad-output/implementation-artifacts/verification/4-3-search-comparison.md) · [Setup](server-guide.md#hybrid-search) [Spec](../_bmad-output/implementation-artifacts/spec-4-3-hybrid-search.md)
+
 **Release requirements still apply.** Meet the minimum build validation and serving requirements
 for proof acceptance (5.5, 5.6, 6.1, 6.2 and 6.5). Schedule remaining rollback, backup, citation
 coverage and packaging work around the existing release gates. Approved team workflows and
@@ -136,8 +162,6 @@ practices (3.4 and 3.6) follow the first working source and summary paths.
   stored knowledge in a searchable list and expandable relationship graph.
 - **Automated analysis providers.** Paid-agent execution and local LiteLLM/Ollama adapters are
   deferred. The current agent writes drafts through the 3.8 handoff.
-- **Vector / semantic search** (4.3–4.5). Exact match plus keyword search works. Revisit only if
-  real tasks show it misses things.
 - **Other ideas.** Broader technique tags, specialized guide/concept tools, cross-version lookup
   and migration, a multi-SDK plugin framework, conversation mining and automatic promotion of
   learnings remain deferred. Reviewed corrections from failed coding tasks belong to 10.4.

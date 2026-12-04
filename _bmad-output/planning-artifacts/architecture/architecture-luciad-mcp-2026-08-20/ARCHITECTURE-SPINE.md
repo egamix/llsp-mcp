@@ -96,12 +96,14 @@ Solid arrows are compile-time dependencies; CLI/bootstrap constructs and injects
 
 **Rule (approved SDK guidance amendment, 2026-10-21):** Optional target SDK is guidance context only; no mandatory prompt or implicit restrictive source filter. Select one configured usable source deterministically within finite request budgets, respecting explicit source/build filters, and pin its immutable build. Missing exact-target docs do not block available-source retrieval, resolution or symbol checks. Exact identity is proven only in the cited source and does not claim tested target compatibility. Target 2023.1/source 2023.5 yields useful normal guidance with ordinary 2023.5 citations. No mismatch-only error, negative API-existence inference or automatic UNVERIFIED warning. Only concrete, cited target-relevant introduction/removal/behavior-change evidence supports a specific notice; labels/proximity/absence cannot. Preserve ambiguity and honest source limitations. Combined-source engines remain deferred; this amendment implements tested policy/contracts, with handlers downstream. User policy approval leaves technical sign-offs pending.
 
-### AD-8 — Identical embedding fingerprint at index-time and query-time `[DEFERRED]`
+### AD-8 — Identical embedding fingerprint at index-time and query-time
 
-**Disposition:** Deferred design retained for provenance and future review. It is not an active first-proof capability or exception; reactivation needs measured benefit and owner approval.
+**Disposition:** Reactivated by the owner on 2026-12-03 for 4.3–4.5 ([spec](../../../implementation-artifacts/spec-4-3-hybrid-search.md)).
 - **Binds:** embeddings.onnx, ingest.*, retrieval
 - **Prevents:** index/query embedding-space mismatch producing silently wrong similarity.
 - **Rule:** The same model, tokenizer, text preprocessing, normalization, output dimension, and any query/passage prefix convention are used when building vectors and when embedding queries. These parameters are sourced from one shared configuration and recorded in the manifest fingerprint (AD-6).
+
+**Amendment (owner, 2026-12-03):** "The same model" may be two pinned copies of it, one making the document vectors in the `embed` command and one embedding queries in the app's own process, when they are shown to be equivalent. Fixed probe texts are embedded by both copies and every cosine must be at least 0.999; otherwise no build is accepted. The fingerprint records both model digests, the tokenizer digest, the text recipe, the dimension, the probe digest and the producing program's version (the Ollama version when Ollama is used). `serve` refuses vector search when its own model, tokenizer, recipe or dimension differ from the build's.
 
 ### AD-9 — Offline compilation/serving; explicit preparation provider boundary
 
@@ -110,6 +112,8 @@ Solid arrows are compile-time dependencies; CLI/bootstrap constructs and injects
 **Amendment (2026-10-29):** The docling conversion step (AD-28, Epic 9) is not an ingest or serve path. It runs before ingest with networking disabled, from models downloaded once on a machine with internet access. Ingest reads only its markdown output.
 
 **Amendment (2026-11-02):** The normal guide/sample workflow includes provider-backed preparation, followed by deterministic offline compilation and offline serving. Preparation may contact only the explicitly configured paid-agent or local/self-hosted endpoint; there is no silent provider fallback. Docling keeps its existing offline conversion boundary. Provider settings and credentials are operator-owned, never MCP inputs. Javadoc-only ingestion and lexical serving need no model. This is not general permission for runtime egress, crawling or background model downloads.
+
+**Amendment (owner, 2026-12-03):** The `embed` command is a preparation step between two `ingest` runs, not an ingest or serve path. It may contact Ollama on a literal loopback address only, or use the in-app model and contact nothing. `ingest` only reads the vectors `embed` saved, and `ingest` and `serve` still make no network calls, loopback included. Query embedding always runs in the app's own process.
 
 ### AD-10 — Parse-only knowledge service; external compile/test
 
@@ -164,10 +168,12 @@ Solid arrows are compile-time dependencies; CLI/bootstrap constructs and injects
 
 ### AD-21 — Text preprocessing lives once, behind the Embedder interface
 
-**Disposition:** Deferred design retained for provenance and future review. It is not an active first-proof capability or exception; reactivation needs measured benefit and owner approval.
+**Disposition:** Reactivated by the owner on 2026-12-03 for 4.3–4.5.
 - **Binds:** embeddings.onnx, ingest.javadoc, ingest.examples, retrieval
 - **Prevents:** index-time and query-time preprocessing implemented separately by each caller, both stamping the same config version yet silently diverging (adversarial review H6, defeats AD-8).
 - **Rule:** All text preprocessing, tokenization, normalization, and query/passage prefixing are implemented solely inside `embeddings.onnx` behind the `Embedder` interface. That interface accepts raw text plus a role (`QUERY` | `PASSAGE`) and returns the vector; no other module preprocesses text destined for embedding. The `text-preprocessing version` in the AD-6 fingerprint is owned and stamped by `embeddings.onnx` from its own code version, not from config alone.
+
+**Amendment (owner, 2026-12-03):** Passage preparation (block selection, splitting and prefixes) is shared code in `embeddings.onnx` that runs before either document embedder, so Ollama and the in-app model receive identical text and neither truncates it. Ollama returns vectors for that prepared text; tokenization and pooling then happen inside Ollama, which is why AD-8 requires the probe check.
 
 ### AD-22 — Domain owns identity; storage enforces uniqueness
 
@@ -433,7 +439,7 @@ Candidate learning is quarantined outside the active BUILD. Dependencies use a s
 | FR-9–11 | relationship ports / SQLite | AD-4/11/12/30/32; 2.5–2.8, producers 3.2/3.4 |
 | FR-12–15/35/36 | examples / selected guides / curated authoring | AD-10/14/15/30/31; 3.1–3.6 |
 | FR-16/17/19 | retrieval / Lucene / domain | AD-7/7a/11/18/19/20/26; 4.1/4.2/4.6 |
-| FR-18/20 | deferred ONNX/vector | AD-8/21/26; deferred 4.3–4.5 |
+| FR-18/20 | embeddings.onnx / Lucene vectors / retrieval | AD-8/9/21/26; 4.3–4.5 |
 | FR-21–25/38 | six-tool MCP / shared services | AD-11/15/19/24/35; 5.1–5.8, guide aliases deferred |
 | FR-26–29 | cli / shared validator / immutable handles | AD-5/6/12/17/22/23/25/33; 6.1–6.4 / 5.6 |
 | FR-30/31 | guidance / content assembly | AD-15/24/35/36; 5.8/7.1/7.2 |

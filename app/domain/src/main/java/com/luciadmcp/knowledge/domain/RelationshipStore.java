@@ -34,6 +34,17 @@ public interface RelationshipStore extends AutoCloseable {
         throw new UnsupportedOperationException("bounded traversal requires a pinned build handle");
     }
 
+    /** A record one stored edge away. {@code outgoing} means the edge starts at the record asked about. */
+    record Neighbor(RelationshipType type, boolean outgoing, String recordId, KnowledgeRecord.RecordType recordType, String path) { }
+
+    /** Neighbors in edge order. {@code complete} is false when more edges exist than were scanned. */
+    record Neighbors(List<Neighbor> items, boolean complete) { public Neighbors { items = List.copyOf(items); } }
+
+    /** Records linked to a record by the given types, scanning at most {@code maxEdges} stored edges per direction. */
+    default Neighbors neighbors(String recordId, java.util.Set<RelationshipType> types, int maxEdges) {
+        throw new UnsupportedOperationException("neighbors require a pinned build handle");
+    }
+
     /**
      * Persists one logical edge, mapping each endpoint canonical key to its stored {@code record_id},
      * computing the edge ID from those IDs (AD-22), and deduplicating by it. The write is an idempotent

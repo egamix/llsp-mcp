@@ -34,7 +34,11 @@ final class RuntimeCommands {
                     try(var in=Files.newInputStream(output.resolve(build).resolve("ingestion-report.json"))) { report=Wire.parse(in.readNBytes(Wire.MAX_REPORT_BYTES+1),Wire.MAX_REPORT_BYTES); }
                     catch(java.io.IOException e) { throw new IllegalStateException("BUILD_INVALID: REPORT_UNAVAILABLE"); }
                     boolean explanations=Files.isDirectory(staging.resolve(com.luciadmcp.knowledge.cli.preparation.ApprovedAnalysis.DIRECTORY));
-                    var manifest=com.luciadmcp.knowledge.domain.IndexManifest.withDocumentation(build,sdk,report.path("toolchainFingerprint").asText(),explanations);
+                    boolean vectors=com.luciadmcp.knowledge.domain.ContentHashes.digest("capabilities/1",com.luciadmcp.knowledge.domain.IndexManifest.documentationCapabilities(explanations,true))
+                        .equals(report.path("capabilityFingerprint").asText());
+                    var manifest=com.luciadmcp.knowledge.domain.IndexManifest.withDocumentation(build,sdk,report.path("toolchainFingerprint").asText(),explanations,vectors);
+                    if(vectors)manifest=manifest.withEmbedding(com.luciadmcp.knowledge.cli.embed.EmbeddingSelection.read(staging)
+                        .orElseThrow(()->new IllegalStateException("BUILD_INVALID: EMBEDDINGS_MISSING")));
                     var result=new PipelineResult(context,manifest,Set.of(),List.of(),false,false);
                     Path path=repo.publish(result);out.println("PUBLISHED "+path.getFileName());
                 }

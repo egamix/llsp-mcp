@@ -21,15 +21,21 @@ public final class ReadTools {
     private final boolean complete;
     private final String coverageReason;
     /** What index_status reports about the served build; null when the caller has no published bundle. */
-    public record Status(String state,IndexManifest manifest,com.fasterxml.jackson.databind.JsonNode report) {}
+    public record Status(String state,IndexManifest manifest,com.fasterxml.jackson.databind.JsonNode report,String vectorFallback) {
+        public Status(String state,IndexManifest manifest,com.fasterxml.jackson.databind.JsonNode report) { this(state,manifest,report,null); }
+    }
     public ReadTools(DocumentationSource content,SymbolSource symbols,LexicalIndex index,byte[] key,boolean complete,String coverageReason) {
         this(content,symbols,index,null,null,key,complete,coverageReason);
     }
     public ReadTools(DocumentationSource content,SymbolSource symbols,LexicalIndex index,RelationshipStore relationships,Status status,
             byte[] key,boolean complete,String coverageReason) {
+        this(content,symbols,index,relationships,status,Optional.empty(),key,complete,coverageReason);
+    }
+    public ReadTools(DocumentationSource content,SymbolSource symbols,LexicalIndex index,RelationshipStore relationships,Status status,
+            Optional<CitedRetrieval.Vectors> vectors,byte[] key,boolean complete,String coverageReason) {
         this.content=content;this.symbols=symbols;this.key=key.clone();this.complete=complete;this.coverageReason=coverageReason;
         this.relationships=relationships;this.status=status;
-        this.search=new CitedRetrieval(content,symbols,index,key);
+        this.search=new CitedRetrieval(content,symbols,index,vectors,key);
     }
     public Map<String,Object> call(String name,Map<String,Object> input) {
         Map<String,Object> result;boolean bound=false;
@@ -53,7 +59,7 @@ public final class ReadTools {
                 if(wrappedBytes(reservation(input,strings(input,"recordIds"),work,ReadTools::placeholder))>bytes-8192)return admittedError(name,input,"PAYLOAD_TOO_LARGE",true);
             }
             result=switch(name) {
-                case "search_knowledge" -> search(input,page,work,candidates,millis,bytes);
+                case "search_knowledge" -> search(input,page,work,candidates,millis,bytes,budget);
                 case "resolve_symbol" -> resolve(input,page,candidates,budget);
                 case "get_record" -> fetch(input,page,bytes,budget);
                 case "get_relationships" -> relationships(input,page,candidates,bytes,budget);
@@ -83,29 +89,72 @@ public final class ReadTools {
         catch(RuntimeException e) { return admittedError(name,input,"INTERNAL_ERROR",bound); }
     }
     private static boolean contextualVersion(Map<String,Object> request) {
+        return currentVersion(request) || request!=null && ContractVersions.CONTEXTUAL_INTERFACE.equals(request.get("contractVersion"));
+    }
+    private static boolean currentVersion(Map<String,Object> request) {
         return request!=null && ContractVersions.INTERFACE.equals(request.get("contractVersion"));
     }
     private static String toolVersion(Map<String,Object> request) {
-        return contextualVersion(request) ? ContractVersions.INTERFACE : ContractVersions.LEGACY_INTERFACE;
+        return contextualVersion(request) ? (String)request.get("contractVersion") : ContractVersions.LEGACY_INTERFACE;
     }
     static int defaultExecutionMillis(String name) { return name.equals("search_knowledge") || name.equals("check_symbols")?5000:1000; }
     public static int wrappedBytes(Map<String,Object> result) {
         return Wire.bytes(map("jsonrpc","2.0","id","f".repeat(8192),"result",
             map("content",List.of(map("type","text","text",new String(Wire.bytes(result),StandardCharsets.UTF_8))),"structuredContent",result,"isError",result.get("error")!=null))).length;
     }
-    private Map<String,Object> search(Map<String,Object> q,int page,int work,int candidates,int millis,int bytes) {
+    private Map<String,Object> search(Map<String,Object> q,int page,int work,int candidates,int millis,int bytes,Budget budget) {
         var kinds=strings(q,"kinds");var filters=new HashMap<String,String>();
         opt(q,"sourceKind").ifPresent(v->filters.put("sourceKind",v));
         if(!kinds.isEmpty())filters.put("knowledgeKind",String.join(",",new TreeSet<>(kinds)));
         else if(!contextualVersion(q))filters.put("knowledgeKind","AUTHORITATIVE_FACT");
+        // Earlier contract versions keep keyword-only search; the schema rejects HYBRID there.
+        String mode=text(q,"mode",currentVersion(q) && search.hybrid()?"HYBRID":"LEXICAL");
+        boolean hybrid=mode.equals("HYBRID");
+        if(hybrid && !search.hybrid())throw new IllegalArgumentException("vector search unavailable");
+        boolean links=currentVersion(q) && relationships!=null;
+        // Keyword search may use all the work it is given, so set some aside. A small limit goes to the search alone.
+        int searchWork=links && work>=4*LINKED_WORK?work-LINKED_WORK:work;
         var p=search.search(new CitedRetrieval.Request(text(q,"query",""),filters,opt(q,"sourceSdkVersion"),opt(q,"buildId"),opt(q,"targetSdkVersion"),
-            new CitedRetrieval.Limits(candidates,work,millis,page,bytes-8192),text(q,"continuation","")));
+            new CitedRetrieval.Limits(candidates,searchWork,millis,page,bytes-8192),text(q,"continuation",""),
+            hybrid?CitedRetrieval.Mode.HYBRID:CitedRetrieval.Mode.LEXICAL));
         var items=new ArrayList<Map<String,Object>>();
-        for(var i:p.items())items.add(itemWithCitations(i.record(),i.exactIdentity()?"EXACT":"NOT_APPLICABLE",i.exactIdentity()?"COORDINATE":text(q,"mode","LEXICAL").equals("BROWSE")?"BROWSE":"LEXICAL",i.snippet(),
+        for(var i:p.items())items.add(itemWithCitations(i.record(),i.exactIdentity()?"EXACT":"NOT_APPLICABLE",i.exactIdentity()?"COORDINATE":mode.equals("BROWSE")?"BROWSE":i.matched().name(),i.snippet(),
                 List.of(citation(i.record().id(),i.sectionId(),i.locator(),i.citation()))));
+        budget.used=p.workCharged();
+        if(links)for(int i=0;i<Math.min(LINKED_HITS,items.size());i++)link(items.get(i),Set.copyOf(kinds),budget);
         var r=envelope("search_knowledge",q,p.symbolProof().name(),map("hits",items));
-        finish(r,p.matchedCount(),p.countRelation().name(),p.workCharged(),p.candidatesExamined(),p.truncated(),p.continuation(),items.isEmpty()?p.outcome().name():null,
-            items.stream().map(i->(String)i.get("matchedBy")).distinct().toList());return r;
+        finish(r,p.matchedCount(),p.countRelation().name(),budget.used,p.candidatesExamined(),p.truncated(),p.continuation(),items.isEmpty()?p.outcome().name():null,
+            items.stream().map(i->(String)i.get("matchedBy")).distinct().toList());
+        // Links are context: they give way before any hit does.
+        for(int i=Math.min(LINKED_HITS,items.size())-1;i>=0 && wrappedBytes(r)>bytes;i--)if(items.get(i).containsKey("linked")) {
+            items.get(i).put("linked",List.of());items.get(i).put("linkedTruncated",true);
+        }
+        return r;
+    }
+    static final int LINKED_HITS=5,LINKED_PER_HIT=6,LINKED_EXAMINED=4*LINKED_PER_HIT,LINKED_EDGES=10000,LINKED_TITLE_CAP=160;
+    /** One lookup per hit, then at most two reads per linked record. */
+    static final int LINKED_WORK=LINKED_HITS*(1+2*LINKED_EXAMINED);
+    /** Adds the records one stored edge away from a hit. Best effort after a finished search: an exhausted budget leaves them out. */
+    private void link(Map<String,Object> hit,Set<String> kinds,Budget budget) {
+        var linked=new ArrayList<Map<String,Object>>();boolean truncated=false;int examined=0;
+        try {
+            budget.charge();
+            if(relationships.servingBinding().filter(symbols.binding()::equals).isEmpty())throw new IllegalStateException("foreign relationship handle");
+            var found=relationships.neighbors((String)hit.get("recordId"),LinkedRecords.TYPES,LINKED_EDGES);truncated=!found.complete();
+            for(var n:LinkedRecords.ranked(found.items())) {
+                if(linked.size()==LINKED_PER_HIT || examined++==LINKED_EXAMINED) { truncated=true;break; }
+                budget.charge();var record=content.knowledgeRecord(n.recordId()).orElseThrow(()->new IllegalStateException("MISSING_CONTENT"));
+                if(!served(record) || !kinds.isEmpty() && !kinds.contains(record.knowledgeKind().name()))continue;
+                budget.charge();var l=record.locator();
+                linked.add(map("recordId",record.id(),"recordType",record.recordType().name(),"sourceKind",record.sourceKind().orElse(null),
+                    "relation",n.type().name(),"direction",n.outgoing()?"OUT":"IN","title",cap(describe(record).signature(),LINKED_TITLE_CAP),
+                    "citation",map("relativePath",l.relativePath(),"anchor",l.anchor().orElse(null),"lines",l.lines().map(v->map("first",v.first(),"last",v.last())).orElse(null),"section",l.section().orElse(null))));
+            }
+        }catch(Limit e) { if(e.code.equals("CANCELLED"))throw e;truncated=true; }
+        hit.put("linked",linked);hit.put("linkedTruncated",truncated);
+    }
+    private static boolean served(KnowledgeRecord r) {
+        return r.governance().approval()==KnowledgeRecord.Approval.APPROVED && r.knowledgeKind()!=KnowledgeRecord.KnowledgeKind.CANDIDATE_LEARNING;
     }
     private Map<String,Object> resolve(Map<String,Object> q,int page,int candidates,Budget budget) {
         int offset=offset(q,"resolve",candidates);
@@ -306,28 +355,24 @@ public final class ReadTools {
         budget.charge();var record=content.knowledgeRecord(recordId==null?key:recordId);
         if(recordId==null)record=record.filter(ReadTools::contentNode);
         if(recordId==null && record.isPresent())recordId=record.get().id();
-        String signature=null,summary=null;
-        if(record.isPresent() && record.get().governance().approval()==KnowledgeRecord.Approval.APPROVED
-                && record.get().knowledgeKind()!=KnowledgeRecord.KnowledgeKind.CANDIDATE_LEARNING) {
-            budget.charge();var page=content.sectionPage(record.get().id(),0,1);
-            if(page.isPresent() && !page.get().sections().isEmpty()) {
-                var section=page.get().sections().getFirst();
-                if(record.get().recordType()==KnowledgeRecord.RecordType.EXAMPLE) {
-                    String title=section.title().startsWith("Example ")?section.title().substring("Example ".length()):section.title();
-                    signature=cap(title,SUMMARY_SIGNATURE_CAP);summary=cap(firstSentence(block(section,"summary")),SUMMARY_TEXT_CAP);
-                } else if(record.get().recordType()==KnowledgeRecord.RecordType.EXPLANATION) {
-                    signature=cap(section.title(),SUMMARY_SIGNATURE_CAP);summary=cap(firstSentence(block(section,"explanation")),SUMMARY_TEXT_CAP);
-                } else if(record.get().recordType()==KnowledgeRecord.RecordType.GUIDE) {
-                    // Guide sections: the section title, then the first sentence of its first prose paragraph.
-                    signature=cap(section.title(),SUMMARY_SIGNATURE_CAP);summary=cap(firstSentence(block(section,"text")),SUMMARY_TEXT_CAP);
-                } else {
-                    signature=cap(block(section,"signature"),SUMMARY_SIGNATURE_CAP);summary=cap(firstSentence(block(section,"description")),SUMMARY_TEXT_CAP);
-                }
-            }
-        }
+        var about=new Description(null,null);
+        if(record.isPresent() && served(record.get())) { budget.charge();about=describe(record.get()); }
         boolean example=record.isPresent() && contentNode(record.get());
         return map("key",key,"recordId",recordId,"recordType",record.map(r->r.recordType().name()).orElse(null),"sourceKind",record.flatMap(KnowledgeRecord::sourceKind).orElse(null),"kind",example?null:kind,
-            "signature",signature,"summary",summary,"locator",record.map(r->locator(r.locator())).orElse(null));
+            "signature",about.signature(),"summary",about.summary(),"locator",record.map(r->locator(r.locator())).orElse(null));
+    }
+    private record Description(String signature,String summary) { }
+    /** What a served record is, from its first stored section. */
+    private Description describe(KnowledgeRecord record) {
+        var page=content.sectionPage(record.id(),0,1);
+        if(page.isEmpty() || page.get().sections().isEmpty())return new Description(null,null);
+        var section=page.get().sections().getFirst();
+        String title=section.title(),prose=switch(record.recordType()) { case EXAMPLE -> "summary";case EXPLANATION -> "explanation";
+            // Guide sections: the section title, then the first sentence of its first prose paragraph.
+            case GUIDE -> "text";default -> "description"; };
+        if(record.recordType()==KnowledgeRecord.RecordType.EXAMPLE) { if(title.startsWith("Example "))title=title.substring("Example ".length()); }
+        else if(prose.equals("description"))title=block(section,"signature");
+        return new Description(cap(title,SUMMARY_SIGNATURE_CAP),cap(firstSentence(block(section,prose)),SUMMARY_TEXT_CAP));
     }
     /** Example and guide records have no catalog symbol; as graph nodes they are keyed by record id. */
     private static boolean contentNode(KnowledgeRecord r) {
@@ -412,7 +457,10 @@ public final class ReadTools {
         var data=map("state",status.state(),"profile",m.profile(),"capabilities",m.capabilities(),"technicalRatification",ratification,
             "schemaVersion",ContractVersions.SCHEMA,"identityVersion",ContractVersions.IDENTITY,"runtimeFingerprint",m.runtimeDigest(),
             "recipeFingerprint",m.recipeDigest(),"capabilityFingerprint",m.capabilityFingerprint(),"sdkVersion",b.sdkVersion(),"buildId",b.buildId(),
-            "compatible",true,"mode","LEXICAL","coverage",map("pages",pages,"records",records,"sections",sections),"validationErrors",List.of());
+            "compatible",true,"mode",currentVersion(q) && search.hybrid()?"HYBRID":"LEXICAL","coverage",map("pages",pages,"records",records,"sections",sections),"validationErrors",List.of());
+        if(currentVersion(q))data.put("vectorSearch",search.hybrid()?map("state","ACTIVE","reason",null,"fingerprint",m.embedding().digest())
+            :m.embedding()==null?map("state","NONE","reason",null,"fingerprint",null)
+            :map("state","FALLBACK","reason",status.vectorFallback()==null?"NOT_LOADED":status.vectorFallback(),"fingerprint",m.embedding().digest()));
         var r=envelope("index_status",q,"NOT_APPLICABLE",data);
         finish(r,1,"EXACT",0,0,false,"",null,List.of());return r;
     }

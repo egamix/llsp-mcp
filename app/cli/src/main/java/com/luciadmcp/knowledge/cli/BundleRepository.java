@@ -4,7 +4,9 @@ import com.luciadmcp.knowledge.domain.*;
 import com.luciadmcp.knowledge.config.ApplicationConfig;
 import com.luciadmcp.knowledge.catalog.sqlite.SqliteRelationshipStore;
 import com.luciadmcp.knowledge.catalog.sqlite.SqliteSymbolSource;
-import com.luciadmcp.knowledge.search.lucene.LuceneLexicalIndex;
+import com.luciadmcp.knowledge.embeddings.onnx.*;
+import com.luciadmcp.knowledge.retrieval.CitedRetrieval;
+import com.luciadmcp.knowledge.search.lucene.*;
 import com.luciadmcp.knowledge.cli.pipeline.PipelineResult;
 import com.luciadmcp.knowledge.mcp.*;
 import java.nio.file.*;
@@ -18,7 +20,33 @@ import static com.luciadmcp.knowledge.mcp.Wire.map;
 public final class BundleRepository {
     private final ApplicationConfig config;
     private final byte[] key=new byte[32];
-    public BundleRepository(ApplicationConfig config) { this.config=config;new SecureRandom().nextBytes(key); }
+    private final java.util.function.Function<ModelFolder,Embedder> embedders;
+    private Embedder embedder;
+    private static final int QUERY_THREADS=4;
+    public BundleRepository(ApplicationConfig config) { this(config,folder->new OnnxEmbedder(folder,QUERY_THREADS)); }
+    /** @param embedders loads the in-process query model */
+    public BundleRepository(ApplicationConfig config,java.util.function.Function<ModelFolder,Embedder> embedders) {
+        this.config=config;this.embedders=embedders;new SecureRandom().nextBytes(key);
+    }
+    /** Why vector search cannot run; the code is safe to show agents, the message is for the operator. */
+    private static final class VectorsUnavailable extends RuntimeException {
+        final String code;
+        VectorsUnavailable(String code,String detail) { super(code+": "+detail);this.code=code; }
+    }
+    /** The query model is loaded once and kept for later builds of the same embedding space. */
+    private synchronized Embedder embedder(EmbeddingFingerprint expected) {
+        if(embedder==null || !embedder.model().equals(expected.model())) {
+            Path path=config.embeddingModel().orElseThrow(()->new VectorsUnavailable("MODEL_NOT_CONFIGURED","set embeddingModel in application.yaml"));
+            ModelFolder folder;
+            try { folder=ModelFolder.open(path); }catch(RuntimeException e) { throw new VectorsUnavailable("MODEL_UNAVAILABLE",e.getMessage()); }
+            if(!folder.model().equals(expected.model()))throw new VectorsUnavailable("FINGERPRINT_MISMATCH","the configured embedding model, tokenizer or text settings differ from the indexed vectors");
+            Embedder loaded;
+            try { loaded=embedders.apply(folder); }catch(RuntimeException e) { throw new VectorsUnavailable("MODEL_UNAVAILABLE",e.getMessage()); }
+            // A superseded model may still answer requests on the old build, so it is left to the process to release.
+            embedder=loaded;
+        }
+        return embedder;
+    }
     public static WriterLock writer(Path root) {
         try { Files.createDirectories(root);return new WriterLock(root.resolve(".writer.lock")); }
         catch(IOException e) { throw invalid("WRITER_UNAVAILABLE"); }
@@ -37,15 +65,22 @@ public final class BundleRepository {
         if(sdk==null || !sdk.matches("[A-Za-z0-9][A-Za-z0-9._+-]{0,127}") || build==null || !build.matches("b-[a-f0-9]{64}"))throw invalid("INVALID_SCOPE");
         return config.indexRoot().resolve(sdk).resolve(build);
     }
+    private static Optional<String> embeddingDigest(IndexManifest manifest) { return Optional.ofNullable(manifest.embedding()).map(EmbeddingFingerprint::digest); }
     public Path publish(PipelineResult result) {
         if(result.aborted() || result.failures().stream().anyMatch(f->f.severity().name().equals("BUILD_INVALIDATING")))throw invalid("BUILD_INVALIDATING_OUTCOME");
         var context=result.buildContext();var destination=bundle(context.sdkVersion(),context.buildId());
-        if(Files.exists(destination)) { try(var handle=scoped(admit(destination,BuildValidator.Operation.CLI,false),context.sdkVersion(),context.buildId())) { return destination; } }
+        if(Files.exists(destination)) { try(var handle=scoped(admit(destination,BuildValidator.Operation.CLI,false),context.sdkVersion(),context.buildId())) {
+            // The build ID names the model, not the vectors, so other vectors can arrive for a sealed build.
+            if(!embeddingDigest(handle.manifest).equals(embeddingDigest(result.manifest())))
+                throw invalid("EMBEDDING_DIFFERS: "+context.buildId()+" is already published with different vectors; the sealed bundle was not changed");
+            return destination;
+        } }
         Path temporary=config.indexRoot().resolve(".publishing").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(temporary);
             Files.copy(context.catalogDbPath(),temporary.resolve("catalog.sqlite"));
             copyTree(context.lexicalIndexPath(),temporary.resolve("lexical-index"));
+            if(result.manifest().capabilities().contains(IndexManifest.VECTOR_SEARCH))copyTree(context.vectorIndexPath(),temporary.resolve("vector-index"));
             String approved=com.luciadmcp.knowledge.cli.preparation.ApprovedAnalysis.DIRECTORY;
             if(result.manifest().capabilities().contains(IndexManifest.EXPLANATIONS))
                 copyTree(context.stagingDir().resolve(approved),temporary.resolve(approved));
@@ -87,12 +122,14 @@ public final class BundleRepository {
     private static Handle scoped(Handle handle,String sdk,String build) {
         if(!handle.manifest.sdkVersion().equals(sdk) || !handle.manifest.buildId().equals(build)) { handle.close();throw invalid("INVALID_SCOPE"); }return handle;
     }
+    /** Checks a sealed bundle wherever it lies. CLI admission reads no serving configuration. */
+    public static Handle inspect(Path directory) { return new BundleRepository((ApplicationConfig)null).admit(directory,BuildValidator.Operation.CLI); }
     public Handle admit(Path directory,BuildValidator.Operation operation) {
         return admit(directory,operation,true);
     }
 
     private Handle admit(Path directory,BuildValidator.Operation operation,boolean allowLegacySampleCardLabels) {
-        SqliteSymbolSource source=null;LuceneLexicalIndex index=null;SqliteRelationshipStore graph=null;
+        SqliteSymbolSource source=null;LuceneLexicalIndex index=null;LuceneVectorIndex vectorIndex=null;SqliteRelationshipStore graph=null;
         try {
             if(!Files.isDirectory(directory) || Files.isSymbolicLink(directory))throw invalid("BUNDLE_UNAVAILABLE");
             var seal=read(directory.resolve("bundle.json"),1048576);
@@ -100,7 +137,8 @@ public final class BundleRepository {
             var manifestNode=read(directory.resolve("manifest.json"),65536);Wire.validate("manifest",manifestNode);
             IndexManifest manifest=Wire.JSON.treeToValue(manifestNode,IndexManifest.class);
             boolean explanations=manifest.capabilities().contains(IndexManifest.EXPLANATIONS);
-            if(!manifest.capabilities().equals(IndexManifest.withDocumentation(manifest.buildId(),manifest.sdkVersion(),manifest.toolchainFingerprint(),explanations).capabilities()) || !ContractVersions.PROFILE.equals(manifest.profile()) || !ContentHashes.runtimeFingerprint().equals(manifest.runtimeDigest())
+            boolean vectors=manifest.capabilities().contains(IndexManifest.VECTOR_SEARCH);
+            if(vectors!=(manifest.embedding()!=null) || !manifest.capabilities().equals(IndexManifest.documentationCapabilities(explanations,vectors)) || !ContractVersions.PROFILE.equals(manifest.profile()) || !ContentHashes.runtimeFingerprint().equals(manifest.runtimeDigest())
                 || !ContentHashes.recipeFingerprint(ContractVersions.PROFILE,List.of()).equals(manifest.recipeDigest())
                 || !manifest.buildId().equals("b-"+manifest.inputDigest()))throw invalid("INCOMPATIBLE_PROFILE");
             var report=read(directory.resolve("ingestion-report.json"),Wire.MAX_REPORT_BYTES);Wire.validate("ingestion-report",report);
@@ -109,22 +147,30 @@ public final class BundleRepository {
                 || !report.path("recipeFingerprint").asText().equals(manifest.recipeDigest()) || !report.path("capabilityFingerprint").asText().equals(manifest.capabilityFingerprint())
                 || report.path("aborted").asBoolean())throw invalid("REPORT_BINDING");
             for(var f:report.path("failures"))if(f.path("severity").asText().equals("BUILD_INVALIDATING"))throw invalid("BUILD_INVALIDATING_OUTCOME");
-            for(String required:List.of("CATALOG","RELATIONSHIPS","LEXICAL_INDEX","VALIDATION")) {
+            for(String required:vectors?List.of("CATALOG","RELATIONSHIPS","LEXICAL_INDEX","EMBEDDINGS","VECTOR_INDEX","VALIDATION"):List.of("CATALOG","RELATIONSHIPS","LEXICAL_INDEX","VALIDATION")) {
                 boolean done=false;for(var stage:report.path("stages"))if(stage.path("stage").asText().equals(required))done=Set.of("COMPLETED","SKIPPED_ON_RESUME").contains(stage.path("status").asText()) || required.equals("CATALOG")&&stage.path("status").asText().equals("FAILED");
                 if(!done)throw invalid("INCOMPLETE_STAGING");
             }
             source=new SqliteSymbolSource(directory.resolve("catalog.sqlite"),operation);source.verifyManifest(manifest);
             index=new LuceneLexicalIndex(directory.resolve("lexical-index"),LexicalIndex.Binding.of(source));index.verifyIntegrity();
+            Optional<CitedRetrieval.Vectors> search=Optional.empty();String fallback=null;
+            if(vectors) {
+                if(!report.path("embeddings").path("fingerprint").asText().equals(manifest.embedding().digest()))throw invalid("REPORT_BINDING");
+                vectorIndex=new LuceneVectorIndex(directory.resolve("vector-index"),VectorIndex.Binding.of(source,manifest.embedding()));vectorIndex.verifyIntegrity();
+                if(operation==BuildValidator.Operation.STARTUP || operation==BuildValidator.Operation.RELOAD)
+                    try { search=Optional.of(new CitedRetrieval.Vectors(embedder(manifest.embedding()),vectorIndex,manifest.embedding())); }
+                    catch(VectorsUnavailable e) { if(!config.lexicalFallback())throw invalid("VECTOR_SEARCH_UNAVAILABLE: "+e.getMessage());fallback=e.code; }
+            }
             graph=new SqliteRelationshipStore(directory.resolve("catalog.sqlite"),manifest.buildId(),new RelationshipScope(manifest.sdkVersion()),key);
             com.luciadmcp.knowledge.cli.preparation.ExplanationCompiler.verify(
                     directory.resolve(com.luciadmcp.knowledge.cli.preparation.ApprovedAnalysis.DIRECTORY),
                     explanations,source,allowLegacySampleCardLabels);
             boolean complete=report.path("completion").asText().equals("COMPLETE_FOR_PROFILE");
-            var status=new ReadTools.Status(operation==BuildValidator.Operation.CLI?"VALIDATED":"ACTIVE",manifest,report);
-            return new Handle(directory,manifest,source,index,graph,new ReadTools(source,source,index,graph,status,key,complete,
+            var status=new ReadTools.Status(operation==BuildValidator.Operation.CLI?"VALIDATED":"ACTIVE",manifest,report,fallback);
+            return new Handle(directory,manifest,source,index,vectorIndex,graph,new ReadTools(source,source,index,graph,status,search,key,complete,
                 complete?"Complete for implemented ingestion profile; independent expectations may be unavailable":"Partial ingestion coverage; inspect ingestion report"));
         }catch(Exception e) {
-            if(graph!=null)graph.close();if(index!=null)index.close();if(source!=null)source.close();
+            if(graph!=null)graph.close();if(index!=null)index.close();if(vectorIndex!=null)vectorIndex.close();if(source!=null)source.close();
             if(e instanceof IllegalStateException s && s.getMessage()!=null && s.getMessage().startsWith("BUILD_INVALID:"))throw s;
             throw invalid("INCOMPATIBLE_OR_CORRUPT_BUNDLE");
         }
@@ -152,13 +198,13 @@ public final class BundleRepository {
     }
     public static final class Handle implements AutoCloseable {
         public final Path path;public final IndexManifest manifest;public final ReadTools tools;
-        private final SqliteSymbolSource source;private final LuceneLexicalIndex index;private final SqliteRelationshipStore graph;
-        Handle(Path path,IndexManifest manifest,SqliteSymbolSource source,LuceneLexicalIndex index,SqliteRelationshipStore graph,ReadTools tools) {
-            this.path=path;this.manifest=manifest;this.source=source;this.index=index;this.graph=graph;this.tools=tools;
+        private final SqliteSymbolSource source;private final LuceneLexicalIndex index;private final LuceneVectorIndex vectors;private final SqliteRelationshipStore graph;
+        Handle(Path path,IndexManifest manifest,SqliteSymbolSource source,LuceneLexicalIndex index,LuceneVectorIndex vectors,SqliteRelationshipStore graph,ReadTools tools) {
+            this.path=path;this.manifest=manifest;this.source=source;this.index=index;this.vectors=vectors;this.graph=graph;this.tools=tools;
         }
         /** Read-only catalog port of this admitted build; valid until the handle closes. */
         public SymbolSource symbols() { return source; }
-        public void close() { try { graph.close(); }finally { try { index.close(); }finally { source.close(); } } }
+        public void close() { try { graph.close(); }finally { try { index.close(); }finally { try { if(vectors!=null)vectors.close(); }finally { source.close(); } } } }
     }
     /** Publication swaps ownership; old handles close only after their last request lease. */
     public static final class Serving implements AutoCloseable {

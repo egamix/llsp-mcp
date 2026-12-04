@@ -1,0 +1,3780 @@
+{
+ "build": {
+  "sdkVersion": "2024.0",
+  "buildId": "b-f18b8d9f6aa3c8178b866e97736717c9f9007f17687acde80a91087f82485b8c",
+  "mode": "HYBRID",
+  "vectorSearch": {
+   "state": "ACTIVE",
+   "reason": null,
+   "fingerprint": "974b9d64728eb5ea3abad2cc0424ea8028fc1ff4e9a65a31f0655021895c1226"
+  },
+  "coverage": {
+   "pages": {
+    "value": 8290,
+    "relation": "EXACT"
+   },
+   "records": {
+    "value": 118870,
+    "relation": "EXACT"
+   },
+   "sections": {
+    "value": 120735,
+    "relation": "EXACT"
+   }
+  }
+ },
+ "tasks": [
+  {
+   "id": "T01",
+   "query": "labelling data",
+   "keywordExpectedToWin": false,
+   "LEXICAL": {
+    "firstRelevantRank": null,
+    "relevantInTop10": 0,
+    "truncated": true,
+    "hits": [
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/fusion/tilestore/metadata/TLfnVectorCoverageMetadata.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mdXNpb24udGlsZXN0b3JlLm1ldGFkYXRh.Y29tLmx1Y2lhZC5mdXNpb24udGlsZXN0b3JlLm1ldGFkYXRhLlRMZm5WZWN0b3JDb3ZlcmFnZU1ldGFkYXRh.Z2V0RGF0YU1vZGVs.TUVUSE9E.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/fusion/tilestore/metadata/TLfnVectorCoverageMetadata.Builder.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mdXNpb24udGlsZXN0b3JlLm1ldGFkYXRhLlRMZm5WZWN0b3JDb3ZlcmFnZU1ldGFkYXRh.Y29tLmx1Y2lhZC5mdXNpb24udGlsZXN0b3JlLm1ldGFkYXRhLlRMZm5WZWN0b3JDb3ZlcmFnZU1ldGFkYXRhLkJ1aWxkZXI.YnVpbGREYXRhTW9kZWw.TUVUSE9E.MQ.VExjZERhdGFNb2RlbFtd",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/format/gdf/TLcdGDFDataType.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQuZ2Rm.Y29tLmx1Y2lhZC5mb3JtYXQuZ2RmLlRMY2RHREZEYXRhVHlwZQ.Z2V0RGF0YVR5cGU.TUVUSE9E.MQ.U3RyaW5n",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/format/gdf/TLcdGDFDataUnit.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQuZ2Rm.Y29tLmx1Y2lhZC5mb3JtYXQuZ2RmLlRMY2RHREZEYXRhVW5pdA.Z2V0RGF0YVVuaXQ.TUVUSE9E.MQ.U3RyaW5n",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/datamodel/TLcdDataModelBuilder.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5kYXRhbW9kZWw.Y29tLmx1Y2lhZC5kYXRhbW9kZWwuVExjZERhdGFNb2RlbEJ1aWxkZXI.Y3JlYXRlVW5pb25EYXRhTW9kZWw.TUVUSE9E.MQ.Q29sbGVjdGlvbg",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/fusion/tilestore/metadata/TLfnVectorCoverageMetadata.Builder.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mdXNpb24udGlsZXN0b3JlLm1ldGFkYXRhLlRMZm5WZWN0b3JDb3ZlcmFnZU1ldGFkYXRh.Y29tLmx1Y2lhZC5mdXNpb24udGlsZXN0b3JlLm1ldGFkYXRhLlRMZm5WZWN0b3JDb3ZlcmFnZU1ldGFkYXRhLkJ1aWxkZXI.ZGF0YU1vZGVs.TUVUSE9E.MQ.VExjZERhdGFNb2RlbA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/datamodel/TLcdDataModelBuilder.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5kYXRhbW9kZWw.Y29tLmx1Y2lhZC5kYXRhbW9kZWwuVExjZERhdGFNb2RlbEJ1aWxkZXI.YWRkRGVwZW5kZW5jeQ.TUVUSE9E.MQ.VExjZERhdGFNb2RlbEJ1aWxkZXI",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/datamodel/TLcdDataModelBuilder.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5kYXRhbW9kZWw.Y29tLmx1Y2lhZC5kYXRhbW9kZWwuVExjZERhdGFNb2RlbEJ1aWxkZXI.Y3JlYXRlQW5vbnltb3VzRGF0YU1vZGVs.TUVUSE9E.MQ.Q29sbGVjdGlvbg",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/datamodel/TLcdDataModel.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5kYXRhbW9kZWw.Y29tLmx1Y2lhZC5kYXRhbW9kZWwuVExjZERhdGFNb2RlbA..VFlQRQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/lucy/util/language/TLcyLang.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5LnV0aWwubGFuZ3VhZ2U.Y29tLmx1Y2lhZC5sdWN5LnV0aWwubGFuZ3VhZ2UuVExjeUxhbmc.REFUQQ.RklFTEQ.MA",
+      "relevant": false
+     }
+    ],
+    "latencyMillis": {
+     "median": 24,
+     "max": 95
+    }
+   },
+   "HYBRID": {
+    "firstRelevantRank": 2,
+    "relevantInTop10": 1,
+    "truncated": true,
+    "hits": [
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/fusion/tilestore/metadata/TLfnVectorCoverageMetadata.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mdXNpb24udGlsZXN0b3JlLm1ldGFkYXRh.Y29tLmx1Y2lhZC5mdXNpb24udGlsZXN0b3JlLm1ldGFkYXRhLlRMZm5WZWN0b3JDb3ZlcmFnZU1ldGFkYXRh.Z2V0RGF0YU1vZGVs.TUVUSE9E.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "VECTOR",
+      "path": "articles/tutorial/vectorpainting/labeling/basic_labeling.html",
+      "section": "The full code",
+      "symbol": null,
+      "relevant": true
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/fusion/tilestore/metadata/TLfnVectorCoverageMetadata.Builder.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mdXNpb24udGlsZXN0b3JlLm1ldGFkYXRhLlRMZm5WZWN0b3JDb3ZlcmFnZU1ldGFkYXRh.Y29tLmx1Y2lhZC5mdXNpb24udGlsZXN0b3JlLm1ldGFkYXRhLlRMZm5WZWN0b3JDb3ZlcmFnZU1ldGFkYXRhLkJ1aWxkZXI.YnVpbGREYXRhTW9kZWw.TUVUSE9E.MQ.VExjZERhdGFNb2RlbFtd",
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "VECTOR",
+      "path": "samples/lightspeed/common/LspDataUtil.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "VECTOR",
+      "path": "com/luciad/format/nvg/nvg20/model/TLcdNVG20Arrow.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQubnZnLm52ZzIwLm1vZGVs.Y29tLmx1Y2lhZC5mb3JtYXQubnZnLm52ZzIwLm1vZGVsLlRMY2ROVkcyMEFycm93.TEFCRUxfUFJPUEVSVFk.RklFTEQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/format/gdf/TLcdGDFDataType.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQuZ2Rm.Y29tLmx1Y2lhZC5mb3JtYXQuZ2RmLlRMY2RHREZEYXRhVHlwZQ.Z2V0RGF0YVR5cGU.TUVUSE9E.MQ.U3RyaW5n",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/format/gdf/TLcdGDFDataUnit.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQuZ2Rm.Y29tLmx1Y2lhZC5mb3JtYXQuZ2RmLlRMY2RHREZEYXRhVW5pdA.Z2V0RGF0YVVuaXQ.TUVUSE9E.MQ.U3RyaW5n",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "VECTOR",
+      "path": "com/luciad/format/nvg/nvg15/model/TLcdNVG15Multipoint.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQubnZnLm52ZzE1Lm1vZGVs.Y29tLmx1Y2lhZC5mb3JtYXQubnZnLm52ZzE1Lm1vZGVsLlRMY2ROVkcxNU11bHRpcG9pbnQ.TEFCRUxfUFJPUEVSVFk.RklFTEQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "VECTOR",
+      "path": "com/luciad/format/nvg/nvg15/model/TLcdNVG15Arrow.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQubnZnLm52ZzE1Lm1vZGVs.Y29tLmx1Y2lhZC5mb3JtYXQubnZnLm52ZzE1Lm1vZGVsLlRMY2ROVkcxNUFycm93.TEFCRUxfUFJPUEVSVFk.RklFTEQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/datamodel/TLcdDataModelBuilder.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5kYXRhbW9kZWw.Y29tLmx1Y2lhZC5kYXRhbW9kZWwuVExjZERhdGFNb2RlbEJ1aWxkZXI.Y3JlYXRlVW5pb25EYXRhTW9kZWw.TUVUSE9E.MQ.Q29sbGVjdGlvbg",
+      "relevant": false
+     }
+    ],
+    "latencyMillis": {
+     "median": 159,
+     "max": 171
+    }
+   },
+   "verdict": "HYBRID_BETTER"
+  },
+  {
+   "id": "T02",
+   "query": "add text next to features on the map",
+   "keywordExpectedToWin": false,
+   "LEXICAL": {
+    "firstRelevantRank": null,
+    "relevantInTop10": 0,
+    "truncated": true,
+    "hits": [
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/ogc/wfs/ALcdWFSLock.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5vZ2Mud2Zz.Y29tLmx1Y2lhZC5vZ2Mud2ZzLkFMY2RXRlNMb2Nr.dW5sb2NrRmVhdHVyZXM.TUVUSE9E.Mg.TWFw.VExjZFdGU1JlcXVlc3RDb250ZXh0",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/lucy/addons/selectioneditor/TLcySelectionEditorAddOn.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5LmFkZG9ucy5zZWxlY3Rpb25lZGl0b3I.Y29tLmx1Y2lhZC5sdWN5LmFkZG9ucy5zZWxlY3Rpb25lZGl0b3IuVExjeVNlbGVjdGlvbkVkaXRvckFkZE9u.c2V0QWN0aXZlT25NYXBDb21wb25lbnQ.TUVUSE9E.Mg.Ym9vbGVhbg.SUxjeUdlbmVyaWNNYXBDb21wb25lbnQ",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/lucy/addons/map/lightspeed/TLcyLspMapOverviewAddOn.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5LmFkZG9ucy5tYXAubGlnaHRzcGVlZA.Y29tLmx1Y2lhZC5sdWN5LmFkZG9ucy5tYXAubGlnaHRzcGVlZC5UTGN5THNwTWFwT3ZlcnZpZXdBZGRPbg..VFlQRQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/lucy/addons/map/TLcyMapOverviewAddOn.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5LmFkZG9ucy5tYXA.Y29tLmx1Y2lhZC5sdWN5LmFkZG9ucy5tYXAuVExjeU1hcE92ZXJ2aWV3QWRkT24.Z2V0T3ZlcnZpZXdNYXBNYW5hZ2Vy.TUVUSE9E.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL",
+      "path": "samples/decoder/aixm51/transformation/GenericAIXM51Transformations.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/lucy/addons/grid/lightspeed/TLcyLspGridAddOn.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5LmFkZG9ucy5ncmlkLmxpZ2h0c3BlZWQ.Y29tLmx1Y2lhZC5sdWN5LmFkZG9ucy5ncmlkLmxpZ2h0c3BlZWQuVExjeUxzcEdyaWRBZGRPbg.Z2V0QWRkR3JpZEFjdGlvbkZvck1hcA.TUVUSE9E.MQ.SUxjeUdlbmVyaWNNYXBDb21wb25lbnQ",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/lucy/addons/grid/georef/lightspeed/TLcyLspGeorefGridAddOn.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5LmFkZG9ucy5ncmlkLmdlb3JlZi5saWdodHNwZWVk.Y29tLmx1Y2lhZC5sdWN5LmFkZG9ucy5ncmlkLmdlb3JlZi5saWdodHNwZWVkLlRMY3lMc3BHZW9yZWZHcmlkQWRkT24.Z2V0QWRkR3JpZEFjdGlvbkZvck1hcA.TUVUSE9E.MQ.SUxjeUdlbmVyaWNNYXBDb21wb25lbnQ",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/lucy/addons/grid/mgrs/lightspeed/TLcyLspMGRSGridAddOn.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5LmFkZG9ucy5ncmlkLm1ncnMubGlnaHRzcGVlZA.Y29tLmx1Y2lhZC5sdWN5LmFkZG9ucy5ncmlkLm1ncnMubGlnaHRzcGVlZC5UTGN5THNwTUdSU0dyaWRBZGRPbg.Z2V0QWRkR3JpZEFjdGlvbkZvck1hcA.TUVUSE9E.MQ.SUxjeUdlbmVyaWNNYXBDb21wb25lbnQ",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/lucy/addons/grid/xy/lightspeed/TLcyLspXYGridAddOn.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5LmFkZG9ucy5ncmlkLnh5LmxpZ2h0c3BlZWQ.Y29tLmx1Y2lhZC5sdWN5LmFkZG9ucy5ncmlkLnh5LmxpZ2h0c3BlZWQuVExjeUxzcFhZR3JpZEFkZE9u.Z2V0QWRkR3JpZEFjdGlvbkZvck1hcA.TUVUSE9E.MQ.SUxjeUdlbmVyaWNNYXBDb21wb25lbnQ",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/view/lightspeed/scale/ILspMapScaleProvider.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuc2NhbGU.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuc2NhbGUuSUxzcE1hcFNjYWxlUHJvdmlkZXI.YWRkTWFwU2NhbGVDaGFuZ2VMaXN0ZW5lcg.TUVUSE9E.MQ.SUxzcE1hcFNjYWxlQ2hhbmdlTGlzdGVuZXI",
+      "relevant": false
+     }
+    ],
+    "latencyMillis": {
+     "median": 27,
+     "max": 74
+    }
+   },
+   "HYBRID": {
+    "firstRelevantRank": null,
+    "relevantInTop10": 0,
+    "truncated": true,
+    "hits": [
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/lucy/frontend/mapcentric/Main.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/lucy/cop/map/ClassificationMapComponentFactory.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/format/vpf/TLcdVPFLayerFactoryModel.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQudnBm.Y29tLmx1Y2lhZC5mb3JtYXQudnBmLlRMY2RWUEZMYXllckZhY3RvcnlNb2RlbA.Z2V0VGV4dEZvcmVncm91bmQ.TUVUSE9E.MQ.VExjZFZQRkZlYXR1cmVDbGFzcw",
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/lucy/frontend/mapcentric/map/MapCentricMapComponentFactory.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/format/vpf/ILcdVPFLayerFactoryModel.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQudnBm.Y29tLmx1Y2lhZC5mb3JtYXQudnBmLklMY2RWUEZMYXllckZhY3RvcnlNb2RlbA.Z2V0VGV4dEZvcmVncm91bmQ.TUVUSE9E.MQ.VExjZFZQRkZlYXR1cmVDbGFzcw",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/ogc/wfs/ALcdWFSLock.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5vZ2Mud2Zz.Y29tLmx1Y2lhZC5vZ2Mud2ZzLkFMY2RXRlNMb2Nr.dW5sb2NrRmVhdHVyZXM.TUVUSE9E.Mg.TWFw.VExjZFdGU1JlcXVlc3RDb250ZXh0",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "VECTOR",
+      "path": "com/luciad/format/vpf/TLcdVPFLayerFactoryModel.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQudnBm.Y29tLmx1Y2lhZC5mb3JtYXQudnBmLlRMY2RWUEZMYXllckZhY3RvcnlNb2RlbA.Z2V0VGV4dEZvbnQ.TUVUSE9E.MQ.VExjZFZQRkZlYXR1cmVDbGFzcw",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/lucy/addons/selectioneditor/TLcySelectionEditorAddOn.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5LmFkZG9ucy5zZWxlY3Rpb25lZGl0b3I.Y29tLmx1Y2lhZC5sdWN5LmFkZG9ucy5zZWxlY3Rpb25lZGl0b3IuVExjeVNlbGVjdGlvbkVkaXRvckFkZE9u.c2V0QWN0aXZlT25NYXBDb21wb25lbnQ.TUVUSE9E.Mg.Ym9vbGVhbg.SUxjeUdlbmVyaWNNYXBDb21wb25lbnQ",
+      "relevant": false
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "VECTOR",
+      "path": "articles/userguide/lucy/Lucy_UserGuide.html",
+      "section": "Drawing shapes on the map",
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/lucy/addons/map/lightspeed/TLcyLspMapOverviewAddOn.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5LmFkZG9ucy5tYXAubGlnaHRzcGVlZA.Y29tLmx1Y2lhZC5sdWN5LmFkZG9ucy5tYXAubGlnaHRzcGVlZC5UTGN5THNwTWFwT3ZlcnZpZXdBZGRPbg..VFlQRQ.MA",
+      "relevant": false
+     }
+    ],
+    "latencyMillis": {
+     "median": 153,
+     "max": 186
+    }
+   },
+   "verdict": "SAME"
+  },
+  {
+   "id": "T03",
+   "query": "let the user edit a shape by dragging its points",
+   "keywordExpectedToWin": false,
+   "LEXICAL": {
+    "firstRelevantRank": null,
+    "relevantInTop10": 0,
+    "truncated": true,
+    "hits": [
+     {
+      "recordType": "EXPLANATION",
+      "matchedBy": "LEXICAL",
+      "path": "samples/tea/gxy/extremepoint/MainPanel.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/view/lightspeed/editor/TLspExtrudedShapeEditor.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuZWRpdG9y.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuZWRpdG9yLlRMc3BFeHRydWRlZFNoYXBlRWRpdG9y.Y3JlYXRlSGVpZ2h0SGFuZGxl.TUVUSE9E.Mg.SUxjZEVkaXRhYmxlRXh0cnVkZWRTaGFwZQ.VExzcEVkaXRDb250ZXh0",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/view/lightspeed/editor/TLspExtrudedShapeEditor.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuZWRpdG9y.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuZWRpdG9yLlRMc3BFeHRydWRlZFNoYXBlRWRpdG9y.Y3JlYXRlUHJvamVjdGVkU2hhcGVUcmFuc2xhdGlvbkhhbmRsZQ.TUVUSE9E.Mg.SUxjZEVkaXRhYmxlRXh0cnVkZWRTaGFwZQ.VExzcEVkaXRDb250ZXh0",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/view/lightspeed/editor/TLspExtrudedShapeEditor.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuZWRpdG9y.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuZWRpdG9yLlRMc3BFeHRydWRlZFNoYXBlRWRpdG9y.Y3JlYXRlTWF4aW11bUhhbmRsZQ.TUVUSE9E.Mw.SUxjZEVkaXRhYmxlRXh0cnVkZWRTaGFwZQ.SUxjZFBvaW50.VExzcEVkaXRDb250ZXh0",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/view/lightspeed/editor/TLspExtrudedShapeEditor.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuZWRpdG9y.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuZWRpdG9yLlRMc3BFeHRydWRlZFNoYXBlRWRpdG9y.Y3JlYXRlTWluaW11bUhhbmRsZQ.TUVUSE9E.Mw.SUxjZEVkaXRhYmxlRXh0cnVkZWRTaGFwZQ.SUxjZFBvaW50.VExzcEVkaXRDb250ZXh0",
+      "relevant": false
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL",
+      "path": "docs/samples.html",
+      "section": "Interactive",
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/view/lightspeed/editor/TLspArcBy3PointsEditor.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuZWRpdG9y.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuZWRpdG9yLlRMc3BBcmNCeTNQb2ludHNFZGl0b3I..VFlQRQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/view/lightspeed/editor/TLspGeoBufferEditor.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuZWRpdG9y.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuZWRpdG9yLlRMc3BHZW9CdWZmZXJFZGl0b3I..VFlQRQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/view/lightspeed/editor/TLspShapeListEditor.PropertyKeys.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuZWRpdG9yLlRMc3BTaGFwZUxpc3RFZGl0b3I.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuZWRpdG9yLlRMc3BTaGFwZUxpc3RFZGl0b3IuUHJvcGVydHlLZXlz.U0hBUEVfSURFTlRJRklFUg.RU5VTV9DT05TVEFOVA.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/view/lightspeed/editor/TLspArcByBulgeEditor.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuZWRpdG9y.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuZWRpdG9yLlRMc3BBcmNCeUJ1bGdlRWRpdG9y.Y3JlYXRlQ2VudGVySGFuZGxl.TUVUSE9E.Mg.SUxjZDJERWRpdGFibGVDaXJjdWxhckFyY0J5QnVsZ2U.VExzcEVkaXRDb250ZXh0",
+      "relevant": false
+     }
+    ],
+    "latencyMillis": {
+     "median": 30,
+     "max": 36
+    }
+   },
+   "HYBRID": {
+    "firstRelevantRank": 8,
+    "relevantInTop10": 1,
+    "truncated": true,
+    "hits": [
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "docs/samples.html",
+      "section": "Interactive",
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/view/lightspeed/editor/TLspExtrudedShapeEditor.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuZWRpdG9y.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuZWRpdG9yLlRMc3BFeHRydWRlZFNoYXBlRWRpdG9y.Y3JlYXRlUHJvamVjdGVkU2hhcGVUcmFuc2xhdGlvbkhhbmRsZQ.TUVUSE9E.Mg.SUxjZEVkaXRhYmxlRXh0cnVkZWRTaGFwZQ.VExzcEVkaXRDb250ZXh0",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/view/lightspeed/editor/TLspExtrudedShapeEditor.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuZWRpdG9y.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuZWRpdG9yLlRMc3BFeHRydWRlZFNoYXBlRWRpdG9y.Y3JlYXRlTWF4aW11bUhhbmRsZQ.TUVUSE9E.Mw.SUxjZEVkaXRhYmxlRXh0cnVkZWRTaGFwZQ.SUxjZFBvaW50.VExzcEVkaXRDb250ZXh0",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/view/lightspeed/editor/TLspCircleBy3PointsEditor.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuZWRpdG9y.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuZWRpdG9yLlRMc3BDaXJjbGVCeTNQb2ludHNFZGl0b3I..VFlQRQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/view/lightspeed/editor/TLsp2DEditableShapeEditor.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuZWRpdG9y.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuZWRpdG9yLlRMc3AyREVkaXRhYmxlU2hhcGVFZGl0b3I..VFlQRQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/view/lightspeed/editor/TLspArcBy3PointsEditor.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuZWRpdG9y.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuZWRpdG9yLlRMc3BBcmNCeTNQb2ludHNFZGl0b3I..VFlQRQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "docs/samples.html",
+      "section": "GXY: Create and edit shapes with a touch device",
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "articles/guide/controllers/objectcreationediting.html",
+      "section": "Creating and editing domain objects in a Lightspeed view",
+      "symbol": null,
+      "relevant": true
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/view/lightspeed/editor/TLspExtrudedShapeEditor.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuZWRpdG9y.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuZWRpdG9yLlRMc3BFeHRydWRlZFNoYXBlRWRpdG9y.Y3JlYXRlTWluaW11bUhhbmRsZQ.TUVUSE9E.Mw.SUxjZEVkaXRhYmxlRXh0cnVkZWRTaGFwZQ.SUxjZFBvaW50.VExzcEVkaXRDb250ZXh0",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/view/gxy/TLcdGXYShapePainter.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3Lmd4eQ.Y29tLmx1Y2lhZC52aWV3Lmd4eS5UTGNkR1hZU2hhcGVQYWludGVy.ZWRpdA.TUVUSE9E.Mw.R3JhcGhpY3M.aW50.SUxjZEdYWUNvbnRleHQ",
+      "relevant": false
+     }
+    ],
+    "latencyMillis": {
+     "median": 132,
+     "max": 140
+    }
+   },
+   "verdict": "HYBRID_BETTER"
+  },
+  {
+   "id": "T04",
+   "query": "show live moving tracks with history trail",
+   "keywordExpectedToWin": false,
+   "LEXICAL": {
+    "firstRelevantRank": 1,
+    "relevantInTop10": 2,
+    "truncated": true,
+    "hits": [
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL",
+      "path": "samples/realtime/lightspeed/tracksimulator/TrackLayerFactory.java",
+      "section": null,
+      "symbol": null,
+      "relevant": true
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL",
+      "path": "samples/realtime/lightspeed/tracksimulator/TrackLayerFactory.java",
+      "section": null,
+      "symbol": null,
+      "relevant": true
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL",
+      "path": "docs/samples.html",
+      "section": "Lightspeed: Displaying dynamic data on a map and timeline",
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL",
+      "path": "docs/samples.html",
+      "section": "Decoding Live ASDI data",
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL",
+      "path": "docs/samples.html",
+      "section": "GXY: visualizing live ASTERIX track or weather data",
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/format/asterix/TLcdASTERIXLiveDecoder.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQuYXN0ZXJpeA.Y29tLmx1Y2lhZC5mb3JtYXQuYXN0ZXJpeC5UTGNkQVNURVJJWExpdmVEZWNvZGVy.c2V0SGlzdG9yeUxlbmd0aA.TUVUSE9E.MQ.aW50",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/format/asterix/TLcdASTERIXLiveModelDecoder.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQuYXN0ZXJpeA.Y29tLmx1Y2lhZC5mb3JtYXQuYXN0ZXJpeC5UTGNkQVNURVJJWExpdmVNb2RlbERlY29kZXI.c2V0SGlzdG9yeUxlbmd0aA.TUVUSE9E.MQ.aW50",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/format/asdi/TLcdASDILiveDecoder.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQuYXNkaQ.Y29tLmx1Y2lhZC5mb3JtYXQuYXNkaS5UTGNkQVNESUxpdmVEZWNvZGVy.Z2V0SGlzdG9yeUxlbmd0aA.TUVUSE9E.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/format/asterix/TLcdASTERIXLiveModelDecoder.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQuYXN0ZXJpeA.Y29tLmx1Y2lhZC5mb3JtYXQuYXN0ZXJpeC5UTGNkQVNURVJJWExpdmVNb2RlbERlY29kZXI.Z2V0SGlzdG9yeUxlbmd0aA.TUVUSE9E.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/format/asterix/TLcdASTERIXLiveDecoder.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQuYXN0ZXJpeA.Y29tLmx1Y2lhZC5mb3JtYXQuYXN0ZXJpeC5UTGNkQVNURVJJWExpdmVEZWNvZGVy.Z2V0SGlzdG9yeUxlbmd0aA.TUVUSE9E.MA",
+      "relevant": false
+     }
+    ],
+    "latencyMillis": {
+     "median": 31,
+     "max": 35
+    }
+   },
+   "HYBRID": {
+    "firstRelevantRank": 1,
+    "relevantInTop10": 3,
+    "truncated": true,
+    "hits": [
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/realtime/lightspeed/tracksimulator/TrackLayerFactory.java",
+      "section": null,
+      "symbol": null,
+      "relevant": true
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/realtime/lightspeed/tracksimulator/TrackLayerFactory.java",
+      "section": null,
+      "symbol": null,
+      "relevant": true
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "docs/samples.html",
+      "section": "Lightspeed: Displaying dynamic data on a map and timeline",
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "docs/samples.html",
+      "section": "GXY: Displaying dynamic data",
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/realtime/lightspeed/tracksimulator/TrackLayerFactory.java",
+      "section": null,
+      "symbol": null,
+      "relevant": true
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/lucy/cop/addons/airpicturetheme/TracksModel.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "docs/samples.html",
+      "section": "GXY: visualizing live ASTERIX track or weather data",
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/realtime/gxy/clusterLabeling/MainPanel.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/decoder/asterix/lightspeed/trackdisplay/ASTERIXTrackStyler.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/realtime/gxy/clusterLabeling/MainPanel.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     }
+    ],
+    "latencyMillis": {
+     "median": 121,
+     "max": 150
+    }
+   },
+   "verdict": "HYBRID_BETTER"
+  },
+  {
+   "id": "T05",
+   "query": "draw a distance measuring tool on the map",
+   "keywordExpectedToWin": false,
+   "LEXICAL": {
+    "firstRelevantRank": null,
+    "relevantInTop10": 0,
+    "truncated": true,
+    "hits": [
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/view/gxy/controller/touch/TLcdMapTouchRulerController.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3Lmd4eS5jb250cm9sbGVyLnRvdWNo.Y29tLmx1Y2lhZC52aWV3Lmd4eS5jb250cm9sbGVyLnRvdWNoLlRMY2RNYXBUb3VjaFJ1bGVyQ29udHJvbGxlcg.c2V0RHJhd0VxdWFsRGlzdGFuY2VDdXJ2ZQ.TUVUSE9E.MQ.Ym9vbGVhbg",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/view/map/TLcdAdvancedMapRulerController.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3Lm1hcA.Y29tLmx1Y2lhZC52aWV3Lm1hcC5UTGNkQWR2YW5jZWRNYXBSdWxlckNvbnRyb2xsZXI.c2V0RHJhd0VxdWFsRGlzdGFuY2VDdXJ2ZQ.TUVUSE9E.MQ.Ym9vbGVhbg",
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL",
+      "path": "samples/tea/lightspeed/distance/MainPanel.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL",
+      "path": "samples/tea/gxy/distance/MainPanel.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/lucy/map/TLcyMapComponentFactory.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5Lm1hcA.Y29tLmx1Y2lhZC5sdWN5Lm1hcC5UTGN5TWFwQ29tcG9uZW50RmFjdG9yeQ.c2V0UmlnaHRUb29sQmFy.TUVUSE9E.Mg.SUxjeVRvb2xCYXI.VExjeU1hcENvbXBvbmVudA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/lucy/map/TLcyMapComponentFactory.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5Lm1hcA.Y29tLmx1Y2lhZC5sdWN5Lm1hcC5UTGN5TWFwQ29tcG9uZW50RmFjdG9yeQ.Y3JlYXRlUmlnaHRUb29sQmFy.TUVUSE9E.MQ.VExjeU1hcENvbXBvbmVudA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/lucy/map/lightspeed/TLcyLspMapComponentFactory.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5Lm1hcC5saWdodHNwZWVk.Y29tLmx1Y2lhZC5sdWN5Lm1hcC5saWdodHNwZWVkLlRMY3lMc3BNYXBDb21wb25lbnRGYWN0b3J5.UklHSFRfVE9PTF9CQVI.RklFTEQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/lucy/addons/map/TLcyMapOverviewComponentFactory.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5LmFkZG9ucy5tYXA.Y29tLmx1Y2lhZC5sdWN5LmFkZG9ucy5tYXAuVExjeU1hcE92ZXJ2aWV3Q29tcG9uZW50RmFjdG9yeQ.Y3JlYXRlUmlnaHRUb29sQmFy.TUVUSE9E.MQ.VExjeU1hcENvbXBvbmVudA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/lucy/map/lightspeed/TLcyLspMapComponent.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5Lm1hcC5saWdodHNwZWVk.Y29tLmx1Y2lhZC5sdWN5Lm1hcC5saWdodHNwZWVkLlRMY3lMc3BNYXBDb21wb25lbnQ.c2V0VG9vbEJhcg.TUVUSE9E.MQ.SUxjeVRvb2xCYXI",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/lucy/map/lightspeed/TLcyLspMapComponentFactory.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5Lm1hcC5saWdodHNwZWVk.Y29tLmx1Y2lhZC5sdWN5Lm1hcC5saWdodHNwZWVkLlRMY3lMc3BNYXBDb21wb25lbnRGYWN0b3J5.VE9PTF9CQVI.RklFTEQ.MA",
+      "relevant": false
+     }
+    ],
+    "latencyMillis": {
+     "median": 27,
+     "max": 37
+    }
+   },
+   "HYBRID": {
+    "firstRelevantRank": null,
+    "relevantInTop10": 0,
+    "truncated": true,
+    "hits": [
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/gxy/shortestDistancePainter/ShortestDistancePainter.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXPLANATION",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/tea/lightspeed/distance/MainPanel.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/view/gxy/controller/touch/TLcdMapTouchRulerController.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3Lmd4eS5jb250cm9sbGVyLnRvdWNo.Y29tLmx1Y2lhZC52aWV3Lmd4eS5jb250cm9sbGVyLnRvdWNoLlRMY2RNYXBUb3VjaFJ1bGVyQ29udHJvbGxlcg.c2V0RHJhd0VxdWFsRGlzdGFuY2VDdXJ2ZQ.TUVUSE9E.MQ.Ym9vbGVhbg",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/view/map/TLcdAdvancedMapRulerController.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3Lm1hcA.Y29tLmx1Y2lhZC52aWV3Lm1hcC5UTGNkQWR2YW5jZWRNYXBSdWxlckNvbnRyb2xsZXI.c2V0RHJhd0VxdWFsRGlzdGFuY2VDdXJ2ZQ.TUVUSE9E.MQ.Ym9vbGVhbg",
+      "relevant": false
+     },
+     {
+      "recordType": "EXPLANATION",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/tea/gxy/distance/MainPanel.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/view/map/TLcdMapGridRulerController.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3Lm1hcA.Y29tLmx1Y2lhZC52aWV3Lm1hcC5UTGNkTWFwR3JpZFJ1bGVyQ29udHJvbGxlcg.c2V0RHJhd0VxdWFsRGlzdGFuY2VDdXJ2ZQ.TUVUSE9E.MQ.Ym9vbGVhbg",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/tea/TLcdTerrainRulerController.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC50ZWE.Y29tLmx1Y2lhZC50ZWEuVExjZFRlcnJhaW5SdWxlckNvbnRyb2xsZXI.Y2FsY3VsYXRlRGlzdGFuY2U.TUVUSE9E.NQ.SUxjZFBvaW50.SUxjZFBvaW50.SUxjZEdlb1JlZmVyZW5jZQ.aW50.SUxjZEdYWUNvbnRleHQ",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/view/map/TLcdMapRulerController.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3Lm1hcA.Y29tLmx1Y2lhZC52aWV3Lm1hcC5UTGNkTWFwUnVsZXJDb250cm9sbGVy.c2V0RHJhd0VxdWFsRGlzdGFuY2VDdXJ2ZQ.TUVUSE9E.MQ.Ym9vbGVhbg",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/view/map/TLcdMapRulerController.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3Lm1hcA.Y29tLmx1Y2lhZC52aWV3Lm1hcC5UTGNkTWFwUnVsZXJDb250cm9sbGVy.aXNEcmF3RXF1YWxEaXN0YW5jZUN1cnZl.TUVUSE9E.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/view/map/TLcdAdvancedMapRulerController.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3Lm1hcA.Y29tLmx1Y2lhZC52aWV3Lm1hcC5UTGNkQWR2YW5jZWRNYXBSdWxlckNvbnRyb2xsZXI.Z2V0TWVhc3VyZW1lbnRTZWdtZW50RGlzdGFuY2U.TUVUSE9E.MQ.aW50",
+      "relevant": false
+     }
+    ],
+    "latencyMillis": {
+     "median": 113,
+     "max": 118
+    }
+   },
+   "verdict": "SAME"
+  },
+  {
+   "id": "T06",
+   "query": "load a GeoJSON file",
+   "keywordExpectedToWin": false,
+   "LEXICAL": {
+    "firstRelevantRank": 3,
+    "relevantInTop10": 1,
+    "truncated": true,
+    "hits": [
+     {
+      "recordType": "EXPLANATION",
+      "matchedBy": "LEXICAL",
+      "path": "samples/lucy/datarepository/Main.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL",
+      "path": "samples/earth/preprocessor/gui/MetadataPanel.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/format/geojson/TLcdGeoJsonModelDecoder.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQuZ2VvanNvbg.Y29tLmx1Y2lhZC5mb3JtYXQuZ2VvanNvbi5UTGNkR2VvSnNvbk1vZGVsRGVjb2Rlcg.ZGVjb2Rl.TUVUSE9E.MQ.U3RyaW5n",
+      "relevant": true
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL",
+      "path": "samples/network/numeric/preprocessor/Main.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL",
+      "path": "samples/decoder/asdi/live/MainPanel.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL",
+      "path": "docs/samples.html",
+      "section": "Encoding GeoJson",
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL",
+      "path": "samples/wms/server/config/editor/WMSEditorHelp.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL",
+      "path": "articles/howto/panoramics/panoramic_to_database.html",
+      "section": "How to process panoramic images and store the feature information in a spatial database",
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/format/geojson/TLcdGeoJsonModelEncoder.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQuZ2VvanNvbg.Y29tLmx1Y2lhZC5mb3JtYXQuZ2VvanNvbi5UTGNkR2VvSnNvbk1vZGVsRW5jb2Rlcg.aXNTa2lwVW5zdXBwb3J0ZWRGZWF0dXJl.TUVUSE9E.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/lucy/map/TLcyMapComponentFactory.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5Lm1hcA.Y29tLmx1Y2lhZC5sdWN5Lm1hcC5UTGN5TWFwQ29tcG9uZW50RmFjdG9yeQ.T1BFTl9GSUxFX0FDVElPTg.RklFTEQ.MA",
+      "relevant": false
+     }
+    ],
+    "latencyMillis": {
+     "median": 33,
+     "max": 37
+    }
+   },
+   "HYBRID": {
+    "firstRelevantRank": 2,
+    "relevantInTop10": 2,
+    "truncated": true,
+    "hits": [
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "docs/samples.html",
+      "section": "Encoding GeoJson",
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/format/geojson/TLcdGeoJsonModelDecoder.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQuZ2VvanNvbg.Y29tLmx1Y2lhZC5mb3JtYXQuZ2VvanNvbi5UTGNkR2VvSnNvbk1vZGVsRGVjb2Rlcg.ZGVjb2Rl.TUVUSE9E.MQ.U3RyaW5n",
+      "relevant": true
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/format/geojson/TLcdGeoJsonModelDecoder.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQuZ2VvanNvbg.Y29tLmx1Y2lhZC5mb3JtYXQuZ2VvanNvbi5UTGNkR2VvSnNvbk1vZGVsRGVjb2Rlcg..VFlQRQ.MA",
+      "relevant": true
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/decoder/binz/BinzConverter.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/decoder/revit/RevitConverter.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/encoder/geojson/Main.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/decoder/ifc/IFCConverter.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "articles/tutorial/ifc/ifc_geojson_conversion.html",
+      "section": "Converting IFC data to GeoJSON in your code",
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "articles/tutorial/revit/revit_geojson_conversion.html",
+      "section": "Converting Revit data to GeoJSON in your code",
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXPLANATION",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/encoder/geojson/Main.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     }
+    ],
+    "latencyMillis": {
+     "median": 111,
+     "max": 125
+    }
+   },
+   "verdict": "HYBRID_BETTER"
+  },
+  {
+   "id": "T07",
+   "query": "let people reverse their last change on the map",
+   "keywordExpectedToWin": false,
+   "LEXICAL": {
+    "firstRelevantRank": null,
+    "relevantInTop10": 0,
+    "truncated": true,
+    "hits": [
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/lucy/map/TLcyMapComponentFactory.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5Lm1hcA.Y29tLmx1Y2lhZC5sdWN5Lm1hcC5UTGN5TWFwQ29tcG9uZW50RmFjdG9yeQ.Q0hBTkdFX0JBQ0tHUk9VTkRfQ09MT1JfQUNUSU9O.RklFTEQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/view/lightspeed/scale/ILspMapScaleChangeListener.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuc2NhbGU.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuc2NhbGUuSUxzcE1hcFNjYWxlQ2hhbmdlTGlzdGVuZXI.c2NhbGVDaGFuZ2Vk.TUVUSE9E.MQ.VExzcE1hcFNjYWxlQ2hhbmdlRXZlbnQ",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/view/lightspeed/scale/ILspMapScaleProvider.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuc2NhbGU.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuc2NhbGUuSUxzcE1hcFNjYWxlUHJvdmlkZXI.cmVtb3ZlTWFwU2NhbGVDaGFuZ2VMaXN0ZW5lcg.TUVUSE9E.MQ.SUxzcE1hcFNjYWxlQ2hhbmdlTGlzdGVuZXI",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/view/lightspeed/scale/ILspMapScaleProvider.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuc2NhbGU.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuc2NhbGUuSUxzcE1hcFNjYWxlUHJvdmlkZXI.YWRkTWFwU2NhbGVDaGFuZ2VMaXN0ZW5lcg.TUVUSE9E.MQ.SUxzcE1hcFNjYWxlQ2hhbmdlTGlzdGVuZXI",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/util/collections/ILcdMapListener.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC51dGlsLmNvbGxlY3Rpb25z.Y29tLmx1Y2lhZC51dGlsLmNvbGxlY3Rpb25zLklMY2RNYXBMaXN0ZW5lcg.bWFwQ2hhbmdlZA.TUVUSE9E.MQ.VExjZE1hcEV2ZW50",
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL",
+      "path": "samples/tea/lightspeed/viewshed/positional/MarchingCubesViewshedStyler.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/view/lightspeed/scale/ILspMapScaleChangeListener.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuc2NhbGU.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuc2NhbGUuSUxzcE1hcFNjYWxlQ2hhbmdlTGlzdGVuZXI..VFlQRQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/model/TLcdModelChangedEvent.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5tb2RlbA.Y29tLmx1Y2lhZC5tb2RlbC5UTGNkTW9kZWxDaGFuZ2VkRXZlbnQ.VExjZE1vZGVsQ2hhbmdlZEV2ZW50.Q09OU1RSVUNUT1I.Mw.SUxjZE1vZGVs.aW50.TWFw",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/format/magneticnorth/ILcdMagneticNorthMap.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQubWFnbmV0aWNub3J0aA.Y29tLmx1Y2lhZC5mb3JtYXQubWFnbmV0aWNub3J0aC5JTGNkTWFnbmV0aWNOb3J0aE1hcA.Z2V0RW5kVmFsaWREYXRl.TUVUSE9E.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL",
+      "path": "samples/lucy/frontend/mapcentric/previewer/PreviewerOnMapCustomizerFactory.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     }
+    ],
+    "latencyMillis": {
+     "median": 31,
+     "max": 43
+    }
+   },
+   "HYBRID": {
+    "firstRelevantRank": null,
+    "relevantInTop10": 0,
+    "truncated": true,
+    "hits": [
+     {
+      "recordType": "API",
+      "matchedBy": "VECTOR",
+      "path": "com/luciad/view/map/TLcdMapRulerController.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3Lm1hcA.Y29tLmx1Y2lhZC52aWV3Lm1hcC5UTGNkTWFwUnVsZXJDb250cm9sbGVy.dW5kbw.TUVUSE9E.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/lucy/map/TLcyMapComponentFactory.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5Lm1hcA.Y29tLmx1Y2lhZC5sdWN5Lm1hcC5UTGN5TWFwQ29tcG9uZW50RmFjdG9yeQ.Q0hBTkdFX0JBQ0tHUk9VTkRfQ09MT1JfQUNUSU9O.RklFTEQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/view/lightspeed/scale/ILspMapScaleChangeListener.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuc2NhbGU.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuc2NhbGUuSUxzcE1hcFNjYWxlQ2hhbmdlTGlzdGVuZXI.c2NhbGVDaGFuZ2Vk.TUVUSE9E.MQ.VExzcE1hcFNjYWxlQ2hhbmdlRXZlbnQ",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "VECTOR",
+      "path": "com/luciad/view/map/TLcdMapGridRulerController.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3Lm1hcA.Y29tLmx1Y2lhZC52aWV3Lm1hcC5UTGNkTWFwR3JpZFJ1bGVyQ29udHJvbGxlcg.dW5kbw.TUVUSE9E.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/view/lightspeed/scale/ILspMapScaleProvider.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuc2NhbGU.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuc2NhbGUuSUxzcE1hcFNjYWxlUHJvdmlkZXI.cmVtb3ZlTWFwU2NhbGVDaGFuZ2VMaXN0ZW5lcg.TUVUSE9E.MQ.SUxzcE1hcFNjYWxlQ2hhbmdlTGlzdGVuZXI",
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "VECTOR",
+      "path": "samples/symbology/common/FlipOrientationAction.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "VECTOR",
+      "path": "samples/symbology/common/FlipOrientationAction.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/view/lightspeed/scale/ILspMapScaleProvider.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuc2NhbGU.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuc2NhbGUuSUxzcE1hcFNjYWxlUHJvdmlkZXI.YWRkTWFwU2NhbGVDaGFuZ2VMaXN0ZW5lcg.TUVUSE9E.MQ.SUxzcE1hcFNjYWxlQ2hhbmdlTGlzdGVuZXI",
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/lightspeed/style/raster/gui/ColorMapCustomizerPanel.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "VECTOR",
+      "path": "samples/lucy/drawing/customdomainobject/CustomDomainObjectUndoable.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     }
+    ],
+    "latencyMillis": {
+     "median": 130,
+     "max": 144
+    }
+   },
+   "verdict": "SAME"
+  },
+  {
+   "id": "T08",
+   "query": "hide a layer until the user zooms in far enough",
+   "keywordExpectedToWin": false,
+   "LEXICAL": {
+    "firstRelevantRank": 1,
+    "relevantInTop10": 1,
+    "truncated": true,
+    "hits": [
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL",
+      "path": "articles/howto/view/mapscalerange.html",
+      "section": "How to use the view scale to change layer visibility",
+      "symbol": null,
+      "relevant": true
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/wms/server/ILcdRemoteOWSModelDecoderFactory.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC53bXMuc2VydmVy.Y29tLmx1Y2lhZC53bXMuc2VydmVyLklMY2RSZW1vdGVPV1NNb2RlbERlY29kZXJGYWN0b3J5.Y3JlYXRlTW9kZWxEZWNvZGVy.TUVUSE9E.Mg.VExjZFNMRFVzZXJMYXllcg.VExjZFdNU1JlcXVlc3RDb250ZXh0",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/wms/sld/model/TLcdSLDUserLayer.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC53bXMuc2xkLm1vZGVs.Y29tLmx1Y2lhZC53bXMuc2xkLm1vZGVsLlRMY2RTTERVc2VyTGF5ZXI.Z2V0SW5saW5lRmVhdHVyZQ.TUVUSE9E.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/wms/server/ILcdRemoteOWSModelDecoder.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC53bXMuc2VydmVy.Y29tLmx1Y2lhZC53bXMuc2VydmVyLklMY2RSZW1vdGVPV1NNb2RlbERlY29kZXI.Y2FuRGVjb2Rl.TUVUSE9E.Mg.VExjZFNMRFVzZXJMYXllcg.VExjZFdNU1JlcXVlc3RDb250ZXh0",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/wms/server/ALcdSLDWMSGXYLayerFactory.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC53bXMuc2VydmVy.Y29tLmx1Y2lhZC53bXMuc2VydmVyLkFMY2RTTERXTVNHWFlMYXllckZhY3Rvcnk.Y3JlYXRlR1hZTGF5ZXI.TUVUSE9E.Mw.SUxjZE1vZGVsW10.VExjZFNMRFVzZXJMYXllcg.VExjZFNMREZlYXR1cmVUeXBlU3R5bGVbXQ",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/wms/sld/model/TLcdSLDUserLayer.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC53bXMuc2xkLm1vZGVs.Y29tLmx1Y2lhZC53bXMuc2xkLm1vZGVsLlRMY2RTTERVc2VyTGF5ZXI.c2V0SW5saW5lRmVhdHVyZQ.TUVUSE9E.MQ.VExjZFNMRElubGluZUZlYXR1cmU",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/wms/sld/model/TLcdSLDUserLayer.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC53bXMuc2xkLm1vZGVs.Y29tLmx1Y2lhZC53bXMuc2xkLm1vZGVsLlRMY2RTTERVc2VyTGF5ZXI.c2V0UmVtb3RlT1dT.TUVUSE9E.MQ.VExjZFNMRFJlbW90ZU9XUw",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/wms/server/ALcdSLDWMSGXYLayerFactory.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC53bXMuc2VydmVy.Y29tLmx1Y2lhZC53bXMuc2VydmVyLkFMY2RTTERXTVNHWFlMYXllckZhY3Rvcnk.Y3JlYXRlR1hZTGF5ZXI.TUVUSE9E.NA.SUxjZE1vZGVsW10.VExjZFNMRFVzZXJMYXllcg.VExjZFNMREZlYXR1cmVUeXBlU3R5bGVbXQ.VExjZFdNU1JlcXVlc3RDb250ZXh0",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/wms/server/ILcdRemoteOWSModelProvider.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC53bXMuc2VydmVy.Y29tLmx1Y2lhZC53bXMuc2VydmVyLklMY2RSZW1vdGVPV1NNb2RlbFByb3ZpZGVy.Z2V0TW9kZWw.TUVUSE9E.Mg.VExjZFNMRFVzZXJMYXllcg.VExjZFdNU1JlcXVlc3RDb250ZXh0",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/wms/server/ILcdRemoteOWSModelDecoder.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC53bXMuc2VydmVy.Y29tLmx1Y2lhZC53bXMuc2VydmVyLklMY2RSZW1vdGVPV1NNb2RlbERlY29kZXI.ZGVjb2Rl.TUVUSE9E.Mg.VExjZFNMRFVzZXJMYXllcg.VExjZFdNU1JlcXVlc3RDb250ZXh0",
+      "relevant": false
+     }
+    ],
+    "latencyMillis": {
+     "median": 26,
+     "max": 39
+    }
+   },
+   "HYBRID": {
+    "firstRelevantRank": 1,
+    "relevantInTop10": 1,
+    "truncated": true,
+    "hits": [
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "articles/howto/view/mapscalerange.html",
+      "section": "How to use the view scale to change layer visibility",
+      "symbol": null,
+      "relevant": true
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/lucy/cop/gazetteer/GazetteerUI.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/common/layerControls/actions/AbstractLayerTreeAction.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/wms/server/ILcdRemoteOWSModelDecoderFactory.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC53bXMuc2VydmVy.Y29tLmx1Y2lhZC53bXMuc2VydmVyLklMY2RSZW1vdGVPV1NNb2RlbERlY29kZXJGYWN0b3J5.Y3JlYXRlTW9kZWxEZWNvZGVy.TUVUSE9E.Mg.VExjZFNMRFVzZXJMYXllcg.VExjZFdNU1JlcXVlc3RDb250ZXh0",
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "VECTOR",
+      "path": "samples/lightspeed/common/LightspeedSample.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "VECTOR",
+      "path": "articles/tutorial/performance/visualizing_large_vector_data.html",
+      "section": "Visualizing large vector data sets",
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/wms/sld/model/TLcdSLDUserLayer.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC53bXMuc2xkLm1vZGVs.Y29tLmx1Y2lhZC53bXMuc2xkLm1vZGVsLlRMY2RTTERVc2VyTGF5ZXI.Z2V0SW5saW5lRmVhdHVyZQ.TUVUSE9E.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "VECTOR",
+      "path": "com/luciad/gui/TLcdGUIIcon.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5ndWk.Y29tLmx1Y2lhZC5ndWkuVExjZEdVSUljb24.VU5aT09NX1NURVAxNg.RklFTEQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/wms/server/ILcdRemoteOWSModelDecoder.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC53bXMuc2VydmVy.Y29tLmx1Y2lhZC53bXMuc2VydmVyLklMY2RSZW1vdGVPV1NNb2RlbERlY29kZXI.Y2FuRGVjb2Rl.TUVUSE9E.Mg.VExjZFNMRFVzZXJMYXllcg.VExjZFdNU1JlcXVlc3RDb250ZXh0",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/wms/server/ALcdSLDWMSGXYLayerFactory.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC53bXMuc2VydmVy.Y29tLmx1Y2lhZC53bXMuc2VydmVyLkFMY2RTTERXTVNHWFlMYXllckZhY3Rvcnk.Y3JlYXRlR1hZTGF5ZXI.TUVUSE9E.Mw.SUxjZE1vZGVsW10.VExjZFNMRFVzZXJMYXllcg.VExjZFNMREZlYXR1cmVUeXBlU3R5bGVbXQ",
+      "relevant": false
+     }
+    ],
+    "latencyMillis": {
+     "median": 116,
+     "max": 130
+    }
+   },
+   "verdict": "SAME"
+  },
+  {
+   "id": "T09",
+   "query": "save a screenshot of the map as a georeferenced image",
+   "keywordExpectedToWin": false,
+   "LEXICAL": {
+    "firstRelevantRank": 4,
+    "relevantInTop10": 1,
+    "truncated": true,
+    "hits": [
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/lucy/map/TLcyMapComponentFactory.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5Lm1hcA.Y29tLmx1Y2lhZC5sdWN5Lm1hcC5UTGN5TWFwQ29tcG9uZW50RmFjdG9yeQ.U0FWRV9WSUVXX0FTX0lNQUdFX0FDVElPTg.RklFTEQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/lucy/map/action/lightspeed/TLcyLspSaveAsImageActionFactory.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5Lm1hcC5hY3Rpb24ubGlnaHRzcGVlZA.Y29tLmx1Y2lhZC5sdWN5Lm1hcC5hY3Rpb24ubGlnaHRzcGVlZC5UTGN5THNwU2F2ZUFzSW1hZ2VBY3Rpb25GYWN0b3J5..VFlQRQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/lucy/map/action/TLcySaveAsImageActionFactory.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5Lm1hcC5hY3Rpb24.Y29tLmx1Y2lhZC5sdWN5Lm1hcC5hY3Rpb24uVExjeVNhdmVBc0ltYWdlQWN0aW9uRmFjdG9yeQ..VFlQRQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL",
+      "path": "articles/howto/view/exporting.html",
+      "section": "How can I export my current Lightspeed view to a GeoTIFF file?",
+      "symbol": null,
+      "relevant": true
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/lucy/map/action/TLcySaveAsImageActionFactory.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5Lm1hcC5hY3Rpb24.Y29tLmx1Y2lhZC5sdWN5Lm1hcC5hY3Rpb24uVExjeVNhdmVBc0ltYWdlQWN0aW9uRmFjdG9yeQ.Y3JlYXRlQWN0aW9uRm9yTWFwQ29tcG9uZW50.TUVUSE9E.Mg.SUxjeU1hcENvbXBvbmVudA.SUxjeUx1Y3lFbnY",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/lucy/map/action/lightspeed/TLcyLspSaveAsImageActionFactory.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5Lm1hcC5hY3Rpb24ubGlnaHRzcGVlZA.Y29tLmx1Y2lhZC5sdWN5Lm1hcC5hY3Rpb24ubGlnaHRzcGVlZC5UTGN5THNwU2F2ZUFzSW1hZ2VBY3Rpb25GYWN0b3J5.Y3JlYXRlQWN0aW9uRm9yTWFwQ29tcG9uZW50.TUVUSE9E.Mg.SUxjeUxzcE1hcENvbXBvbmVudA.SUxjeUx1Y3lFbnY",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/lucy/workspace/TLcyFileWorkspaceCodec.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5LndvcmtzcGFjZQ.Y29tLmx1Y2lhZC5sdWN5LndvcmtzcGFjZS5UTGN5RmlsZVdvcmtzcGFjZUNvZGVj.c2V0U2F2ZVNjcmVlbnNob3Q.TUVUSE9E.MQ.Ym9vbGVhbg",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/lucy/map/action/TLcySaveAsImageActionFactory.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5Lm1hcC5hY3Rpb24.Y29tLmx1Y2lhZC5sdWN5Lm1hcC5hY3Rpb24uVExjeVNhdmVBc0ltYWdlQWN0aW9uRmFjdG9yeQ.Y3JlYXRlQWN0aW9uRm9yQ29tcG9uZW50.TUVUSE9E.Mg.SkNvbXBvbmVudA.SUxjeUx1Y3lFbnY",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/lucy/map/action/TLcySaveAsImageActionFactory.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5Lm1hcC5hY3Rpb24.Y29tLmx1Y2lhZC5sdWN5Lm1hcC5hY3Rpb24uVExjeVNhdmVBc0ltYWdlQWN0aW9uRmFjdG9yeQ.Y3JlYXRlQWN0aW9uRm9yTWFwQ29tcG9uZW50.TUVUSE9E.Mg.SUxjeUdlbmVyaWNNYXBDb21wb25lbnQ.SUxjeUx1Y3lFbnY",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/lucy/map/action/lightspeed/TLcyLspSaveAsImageActionFactory.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5Lm1hcC5hY3Rpb24ubGlnaHRzcGVlZA.Y29tLmx1Y2lhZC5sdWN5Lm1hcC5hY3Rpb24ubGlnaHRzcGVlZC5UTGN5THNwU2F2ZUFzSW1hZ2VBY3Rpb25GYWN0b3J5.Y3JlYXRlQWN0aW9uRm9yQ29tcG9uZW50.TUVUSE9E.Mg.SkNvbXBvbmVudA.SUxjeUx1Y3lFbnY",
+      "relevant": false
+     }
+    ],
+    "latencyMillis": {
+     "median": 35,
+     "max": 38
+    }
+   },
+   "HYBRID": {
+    "firstRelevantRank": 2,
+    "relevantInTop10": 1,
+    "truncated": true,
+    "hits": [
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/lucy/map/TLcyMapComponentFactory.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5Lm1hcA.Y29tLmx1Y2lhZC5sdWN5Lm1hcC5UTGN5TWFwQ29tcG9uZW50RmFjdG9yeQ.U0FWRV9WSUVXX0FTX0lNQUdFX0FDVElPTg.RklFTEQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "articles/howto/view/exporting.html",
+      "section": "How can I export my current Lightspeed view to a GeoTIFF file?",
+      "symbol": null,
+      "relevant": true
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/lucy/map/action/lightspeed/TLcyLspSaveAsImageActionFactory.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5Lm1hcC5hY3Rpb24ubGlnaHRzcGVlZA.Y29tLmx1Y2lhZC5sdWN5Lm1hcC5hY3Rpb24ubGlnaHRzcGVlZC5UTGN5THNwU2F2ZUFzSW1hZ2VBY3Rpb25GYWN0b3J5..VFlQRQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/lucy/map/action/TLcySaveAsImageActionFactory.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5Lm1hcC5hY3Rpb24.Y29tLmx1Y2lhZC5sdWN5Lm1hcC5hY3Rpb24uVExjeVNhdmVBc0ltYWdlQWN0aW9uRmFjdG9yeQ.Y3JlYXRlQWN0aW9uRm9yTWFwQ29tcG9uZW50.TUVUSE9E.Mg.SUxjeUdlbmVyaWNNYXBDb21wb25lbnQ.SUxjeUx1Y3lFbnY",
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/lightspeed/imaging/multispectral/SaveImageAction.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/lucy/map/action/TLcySaveAsImageActionFactory.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5Lm1hcC5hY3Rpb24.Y29tLmx1Y2lhZC5sdWN5Lm1hcC5hY3Rpb24uVExjeVNhdmVBc0ltYWdlQWN0aW9uRmFjdG9yeQ..VFlQRQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/lucy/workspace/TLcyFileWorkspaceCodec.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5LndvcmtzcGFjZQ.Y29tLmx1Y2lhZC5sdWN5LndvcmtzcGFjZS5UTGN5RmlsZVdvcmtzcGFjZUNvZGVj.c2V0U2F2ZVNjcmVlbnNob3Q.TUVUSE9E.MQ.Ym9vbGVhbg",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/lucy/map/action/lightspeed/TLcyLspSaveAsImageActionFactory.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5Lm1hcC5hY3Rpb24ubGlnaHRzcGVlZA.Y29tLmx1Y2lhZC5sdWN5Lm1hcC5hY3Rpb24ubGlnaHRzcGVlZC5UTGN5THNwU2F2ZUFzSW1hZ2VBY3Rpb25GYWN0b3J5.Y3JlYXRlQWN0aW9uRm9yTWFwQ29tcG9uZW50.TUVUSE9E.Mg.SUxjeUdlbmVyaWNNYXBDb21wb25lbnQ.SUxjeUx1Y3lFbnY",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/lucy/map/action/lightspeed/TLcyLspSaveAsImageActionFactory.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5Lm1hcC5hY3Rpb24ubGlnaHRzcGVlZA.Y29tLmx1Y2lhZC5sdWN5Lm1hcC5hY3Rpb24ubGlnaHRzcGVlZC5UTGN5THNwU2F2ZUFzSW1hZ2VBY3Rpb25GYWN0b3J5.Y3JlYXRlQWN0aW9uRm9yTWFwQ29tcG9uZW50.TUVUSE9E.Mg.SUxjeUxzcE1hcENvbXBvbmVudA.SUxjeUx1Y3lFbnY",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/lucy/map/action/TLcySaveAsImageActionFactory.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5Lm1hcC5hY3Rpb24.Y29tLmx1Y2lhZC5sdWN5Lm1hcC5hY3Rpb24uVExjeVNhdmVBc0ltYWdlQWN0aW9uRmFjdG9yeQ.Y3JlYXRlQWN0aW9uRm9yTWFwQ29tcG9uZW50.TUVUSE9E.Mg.SUxjeU1hcENvbXBvbmVudA.SUxjeUx1Y3lFbnY",
+      "relevant": false
+     }
+    ],
+    "latencyMillis": {
+     "median": 124,
+     "max": 137
+    }
+   },
+   "verdict": "HYBRID_BETTER"
+  },
+  {
+   "id": "T10",
+   "query": "UI freezes while a large dataset loads, do the work in the background",
+   "keywordExpectedToWin": false,
+   "LEXICAL": {
+    "firstRelevantRank": null,
+    "relevantInTop10": 0,
+    "truncated": true,
+    "hits": [
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL",
+      "path": "articles/guide/lucy/lspmap/layer_styling.html",
+      "section": "Use OGC SLD styling",
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXPLANATION",
+      "matchedBy": "LEXICAL",
+      "path": "samples/wms/client/ecdis/gxy/MainPanel.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL",
+      "path": "samples/network/numeric/MainPanel.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL",
+      "path": "samples/common/UIColors.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/format/metadata/model/identification/TLcdISO19115AssociationTypeCode.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQubWV0YWRhdGEubW9kZWwuaWRlbnRpZmljYXRpb24.Y29tLmx1Y2lhZC5mb3JtYXQubWV0YWRhdGEubW9kZWwuaWRlbnRpZmljYXRpb24uVExjZElTTzE5MTE1QXNzb2NpYXRpb25UeXBlQ29kZQ.TEFSR0VSX1dPUktfQ0lUQVRJT04.RklFTEQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/gui/swing/TLcdNimbusRangeSliderUI.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5ndWkuc3dpbmc.Y29tLmx1Y2lhZC5ndWkuc3dpbmcuVExjZE5pbWJ1c1JhbmdlU2xpZGVyVUk..VFlQRQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/lucy/addons/workspace/TLcyWorkspaceAddon.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5LmFkZG9ucy53b3Jrc3BhY2U.Y29tLmx1Y2lhZC5sdWN5LmFkZG9ucy53b3Jrc3BhY2UuVExjeVdvcmtzcGFjZUFkZG9u.c2VsZWN0V29ya3NwYWNlU291cmNl.TUVUSE9E.MQ.Q29tcG9uZW50",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/format/metadata/model/maintenance/TLcdISO19115ScopeCode.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQubWV0YWRhdGEubW9kZWwubWFpbnRlbmFuY2U.Y29tLmx1Y2lhZC5mb3JtYXQubWV0YWRhdGEubW9kZWwubWFpbnRlbmFuY2UuVExjZElTTzE5MTE1U2NvcGVDb2Rl.REFUQVNFVA.RklFTEQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/view/vertical/ALcdVVXAxisRendererJ2D.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LnZlcnRpY2Fs.Y29tLmx1Y2lhZC52aWV3LnZlcnRpY2FsLkFMY2RWVlhBeGlzUmVuZGVyZXJKMkQ.Z2V0WEF4aXNMYWJlbEJhY2tncm91bmQ.TUVUSE9E.MQ.aW50",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/gui/swing/TLcdAquaRangeSliderUI.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5ndWkuc3dpbmc.Y29tLmx1Y2lhZC5ndWkuc3dpbmcuVExjZEFxdWFSYW5nZVNsaWRlclVJ..VFlQRQ.MA",
+      "relevant": false
+     }
+    ],
+    "latencyMillis": {
+     "median": 33,
+     "max": 38
+    }
+   },
+   "HYBRID": {
+    "firstRelevantRank": 6,
+    "relevantInTop10": 1,
+    "truncated": true,
+    "hits": [
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/network/numeric/MainPanel.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/ais/gxy/MainPanel.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/geometry/constructive/lightspeed/MainPanel.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/lightspeed/javafx/common/JavaFXSample.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/lucy/search/service/dataserver/DataServerSearchService.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "articles/guide/asyncpainting/asyncpainting.html",
+      "section": "Asynchronous painting in a GXY view",
+      "symbol": null,
+      "relevant": true
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "VECTOR",
+      "path": "samples/lucy/frontend/mapcentric/modelcustomizer/LazyLoader.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL",
+      "path": "articles/guide/lucy/lspmap/layer_styling.html",
+      "section": "Use OGC SLD styling",
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXPLANATION",
+      "matchedBy": "LEXICAL",
+      "path": "samples/wms/client/ecdis/gxy/MainPanel.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "VECTOR",
+      "path": "samples/lucy/frontend/mapcentric/modelcustomizer/LazyLoader.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     }
+    ],
+    "latencyMillis": {
+     "median": 125,
+     "max": 148
+    }
+   },
+   "verdict": "HYBRID_BETTER"
+  },
+  {
+   "id": "T11",
+   "query": "information window that pops up and points at an object",
+   "keywordExpectedToWin": false,
+   "LEXICAL": {
+    "firstRelevantRank": null,
+    "relevantInTop10": 0,
+    "truncated": true,
+    "hits": [
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/gui/TLcdUserDialog.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5ndWk.Y29tLmx1Y2lhZC5ndWkuVExjZFVzZXJEaWFsb2c.aW5wdXRVUkw.TUVUSE9E.Mw.U3RyaW5n.T2JqZWN0.Q29tcG9uZW50",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/gui/TLcdUserDialog.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5ndWk.Y29tLmx1Y2lhZC5ndWkuVExjZFVzZXJEaWFsb2c.aW5wdXQ.TUVUSE9E.Mw.U3RyaW5n.T2JqZWN0.Q29tcG9uZW50",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/gui/TLcdUserDialog.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5ndWk.Y29tLmx1Y2lhZC5ndWkuVExjZFVzZXJEaWFsb2c.Y29uZmlybQ.TUVUSE9E.NQ.U3RyaW5n.aW50.aW50.T2JqZWN0.Q29tcG9uZW50",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/gui/TLcdUserDialog.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5ndWk.Y29tLmx1Y2lhZC5ndWkuVExjZFVzZXJEaWFsb2c.Y2hvb3Nl.TUVUSE9E.NQ.VmVjdG9y.SUxjZEZvcm1hdHRlcg.U3RyaW5n.T2JqZWN0.Q29tcG9uZW50",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/gui/TLcdUserDialog.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5ndWk.Y29tLmx1Y2lhZC5ndWkuVExjZFVzZXJEaWFsb2c.bWVzc2FnZQ.TUVUSE9E.NA.U3RyaW5n.aW50.T2JqZWN0.Q29tcG9uZW50",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/beans/TLcdPropertyDialog.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5iZWFucw.Y29tLmx1Y2lhZC5iZWFucy5UTGNkUHJvcGVydHlEaWFsb2c.YWRkQ29tcG9uZW50.TUVUSE9E.Mw.V2luZG93.Q29tcG9uZW50.T2JqZWN0",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/gui/TLcdAWTUtil.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5ndWk.Y29tLmx1Y2lhZC5ndWkuVExjZEFXVFV0aWw.ZmluZFBhcmVudFdpbmRvdw.TUVUSE9E.MQ.T2JqZWN0",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/beans/swing/TLcdPropertyDialogSW.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5iZWFucy5zd2luZw.Y29tLmx1Y2lhZC5iZWFucy5zd2luZy5UTGNkUHJvcGVydHlEaWFsb2dTVw.YWRkQ29tcG9uZW50.TUVUSE9E.Mw.V2luZG93.Q29tcG9uZW50.T2JqZWN0",
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL",
+      "path": "samples/lucy/frontend/mapcentric/onboarding/OverlayHelpUtil.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL",
+      "path": "samples/decoder/asdi/AbstractSample.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     }
+    ],
+    "latencyMillis": {
+     "median": 30,
+     "max": 38
+    }
+   },
+   "HYBRID": {
+    "firstRelevantRank": 9,
+    "relevantInTop10": 1,
+    "truncated": true,
+    "hits": [
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/decoder/asdi/AbstractSample.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/lightspeed/touch/customcontroller/TouchInformationPanelController.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/lightspeed/customization/controller/InformationPanelController.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "VECTOR",
+      "path": "com/luciad/gui/TLcdGUIIcon.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5ndWk.Y29tLmx1Y2lhZC5ndWkuVExjZEdVSUljb24.U0VMRUNUX0lORk8xNg.RklFTEQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/gui/TLcdUserDialog.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5ndWk.Y29tLmx1Y2lhZC5ndWkuVExjZFVzZXJEaWFsb2c.aW5wdXRVUkw.TUVUSE9E.Mw.U3RyaW5n.T2JqZWN0.Q29tcG9uZW50",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "VECTOR",
+      "path": "com/luciad/gui/TLcdGUIIcon.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5ndWk.Y29tLmx1Y2lhZC5ndWkuVExjZEdVSUljb24.U0VMRUNUX0lORk8zMg.RklFTEQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/gui/TLcdUserDialog.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5ndWk.Y29tLmx1Y2lhZC5ndWkuVExjZFVzZXJEaWFsb2c.aW5wdXQ.TUVUSE9E.Mw.U3RyaW5n.T2JqZWN0.Q29tcG9uZW50",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/gui/TLcdUserDialog.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5ndWk.Y29tLmx1Y2lhZC5ndWkuVExjZFVzZXJEaWFsb2c.Y29uZmlybQ.TUVUSE9E.NQ.U3RyaW5n.aW50.aW50.T2JqZWN0.Q29tcG9uZW50",
+      "relevant": false
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "VECTOR",
+      "path": "articles/howto/view/balloons.html",
+      "section": "How to add balloons to the view",
+      "symbol": null,
+      "relevant": true
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "VECTOR",
+      "path": "samples/lightspeed/customization/controller/InformationPanelController.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     }
+    ],
+    "latencyMillis": {
+     "median": 113,
+     "max": 119
+    }
+   },
+   "verdict": "HYBRID_BETTER"
+  },
+  {
+   "id": "T12",
+   "query": "stop the user from moving the camera below the ground or outside an area",
+   "keywordExpectedToWin": false,
+   "LEXICAL": {
+    "firstRelevantRank": null,
+    "relevantInTop10": 0,
+    "truncated": true,
+    "hits": [
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/lucy/gui/status/TLcyUserInteractionBlocker.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5Lmd1aS5zdGF0dXM.Y29tLmx1Y2lhZC5sdWN5Lmd1aS5zdGF0dXMuVExjeVVzZXJJbnRlcmFjdGlvbkJsb2NrZXI.Z2V0U3RvcEJsb2NraW5nS2V5U3Ryb2tlcw.TUVUSE9E.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/lucy/gui/status/TLcyUserInteractionBlocker.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5Lmd1aS5zdGF0dXM.Y29tLmx1Y2lhZC5sdWN5Lmd1aS5zdGF0dXMuVExjeVVzZXJJbnRlcmFjdGlvbkJsb2NrZXI.c2V0U3RvcEJsb2NraW5nS2V5U3Ryb2tlcw.TUVUSE9E.MQ.S2V5U3Ryb2tlW10",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/view/lightspeed/camera/tracking/TLspLookFromTrackingCameraConstraint3D.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuY2FtZXJhLnRyYWNraW5n.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuY2FtZXJhLnRyYWNraW5nLlRMc3BMb29rRnJvbVRyYWNraW5nQ2FtZXJhQ29uc3RyYWludDNE..VFlQRQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/lucy/addons/cameralinking/lightspeed/TLcyLspCameraLinkAddOn.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5LmFkZG9ucy5jYW1lcmFsaW5raW5nLmxpZ2h0c3BlZWQ.Y29tLmx1Y2lhZC5sdWN5LmFkZG9ucy5jYW1lcmFsaW5raW5nLmxpZ2h0c3BlZWQuVExjeUxzcENhbWVyYUxpbmtBZGRPbg..VFlQRQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL",
+      "path": "samples/lightspeed/customization/style/animated/AnimatedAreaStyler.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/tea/ILcdPoint2PointIntervisibility.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC50ZWE.Y29tLmx1Y2lhZC50ZWEuSUxjZFBvaW50MlBvaW50SW50ZXJ2aXNpYmlsaXR5.Z2V0RnJvbVBvaW50SGVpZ2h0QWJvdmVHcm91bmQ.TUVUSE9E.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/view/lightspeed/camera/tracking/TLspLookFromTrackingCameraConstraint3D.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuY2FtZXJhLnRyYWNraW5n.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuY2FtZXJhLnRyYWNraW5nLlRMc3BMb29rRnJvbVRyYWNraW5nQ2FtZXJhQ29uc3RyYWludDNE.VExzcExvb2tGcm9tVHJhY2tpbmdDYW1lcmFDb25zdHJhaW50M0Q.Q09OU1RSVUNUT1I.MQ.Ym9vbGVhbg",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/view/lightspeed/camera/tracking/TLspModelElementTrackingPointProvider.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuY2FtZXJhLnRyYWNraW5n.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuY2FtZXJhLnRyYWNraW5nLlRMc3BNb2RlbEVsZW1lbnRUcmFja2luZ1BvaW50UHJvdmlkZXI.c2V0VHJhY2tlZE9iamVjdHM.TUVUSE9E.Mw.SUxzcFZpZXc.T2JqZWN0W10.SUxjZE1vZGVsW10",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/format/aixm51/model/features/surveillance/TLcdAIXM51AbstractRadarEquipmentTimeSlice.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQuYWl4bTUxLm1vZGVsLmZlYXR1cmVzLnN1cnZlaWxsYW5jZQ.Y29tLmx1Y2lhZC5mb3JtYXQuYWl4bTUxLm1vZGVsLmZlYXR1cmVzLnN1cnZlaWxsYW5jZS5UTGNkQUlYTTUxQWJzdHJhY3RSYWRhckVxdWlwbWVudFRpbWVTbGljZQ.Z2V0TW92aW5nVGFyZ2V0SW5kaWNhdG9y.TUVUSE9E.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/format/kml22/model/behavior/TLcdKML22Camera.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQua21sMjIubW9kZWwuYmVoYXZpb3I.Y29tLmx1Y2lhZC5mb3JtYXQua21sMjIubW9kZWwuYmVoYXZpb3IuVExjZEtNTDIyQ2FtZXJh..VFlQRQ.MA",
+      "relevant": false
+     }
+    ],
+    "latencyMillis": {
+     "median": 32,
+     "max": 35
+    }
+   },
+   "HYBRID": {
+    "firstRelevantRank": null,
+    "relevantInTop10": 0,
+    "truncated": true,
+    "hits": [
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/lightspeed/customization/style/animated/AnimatedAreaStyler.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/lightspeed/imageprojection/VideoModel.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/lightspeed/common/ViewBoundsMediator.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/earth/preprocessor/gui/PreprocessorProgressListener.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/earth/preprocessor/gui/PreprocessorPanel.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/lightspeed/icons3d/FlyCircleAnimation.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/hana/lightspeed/ui/TooltipMouseListener.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/realtime/gxy/tracksimulator/TimeStampedTrackPainter.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/lucy/addons/previewer/TLcyPreviewAddOn.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5LmFkZG9ucy5wcmV2aWV3ZXI.Y29tLmx1Y2lhZC5sdWN5LmFkZG9ucy5wcmV2aWV3ZXIuVExjeVByZXZpZXdBZGRPbg.c3RvcA.TUVUSE9E.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/lucy/gui/status/TLcyUserInteractionBlocker.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5Lmd1aS5zdGF0dXM.Y29tLmx1Y2lhZC5sdWN5Lmd1aS5zdGF0dXMuVExjeVVzZXJJbnRlcmFjdGlvbkJsb2NrZXI.Z2V0U3RvcEJsb2NraW5nS2V5U3Ryb2tlcw.TUVUSE9E.MA",
+      "relevant": false
+     }
+    ],
+    "latencyMillis": {
+     "median": 125,
+     "max": 139
+    }
+   },
+   "verdict": "SAME"
+  },
+  {
+   "id": "T13",
+   "query": "find the quickest path through a road network",
+   "keywordExpectedToWin": false,
+   "LEXICAL": {
+    "firstRelevantRank": 3,
+    "relevantInTop10": 2,
+    "truncated": true,
+    "hits": [
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL",
+      "path": "samples/lucy/showcase/graph/routing/INetwork.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/ogc/csw/server/profile/TLcdCSWInspireProfile.GEMETKeyword.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5vZ2MuY3N3LnNlcnZlci5wcm9maWxlLlRMY2RDU1dJbnNwaXJlUHJvZmlsZQ.Y29tLmx1Y2lhZC5vZ2MuY3N3LnNlcnZlci5wcm9maWxlLlRMY2RDU1dJbnNwaXJlUHJvZmlsZS5HRU1FVEtleXdvcmQ.VFJBTlNQT1JUX05FVFdPUktT.RU5VTV9DT05TVEFOVA.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "EXPLANATION",
+      "matchedBy": "LEXICAL",
+      "path": "samples/network/numeric/preprocessor/Main.java",
+      "section": null,
+      "symbol": null,
+      "relevant": true
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL",
+      "path": "samples/decoder/gdf/network/function/GDFRoadClassFunction.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXPLANATION",
+      "matchedBy": "LEXICAL",
+      "path": "samples/network/basic/MainPanel.java",
+      "section": null,
+      "symbol": null,
+      "relevant": true
+     },
+     {
+      "recordType": "EXPLANATION",
+      "matchedBy": "LEXICAL",
+      "path": "samples/decoder/gdf/network/MainPanel.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL",
+      "path": "samples/lucy/showcase/graph/routing/NetworkManager.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/format/bingmaps/ELcdBingMapsMapStyle.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQuYmluZ21hcHM.Y29tLmx1Y2lhZC5mb3JtYXQuYmluZ21hcHMuRUxjZEJpbmdNYXBzTWFwU3R5bGU.Uk9BRA.RU5VTV9DT05TVEFOVA.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/model/TLcdMultilevelRegularTiledModelDecoder.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5tb2RlbA.Y29tLmx1Y2lhZC5tb2RlbC5UTGNkTXVsdGlsZXZlbFJlZ3VsYXJUaWxlZE1vZGVsRGVjb2Rlcg.REVGQVVMVF9ESVJFQ1RPUllfUEFUSA.RklFTEQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL",
+      "path": "docs/samples.html",
+      "section": "Network analysis of GDF data",
+      "symbol": null,
+      "relevant": false
+     }
+    ],
+    "latencyMillis": {
+     "median": 29,
+     "max": 35
+    }
+   },
+   "HYBRID": {
+    "firstRelevantRank": 8,
+    "relevantInTop10": 1,
+    "truncated": true,
+    "hits": [
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/lucy/showcase/graph/routing/NetworkManager.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/lucy/showcase/graph/routing/INetwork.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/lucy/showcase/graph/routing/network/GraphNetwork.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/lucy/showcase/graph/routing/crosscountry/CrossCountryNetwork.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "docs/samples.html",
+      "section": "Network analysis of GDF data",
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/lucy/showcase/graph/routing/network/TimeFunction.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/decoder/gdf/network/function/GDFRoadClassFunction.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXPLANATION",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/network/numeric/preprocessor/Main.java",
+      "section": null,
+      "symbol": null,
+      "relevant": true
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/lucy/showcase/graph/routing/NetworkManager.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/lucy/showcase/graph/routing/INetwork.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     }
+    ],
+    "latencyMillis": {
+     "median": 119,
+     "max": 132
+    }
+   },
+   "verdict": "HYBRID_WORSE"
+  },
+  {
+   "id": "T14",
+   "query": "compute how big a polygon is in square metres",
+   "keywordExpectedToWin": false,
+   "LEXICAL": {
+    "firstRelevantRank": null,
+    "relevantInTop10": 0,
+    "truncated": true,
+    "hits": [
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/contour/TLcdXYComplexPolygonContourBuilder.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5jb250b3Vy.Y29tLmx1Y2lhZC5jb250b3VyLlRMY2RYWUNvbXBsZXhQb2x5Z29uQ29udG91ckJ1aWxkZXI.VExjZFhZQ29tcGxleFBvbHlnb25Db250b3VyQnVpbGRlcg.Q09OU1RSVUNUT1I.Mg.SUxjZEZ1bmN0aW9u.Ym9vbGVhbg",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/contour/TLcdLonLatComplexPolygonContourBuilder.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5jb250b3Vy.Y29tLmx1Y2lhZC5jb250b3VyLlRMY2RMb25MYXRDb21wbGV4UG9seWdvbkNvbnRvdXJCdWlsZGVy.VExjZExvbkxhdENvbXBsZXhQb2x5Z29uQ29udG91ckJ1aWxkZXI.Q09OU1RSVUNUT1I.Mg.SUxjZEZ1bmN0aW9u.Ym9vbGVhbg",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/ogc/sld/model/TLcdSLDPolygonSymbolizer.Builder.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5vZ2Muc2xkLm1vZGVsLlRMY2RTTERQb2x5Z29uU3ltYm9saXplcg.Y29tLmx1Y2lhZC5vZ2Muc2xkLm1vZGVsLlRMY2RTTERQb2x5Z29uU3ltYm9saXplci5CdWlsZGVy.cGVycGVuZGljdWxhck9mZnNldA.TUVUSE9E.MQ.ZG91Ymxl",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/view/lightspeed/style/TLspPointCloudStyle.IconType.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuc3R5bGUuVExzcFBvaW50Q2xvdWRTdHlsZQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuc3R5bGUuVExzcFBvaW50Q2xvdWRTdHlsZS5JY29uVHlwZQ.U1FVQVJF.RU5VTV9DT05TVEFOVA.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/ogc/sld/model/TLcdSLDMark.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5vZ2Muc2xkLm1vZGVs.Y29tLmx1Y2lhZC5vZ2Muc2xkLm1vZGVsLlRMY2RTTERNYXJr.U1FVQVJF.RklFTEQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/view/gxy/TLcdStrokeLineStyleBuilder.Cap.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3Lmd4eS5UTGNkU3Ryb2tlTGluZVN0eWxlQnVpbGRlcg.Y29tLmx1Y2lhZC52aWV3Lmd4eS5UTGNkU3Ryb2tlTGluZVN0eWxlQnVpbGRlci5DYXA.U1FVQVJF.RU5VTV9DT05TVEFOVA.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/format/aixm51/model/features/geometry/TLcdAIXM51ElevatedPoint.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQuYWl4bTUxLm1vZGVsLmZlYXR1cmVzLmdlb21ldHJ5.Y29tLmx1Y2lhZC5mb3JtYXQuYWl4bTUxLm1vZGVsLmZlYXR1cmVzLmdlb21ldHJ5LlRMY2RBSVhNNTFFbGV2YXRlZFBvaW50.Z2V0Wg.TUVUSE9E.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/format/gml31/model/TLcdGML31Area.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQuZ21sMzEubW9kZWw.Y29tLmx1Y2lhZC5mb3JtYXQuZ21sMzEubW9kZWwuVExjZEdNTDMxQXJlYQ..VFlQRQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL",
+      "path": "samples/gxy/painterstyles/PatternLibrary.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/fusion/tilestore/metadata/TLfnRasterCoverageMetadata.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mdXNpb24udGlsZXN0b3JlLm1ldGFkYXRh.Y29tLmx1Y2lhZC5mdXNpb24udGlsZXN0b3JlLm1ldGFkYXRhLlRMZm5SYXN0ZXJDb3ZlcmFnZU1ldGFkYXRh.aGFzU3F1YXJlUGl4ZWxz.TUVUSE9E.MA",
+      "relevant": false
+     }
+    ],
+    "latencyMillis": {
+     "median": 32,
+     "max": 39
+    }
+   },
+   "HYBRID": {
+    "firstRelevantRank": 10,
+    "relevantInTop10": 1,
+    "truncated": true,
+    "hits": [
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/format/gml31/model/TLcdGML31Area.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQuZ21sMzEubW9kZWw.Y29tLmx1Y2lhZC5mb3JtYXQuZ21sMzEubW9kZWwuVExjZEdNTDMxQXJlYQ..VFlQRQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/gui/TLcdSymbol.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5ndWk.Y29tLmx1Y2lhZC5ndWkuVExjZFN5bWJvbA.UE9MWUdPTg.RklFTEQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/ogc/filter/model/capabilities/TLcdOGCSpatialFilterCapabilities.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5vZ2MuZmlsdGVyLm1vZGVsLmNhcGFiaWxpdGllcw.Y29tLmx1Y2lhZC5vZ2MuZmlsdGVyLm1vZGVsLmNhcGFiaWxpdGllcy5UTGNkT0dDU3BhdGlhbEZpbHRlckNhcGFiaWxpdGllcw.UE9MWUdPTg.RklFTEQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/format/shp/TLcdSHPModelDescriptor.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQuc2hw.Y29tLmx1Y2lhZC5mb3JtYXQuc2hwLlRMY2RTSFBNb2RlbERlc2NyaXB0b3I.UE9MWUdPTg.RklFTEQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/view/gxy/TLcdGXYPolygonLabelPainter.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3Lmd4eQ.Y29tLmx1Y2lhZC52aWV3Lmd4eS5UTGNkR1hZUG9seWdvbkxhYmVsUGFpbnRlcg.cmV0cmlldmVMYXJnZXN0UG9seWdvbg.TUVUSE9E.MQ.SUxjZENvbXBsZXhQb2x5Z29u",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/view/lightspeed/services/vertexarray/TLspPrimitiveType.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuc2VydmljZXMudmVydGV4YXJyYXk.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuc2VydmljZXMudmVydGV4YXJyYXkuVExzcFByaW1pdGl2ZVR5cGU.UE9MWUdPTg.RklFTEQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/format/svg/ILcdSVGConstants.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQuc3Zn.Y29tLmx1Y2lhZC5mb3JtYXQuc3ZnLklMY2RTVkdDb25zdGFudHM.UE9MWUdPTg.RklFTEQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/format/shp/TLcdSHPPolygonZ.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQuc2hw.Y29tLmx1Y2lhZC5mb3JtYXQuc2hwLlRMY2RTSFBQb2x5Z29uWg.VExjZFNIUFBvbHlnb25a.Q09OU1RSVUNUT1I.Mg.SUxjZFBvbHlnb24.ZG91YmxlW10",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/view/gxy/painter/TLcdGXYLonLatHeightBufferPainter.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3Lmd4eS5wYWludGVy.Y29tLmx1Y2lhZC52aWV3Lmd4eS5wYWludGVyLlRMY2RHWFlMb25MYXRIZWlnaHRCdWZmZXJQYWludGVy.UE9MWUdPTg.RklFTEQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "VECTOR",
+      "path": "articles/howto/geodesy/area_calculation.html",
+      "section": "How to calculate the area of a complex polygon?",
+      "symbol": null,
+      "relevant": true
+     }
+    ],
+    "latencyMillis": {
+     "median": 114,
+     "max": 150
+    }
+   },
+   "verdict": "HYBRID_BETTER"
+  },
+  {
+   "id": "T15",
+   "query": "show where many points are concentrated using colours",
+   "keywordExpectedToWin": false,
+   "LEXICAL": {
+    "firstRelevantRank": null,
+    "relevantInTop10": 0,
+    "truncated": true,
+    "hits": [
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/format/aixm51/model/datatypes/TLcdAIXM51CodeColour.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQuYWl4bTUxLm1vZGVsLmRhdGF0eXBlcw.Y29tLmx1Y2lhZC5mb3JtYXQuYWl4bTUxLm1vZGVsLmRhdGF0eXBlcy5UTGNkQUlYTTUxQ29kZUNvbG91cg..VFlQRQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/symbology/app6a/model/TLcdEditableAPP6AObject.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5zeW1ib2xvZ3kuYXBwNmEubW9kZWw.Y29tLmx1Y2lhZC5zeW1ib2xvZ3kuYXBwNmEubW9kZWwuVExjZEVkaXRhYmxlQVBQNkFPYmplY3Q.VExjZEVkaXRhYmxlQVBQNkFPYmplY3Q.Q09OU1RSVUNUT1I.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/symbology/milstd2525b/model/TLcdEditableMS2525bObject.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5zeW1ib2xvZ3kubWlsc3RkMjUyNWIubW9kZWw.Y29tLmx1Y2lhZC5zeW1ib2xvZ3kubWlsc3RkMjUyNWIubW9kZWwuVExjZEVkaXRhYmxlTVMyNTI1Yk9iamVjdA.VExjZEVkaXRhYmxlTVMyNTI1Yk9iamVjdA.Q09OU1RSVUNUT1I.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/shape/ILcdCircleBy3Points.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5zaGFwZQ.Y29tLmx1Y2lhZC5zaGFwZS5JTGNkQ2lyY2xlQnkzUG9pbnRz..VFlQRQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL",
+      "path": "samples/lucy/showcase/graph/model/Route.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL",
+      "path": "samples/common/TextComponentHint.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL",
+      "path": "samples/decoder/ecdis/common/filter/TextPrompt.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL",
+      "path": "samples/decoder/ecdis/common/filter/TextPrompt.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/gui/awt/TLcdPopupMenu.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5ndWkuYXd0.Y29tLmx1Y2lhZC5ndWkuYXd0LlRMY2RQb3B1cE1lbnU.c2hvdw.TUVUSE9E.Mw.Q29tcG9uZW50.aW50.aW50",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/format/xml/bind/xlink/model/TLcdXLinkDataTypes.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQueG1sLmJpbmQueGxpbmsubW9kZWw.Y29tLmx1Y2lhZC5mb3JtYXQueG1sLmJpbmQueGxpbmsubW9kZWwuVExjZFhMaW5rRGF0YVR5cGVz.c2hvdw.RklFTEQ.MA",
+      "relevant": false
+     }
+    ],
+    "latencyMillis": {
+     "median": 32,
+     "max": 36
+    }
+   },
+   "HYBRID": {
+    "firstRelevantRank": null,
+    "relevantInTop10": 0,
+    "truncated": true,
+    "hits": [
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/lucy/showcase/graph/model/Route.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "VECTOR",
+      "path": "samples/realtime/gxy/clusterLabeling/ConcentricCircleLabelLocationsCalculator.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/format/aixm51/model/datatypes/TLcdAIXM51CodeColour.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQuYWl4bTUxLm1vZGVsLmRhdGF0eXBlcw.Y29tLmx1Y2lhZC5mb3JtYXQuYWl4bTUxLm1vZGVsLmRhdGF0eXBlcy5UTGNkQUlYTTUxQ29kZUNvbG91cg..VFlQRQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/symbology/app6a/model/TLcdEditableAPP6AObject.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5zeW1ib2xvZ3kuYXBwNmEubW9kZWw.Y29tLmx1Y2lhZC5zeW1ib2xvZ3kuYXBwNmEubW9kZWwuVExjZEVkaXRhYmxlQVBQNkFPYmplY3Q.VExjZEVkaXRhYmxlQVBQNkFPYmplY3Q.Q09OU1RSVUNUT1I.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "VECTOR",
+      "path": "samples/realtime/gxy/clusterLabeling/ColoredLonLatPoint.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "VECTOR",
+      "path": "samples/realtime/lightspeed/clusterLabeling/ConcentricCircleLabelLocationsCalculator.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/symbology/milstd2525b/model/TLcdEditableMS2525bObject.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5zeW1ib2xvZ3kubWlsc3RkMjUyNWIubW9kZWw.Y29tLmx1Y2lhZC5zeW1ib2xvZ3kubWlsc3RkMjUyNWIubW9kZWwuVExjZEVkaXRhYmxlTVMyNTI1Yk9iamVjdA.VExjZEVkaXRhYmxlTVMyNTI1Yk9iamVjdA.Q09OU1RSVUNUT1I.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/shape/ILcdCircleBy3Points.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5zaGFwZQ.Y29tLmx1Y2lhZC5zaGFwZS5JTGNkQ2lyY2xlQnkzUG9pbnRz..VFlQRQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "VECTOR",
+      "path": "docs/samples.html",
+      "section": "GXY: Displaying element densities",
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "VECTOR",
+      "path": "samples/realtime/gxy/clusterLabeling/ColoredLonLatPoint.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     }
+    ],
+    "latencyMillis": {
+     "median": 98,
+     "max": 120
+    }
+   },
+   "verdict": "SAME"
+  },
+  {
+   "id": "T16",
+   "query": "com.luciad.netcdf.cachedir",
+   "keywordExpectedToWin": true,
+   "LEXICAL": {
+    "firstRelevantRank": 1,
+    "relevantInTop10": 2,
+    "truncated": false,
+    "hits": [
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL",
+      "path": "articles/faq/netcdf/change_caching_directory.html",
+      "section": "How to change the caching directory of the model decoder",
+      "symbol": null,
+      "relevant": true
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/format/netcdf/TLcdNetCDFModelDecoder.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQubmV0Y2Rm.Y29tLmx1Y2lhZC5mb3JtYXQubmV0Y2RmLlRMY2ROZXRDREZNb2RlbERlY29kZXI..VFlQRQ.MA",
+      "relevant": true
+     }
+    ],
+    "latencyMillis": {
+     "median": 25,
+     "max": 27
+    }
+   },
+   "HYBRID": {
+    "firstRelevantRank": 1,
+    "relevantInTop10": 2,
+    "truncated": true,
+    "hits": [
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "articles/faq/netcdf/change_caching_directory.html",
+      "section": "How to change the caching directory of the model decoder",
+      "symbol": null,
+      "relevant": true
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/format/netcdf/TLcdNetCDFModelDecoder.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQubmV0Y2Rm.Y29tLmx1Y2lhZC5mb3JtYXQubmV0Y2RmLlRMY2ROZXRDREZNb2RlbERlY29kZXI..VFlQRQ.MA",
+      "relevant": true
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "VECTOR",
+      "path": "articles/guide/netcdf/customize_visualization.html",
+      "section": "Customizing the visualization",
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "NARRATIVE",
+      "matchedBy": "VECTOR",
+      "path": "com/luciad/format/netcdf/package-summary.html",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "VECTOR",
+      "path": "com/luciad/format/netcdf/TLcdNetCDFFilteredModelDataTypes.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQubmV0Y2Rm.Y29tLmx1Y2lhZC5mb3JtYXQubmV0Y2RmLlRMY2ROZXRDREZGaWx0ZXJlZE1vZGVsRGF0YVR5cGVz..VFlQRQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "VECTOR",
+      "path": "samples/decoder/netcdf/NetCDFModelFactory.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "VECTOR",
+      "path": "samples/decoder/netcdf/lightspeed/NetCDFLayerFactory.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "VECTOR",
+      "path": "samples/decoder/netcdf/lightspeed/custom/CustomNetCDFLayerFactory.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "VECTOR",
+      "path": "com/luciad/format/netcdf/TLcdNetCDFDataSource.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQubmV0Y2Rm.Y29tLmx1Y2lhZC5mb3JtYXQubmV0Y2RmLlRMY2ROZXRDREZEYXRhU291cmNl..VFlQRQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "VECTOR",
+      "path": "samples/decoder/netcdf/lightspeed/MainPanel.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     }
+    ],
+    "latencyMillis": {
+     "median": 98,
+     "max": 107
+    }
+   },
+   "verdict": "SAME"
+  },
+  {
+   "id": "T17",
+   "query": "NVIDIA threaded optimization setting",
+   "keywordExpectedToWin": true,
+   "LEXICAL": {
+    "firstRelevantRank": 1,
+    "relevantInTop10": 1,
+    "truncated": true,
+    "hits": [
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL",
+      "path": "articles/faq/performance/nvidia_threadedoptimization.html",
+      "section": "Degraded performance due to NVIDIA threaded optimization setting",
+      "symbol": null,
+      "relevant": true
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL",
+      "path": "articles/faq/virtualization/virtualization.html",
+      "section": "Can I use LuciadLightspeed in a virtualized environment?",
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL",
+      "path": "articles/guide/systemrequirements_lls.html",
+      "section": "Supported platforms",
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL",
+      "path": "articles/tutorial/troubleshooting/troubleshooting.html",
+      "section": "Known issues",
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/format/dafif/model/refuelingtrack/TLcdDAFIFRefuelingTrackDataProperties.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQuZGFmaWYubW9kZWwucmVmdWVsaW5ndHJhY2s.Y29tLmx1Y2lhZC5mb3JtYXQuZGFmaWYubW9kZWwucmVmdWVsaW5ndHJhY2suVExjZERBRklGUmVmdWVsaW5nVHJhY2tEYXRhUHJvcGVydGllcw.QVBOXzY5XzEzNF8xMzVfU0VUVElORw.RklFTEQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/format/dafift/model/refuelingtrack/TLcdDAFIFTRefuelingTrackDataProperties.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQuZGFmaWZ0Lm1vZGVsLnJlZnVlbGluZ3RyYWNr.Y29tLmx1Y2lhZC5mb3JtYXQuZGFmaWZ0Lm1vZGVsLnJlZnVlbGluZ3RyYWNrLlRMY2REQUZJRlRSZWZ1ZWxpbmdUcmFja0RhdGFQcm9wZXJ0aWVz.QVBOXzY5XzEzNF8xMzVfU0VUVElORw.RklFTEQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/format/dafif/model/refuelingtrack/ILcdDAFIFRefuelingTrackFeature.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQuZGFmaWYubW9kZWwucmVmdWVsaW5ndHJhY2s.Y29tLmx1Y2lhZC5mb3JtYXQuZGFmaWYubW9kZWwucmVmdWVsaW5ndHJhY2suSUxjZERBRklGUmVmdWVsaW5nVHJhY2tGZWF0dXJl.QVBOX1NFVFRJTkc.RklFTEQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/lucy/addons/drawing/gui/ALcyDrawingToolBarFactory.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5LmFkZG9ucy5kcmF3aW5nLmd1aQ.Y29tLmx1Y2lhZC5sdWN5LmFkZG9ucy5kcmF3aW5nLmd1aS5BTGN5RHJhd2luZ1Rvb2xCYXJGYWN0b3J5.R1JPVVBfQUNUSU9O.RklFTEQ.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/fusion/tilestore/ALfnTileStore.Result.Code.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mdXNpb24udGlsZXN0b3JlLkFMZm5UaWxlU3RvcmUuUmVzdWx0.Y29tLmx1Y2lhZC5mdXNpb24udGlsZXN0b3JlLkFMZm5UaWxlU3RvcmUuUmVzdWx0LkNvZGU.Tk9UX01PRElGSUVE.RU5VTV9DT05TVEFOVA.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL",
+      "path": "samples/decoder/gdf/view/gxy/GDFRenderingSettings.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     }
+    ],
+    "latencyMillis": {
+     "median": 22,
+     "max": 39
+    }
+   },
+   "HYBRID": {
+    "firstRelevantRank": 1,
+    "relevantInTop10": 1,
+    "truncated": true,
+    "hits": [
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "articles/faq/performance/nvidia_threadedoptimization.html",
+      "section": "Degraded performance due to NVIDIA threaded optimization setting",
+      "symbol": null,
+      "relevant": true
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/decoder/gdf/view/gxy/GDFRenderingSettings.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/decoder/gdf/view/gxy/GDFRenderingSettings.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "VECTOR",
+      "path": "com/luciad/fusion/client/ALfnClientEnvironment.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mdXNpb24uY2xpZW50.Y29tLmx1Y2lhZC5mdXNpb24uY2xpZW50LkFMZm5DbGllbnRFbnZpcm9ubWVudA.c2V0UHV0VGlsZVRocmVhZENvdW50.TUVUSE9E.MQ.aW50",
+      "relevant": false
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL",
+      "path": "articles/faq/virtualization/virtualization.html",
+      "section": "Can I use LuciadLightspeed in a virtualized environment?",
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL",
+      "path": "articles/guide/systemrequirements_lls.html",
+      "section": "Supported platforms",
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "VECTOR",
+      "path": "com/luciad/fusion/engine/ALfnEngineEnvironment.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mdXNpb24uZW5naW5l.Y29tLmx1Y2lhZC5mdXNpb24uZW5naW5lLkFMZm5FbmdpbmVFbnZpcm9ubWVudA.c2V0RW5naW5lVGhyZWFkQ291bnQ.TUVUSE9E.MQ.aW50",
+      "relevant": false
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL",
+      "path": "articles/tutorial/troubleshooting/troubleshooting.html",
+      "section": "Known issues",
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "VECTOR",
+      "path": "com/luciad/tea/TLcdLOSOptions.MemoryMode.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC50ZWEuVExjZExPU09wdGlvbnM.Y29tLmx1Y2lhZC50ZWEuVExjZExPU09wdGlvbnMuTWVtb3J5TW9kZQ.T1BUSU1JWkVEX1BFUkZPUk1BTkNF.RU5VTV9DT05TVEFOVA.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "VECTOR",
+      "path": "com/luciad/fusion/client/ALfnClientEnvironment.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mdXNpb24uY2xpZW50.Y29tLmx1Y2lhZC5mdXNpb24uY2xpZW50LkFMZm5DbGllbnRFbnZpcm9ubWVudA.c2V0R2V0VGlsZVRocmVhZENvdW50.TUVUSE9E.MQ.aW50",
+      "relevant": false
+     }
+    ],
+    "latencyMillis": {
+     "median": 102,
+     "max": 111
+    }
+   },
+   "verdict": "SAME"
+  },
+  {
+   "id": "T18",
+   "query": "ProGuard configuration obfuscation",
+   "keywordExpectedToWin": true,
+   "LEXICAL": {
+    "firstRelevantRank": 1,
+    "relevantInTop10": 6,
+    "truncated": true,
+    "hits": [
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL",
+      "path": "articles/howto/obfuscation/fixobfuscationproblems.html",
+      "section": "How to prevent obfuscation problems",
+      "symbol": null,
+      "relevant": true
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL",
+      "path": "articles/howto/obfuscation/fixobfuscationproblems.html",
+      "section": "Ask for obfuscation support",
+      "symbol": null,
+      "relevant": true
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL",
+      "path": "articles/tutorial/deployment/deploy.html",
+      "section": "Deployment prerequisites",
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL",
+      "path": "articles/howto/upgrade_your_project.html",
+      "section": "Packaging",
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL",
+      "path": "Lucy Training (with notes).md",
+      "section": "Exercise 12 (Bonus)",
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL",
+      "path": "articles/howto/obfuscation/fixobfuscationproblems.html",
+      "section": "How to resolve obfuscation problems",
+      "symbol": null,
+      "relevant": true
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL",
+      "path": "articles/tutorial/obfuscation/obfuscation_lf.html",
+      "section": "How to obfuscate your application",
+      "symbol": null,
+      "relevant": true
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL",
+      "path": "articles/guide/ogcserver/ogcserverinstall.html",
+      "section": "Building and packaging the server",
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL",
+      "path": "articles/tutorial/obfuscation/obfuscation_lls.html",
+      "section": "How to obfuscate your application",
+      "symbol": null,
+      "relevant": true
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL",
+      "path": "articles/faq/proguard/installation.html",
+      "section": "How to install ProGuard",
+      "symbol": null,
+      "relevant": true
+     }
+    ],
+    "latencyMillis": {
+     "median": 26,
+     "max": 30
+    }
+   },
+   "HYBRID": {
+    "firstRelevantRank": 1,
+    "relevantInTop10": 6,
+    "truncated": true,
+    "hits": [
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "articles/howto/obfuscation/fixobfuscationproblems.html",
+      "section": "How to prevent obfuscation problems",
+      "symbol": null,
+      "relevant": true
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "articles/howto/obfuscation/fixobfuscationproblems.html",
+      "section": "Ask for obfuscation support",
+      "symbol": null,
+      "relevant": true
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "articles/tutorial/obfuscation/obfuscation_lf.html",
+      "section": "How to obfuscate your application",
+      "symbol": null,
+      "relevant": true
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "articles/tutorial/obfuscation/obfuscation_lls.html",
+      "section": "How to obfuscate your application",
+      "symbol": null,
+      "relevant": true
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "articles/tutorial/deployment/deploy.html",
+      "section": "Deployment prerequisites",
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "articles/howto/upgrade_your_project.html",
+      "section": "Packaging",
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "articles/howto/obfuscation/fixobfuscationproblems.html",
+      "section": "How to resolve obfuscation problems",
+      "symbol": null,
+      "relevant": true
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "articles/howto/obfuscation/fixobfuscationproblems.html",
+      "section": "How to fix common obfuscation problems",
+      "symbol": null,
+      "relevant": true
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "Lucy Training (with notes).md",
+      "section": "Exercise 12 (Bonus)",
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "LuciadLightspeed Training (with notes).md",
+      "section": "Proguard",
+      "symbol": null,
+      "relevant": false
+     }
+    ],
+    "latencyMillis": {
+     "median": 127,
+     "max": 144
+    }
+   },
+   "verdict": "SAME"
+  },
+  {
+   "id": "T19",
+   "query": "cpg file character encoding SHP",
+   "keywordExpectedToWin": true,
+   "LEXICAL": {
+    "firstRelevantRank": 1,
+    "relevantInTop10": 3,
+    "truncated": true,
+    "hits": [
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL",
+      "path": "articles/faq/shp/custom_encoding.html",
+      "section": "How to specify the character encoding for SHP data",
+      "symbol": null,
+      "relevant": true
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL",
+      "path": "articles/faq/csv/custom_encoding.html",
+      "section": "How do I specify the character encoding for CSV data?",
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/format/csv/TLcdCSVDataSource.Builder.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQuY3N2LlRMY2RDU1ZEYXRhU291cmNl.Y29tLmx1Y2lhZC5mb3JtYXQuY3N2LlRMY2RDU1ZEYXRhU291cmNlLkJ1aWxkZXI.ZW5jb2Rpbmc.TUVUSE9E.MQ.Q2hhcnNldA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/format/shp/TLcdSHPModelEncoder.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQuc2hw.Y29tLmx1Y2lhZC5mb3JtYXQuc2hwLlRMY2RTSFBNb2RlbEVuY29kZXI.aXNXaXRoSW5kZXhGaWxl.TUVUSE9E.MA",
+      "relevant": true
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/format/shp/TLcdSHPModelEncoder.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQuc2hw.Y29tLmx1Y2lhZC5mb3JtYXQuc2hwLlRMY2RTSFBNb2RlbEVuY29kZXI.c2V0V2l0aEluZGV4RmlsZQ.TUVUSE9E.MQ.Ym9vbGVhbg",
+      "relevant": true
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/format/geojson/TLcdGeoJsonModelEncoder.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQuZ2VvanNvbg.Y29tLmx1Y2lhZC5mb3JtYXQuZ2VvanNvbi5UTGNkR2VvSnNvbk1vZGVsRW5jb2Rlcg.Z2V0VGV4dEVuY29kaW5nQ2hhcnNldA.TUVUSE9E.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/opensearch/model/TLcdOpenSearchQuery.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5vcGVuc2VhcmNoLm1vZGVs.Y29tLmx1Y2lhZC5vcGVuc2VhcmNoLm1vZGVsLlRMY2RPcGVuU2VhcmNoUXVlcnk.Z2V0T3V0cHV0RW5jb2Rpbmc.TUVUSE9E.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL",
+      "path": "samples/earth/preprocessor/gui/MetadataPanel.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/opensearch/model/TLcdOpenSearchQuery.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5vcGVuc2VhcmNoLm1vZGVs.Y29tLmx1Y2lhZC5vcGVuc2VhcmNoLm1vZGVsLlRMY2RPcGVuU2VhcmNoUXVlcnk.c2V0T3V0cHV0RW5jb2Rpbmc.TUVUSE9E.MQ.U3RyaW5n",
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL",
+      "path": "samples/network/numeric/SHPDirectoryModelDecoder.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     }
+    ],
+    "latencyMillis": {
+     "median": 31,
+     "max": 34
+    }
+   },
+   "HYBRID": {
+    "firstRelevantRank": 1,
+    "relevantInTop10": 3,
+    "truncated": true,
+    "hits": [
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "articles/faq/shp/custom_encoding.html",
+      "section": "How to specify the character encoding for SHP data",
+      "symbol": null,
+      "relevant": true
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "articles/faq/csv/custom_encoding.html",
+      "section": "How do I specify the character encoding for CSV data?",
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/format/shp/TLcdSHPModelDecoder2.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQuc2hw.Y29tLmx1Y2lhZC5mb3JtYXQuc2hwLlRMY2RTSFBNb2RlbERlY29kZXIy..VFlQRQ.MA",
+      "relevant": true
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/earth/preprocessor/gui/MetadataPanel.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "docs/samples.html",
+      "section": "Encoding GeoJson",
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "articles/guide/mgcp/mgcp_standard.html",
+      "section": "MGCP data content and structure",
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "EXAMPLE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "samples/network/numeric/preprocessor/SHPModelDecoder.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "docs/samples.html",
+      "section": "Encoding MIF",
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/format/shp/TLcdSHPTiler.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQuc2hw.Y29tLmx1Y2lhZC5mb3JtYXQuc2hwLlRMY2RTSFBUaWxlcg..VFlQRQ.MA",
+      "relevant": true
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/lucy/addons/decoders/TLcyDefaultDecodersAddOn.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5sdWN5LmFkZG9ucy5kZWNvZGVycw.Y29tLmx1Y2lhZC5sdWN5LmFkZG9ucy5kZWNvZGVycy5UTGN5RGVmYXVsdERlY29kZXJzQWRkT24.Y3JlYXRlU0hQRm9ybWF0.TUVUSE9E.MA",
+      "relevant": false
+     }
+    ],
+    "latencyMillis": {
+     "median": 116,
+     "max": 121
+    }
+   },
+   "verdict": "SAME"
+  },
+  {
+   "id": "T20",
+   "query": "vertical exaggeration of elevation",
+   "keywordExpectedToWin": true,
+   "LEXICAL": {
+    "firstRelevantRank": null,
+    "relevantInTop10": 0,
+    "truncated": true,
+    "hits": [
+     {
+      "recordType": "EXPLANATION",
+      "matchedBy": "LEXICAL",
+      "path": "samples/tea/gxy/extremepoint/MainPanel.java",
+      "section": null,
+      "symbol": null,
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/view/lightspeed/ILspView.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuSUxzcFZpZXc.c2V0QWx0aXR1ZGVFeGFnZ2VyYXRpb25GYWN0b3I.TUVUSE9E.MQ.ZG91Ymxl",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/format/raster/TLcdShadedMultilevelRasterPainter.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQucmFzdGVy.Y29tLmx1Y2lhZC5mb3JtYXQucmFzdGVyLlRMY2RTaGFkZWRNdWx0aWxldmVsUmFzdGVyUGFpbnRlcg.Z2V0RWxldmF0aW9uRXhhZ2dlcmF0aW9u.TUVUSE9E.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/format/raster/TLcdShadedRasterPainter.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQucmFzdGVy.Y29tLmx1Y2lhZC5mb3JtYXQucmFzdGVyLlRMY2RTaGFkZWRSYXN0ZXJQYWludGVy.Z2V0RWxldmF0aW9uRXhhZ2dlcmF0aW9u.TUVUSE9E.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/view/lightspeed/ALspAWTView.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuQUxzcEFXVFZpZXc.c2V0QWx0aXR1ZGVFeGFnZ2VyYXRpb25GYWN0b3I.TUVUSE9E.MQ.ZG91Ymxl",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/view/lightspeed/TLspFXView.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuVExzcEZYVmlldw.c2V0QWx0aXR1ZGVFeGFnZ2VyYXRpb25GYWN0b3I.TUVUSE9E.MQ.ZG91Ymxl",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/view/lightspeed/TLspExternalView.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuVExzcEV4dGVybmFsVmlldw.c2V0QWx0aXR1ZGVFeGFnZ2VyYXRpb25GYWN0b3I.TUVUSE9E.MQ.ZG91Ymxl",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/view/lightspeed/TLspOffscreenView.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuVExzcE9mZnNjcmVlblZpZXc.c2V0QWx0aXR1ZGVFeGFnZ2VyYXRpb25GYWN0b3I.TUVUSE9E.MQ.ZG91Ymxl",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/format/raster/TLcdShadedRasterPainter.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQucmFzdGVy.Y29tLmx1Y2lhZC5mb3JtYXQucmFzdGVyLlRMY2RTaGFkZWRSYXN0ZXJQYWludGVy.c2V0RWxldmF0aW9uRXhhZ2dlcmF0aW9u.TUVUSE9E.MQ.ZG91Ymxl",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL",
+      "path": "com/luciad/format/raster/TLcdShadedMultilevelRasterPainter.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQucmFzdGVy.Y29tLmx1Y2lhZC5mb3JtYXQucmFzdGVyLlRMY2RTaGFkZWRNdWx0aWxldmVsUmFzdGVyUGFpbnRlcg.c2V0RWxldmF0aW9uRXhhZ2dlcmF0aW9u.TUVUSE9E.MQ.ZG91Ymxl",
+      "relevant": false
+     }
+    ],
+    "latencyMillis": {
+     "median": 36,
+     "max": 36
+    }
+   },
+   "HYBRID": {
+    "firstRelevantRank": 3,
+    "relevantInTop10": 1,
+    "truncated": true,
+    "hits": [
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/format/raster/TLcdShadedMultilevelRasterPainter.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQucmFzdGVy.Y29tLmx1Y2lhZC5mb3JtYXQucmFzdGVyLlRMY2RTaGFkZWRNdWx0aWxldmVsUmFzdGVyUGFpbnRlcg.Z2V0RWxldmF0aW9uRXhhZ2dlcmF0aW9u.TUVUSE9E.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/format/raster/TLcdShadedRasterPainter.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC5mb3JtYXQucmFzdGVy.Y29tLmx1Y2lhZC5mb3JtYXQucmFzdGVyLlRMY2RTaGFkZWRSYXN0ZXJQYWludGVy.Z2V0RWxldmF0aW9uRXhhZ2dlcmF0aW9u.TUVUSE9E.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "GUIDE",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "articles/faq/elevation/altitude_exaggeration.html",
+      "section": "How to apply vertical exaggeration",
+      "symbol": null,
+      "relevant": true
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/view/lightspeed/ILspView.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuSUxzcFZpZXc.c2V0QWx0aXR1ZGVFeGFnZ2VyYXRpb25GYWN0b3I.TUVUSE9E.MQ.ZG91Ymxl",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/view/lightspeed/TLspExternalView.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuVExzcEV4dGVybmFsVmlldw.c2V0QWx0aXR1ZGVFeGFnZ2VyYXRpb25GYWN0b3I.TUVUSE9E.MQ.ZG91Ymxl",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/view/lightspeed/ILspView.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuSUxzcFZpZXc.Z2V0QWx0aXR1ZGVFeGFnZ2VyYXRpb25GYWN0b3I.TUVUSE9E.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/view/lightspeed/TLspExternalView.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuVExzcEV4dGVybmFsVmlldw.Z2V0QWx0aXR1ZGVFeGFnZ2VyYXRpb25GYWN0b3I.TUVUSE9E.MA",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/view/lightspeed/TLspFXView.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuVExzcEZYVmlldw.c2V0QWx0aXR1ZGVFeGFnZ2VyYXRpb25GYWN0b3I.TUVUSE9E.MQ.ZG91Ymxl",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/view/lightspeed/TLspOffscreenView.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuVExzcE9mZnNjcmVlblZpZXc.c2V0QWx0aXR1ZGVFeGFnZ2VyYXRpb25GYWN0b3I.TUVUSE9E.MQ.ZG91Ymxl",
+      "relevant": false
+     },
+     {
+      "recordType": "API",
+      "matchedBy": "LEXICAL_AND_VECTOR",
+      "path": "com/luciad/view/lightspeed/ALspAWTView.html",
+      "section": null,
+      "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQ.Y29tLmx1Y2lhZC52aWV3LmxpZ2h0c3BlZWQuQUxzcEFXVFZpZXc.c2V0QWx0aXR1ZGVFeGFnZ2VyYXRpb25GYWN0b3I.TUVUSE9E.MQ.ZG91Ymxl",
+      "relevant": false
+     }
+    ],
+    "latencyMillis": {
+     "median": 102,
+     "max": 110
+    }
+   },
+   "verdict": "HYBRID_BETTER"
+  }
+ ],
+ "exactSymbols": {
+  "names": 154,
+  "notOneExactRecord": [
+   "com.luciad.ais.model.navaid.class-use.ILcdEditableVOR",
+   "com.luciad.ais.model.route.class-use.TLcdFeaturedMilitaryTrainingRoutePoint",
+   "com.luciad.earth.view.gxy.class-use.TLcdEarthGXYPointDensityLodStrategy",
+   "com.luciad.format.aixm51.model.abstractfeature.class-use.TLcdAIXM51AbstractAIXMObject",
+   "com.luciad.format.aixm51.model.datatypes.class-use.TLcdAIXM51CodeApronElement",
+   "com.luciad.format.aixm51.model.features.airportheliport.lighting.class-use.TLcdAIXM51ApronLightSystemTimeSlice",
+   "com.luciad.format.aixm51.model.features.procedure.procedureoverview.class-use.TLcdAIXM51ProcedureTransitionLeg",
+   "com.luciad.format.arinc.model.communication.class-use.ILcdARINCAerodromeCommunicationFeature",
+   "com.luciad.format.asterix.class-use.TLcdASTERIXTrackModelDescriptor",
+   "com.luciad.format.dafif.model.aerodrome.class-use.TLcdDAFIFCollocatedAerodromeDataProperties",
+   "com.luciad.format.dgn.gxy.class-use.ILcdDGNGXYFillMode",
+   "com.luciad.format.gml31.model.class-use.TLcdGML31TrianglePatchArrayProperty",
+   "com.luciad.format.gml32.model.class-use.TLcdGML32Coordinates",
+   "com.luciad.format.jpeg2000.class-use.TLcdJPEG2000Box",
+   "com.luciad.format.pol.class-use.ILcdEditablePOLGeometry",
+   "com.luciad.lucy.addons.app6a.class-use.TLcyEditableAPP6AObjectCustomizerPanelFactory",
+   "com.luciad.ogc.wcs.class-use.TLcdWCSServlet",
+   "com.luciad.tea.class-use.ALcdRasterTerrainElevationProvider",
+   "com.luciad.util.enumeration.class-use.TLcdSubEnumeration",
+   "com.luciad.view.gxy.controller.class-use.ALcdGXYChainableController",
+   "com.luciad.view.lightspeed.class-use.TLspContext",
+   "com.luciad.view.lightspeed.editor.handle.class-use.TLspObjectTranslationHandle",
+   "com.luciad.view.lightspeed.layer.style.class-use.TLspLayerStyle.Builder",
+   "com.luciad.view.map.class-use.TLcdMapPanel"
+  ],
+  "rankedFirst": 130,
+  "failures": []
+ },
+ "concurrent": [
+  {
+   "mode": "LEXICAL",
+   "requestsAtOnce": 4,
+   "requests": 100,
+   "errors": [],
+   "p50Millis": 24,
+   "p95Millis": 38,
+   "maxMillis": 40
+  },
+  {
+   "mode": "HYBRID",
+   "requestsAtOnce": 4,
+   "requests": 100,
+   "errors": [],
+   "p50Millis": 143,
+   "p95Millis": 176,
+   "maxMillis": 193
+  }
+ ],
+ "serverMemory": {
+  "workingSetGiB": 1.65,
+  "peakWorkingSetGiB": 1.7,
+  "privateGiB": 1.2
+ }
+}

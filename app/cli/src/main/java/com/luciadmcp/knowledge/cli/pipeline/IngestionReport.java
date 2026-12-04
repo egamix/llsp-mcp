@@ -27,6 +27,8 @@ import java.util.List;
  *                                under stub stages)
  * @param guides               Story 3.5 guide coverage JSON written by {@link GuidesStage}, or null when the
  *                             guides stage has not run for this build
+ * @param embeddings           embedding coverage JSON, or null for a build without vectors
+ * @param reusedFrom           the build whose records were copied, or null when the sources were read
  */
 record IngestionReport(
         IndexManifest manifest,
@@ -34,7 +36,12 @@ record IngestionReport(
         boolean activationOccurred,
         List<StageEntry> stages,
         List<FailureEntry> failures,
-        ResolutionSummary relationshipResolution, CoverageSnapshot coverage, String guides) {
+        ResolutionSummary relationshipResolution, CoverageSnapshot coverage, String guides, String embeddings, String reusedFrom) {
+
+    IngestionReport(IndexManifest manifest, boolean aborted, boolean activationOccurred, List<StageEntry> stages, List<FailureEntry> failures,
+            ResolutionSummary relationshipResolution, CoverageSnapshot coverage, String guides, String embeddings) {
+        this(manifest, aborted, activationOccurred, stages, failures, relationshipResolution, coverage, guides, embeddings, null);
+    }
 
     public IngestionReport {
         stages = List.copyOf(stages);
@@ -153,7 +160,11 @@ record IngestionReport(
             sb.append("  }");
         }
         // Story 3.5: guide coverage as written by the guides stage, or null when it has not run.
-        sb.append(",\n  \"guides\": ").append(guides == null ? "null" : guides).append("\n");
+        sb.append(",\n  \"guides\": ").append(guides == null ? "null" : guides);
+        // Builds without vectors keep their report bytes.
+        if (embeddings != null) sb.append(",\n  \"embeddings\": ").append(embeddings);
+        if (reusedFrom != null) sb.append(",\n  \"reusedFrom\": ").append(quote(reusedFrom));
+        sb.append("\n");
 
         sb.append("}\n");
         return sb.toString();

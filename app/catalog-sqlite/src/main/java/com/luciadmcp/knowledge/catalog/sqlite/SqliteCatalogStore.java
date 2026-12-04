@@ -175,6 +175,13 @@ public final class SqliteCatalogStore implements CatalogStore {
             p.setString(1,m.buildId()); p.setString(2,"LuciadLightspeed"); p.setString(3,m.sdkVersion()); p.setString(4,m.profile()); p.setString(5,m.inputDigest()); p.setString(6,m.recipeDigest()); p.setString(7,m.runtimeDigest()); p.setString(8,m.capabilityFingerprint()); p.setString(9,"[]"); p.executeUpdate();
         } catch (SQLException e) { throw new IllegalStateException("could not persist build metadata",e); }
     }
+    /** Gives a copied catalog another build's identity. The caller has proven both builds hold the same records. */
+    public static void rebind(Path copy, com.luciadmcp.knowledge.domain.IndexManifest manifest) {
+        try (var store = new SqliteCatalogStore(copy)) {
+            try (Statement s = store.connection.createStatement()) { s.executeUpdate("DELETE FROM build_metadata"); }
+            store.bindManifest(manifest);
+        } catch (SQLException e) { throw new IllegalStateException("could not rebind build metadata", e); }
+    }
     @Override
     public com.luciadmcp.knowledge.domain.BuildValidator.Result validateBuild(com.luciadmcp.knowledge.domain.BuildValidator validator,
             com.luciadmcp.knowledge.domain.BuildValidator.Operation operation, String buildId, String sdkVersion) {
@@ -213,8 +220,7 @@ public final class SqliteCatalogStore implements CatalogStore {
     }
     private static boolean validCapabilities(String buildId, String sdk, String digest) {
         return new com.luciadmcp.knowledge.domain.IndexManifest(buildId,sdk,"validation").capabilityFingerprint().equals(digest)
-                || com.luciadmcp.knowledge.domain.IndexManifest.withDocumentation(buildId,sdk,"validation").capabilityFingerprint().equals(digest)
-                || com.luciadmcp.knowledge.domain.IndexManifest.withDocumentation(buildId,sdk,"validation",true).capabilityFingerprint().equals(digest);
+                || com.luciadmcp.knowledge.domain.IndexManifest.documentationFingerprint(digest);
     }
 
     static com.luciadmcp.knowledge.domain.BuildValidator.Result validatePersisted(Connection db,

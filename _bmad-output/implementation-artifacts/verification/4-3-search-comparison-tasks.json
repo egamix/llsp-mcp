@@ -1,0 +1,309 @@
+{
+  "version": "search-comparison-tasks/1",
+  "writtenOn": "2026-12-03",
+  "protocol": {
+    "howExpectedSourcesWereFound": "By reading the article folders, page titles and introductions, the sample folder tree and the Javadoc file list of LuciadLightspeed 2024.0.07. No search tool was used. Written and committed before any hybrid search was run.",
+    "relevance": "A hit is relevant when a citation locator relativePath equals an expected entry, or starts with it when the entry ends in / or has no file extension. Article paths are relative to the guide root, sample paths to samples/src, API paths to the Javadoc root.",
+    "measures": [
+      "rank of the first relevant hit in the top 10 (or none)",
+      "number of relevant hits in the top 10",
+      "request latency"
+    ],
+    "modes": [
+      "LEXICAL",
+      "HYBRID (the default)"
+    ],
+    "request": "search_knowledge with pageSize 10 and no filters",
+    "excluded": "The earlier clustering and expression-styling queries are left out; those are held-out evaluation cases and must not shape ranking."
+  },
+  "previouslyRunQueries": {
+    "source": "The 10 queries run on the live index on 2026-12-03 before this task started.",
+    "included": [
+      "T01",
+      "T02",
+      "T03",
+      "T04",
+      "T05",
+      "T06"
+    ],
+    "leftOut": [
+      "labeling data",
+      "group nearby points together when zoomed out",
+      "colour shapes by an attribute value",
+      "line of sight between two points over terrain"
+    ]
+  },
+  "tasks": [
+    {
+      "id": "T01",
+      "query": "labelling data",
+      "previouslyRunOnLiveIndex": true,
+      "keywordExpectedToWin": false,
+      "expected": [
+        "articles/guide/vectorpainting/labeling/lightspeedlabeling.html",
+        "articles/tutorial/vectorpainting/labeling/",
+        "articles/howto/labels/",
+        "articles/faq/labels/",
+        "articles/guide/gxylabeling/",
+        "articles/guide/realtime/label_decluttering.html",
+        "samples/lightspeed/labels/",
+        "com/luciad/view/lightspeed/style/styler/ALspLabelStyler.html",
+        "com/luciad/view/lightspeed/style/styler/TLspLabelStyler"
+      ],
+      "why": "Guidance on putting labels on domain objects."
+    },
+    {
+      "id": "T02",
+      "query": "add text next to features on the map",
+      "previouslyRunOnLiveIndex": true,
+      "keywordExpectedToWin": false,
+      "expected": [
+        "articles/guide/vectorpainting/labeling/lightspeedlabeling.html",
+        "articles/tutorial/vectorpainting/labeling/",
+        "articles/howto/labels/",
+        "articles/guide/gxylabeling/",
+        "samples/lightspeed/labels/",
+        "com/luciad/view/lightspeed/style/styler/ALspLabelStyler.html",
+        "com/luciad/view/lightspeed/style/styler/TLspLabelStyler",
+        "com/luciad/view/lightspeed/style/TLspTextStyle"
+      ],
+      "why": "Same labelling guidance, described without the word label."
+    },
+    {
+      "id": "T03",
+      "query": "let the user edit a shape by dragging its points",
+      "previouslyRunOnLiveIndex": true,
+      "keywordExpectedToWin": false,
+      "expected": [
+        "articles/guide/controllers/objectcreationediting.html",
+        "articles/tutorial/controllers/create_and_edit.html",
+        "articles/tutorial/gxycontrollers/create_and_edit.html",
+        "articles/guide/gxypaintingediting/paintingeditingdomainobjects.html",
+        "articles/guide/gxypaintereditor/",
+        "samples/lightspeed/editing/",
+        "com/luciad/view/lightspeed/controller/manipulation/TLspEditController.html",
+        "com/luciad/view/lightspeed/editor/TLsp2DPointListEditor",
+        "com/luciad/view/lightspeed/editor/TLsp3DPointListEditor"
+      ],
+      "why": "Editing controllers, editors and handles."
+    },
+    {
+      "id": "T04",
+      "query": "show live moving tracks with history trail",
+      "previouslyRunOnLiveIndex": true,
+      "keywordExpectedToWin": false,
+      "expected": [
+        "articles/guide/realtime/dynamic_data.html",
+        "articles/howto/vectorpainting/headingsonmovingtracks.html",
+        "samples/realtime/common/",
+        "samples/realtime/lightspeed/tracksimulator/",
+        "samples/realtime/gxy/tracksimulator/",
+        "samples/lightspeed/trackingcamera/",
+        "com/luciad/realtime/TLcdTrackModel.html",
+        "com/luciad/realtime/TLcdSimulator.html"
+      ],
+      "why": "Moving tracks; TrackPlot and TrackPlotsModel in samples/realtime/common hold track history."
+    },
+    {
+      "id": "T05",
+      "query": "draw a distance measuring tool on the map",
+      "previouslyRunOnLiveIndex": true,
+      "keywordExpectedToWin": false,
+      "expected": [
+        "samples/lightspeed/ruler/",
+        "com/luciad/view/lightspeed/controller/ruler/",
+        "articles/howto/labels/addlabelstopolylinepoints.html"
+      ],
+      "why": "The ruler controller measures distances."
+    },
+    {
+      "id": "T06",
+      "query": "load a GeoJSON file",
+      "previouslyRunOnLiveIndex": true,
+      "keywordExpectedToWin": false,
+      "expected": [
+        "articles/tutorial/geojson/",
+        "com/luciad/format/geojson/TLcdGeoJsonModelDecoder.html"
+      ],
+      "why": "Decoding GeoJSON."
+    },
+    {
+      "id": "T07",
+      "query": "let people reverse their last change on the map",
+      "previouslyRunOnLiveIndex": false,
+      "keywordExpectedToWin": false,
+      "expected": [
+        "articles/guide/controllers/undoredosupport.html",
+        "articles/guide/lucy/undo/making_actions_undoable.html",
+        "articles/guide/controllers/undosupportgxy.html",
+        "samples/common/undo/",
+        "samples/gxy/undo/",
+        "samples/lucy/undo/",
+        "com/luciad/gui/TLcdUndoManager.html",
+        "com/luciad/gui/ILcdUndoable",
+        "com/luciad/gui/ALcdUndoable.html"
+      ],
+      "why": "Undo and redo support, described without the word undo."
+    },
+    {
+      "id": "T08",
+      "query": "hide a layer until the user zooms in far enough",
+      "previouslyRunOnLiveIndex": false,
+      "keywordExpectedToWin": false,
+      "expected": [
+        "articles/howto/view/mapscalerange.html",
+        "articles/howto/view/filterlayerobjects.html",
+        "articles/faq/vectorpainting/scale_based_styling.html",
+        "articles/howto/view/map_scale_provider.html"
+      ],
+      "why": "Scale range on a layer."
+    },
+    {
+      "id": "T09",
+      "query": "save a screenshot of the map as a georeferenced image",
+      "previouslyRunOnLiveIndex": false,
+      "keywordExpectedToWin": false,
+      "expected": [
+        "articles/howto/view/exporting.html",
+        "articles/tutorial/offscreen/offscreenview.html"
+      ],
+      "why": "getImage plus GeoTIFF encoding."
+    },
+    {
+      "id": "T10",
+      "query": "UI freezes while a large dataset loads, do the work in the background",
+      "previouslyRunOnLiveIndex": false,
+      "keywordExpectedToWin": false,
+      "expected": [
+        "articles/howto/multithreading.html",
+        "articles/tutorial/threading/threading_fundamentals.html",
+        "articles/guide/asyncpainting/",
+        "articles/tutorial/asyncpainting/"
+      ],
+      "why": "Threading and offloading the EDT."
+    },
+    {
+      "id": "T11",
+      "query": "information window that pops up and points at an object",
+      "previouslyRunOnLiveIndex": false,
+      "keywordExpectedToWin": false,
+      "expected": [
+        "articles/howto/view/balloons.html",
+        "articles/howto/gxyview/balloons.html",
+        "articles/guide/controllers/createtooltipcontroller.html",
+        "samples/lightspeed/balloon/",
+        "com/luciad/view/swing/ALcdBalloonManager",
+        "com/luciad/view/lightspeed/swing/TLspBalloonManager"
+      ],
+      "why": "Balloons."
+    },
+    {
+      "id": "T12",
+      "query": "stop the user from moving the camera below the ground or outside an area",
+      "previouslyRunOnLiveIndex": false,
+      "keywordExpectedToWin": false,
+      "expected": [
+        "articles/howto/view/nav_constraints.html",
+        "samples/lightspeed/limitnavigation/",
+        "com/luciad/view/lightspeed/camera/ALspCameraConstraint.html",
+        "com/luciad/view/lightspeed/camera/aboveterrain/"
+      ],
+      "why": "Camera constraints."
+    },
+    {
+      "id": "T13",
+      "query": "find the quickest path through a road network",
+      "previouslyRunOnLiveIndex": false,
+      "keywordExpectedToWin": false,
+      "expected": [
+        "articles/tutorial/networking/shortest_route.html",
+        "articles/guide/networking/Network_DeveloperGuide.html",
+        "articles/tutorial/networking/partitioned_graph.html",
+        "samples/network/",
+        "com/luciad/network/algorithm/routing/"
+      ],
+      "why": "Shortest route over a graph."
+    },
+    {
+      "id": "T14",
+      "query": "compute how big a polygon is in square metres",
+      "previouslyRunOnLiveIndex": false,
+      "keywordExpectedToWin": false,
+      "expected": [
+        "articles/howto/geodesy/area_calculation.html",
+        "com/luciad/geodesy/TLcdEllipsoidUtil.html",
+        "com/luciad/geodesy/TLcdSphereUtil.html",
+        "com/luciad/geometry/cartesian/TLcdCartesian.html",
+        "articles/faq/geometry/geometrycalculations.html",
+        "articles/guide/geodesy/geometric_calculations.html"
+      ],
+      "why": "Geodesic area."
+    },
+    {
+      "id": "T15",
+      "query": "show where many points are concentrated using colours",
+      "previouslyRunOnLiveIndex": false,
+      "keywordExpectedToWin": false,
+      "expected": [
+        "articles/howto/vectorpainting/density.html",
+        "com/luciad/view/lightspeed/style/ALspDensityStyle",
+        "com/luciad/view/lightspeed/style/TLspDensity"
+      ],
+      "why": "Density plot or heat map."
+    },
+    {
+      "id": "T16",
+      "query": "com.luciad.netcdf.cachedir",
+      "previouslyRunOnLiveIndex": false,
+      "keywordExpectedToWin": true,
+      "expected": [
+        "articles/faq/netcdf/change_caching_directory.html",
+        "com/luciad/format/netcdf/TLcdNetCDFModelDecoder.html"
+      ],
+      "why": "A literal property name; keyword search should win."
+    },
+    {
+      "id": "T17",
+      "query": "NVIDIA threaded optimization setting",
+      "previouslyRunOnLiveIndex": false,
+      "keywordExpectedToWin": true,
+      "expected": [
+        "articles/faq/performance/nvidia_threadedoptimization.html"
+      ],
+      "why": "The page title words; keyword search should win."
+    },
+    {
+      "id": "T18",
+      "query": "ProGuard configuration obfuscation",
+      "previouslyRunOnLiveIndex": false,
+      "keywordExpectedToWin": true,
+      "expected": [
+        "articles/tutorial/obfuscation/",
+        "articles/howto/obfuscation/",
+        "articles/faq/proguard/"
+      ],
+      "why": "Distinctive product name; keyword search should win."
+    },
+    {
+      "id": "T19",
+      "query": "cpg file character encoding SHP",
+      "previouslyRunOnLiveIndex": false,
+      "keywordExpectedToWin": true,
+      "expected": [
+        "articles/faq/shp/custom_encoding.html",
+        "com/luciad/format/shp/"
+      ],
+      "why": "Distinctive file extension; keyword search should win."
+    },
+    {
+      "id": "T20",
+      "query": "vertical exaggeration of elevation",
+      "previouslyRunOnLiveIndex": false,
+      "keywordExpectedToWin": true,
+      "expected": [
+        "articles/faq/elevation/altitude_exaggeration.html"
+      ],
+      "why": "The page title words; keyword search should win or tie."
+    }
+  ]
+}

@@ -143,6 +143,39 @@ public final class SqliteRelationshipStore implements RelationshipStore {
         return traversal.traverse(request);
     }
 
+    @Override
+    public synchronized Neighbors neighbors(String recordId, java.util.Set<RelationshipType> types, int maxEdges) {
+        if (traversal == null) throw new IllegalStateException("neighbors require a pinned immutable build handle");
+        com.luciadmcp.knowledge.domain.TraversalRequest.boundedText(recordId);
+        if (maxEdges < 1 || maxEdges > 10_000) throw new IllegalArgumentException("maxEdges outside 1..10000");
+        String scope = servingBinding.orElseThrow().sdkVersion();
+        var found = new java.util.ArrayList<Neighbor>();
+        boolean complete = true;
+        for (boolean out : new boolean[] {true, false}) {
+            // The limit applies to scanned edges, before the type filter, so one record's degree bounds nothing else.
+            String sql = "SELECT e.type,k.record_id,k.record_type,k.source_path FROM (SELECT edge_id,type,"
+                    + (out ? "target_id" : "source_id") + " other FROM edges INDEXED BY " + (out ? "edges_out" : "edges_in")
+                    + " WHERE sdk_version=? AND " + (out ? "source_id" : "target_id") + "=? ORDER BY edge_id LIMIT ?) e"
+                    + " LEFT JOIN knowledge_records k ON k.record_id=e.other AND k.sdk_version=? ORDER BY e.edge_id";
+            try (PreparedStatement ps = connection.prepareStatement(sql)) {
+                ps.setString(1, scope); ps.setString(2, recordId); ps.setInt(3, maxEdges + 1); ps.setString(4, scope);
+                int scanned = 0;
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        if (++scanned > maxEdges) { complete = false; break; }
+                        var type = RelationshipType.valueOf(rs.getString(1));
+                        if (types.contains(type) && rs.getString(2) != null && !rs.getString(2).equals(recordId))
+                            found.add(new Neighbor(type, out, rs.getString(2),
+                                    com.luciadmcp.knowledge.domain.KnowledgeRecord.RecordType.valueOf(rs.getString(3)), rs.getString(4)));
+                    }
+                }
+            } catch (SQLException e) {
+                throw new IllegalStateException("neighbor lookup failed", e);
+            }
+        }
+        return new Neighbors(found, complete);
+    }
+
     /**
      * Opens (creating if absent) the build-scoped catalog file at {@code dbPath} — the same file the
      * catalog store wrote — and creates the provisional {@code edges} table. The {@code records} table

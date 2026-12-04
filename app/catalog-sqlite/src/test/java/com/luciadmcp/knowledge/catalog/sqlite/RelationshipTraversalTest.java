@@ -61,6 +61,34 @@ class RelationshipTraversalTest {
             assertThrows(IllegalStateException.class, () -> store.put(new RelationshipEdge("A","B",RelationshipType.RETURN_TYPE,"1")));
         }
     }
+    @Test void neighborsFollowBothDirectionsFilterTypesAndReportTheEdgeLimit() {
+        Path db = dir.resolve("neighbors.db"); var ids = new HashMap<String,String>();
+        try (var catalog = new SqliteCatalogStore(db)) {
+            catalog.bindManifest(IndexManifest.withDocumentation("b-"+"a".repeat(64),"1",ContentHashes.runtimeFingerprint()));
+            for (String name : List.of("A","B","C","D")) {
+                var tuple = new CatalogRecord("1",name,"TYPE",name,name,name+".html","type-doc");
+                var record = DocumentationStoreTest.knowledge(tuple);
+                catalog.putDocumented(tuple,record,DocumentationStoreTest.payload(record));
+                ids.put(name,record.id());
+            }
+        }
+        edges(db,"AB","CA","AA");
+        try (var store = new SqliteRelationshipStore(db)) { store.put(new RelationshipEdge("A","D",RelationshipType.RETURN_TYPE,"1")); }
+        try (var unpinned = new SqliteRelationshipStore(db)) {
+            assertThrows(IllegalStateException.class, () -> unpinned.neighbors("A",Set.of(RelationshipType.SEE_ALSO),10));
+        }
+        try (var store = serving(db)) {
+            String a = ids.get("A"), b = ids.get("B"), c = ids.get("C");
+            var found = store.neighbors(a,Set.of(RelationshipType.SEE_ALSO),10);
+            assertTrue(found.complete());
+            assertEquals(Set.of(b+"/true",c+"/false"),new HashSet<>(found.items().stream().map(n -> n.recordId()+"/"+n.outgoing()).toList()),
+                "a self-loop and other types are left out");
+            assertEquals(List.of(),store.neighbors(ids.get("D"),Set.of(RelationshipType.SEE_ALSO),10).items());
+            var bounded = store.neighbors(a,Set.of(RelationshipType.SEE_ALSO),1);
+            assertFalse(bounded.complete(), "a scanned-edge limit is reported");
+            assertThrows(IllegalArgumentException.class, () -> store.neighbors(a,Set.of(RelationshipType.SEE_ALSO),10_001));
+        }
+    }
     @Test void cyclesDiamondSelfLoopStableAcrossInsertionAndReopen() {
         var query = recursive(limits(8,100,500,100,50,1_000_000));
         List<Item> reference = null;

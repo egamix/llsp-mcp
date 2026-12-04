@@ -194,8 +194,7 @@ public final class SqliteDocumentationStore implements DocumentationStore {
         try(var s=db.createStatement();var r=s.executeQuery("SELECT CASE WHEN octet_length(capabilities)=64 THEN capabilities END FROM build_metadata LIMIT 1")) {
             if (r.next()) {
                 String digest=r.getString(1);
-                required=IndexManifest.withDocumentation("validation","validation","validation").capabilityFingerprint().equals(digest)
-                        || IndexManifest.withDocumentation("validation","validation","validation",true).capabilityFingerprint().equals(digest);
+                required=IndexManifest.documentationFingerprint(digest);
             }
         }
         var tuples=new HashMap<String,CatalogRecord>();records.forEach(r->tuples.put(r.recordId(),r.record()));

@@ -24,7 +24,7 @@ public interface LexicalIndex extends AutoCloseable {
         public Query {
             if(text==null) throw new IllegalArgumentException("INVALID_REQUEST: query required");
             if(!text.isEmpty()) ExactSymbolQuery.text(text);
-            if(pageSize<1 || pageSize>50 || candidateLimit<1 || candidateLimit>10000
+            if(pageSize<1 || pageSize>100 || candidateLimit<1 || candidateLimit>10000
                     || workLimit<1 || workLimit>50000 || timeoutMillis<1 || timeoutMillis>5000)
                 throw new IllegalArgumentException("INVALID_REQUEST: lexical limits");
             if(offset<0 || offset>=candidateLimit) throw new IllegalArgumentException("INVALID_REQUEST: candidate window offset");

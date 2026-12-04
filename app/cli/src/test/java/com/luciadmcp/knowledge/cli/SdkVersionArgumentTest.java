@@ -26,13 +26,11 @@ class SdkVersionArgumentTest {
         Path javadoc = Files.createDirectories(tmp.resolve("javadoc"));
         Path samples = Files.createDirectories(tmp.resolve("samples"));
         Path guides = Files.createDirectories(tmp.resolve("guides"));
-        Path model = Files.createDirectories(tmp.resolve("model"));
         Path out = tmp.resolve("out");
         String[] base = {
                 "--javadoc", javadoc.toString(),
                 "--samples", samples.toString(),
                 "--guides", guides.toString(),
-                "--model", model.toString(),
                 "--out", out.toString()
         };
         String[] all = new String[base.length + extra.length];

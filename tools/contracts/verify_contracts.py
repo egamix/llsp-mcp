@@ -181,5 +181,48 @@ def main():
             try:semantic(bad)
             except AssertionError:rejected=True
         assert rejected,mutation;checked+=1
+    hybrid=json.loads((DIRECTORY/"search_knowledge.hybrid.example.json").read_text())
+    validator("search_knowledge","request").validate(hybrid["request"])
+    validator("search_knowledge","response").validate(hybrid["response"]);semantic(hybrid["response"]);checked+=2
+    for version in ("read-tools/2","read-tools/3"):
+        for kind in ("request","response"):
+            bad=copy.deepcopy(hybrid[kind]);bad["contractVersion"]=version
+            assert list(validator("search_knowledge",kind).iter_errors(bad)),(version,kind);checked+=1
+    for mutation in ("half","relation","too-many"):
+        bad=copy.deepcopy(hybrid["response"]);hit=bad["data"]["hits"][0]
+        if mutation=="half":del hit["linkedTruncated"]
+        if mutation=="relation":hit["linked"][0]["relation"]="PARAMETER_TYPE"
+        if mutation=="too-many":hit["linked"]=hit["linked"]*7
+        assert list(validator("search_knowledge","response").iter_errors(bad)),mutation;checked+=1
+    for version in ("read-tools/2","read-tools/3"):
+        bad=copy.deepcopy(hybrid["response"]);bad["contractVersion"]=version
+        bad["data"]["hits"]=bad["data"]["hits"][:1];bad["data"]["hits"][0]["matchedBy"]="LEXICAL"
+        assert list(validator("search_knowledge","response").iter_errors(bad)),(version,"linked");checked+=1
+        del bad["data"]["hits"][0]["linked"],bad["data"]["hits"][0]["linkedTruncated"]
+        validator("search_knowledge","response").validate(bad);checked+=1
+    bad=copy.deepcopy(hybrid["response"]);bad["data"]["hits"][0]["matchedBy"]="SEMANTIC"
+    assert list(validator("search_knowledge","response").iter_errors(bad));checked+=1
+    status=json.loads((DIRECTORY/"index_status.example.json").read_text())["response"]
+    bad=copy.deepcopy(status);bad["contractVersion"]="read-tools/4"
+    assert list(validator("index_status","response").iter_errors(bad));checked+=1
+    for state,reason,digest in (("ACTIVE",None,"0"*64),("FALLBACK","MODEL_UNAVAILABLE","0"*64),("NONE",None,None)):
+        vectors=copy.deepcopy(status);vectors["contractVersion"]="read-tools/4"
+        vectors["data"]["vectorSearch"]={"state":state,"reason":reason,"fingerprint":digest}
+        validator("index_status","response").validate(vectors);checked+=1
+        vectors["contractVersion"]="read-tools/3"
+        assert list(validator("index_status","response").iter_errors(vectors));checked+=1
+    manifest=json.loads((DIRECTORY/"manifest.example.json").read_text())
+    manifests=jsonschema.Draft202012Validator(json.loads((DIRECTORY/"manifest.schema.json").read_text()))
+    embedding={"model":{"modelDigest":"0"*64,"tokenizerDigest":"0"*64,"recipe":"synthetic","dimension":768},
+        "producer":{"runtime":"OLLAMA","name":"synthetic","modelDigest":"0"*64,"version":"0","probeDigest":"0"*64},"probeCosine":0.9995}
+    vector_build=copy.deepcopy(manifest);vector_build["capabilities"].append("vector-search");vector_build["embedding"]=embedding
+    manifests.validate(vector_build);checked+=1
+    for mutation in ("no-embedding","no-capability","low-cosine","no-ollama-version"):
+        bad=copy.deepcopy(vector_build)
+        if mutation=="no-embedding":bad.pop("embedding")
+        if mutation=="no-capability":bad["capabilities"].remove("vector-search")
+        if mutation=="low-cosine":bad["embedding"]["probeCosine"]=0.9989
+        if mutation=="no-ollama-version":bad["embedding"]["producer"].pop("version")
+        assert list(manifests.iter_errors(bad)),mutation;checked+=1
     print(f"PASS: {checked} synthetic schema/example/adverse checks; no Story 10.1 acceptance claim")
 if __name__=="__main__":main()

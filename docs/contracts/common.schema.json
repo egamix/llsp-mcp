@@ -332,6 +332,8 @@
             "COORDINATE",
             "ALIAS",
             "LEXICAL",
+            "VECTOR",
+            "LEXICAL_AND_VECTOR",
             "BROWSE",
             "NONE"
           ]
@@ -457,6 +459,16 @@
             "slide-deck",
             null
           ]
+        },
+        "linked": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/linked"
+          },
+          "maxItems": 6
+        },
+        "linkedTruncated": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -498,7 +510,15 @@
             }
           }
         }
-      ]
+      ],
+      "dependentRequired": {
+        "linked": [
+          "linkedTruncated"
+        ],
+        "linkedTruncated": [
+          "linked"
+        ]
+      }
     },
     "error": {
       "anyOf": [
@@ -723,6 +743,148 @@
         "sourceId",
         "sourceHash",
         "notes"
+      ],
+      "additionalProperties": false
+    },
+    "linked": {
+      "type": "object",
+      "properties": {
+        "recordId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "recordType": {
+          "enum": [
+            "API",
+            "NARRATIVE",
+            "RECIPE",
+            "PRACTICE",
+            "EXAMPLE",
+            "GUIDE",
+            "EXPLANATION"
+          ]
+        },
+        "sourceKind": {
+          "enum": [
+            "guide",
+            "pdf",
+            "slide-deck",
+            null
+          ]
+        },
+        "relation": {
+          "enum": [
+            "EXPLAINS_API",
+            "DESCRIBES_SAMPLE",
+            "RELATED_EXPLANATION",
+            "CITES_SAMPLE",
+            "CONSTRUCTS",
+            "CALLS",
+            "USES_TYPE",
+            "IMPLEMENTS",
+            "EXTENDS_CLASS",
+            "EXTENDS_INTERFACE",
+            "IMPLEMENTED_BY",
+            "DIRECT_SUBCLASS",
+            "SPECIFIED_BY",
+            "OVERRIDES",
+            "SEE_ALSO",
+            "WORKFLOW_REQUIRES"
+          ]
+        },
+        "direction": {
+          "enum": [
+            "OUT",
+            "IN"
+          ]
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 320
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "citation": {
+          "type": "object",
+          "properties": {
+            "relativePath": {
+              "type": "string",
+              "maxLength": 2048
+            },
+            "anchor": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2048
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "lines": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "first": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "last": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
+                  "required": [
+                    "first",
+                    "last"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "section": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2048
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "relativePath",
+            "anchor",
+            "lines",
+            "section"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "recordId",
+        "recordType",
+        "sourceKind",
+        "relation",
+        "direction",
+        "title",
+        "citation"
       ],
       "additionalProperties": false
     }

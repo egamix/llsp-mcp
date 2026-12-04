@@ -36,7 +36,7 @@ Each `<tool>.request.schema.json` and `<tool>.response.schema.json` is an exact 
 
 | Tool | Request | Data |
 | --- | --- | --- |
-| search_knowledge | query, kind filters, LEXICAL or deterministic BROWSE | ordered hits |
+| search_knowledge | query, kind filters, LEXICAL or deterministic BROWSE | ordered hits; linked records on the first five (`read-tools/4`) |
 | resolve_symbol | symbol, alias inclusion | exact/ambiguous matches; aliases never establish identity |
 | get_record | stable record ID batch, section IDs, content inclusion | records, document hash, page hash, bounded sections |
 | get_relationships | seed, explicitly SDK or KNOWLEDGE_DEPENDENCY family, direction, direct/recursive bounds | nodes and typed evidence edges |
@@ -50,6 +50,8 @@ Optional `targetSdkVersion` is user context only; omission needs no SDK prompt. 
 Response `sdkVersion` is the actual pinned source SDK and `buildId` is its immutable build; `targetSdkVersion` echoes context or null. Each content citation declares its actual source SDK/build and must match this declared pinned source, never the target merely because it was requested. Records/edges remain source-specific and graph evidence stays within that same source. EXACT proves identity only in the cited source; it makes no tested-compatibility claim about another SDK. Default results provide useful content and ordinary citations: target 2023.1/source 2023.5 yields normal guidance citing 2023.5. Target mismatch, source version labels/proximity, missing exact-target docs or applicability labels alone never create UNKNOWN_SDK, INAPPLICABLE, negative API-existence claims or an automatic UNVERIFIED warning. Missing all usable sources yields BUILD_UNAVAILABLE, and no match in the selected source yields explicit source-scoped not-found/unknown evidence. Ambiguity remains visible.
 
 `versionNotices` defaults to an empty array. Only concrete source evidence of INTRODUCED, REMOVED or BEHAVIOR_CHANGED can support a specific notice. Each notice requires useful factual text, an actual SOURCE citation in the pinned source/build, and a nonempty `relevantTargets` list supported by that evidence and containing the supplied target. Do not infer those targets by numerically comparing version labels. Without a target, or with absent/uncited/irrelevant change evidence, omit the notice. GENERAL guidance remains useful regardless of target while preserving approval and provenance. Neither a notice nor general applicability fabricates API compatibility.
+
+Under `read-tools/4`, the first five search hits of a page carry `linked` and `linkedTruncated`: the records one stored edge away, read from the build's relationship records with no similarity guessing. Absent fields mean the hit was not looked up; an empty list with `linkedTruncated` false means no such link is stored. Fetch a linked record with `get_record` before relying on it.
 
 Results retain normalized trace, proof, count relation, coverage reason, empty reason, truncation and continuation. EXACT count means a proven complete admitted window; LOWER_BOUND means a bounded incomplete exploration; UNKNOWN carries null. Empty results never imply target API absence. Batch results preserve input order and an item-level verdict for every admitted input; aggregate payload admission must not silently discard trailing verdicts.
 

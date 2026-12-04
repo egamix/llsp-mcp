@@ -14,5 +14,29 @@ public interface DocumentationSource extends AutoCloseable {
     default Optional<DocumentationStore.SectionPage> sectionPage(String recordId, int offset, int limit) {
         throw new UnsupportedOperationException("bounded page port unavailable");
     }
+    /** Visits every record in ID order with all its sections, in bounded reads. */
+    default void forEachRecord(java.util.function.BiConsumer<KnowledgeRecord, List<DocumentationPayload.Section>> visitor) {
+        String cursor = "";
+        while (true) {
+            var ids = documentationIdsAfter(cursor, 128);
+            for (String id : ids) {
+                if (id.compareTo(cursor) <= 0) throw new IllegalStateException("SOURCE_CURSOR_ORDER");
+                var record = knowledgeRecord(id).orElseThrow(() -> new IllegalStateException("MISSING_METADATA"));
+                if (!record.id().equals(id) || !record.sdkVersion().equals(binding().sdkVersion()))
+                    throw new IllegalStateException("FOREIGN_SOURCE_RECORD");
+                var all = new java.util.ArrayList<DocumentationPayload.Section>();
+                while (true) {
+                    var batch = sections(id, all.size(), 16);
+                    all.addAll(batch);
+                    if (all.size() > DocumentationPayload.MAX_SECTIONS) throw new IllegalStateException("SOURCE_SECTION_LIMIT");
+                    if (batch.size() < 16) break;
+                }
+                if (all.isEmpty()) throw new IllegalStateException("MISSING_CONTENT");
+                visitor.accept(record, List.copyOf(all));
+                cursor = id;
+            }
+            if (ids.size() < 128) return;
+        }
+    }
     @Override void close();
 }

@@ -182,7 +182,7 @@ public final class ContentHashes {
     }
 
     public static String runtimeFingerprint() {
-        return digest(ContractVersions.RUNTIME, List.of(Integer.toString(ContractVersions.SCHEMA), ContractVersions.IDENTITY, ContractVersions.INTERFACE));
+        return digest(ContractVersions.RUNTIME, List.of(Integer.toString(ContractVersions.SCHEMA), ContractVersions.IDENTITY, ContractVersions.STORED_INTERFACE));
     }
 
     /** Feeds one length-prefixed field into the digest; {@code null} frames as {@code -1:}. */

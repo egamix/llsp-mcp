@@ -36,10 +36,11 @@ import java.util.stream.Stream;
  * @param sdkVersion       the SDK version this build is scoped to (AD-12); every catalog row carries it
  */
 public record BuildContext(String buildId, String sealedInputDigest, Path stagingDir, String sdkVersion,
-        java.util.Optional<com.luciadmcp.knowledge.cli.preparation.ApprovedAnalysis> analysis) {
+        java.util.Optional<com.luciadmcp.knowledge.cli.preparation.ApprovedAnalysis> analysis,
+        java.util.Optional<com.luciadmcp.knowledge.domain.EmbeddingFingerprint.Model> embedding) {
 
     public BuildContext(String buildId, String sealedInputDigest, Path stagingDir, String sdkVersion) {
-        this(buildId, sealedInputDigest, stagingDir, sdkVersion, java.util.Optional.empty());
+        this(buildId, sealedInputDigest, stagingDir, sdkVersion, java.util.Optional.empty(), java.util.Optional.empty());
     }
 
     /** Fixed name of the build-scoped catalog file under {@link #catalogDbPath()}. */
@@ -100,6 +101,12 @@ public record BuildContext(String buildId, String sealedInputDigest, Path stagin
     /** Coordinator-owned derived lexical index, alongside the source SQLite catalog. */
     public Path lexicalIndexPath() { return stagingDir.resolve(sdkVersion).resolve("lexical-index"); }
 
+    /** Coordinator-owned derived vector index; exists only for builds with an embedding model. */
+    public Path vectorIndexPath() { return stagingDir.resolve(sdkVersion).resolve("vector-index"); }
+
+    /** The ingestion output root that owns this staging directory. */
+    public Path out() { return stagingDir.toAbsolutePath().getParent().getParent(); }
+
     /**
      * Computes the build identity deterministically from the ordered input set of one invocation.
      *
@@ -111,6 +118,33 @@ public record BuildContext(String buildId, String sealedInputDigest, Path stagin
      * @return the coordinator-owned build context for this invocation
      */
     public static BuildContext forInputs(IngestArguments args) {
+        return Inputs.read(args).context(args);
+    }
+
+    /** One reading of the input set; the embedding model is the only part that varies between builds of it. */
+    record Inputs(List<String> beforeModel, List<String> afterModel, String sdkVersion,
+            java.util.Optional<com.luciadmcp.knowledge.cli.preparation.ApprovedAnalysis> analysis) {
+        static Inputs read(IngestArguments args) { return readInputs(args); }
+
+        /** The sealed input digest of these inputs with the given embedding model, or without one. */
+        String digest(java.util.Optional<com.luciadmcp.knowledge.domain.EmbeddingFingerprint.Model> embedding) {
+            var ordered = new ArrayList<>(beforeModel);
+            // Without a model the identity is the keyword-only build's, unchanged.
+            embedding.ifPresent(model -> ordered.add("embedding=" + model.digest()));
+            ordered.addAll(afterModel);
+            return ContentHashes.digest("build/1", ordered);
+        }
+
+        BuildContext context(IngestArguments args) {
+            var embedding = java.util.Optional.ofNullable(args.model())
+                    .flatMap(com.luciadmcp.knowledge.embeddings.onnx.ModelFolder::find)
+                    .map(com.luciadmcp.knowledge.embeddings.onnx.ModelFolder::model);
+            String digest = digest(embedding), buildId = "b-" + digest;
+            return new BuildContext(buildId, digest, args.out().resolve(".staging").resolve(buildId), sdkVersion, analysis, embedding);
+        }
+    }
+
+    private static Inputs readInputs(IngestArguments args) {
         List<String> ordered = new ArrayList<>();
         ordered.add("profile=" + com.luciadmcp.knowledge.domain.ContractVersions.PROFILE);
         ordered.add("recipe=" + ContentHashes.recipeFingerprint(com.luciadmcp.knowledge.domain.ContractVersions.PROFILE, List.of()));
@@ -132,16 +166,14 @@ public record BuildContext(String buildId, String sealedInputDigest, Path stagin
         analysis.ifPresent(batch -> ordered.addAll(batch.identityFields()));
 
         // Fold in the bytes of every input file under each input root (never the out destination).
-        hashRootFiles(ordered, "javadoc", args.javadoc());
-        hashRootFiles(ordered, "samples", args.samples());
-        hashRootFiles(ordered, "guides", args.guides());
-        // Lexical profile has no embedding model dependency.
-        args.trainings().ifPresent(root -> hashRootFiles(ordered, "trainings", root));
-
-        String digest = ContentHashes.digest("build/1", ordered);
-        String buildId = "b-" + digest;
-        Path stagingDir = args.out().resolve(".staging").resolve(buildId);
-        return new BuildContext(buildId, digest, stagingDir, sdkVersion, analysis);
+        List<String> afterModel = new ArrayList<>();
+        try (var hashes = new FileHashes(args.out(), args.verifyHashes())) {
+            hashRootFiles(ordered, "javadoc", args.javadoc(), hashes);
+            hashRootFiles(ordered, "samples", args.samples(), hashes);
+            hashRootFiles(ordered, "guides", args.guides(), hashes);
+            args.trainings().ifPresent(root -> hashRootFiles(afterModel, "trainings", root, hashes));
+        }
+        return new Inputs(ordered, afterModel, sdkVersion, analysis);
     }
 
     /**
@@ -149,14 +181,15 @@ public record BuildContext(String buildId, String sealedInputDigest, Path stagin
      * in sorted relative-path order. A non-existent root contributes nothing. Reading input files is
      * the only I/O here and never touches the network (AD-9).
      */
-    private static void hashRootFiles(List<String> ordered, String label, Path root) {
+    private static void hashRootFiles(List<String> ordered, String label, Path root, FileHashes hashes) {
         if (!Files.isDirectory(root)) {
             return;
         }
         Path base = root.toAbsolutePath().normalize();
         for (Path file : com.luciadmcp.knowledge.domain.SourceAdmission.enumerate(base)) {
-            ordered.add("file:" + label + "/" + relativeKey(base, file) + "=" + ContentHashes.sourceFileHash(file));
+            ordered.add("file:" + label + "/" + relativeKey(base, file) + "=" + hashes.hash(file));
         }
+        hashes.finished(base);
     }
 
     /** Relative path with '/' separators, so the key is stable across operating systems. */

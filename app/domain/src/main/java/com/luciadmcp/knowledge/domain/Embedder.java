@@ -6,16 +6,19 @@ package com.luciadmcp.knowledge.domain;
  * <p>The {@code embeddings.onnx} module provides the sole implementation. Per AD-21 the
  * embedder accepts raw text plus a {@link Role} (query vs. passage) and returns a dense
  * vector; all preprocessing (normalization, role prefixing, pooling) lives behind this
- * interface. The concrete model and vector dimension are a deferred approval gate (Epic 4).
+ * interface. Implementations are safe for concurrent use.
  */
-public interface Embedder {
+public interface Embedder extends AutoCloseable {
+
+    /** Model files and settings this embedder uses; must match the build's fingerprint (AD-8). */
+    EmbeddingFingerprint.Model model();
 
     /**
      * Embeds the given text under the given role.
      *
      * @param text the raw text to embed
      * @param role whether {@code text} is a query or a passage (AD-21)
-     * @return the embedding vector
+     * @return the L2-normalized embedding vector
      */
     float[] embed(String text, Role role);
 
@@ -27,4 +30,6 @@ public interface Embedder {
         QUERY,
         PASSAGE
     }
+
+    @Override void close();
 }

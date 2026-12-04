@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.*;
 import java.util.*;
+import static com.luciadmcp.knowledge.search.lucene.RecordFields.exact;
 
 /** Persistent, source-bound derived BM25 projection. SQLite retains authoritative content. */
 public final class LuceneLexicalIndex implements LexicalIndex {
@@ -71,18 +72,9 @@ public final class LuceneLexicalIndex implements LexicalIndex {
             } finally { writer.close(); }
         } catch(IOException e) { throw new UncheckedIOException("LEXICAL_BUILD_FAILED",e); }
     }
-    private static void exact(Document d,String field,String value) { d.add(new StringField(field,value,Field.Store.NO)); }
     private static Document project(KnowledgeRecord r,DocumentationSource source) {
-        var d=new Document();d.add(new StringField("id",r.id(),Field.Store.YES));
-        d.add(new SortedDocValuesField("idOrder",new BytesRef(r.id())));
-        exact(d,"sourceSdk",r.sdkVersion());exact(d,"recordType",r.recordType().name());exact(d,"knowledgeKind",r.knowledgeKind().name());
-        var g=r.governance();exact(d,"approval",g.approval().name());exact(d,"owner",g.owner());exact(d,"provenance",g.provenance());exact(d,"approvalEvidence",g.approvalEvidence());
-        var a=r.applicability();exact(d,"product",a.product());exact(d,"applicabilityScope",a.scope().name());
-        a.sdkVersions().forEach(v->exact(d,"applicableSdk",v));a.conditions().forEach(v->exact(d,"condition",v));
-        r.sourceKind().ifPresent(v->exact(d,"sourceKind",v));
-        r.narrativeKind().ifPresent(v->exact(d,"narrativeKind",v.name()));
+        var d=new Document();RecordFields.add(d,r);
         r.symbol().ifPresent(s->{
-            exact(d,"package",s.namespace());exact(d,"elementKind",s.elementKind());
             boolean callable=s.elementKind().equals("METHOD")||s.elementKind().equals("CONSTRUCTOR");
             String canonical=s.owner()+(s.member().isEmpty()?"":"#"+s.member()+(callable?"("+String.join(",",s.parameterTypes())+")":""));
             exact(d,"canonical",canonical);exact(d,"normalized",normalize(canonical));
@@ -110,7 +102,7 @@ public final class LuceneLexicalIndex implements LexicalIndex {
                     totalBytes+=text.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
                     if(totalBytes>DocumentationPayload.MAX_BYTES)throw new IllegalStateException("PAYLOAD_TOO_LARGE");
                     addSegment(d,section.id(),block.label(),text, r.recordType()==KnowledgeRecord.RecordType.GUIDE && block.kind()==DocumentationPayload.BlockKind.NOTE && block.label().equals("notes"));
-                    deprecated|=block.label().toLowerCase(Locale.ROOT).startsWith("deprecated");
+                    deprecated|=RecordFields.deprecated(block);
                 }
             }
             offset+=sections.size();if(sections.size()<SECTION_BATCH)break;
@@ -171,13 +163,7 @@ public final class LuceneLexicalIndex implements LexicalIndex {
                 }
             }
         }
-        request.filters().forEach((key, value) -> {
-            if (key.equals("knowledgeKind") && value.contains(",")) {
-                var kinds = new BooleanQuery.Builder();
-                for (String kind : value.split(",")) kinds.add(new TermQuery(new Term(key,kind)),BooleanClause.Occur.SHOULD);
-                all.add(kinds.build(),BooleanClause.Occur.FILTER);
-            } else all.add(new TermQuery(new Term(key,value)),BooleanClause.Occur.FILTER);
-        });
+        RecordFields.filter(all,request.filters());
         return all.build();
     }
     /** Treat the two prose fields as one statistical population; rarity in notes must not cancel their lower boost. */

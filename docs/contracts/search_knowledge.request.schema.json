@@ -6,7 +6,8 @@
     "contractVersion": {
       "enum": [
         "read-tools/2",
-        "read-tools/3"
+        "read-tools/3",
+        "read-tools/4"
       ]
     },
     "buildId": {
@@ -63,9 +64,10 @@
     "mode": {
       "enum": [
         "LEXICAL",
+        "HYBRID",
         "BROWSE"
       ],
-      "default": "LEXICAL"
+      "description": "Absent selects HYBRID under read-tools/4 when the build has usable vectors (see index_status vectorSearch), otherwise LEXICAL. Explicit HYBRID without usable vectors is INVALID_REQUEST. LEXICAL is keyword-only."
     },
     "targetSdkVersion": {
       "type": "string",
@@ -120,6 +122,27 @@
             "minLength": 1,
             "maxLength": 2048,
             "pattern": "\\S"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "contractVersion": {
+            "enum": [
+              "read-tools/2",
+              "read-tools/3"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "mode": {
+            "not": {
+              "const": "HYBRID"
+            }
           }
         }
       }

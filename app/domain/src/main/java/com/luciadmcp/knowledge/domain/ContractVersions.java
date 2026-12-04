@@ -9,6 +9,10 @@ public final class ContractVersions {
     public static final String RECIPE = "javadoc-lexical/5";
     public static final String RUNTIME = "catalog-runtime/5";
     public static final String PROFILE = "javadoc-lexical";
-    public static final String INTERFACE = "read-tools/3";
+    public static final String INTERFACE = "read-tools/4";
+    /** Adds contextual links and approved explanations; search stays keyword-only. */
+    public static final String CONTEXTUAL_INTERFACE = "read-tools/3";
     public static final String LEGACY_INTERFACE = "read-tools/2";
+    /** Interface value sealed into builds. Stays fixed while stored content is unchanged, so builds remain readable. */
+    public static final String STORED_INTERFACE = "read-tools/3";
 }

@@ -55,6 +55,7 @@ public final class CliMain {
         try {
             switch (subcommand) {
                 case "ingest" -> new IngestCommand().run(rest);
+                case "embed" -> new EmbedCommand().run(rest,out);
                 case "prepare-context" -> new com.luciadmcp.knowledge.cli.preparation.PrepareContextCommand().run(rest,out);
                 case "accept-analysis" -> new com.luciadmcp.knowledge.cli.preparation.AcceptAnalysisCommand().run(rest,out);
                 case "check-analysis" -> new com.luciadmcp.knowledge.cli.preparation.CheckAnalysisCommand().run(rest,out);

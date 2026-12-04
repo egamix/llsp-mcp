@@ -2,6 +2,7 @@ package com.luciadmcp.knowledge.cli;
 
 import com.luciadmcp.knowledge.cli.pipeline.FailurePolicy;
 import com.luciadmcp.knowledge.cli.pipeline.IngestPipelineRunner;
+import com.luciadmcp.knowledge.embeddings.onnx.ModelFolder;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -76,16 +77,30 @@ public final class IngestCommand {
         requireExistingDirectory(IngestArgumentParser.OPT_JAVADOC, args.javadoc());
         requireExistingDirectory(IngestArgumentParser.OPT_SAMPLES, args.samples());
         requireExistingDirectory(IngestArgumentParser.OPT_GUIDES, args.guides());
+        if (args.model() != null) requireModel(args.model());
 
         args.trainings().ifPresent(t -> {
             requireExistingDirectory(IngestArgumentParser.OPT_TRAININGS, t);
             TrainingIngestSeam.ingest(t);
         });
 
+        args.reuse().ifPresent(bundle -> requireExistingDirectory(IngestArgumentParser.OPT_REUSE, bundle));
+
         requireOutputNotNestedInInputs(args);
         ensureOutputDirectory(args.out());
 
         pipelineFactory.apply(invocation.policy()).run(args);
+    }
+
+    /** An explicit model folder must hold the model; otherwise the build would silently be keyword-only. */
+    private static void requireModel(Path folder) {
+        requireExistingDirectory(IngestArgumentParser.OPT_MODEL, folder);
+        ModelFolder.missing(folder).ifPresent(file -> {
+            throw new CliException(CliError.of(
+                    CliErrorCode.INVALID_OPTION_VALUE,
+                    "value for " + IngestArgumentParser.OPT_MODEL + " must hold a prepared embedding model; missing " + file,
+                    folder.toString()));
+        });
     }
 
     private static void requireExistingDirectory(String option, Path dir) {
@@ -113,6 +128,7 @@ public final class IngestCommand {
         requireNotAncestor(IngestArgumentParser.OPT_GUIDES, args.guides(), out);
 
         args.trainings().ifPresent(t -> requireNotAncestor(IngestArgumentParser.OPT_TRAININGS, t, out));
+        args.reuse().ifPresent(bundle -> requireNotAncestor(IngestArgumentParser.OPT_REUSE, bundle, out));
         args.analysis().ifPresent(analysis -> {
             requireExistingDirectory(IngestArgumentParser.OPT_ANALYSIS_CONTEXT, analysis.context());
             requireNotAncestor(IngestArgumentParser.OPT_ANALYSIS_CONTEXT, analysis.context(), out);
