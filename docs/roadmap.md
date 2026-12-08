@@ -66,8 +66,18 @@ Stated by the owner on 2026-12-03.
   a separate picture model, not re-embedding all text). Embedding takes about 0.7 s per picture. In a
   sample run, text queries found the right picture, for example "data model class diagram" found
   Metamodel.png. SVG cannot be embedded; there are only 4. Queries are still embedded in the server by
-  the in-app text model. Still open: an ingest with pictures and a comparison with and without
-  pictures on real queries (needs the owner's go-ahead for the run).
+  the in-app text model.
+  Comparison, 2026-12-08: build `b-8dac9c8f…` from the same inputs without (A) and with (B) 1,506
+  picture files (1,699 picture passages) (`D:/tmp/pictures`, `compare.py`, `compare.json`). Of 12
+  picture-type queries, 9 were unchanged, 1 improved, 1 was mixed and 1 swapped one API hit. "Class diagram of the
+  data model" gained the meta-model and ILcdDataObject figures in place of unrelated DWG and MS2525b
+  hits. "Map with labeled roads" gained road pictures but lost the street-labels sample. All 4 control
+  queries were unchanged. Reason: picture scores are in the same range as text scores (median 0.61
+  against 0.59), but a text passage on the same subject usually scores slightly higher, so a picture
+  ranks only where it beats the text. Picture vectors are safe to keep, and they help a little for
+  diagram-type queries. An agent mostly gains from the picture blocks themselves (path and caption in
+  `get_record`). The run re-embedded all text vectors because Ollama had moved from 0.40.16 to
+  0.40.21. `embed` now refuses this without `--new-text-vectors`.
 - **A resumable analysis run across the full corpus.** Commands prepare sources, accept drafts,
   check grounding, and report coverage. Work Item 3.11 coordinates the full workflow.
 - **SDK JARs and decompiled classes.** Ingestion is unsupported. Decompiled output is parked as a
