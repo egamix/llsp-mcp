@@ -151,7 +151,7 @@ final class OwnedDocumentationExtractor {
                 int before=blocks.size();walk(value,value,stored,depth+1);
                 if(!prefixLinks.isEmpty() && blocks.size()>before) {
                     var first=blocks.get(before);var all=new ArrayList<>(prefixLinks);all.addAll(first.links());
-                    blocks.set(before,new DocumentationPayload.Block(first.kind(),first.label(),first.text(),all,first.table(),first.items(),first.ordered()));
+                    blocks.set(before,new DocumentationPayload.Block(first.kind(),first.label(),first.text(),all,first.table(),first.items(),first.ordered(),first.picture()));
                 }
                 if(before==blocks.size())add(new DocumentationPayload.Block(noteLabel(stored)?DocumentationPayload.BlockKind.NOTE:DocumentationPayload.BlockKind.PARAGRAPH,stored,"",prefixLinks));
             } else if(!child.tagName().equals("dt"))unsupported(child,"ambiguous note ownership");

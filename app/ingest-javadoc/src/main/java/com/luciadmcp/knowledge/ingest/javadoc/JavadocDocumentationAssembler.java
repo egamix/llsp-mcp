@@ -109,7 +109,7 @@ public final class JavadocDocumentationAssembler {
     }
     private static boolean nameChar(char c) { return Character.isJavaIdentifierPart(c) || c=='.'; }
     static List<DocumentationPayload.Block> scoped(List<DocumentationPayload.Block> blocks,String sdk) {
-        return blocks.stream().map(b->new DocumentationPayload.Block(b.kind(),b.label(),b.text(),b.links().stream().map(l->new DocumentationPayload.Link(l.label(),l.originalTarget(),sdk,l.locator())).toList(),b.table(),b.items(),b.ordered())).toList();
+        return blocks.stream().map(b->new DocumentationPayload.Block(b.kind(),b.label(),b.text(),b.links().stream().map(l->new DocumentationPayload.Link(l.label(),l.originalTarget(),sdk,l.locator())).toList(),b.table(),b.items(),b.ordered(),b.picture())).toList();
     }
     public static Documented assembleNarrative(String sdk,JavadocCatalogSource.NarrativePage page) {
         var kind=KnowledgeRecord.NarrativeKind.valueOf(page.kind().name());
