@@ -31,6 +31,8 @@ public final class MarkdownGuideExtractor {
     private static final Pattern TABLE_SEPARATOR = Pattern.compile("^\\|?\\s*:?-{1,}:?\\s*(\\|\\s*:?-{1,}:?\\s*)*\\|?\\s*$");
     private static final Pattern LINK = Pattern.compile("\\[([^\\]]*)\\]\\(([^)\\s]+)(?:\\s+\"[^\"]*\")?\\)");
     private static final Pattern HEADER_FIELD = Pattern.compile("^(\\w+):\\s*(.*)$");
+    /** Story 9.4: a line that is only a picture, {@code ![caption](<path>)} or {@code ![caption](path)}. */
+    private static final Pattern PICTURE = Pattern.compile("^!\\[((?:[^\\]\\\\]|\\\\.)*)\\]\\((?:<([^<>]+)>|([^()\\s<>]+))\\)$");
     private static final String TITLE_SEPARATOR = " > ";
 
     /** A section being collected: heading (null for the preamble), its blocks, raw text and its extent. */
@@ -48,12 +50,21 @@ public final class MarkdownGuideExtractor {
     }
 
     public GuideSection.Result extract(String sdk,String relativePath,String markdown,byte[] bytes) {
-        try { return extractChecked(sdk,relativePath,markdown,bytes); }
+        return extract(sdk,relativePath,markdown,bytes,PictureFiles.NONE);
+    }
+    /**
+     * Story 9.4: as {@link #extract(String, String, String, byte[])}; a picture line becomes a picture block in its
+     * section, resolved from the markdown file's folder. Without picture files, picture lines are skipped.
+     */
+    public GuideSection.Result extract(String sdk,String relativePath,String markdown,byte[] bytes,PictureFiles files) {
+        try { return extractChecked(sdk,relativePath,markdown,bytes,files); }
         catch(IllegalArgumentException e) { return invalid(relativePath,e.getMessage()); }
     }
-    private GuideSection.Result extractChecked(String sdk, String relativePath, String markdown, byte[] bytes) {
+    private GuideSection.Result extractChecked(String sdk, String relativePath, String markdown, byte[] bytes, PictureFiles files) {
         var failures = new ArrayList<String>();
         var warnings = new ArrayList<String>();
+        var pictures = files == PictureFiles.NONE ? null : new Pictures(files, relativePath);
+        long picturesFound = 0, icons = 0, unresolved = 0;
         String[] lines = markdown.split("\r?\n", -1);
         int start = 0;
         Map<String, String> header = new HashMap<>();
@@ -155,6 +166,24 @@ public final class MarkdownGuideExtractor {
                 continue;
             }
             if(converted && page==0 && !line.isEmpty())return invalid(relativePath,"content without page/slide marker at line "+lineNo);
+            Matcher picture = PICTURE.matcher(line);
+            if (picture.matches()) {
+                flush(current, bufferKind, buffer, fenceLabel); bufferKind = null;
+                if (pictures == null) continue;
+                picturesFound++;
+                String caption = picture.group(1).replaceAll("\\\\(.)", "$1").strip();
+                String src = picture.group(2) != null ? picture.group(2) : picture.group(3);
+                var resolved = pictures.resolve(src.replace(" ", "%20"), caption);
+                switch (resolved.verdict()) {
+                    case ICON -> icons++;
+                    case UNRESOLVED -> { unresolved++; warnings.add(relativePath + ": picture not found: " + src); }
+                    case KEPT -> {
+                        current.blocks.add(DocumentationPayload.Block.picture(Pictures.LABEL, caption, resolved.picture().orElseThrow()));
+                        current.touch(lineNo, page);
+                    }
+                }
+                continue;
+            }
             if (line.isEmpty()) { flush(current, bufferKind, buffer, fenceLabel); bufferKind = null; continue; }
             String kind = line.startsWith("|") ? "table" : LIST_ITEM.matcher(raw).matches() ? "list"
                     : "list".equals(bufferKind) && Character.isWhitespace(raw.charAt(0)) ? "list" : "text";
@@ -196,7 +225,7 @@ public final class MarkdownGuideExtractor {
             }
         }
         if (out.isEmpty() && failures.isEmpty()) warnings.add(relativePath + ": no guide content found");
-        return new GuideSection.Result(out, failures, warnings);
+        return new GuideSection.Result(out, failures, warnings, new GuideSection.PictureCounts(picturesFound, 0, icons, unresolved));
     }
 
     private static GuideSection.Result invalid(String path,String message) { return new GuideSection.Result(List.of(),List.of(path+": "+message),List.of()); }

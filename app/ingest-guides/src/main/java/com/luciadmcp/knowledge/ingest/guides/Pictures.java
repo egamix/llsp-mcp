@@ -43,8 +43,11 @@ final class Pictures {
     /** The same files, with no picture taken yet. */
     Pictures walk() { return new Pictures(files, directory, Collections.newSetFromMap(new IdentityHashMap<>())); }
 
-    Resolved resolve(Element img) {
-        var path = path(directory, img.attr("src"));
+    Resolved resolve(Element img) { return resolve(img.attr("src"), img.attr("alt")); }
+
+    /** The picture {@code src} names from this file's folder, with its alt text, by the general rule. */
+    Resolved resolve(String src, String alt) {
+        var path = path(directory, src);
         if (path.isEmpty()) return new Resolved(Verdict.UNRESOLVED, Optional.empty());
         var file = files.read(path.get());
         if (file.isEmpty()) return new Resolved(Verdict.UNRESOLVED, Optional.empty());
@@ -52,7 +55,7 @@ final class Pictures {
         if (f.width() > 0 && f.height() > 0 && Math.max(f.width(), f.height()) <= ICON_MAX_SIDE)
             return new Resolved(Verdict.ICON, Optional.empty());
         return new Resolved(Verdict.KEPT, Optional.of(new DocumentationPayload.Picture(path.get(), f.sha256(), f.mediaType(),
-                f.width(), f.height(), img.attr("alt").strip())));
+                f.width(), f.height(), alt.strip())));
     }
 
     /**
