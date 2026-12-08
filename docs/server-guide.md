@@ -67,6 +67,8 @@ cli ingest --javadoc "<install>/docs/reference/LuciadLightspeed" --samples "<ins
   pixel size, alt text and caption; the file itself is not copied into the index. Pictures outside
   the page content (the site logo), icons whose larger side is at most 64 pixels and missing files
   are left out and counted under `pictures` in the report.
+  Javadoc pictures need no copy: the `doc-files` pictures are read from the Javadoc folder by the
+  same rule and counted under `javadocPictures` in the report.
 - `--out`: a staging folder outside every input folder.
 - `--sdk-version`: the version label stored with every record and shown in citations. Use the same
   label for preparation, ingestion, publication, and activation.

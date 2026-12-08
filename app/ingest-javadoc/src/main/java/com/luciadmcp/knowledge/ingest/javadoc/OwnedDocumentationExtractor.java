@@ -14,10 +14,18 @@ final class OwnedDocumentationExtractor {
     private boolean apiOwner=true;
     private Element signature;
     private Element generatedMemberHeading;
+    private PictureRule pictures;
+    private PictureTally tally;
     private OwnedDocumentationExtractor(String path,List<String> issues) { this.path=path;this.issues=issues; }
-    static List<DocumentationPayload.Block> extract(Element owner,String path,List<String> issues) {
+    private OwnedDocumentationExtractor(String path,List<String> issues,PictureFiles files,PictureTally tally) {
+        this(path,issues);
+        if(files!=PictureFiles.NONE) { this.pictures=new PictureRule(files,path);this.tally=tally; }
+    }
+    static List<DocumentationPayload.Block> extract(Element owner,String path,List<String> issues) { return extract(owner,path,issues,PictureFiles.NONE,new PictureTally()); }
+    /** With picture files, each {@code <img>} in the owned content becomes a picture block when {@link PictureRule} keeps it. */
+    static List<DocumentationPayload.Block> extract(Element owner,String path,List<String> issues,PictureFiles files,PictureTally tally) {
         if(owner==null)return List.of();
-        var parser=new OwnedDocumentationExtractor(path,issues);
+        var parser=new OwnedDocumentationExtractor(path,issues,files,tally);
         Element signature=JavadocFieldExtractor.firstOwned(owner,".type-signature,.typeSignature,.member-signature,.memberSignature");
         if(signature==null)signature=JavadocFieldExtractor.firstOwned(owner,"pre:not(.block pre)");
         if(signature!=null && signature.closest(".block")==null) {
@@ -33,8 +41,9 @@ final class OwnedDocumentationExtractor {
         parser.walk(owner,owner,"description",0);
         return List.copyOf(parser.blocks);
     }
-    static List<DocumentationPayload.Block> narrative(Element owner,String path,List<String> issues) {
-        var parser=new OwnedDocumentationExtractor(path,issues);parser.apiOwner=false;parser.walk(owner,owner,"description",0);return List.copyOf(parser.blocks);
+    static List<DocumentationPayload.Block> narrative(Element owner,String path,List<String> issues) { return narrative(owner,path,issues,PictureFiles.NONE,new PictureTally()); }
+    static List<DocumentationPayload.Block> narrative(Element owner,String path,List<String> issues,PictureFiles files,PictureTally tally) {
+        var parser=new OwnedDocumentationExtractor(path,issues,files,tally);parser.apiOwner=false;parser.walk(owner,owner,"description",0);return List.copyOf(parser.blocks);
     }
     private void guard(int depth) {
         if(depth>32 || ++visited>65536)throw new IllegalArgumentException("PAYLOAD_TOO_LARGE: owned documentation "+path);
@@ -61,9 +70,10 @@ final class OwnedDocumentationExtractor {
             walk(value,value,"deprecated",depth+1);return;
         }
         if(el.tagName().equals("dl")) { notes(el,owner,depth);return; }
-        if(el.tagName().equals("pre")) { add(new DocumentationPayload.Block(DocumentationPayload.BlockKind.CODE,label,el.wholeText(),links(el)));return; }
+        if(el.tagName().equals("pre")) { add(new DocumentationPayload.Block(DocumentationPayload.BlockKind.CODE,label,el.wholeText(),links(el)));picturesIn(el);return; }
         if(el.tagName().equals("table")) { table(el,label,depth);return; }
         if((el.tagName().equals("ul") || el.tagName().equals("ol")) && !el.hasClass("blockList") && !el.hasClass("blockListLast") && !el.hasClass("member-list")) { list(el,label);return; }
+        if(pictures!=null && el.tagName().equals("img")) { picture(el);return; }
         if(el.is("img,svg,iframe,video,audio,canvas,object,input,button,select,textarea,math")) { unsupported(el,"rich element "+el.tagName());return; }
         // Flush adjacent inline nodes as a paragraph, splitting at structural children in source order.
         Element inline=new Element("span");
@@ -76,6 +86,29 @@ final class OwnedDocumentationExtractor {
             } else inline.appendChild(node.clone());
         }
         flush(inline,label);
+    }
+    /** A kept picture becomes a picture block (text: its alt text); an icon is dropped; a missing file keeps its HTML as evidence. */
+    private void picture(Element img) {
+        var resolved=decide(img);
+        if(resolved.verdict()==PictureRule.Verdict.UNRESOLVED)unsupported(img,"picture not found "+img.attr("src"));
+    }
+    /**
+     * Pictures inside content kept only as HTML evidence (a table with picture cells, a list, an author definition
+     * list) or as code: each kept one follows as a picture block. Its text is the alt text, else the text of its
+     * table row, list item or definition. A missing file is already in the evidence.
+     */
+    private void picturesIn(Element el) {
+        if(pictures==null || el.is("button"))return;
+        for(Element img:el.select("img"))decide(img);
+    }
+    private PictureRule.Resolved decide(Element img) {
+        var resolved=pictures.resolve(img.attr("src"),img.attr("alt"));
+        tally.decided(resolved.verdict());
+        resolved.picture().ifPresent(p->{
+            Element row=img.closest("tr,li,dd");
+            add(DocumentationPayload.Block.picture(PictureRule.LABEL,p.alt().isEmpty() && row!=null?row.text().strip():p.alt(),p));
+        });
+        return resolved;
     }
     private void flush(Element inline,String label) {
         String text=inline.text();
@@ -175,6 +208,7 @@ final class OwnedDocumentationExtractor {
     private void unsupported(Element el,String reason) {
         issues.add(path+": PARTIAL_UNSUPPORTED: "+reason+" at "+el.tagName()+(el.id().isEmpty()?"":"#"+el.id()));
         add(new DocumentationPayload.Block(DocumentationPayload.BlockKind.CODE,"unsupported HTML",el.outerHtml(),links(el)));
+        if(!el.is("img"))picturesIn(el);
     }
     private List<DocumentationPayload.Link> links(Element el) {
         var result=new ArrayList<DocumentationPayload.Link>();

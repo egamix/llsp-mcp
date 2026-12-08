@@ -1,5 +1,6 @@
 package com.luciadmcp.knowledge.ingest.guides;
 
+import com.luciadmcp.knowledge.domain.PictureFiles;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.luciadmcp.knowledge.domain.DocumentationPayload;

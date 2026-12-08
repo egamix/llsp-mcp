@@ -36,11 +36,17 @@ record IngestionReport(
         boolean activationOccurred,
         List<StageEntry> stages,
         List<FailureEntry> failures,
-        ResolutionSummary relationshipResolution, CoverageSnapshot coverage, String guides, String embeddings, String reusedFrom) {
+        ResolutionSummary relationshipResolution, CoverageSnapshot coverage, String guides, String embeddings, String reusedFrom,
+        String javadocPictures) {
 
     IngestionReport(IndexManifest manifest, boolean aborted, boolean activationOccurred, List<StageEntry> stages, List<FailureEntry> failures,
             ResolutionSummary relationshipResolution, CoverageSnapshot coverage, String guides, String embeddings) {
         this(manifest, aborted, activationOccurred, stages, failures, relationshipResolution, coverage, guides, embeddings, null);
+    }
+
+    IngestionReport(IndexManifest manifest, boolean aborted, boolean activationOccurred, List<StageEntry> stages, List<FailureEntry> failures,
+            ResolutionSummary relationshipResolution, CoverageSnapshot coverage, String guides, String embeddings, String reusedFrom) {
+        this(manifest, aborted, activationOccurred, stages, failures, relationshipResolution, coverage, guides, embeddings, reusedFrom, null);
     }
 
     public IngestionReport {
@@ -164,6 +170,8 @@ record IngestionReport(
         // Builds without vectors keep their report bytes.
         if (embeddings != null) sb.append(",\n  \"embeddings\": ").append(embeddings);
         if (reusedFrom != null) sb.append(",\n  \"reusedFrom\": ").append(quote(reusedFrom));
+        // Javadoc pictures, when the catalog stage found any; other builds keep their report bytes.
+        if (javadocPictures != null) sb.append(",\n  \"javadocPictures\": ").append(javadocPictures);
         sb.append("\n");
 
         sb.append("}\n");

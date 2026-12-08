@@ -56,8 +56,12 @@ Stated by the owner on 2026-12-03.
   from the Lightspeed deck and 47 from the Lucy deck. It leaves out 425 copies of the repeated logo and
   one icon. With the picture lines removed, the converted markdown is byte-identical to the current
   decks. The reconverted decks are in `D:/tmp/guides-converted-9-4b` and are not ingested yet.
+  Javadoc pictures were added on 2026-12-08 (owner: in the MVP). They use the same rule. On the
+  2024.0.07 Javadoc, 567 are kept. Also on that Javadoc: 1,399 icons, 224 outside the content (copy
+  buttons, summary icons) and 0 missing. Pictures in tables, lists and code follow their evidence block,
+  with the row text as caption. Partial-page issues drop from 3,647 to 3,055. Not ingested yet.
   Still open: picture embeddings (4.7: first check that EmbeddingGemma 2's image files run in this
-  setup) and the 1,726 Javadoc images, which mostly look like icons and are out until the owner decides.
+  setup).
 - **A resumable analysis run across the full corpus.** Commands prepare sources, accept drafts,
   check grounding, and report coverage. Work Item 3.11 coordinates the full workflow.
 - **SDK JARs and decompiled classes.** Ingestion is unsupported. Decompiled output is parked as a

@@ -391,7 +391,8 @@ public final class IngestPipelineRunner implements IngestPipeline {
                         args.out().resolve(".staging").resolve(manifest.buildId()),manifest.sdkVersion())).orElse(null),
                 GuidesReport.restore(args.out().resolve(".staging").resolve(manifest.buildId())).orElse(null),
                 EmbeddingsReport.restore(args.out().resolve(".staging").resolve(manifest.buildId())).orElse(null),
-                ReusedRecords.source(args.out().resolve(".staging").resolve(manifest.buildId())).orElse(null));
+                ReusedRecords.source(args.out().resolve(".staging").resolve(manifest.buildId())).orElse(null),
+                JavadocPicturesReport.restore(args.out().resolve(".staging").resolve(manifest.buildId())).orElse(null));
 
         Path reportPath = args.out().resolve(manifest.buildId()).resolve(REPORT_FILE);
         try {

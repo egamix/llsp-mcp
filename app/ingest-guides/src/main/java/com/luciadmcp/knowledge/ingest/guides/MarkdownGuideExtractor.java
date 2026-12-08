@@ -1,5 +1,6 @@
 package com.luciadmcp.knowledge.ingest.guides;
 
+import com.luciadmcp.knowledge.domain.PictureFiles;
 import com.luciadmcp.knowledge.domain.ContentHashes;
 import com.luciadmcp.knowledge.domain.DocumentationPayload;
 import com.luciadmcp.knowledge.domain.SourceLocator;

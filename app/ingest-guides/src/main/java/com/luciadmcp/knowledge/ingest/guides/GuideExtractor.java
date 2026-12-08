@@ -1,5 +1,6 @@
 package com.luciadmcp.knowledge.ingest.guides;
 
+import com.luciadmcp.knowledge.domain.PictureFiles;
 import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.CodingErrorAction;

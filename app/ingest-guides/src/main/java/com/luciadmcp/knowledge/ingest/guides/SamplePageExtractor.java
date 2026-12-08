@@ -1,5 +1,6 @@
 package com.luciadmcp.knowledge.ingest.guides;
 
+import com.luciadmcp.knowledge.domain.PictureFiles;
 import static com.luciadmcp.knowledge.ingest.guides.GuideExtractor.SAMPLE_PAGE_PATH;
 
 import com.luciadmcp.knowledge.domain.ContentHashes;
