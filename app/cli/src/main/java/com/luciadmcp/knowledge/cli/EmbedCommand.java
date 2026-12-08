@@ -17,12 +17,17 @@ public final class EmbedCommand {
     private static final Set<String> REQUIRED = Set.of("--out", "--sdk-version", "--build", "--model");
     private static final Set<String> OPTIONAL = Set.of("--ollama-model", "--ollama-url", "--workers", "--picture-model", "--javadoc", "--guides");
 
+    /** The one option without a value: allows embedding every passage again under a new text identity. */
+    private static final String NEW_TEXT_VECTORS = "--new-text-vectors";
+
     public void run(String[] args, PrintStream out) {
+        boolean newTextVectors = java.util.Arrays.asList(args).contains(NEW_TEXT_VECTORS);
+        args = java.util.Arrays.stream(args).filter(a -> !a.equals(NEW_TEXT_VECTORS)).toArray(String[]::new);
         Map<String, String> options = new HashMap<>();
         for (int i = 0; i < args.length; i += 2) {
             if (!REQUIRED.contains(args[i]) && !OPTIONAL.contains(args[i]))
                 throw new CliException(CliError.of(CliErrorCode.UNKNOWN_OPTION, "unknown option; embed accepts "
-                        + "--out, --sdk-version, --build, --model, --ollama-model, --ollama-url, --workers, --picture-model, --javadoc, --guides", args[i]));
+                        + "--out, --sdk-version, --build, --model, --ollama-model, --ollama-url, --workers, --picture-model, --javadoc, --guides, --new-text-vectors", args[i]));
             if (i + 1 == args.length || args[i + 1].startsWith("--"))
                 throw new CliException(CliError.of(CliErrorCode.MISSING_OPTION_VALUE, "option requires a value", args[i]));
             if (options.putIfAbsent(args[i], args[i + 1]) != null)
@@ -46,7 +51,7 @@ public final class EmbedCommand {
         try (var writer = BundleRepository.writer(output)) {
             var fingerprint = EmbedService.run(output, context.stagingDir(), context.catalogDbPath(), Path.of(options.get("--model")),
                     new EmbedService.Options(options.get("--ollama-model"), options.getOrDefault("--ollama-url", "http://127.0.0.1:11434"),
-                            workers(options.get("--workers")), options.get("--picture-model"), pictureFolders), out);
+                            workers(options.get("--workers")), options.get("--picture-model"), pictureFolders, newTextVectors), out);
             out.println("EMBEDDED " + sdk + " " + build + " " + fingerprint.digest());
         }
     }

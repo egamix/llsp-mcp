@@ -50,9 +50,52 @@ public final class VectorCache implements AutoCloseable {
         return out.resolve(DIRECTORY).resolve(fingerprint.picturesDigest()).resolve(FILE);
     }
 
+    private static final String IDENTITY = "identity.json";
+
     /** Opens for appending; the caller holds the output writer lock. */
     public static VectorCache writer(Path out, EmbeddingFingerprint fingerprint) {
+        identify(file(out, fingerprint), "text", fingerprint.producer());
         return new VectorCache(file(out, fingerprint), fingerprint.model().dimension(), true);
+    }
+
+    /** Whether text vectors of exactly this identity were ever saved here. */
+    public static boolean exists(Path out, EmbeddingFingerprint fingerprint) { return Files.isRegularFile(file(out, fingerprint)); }
+
+    /**
+     * The other saved text vectors under {@code out}: the producer and vector count of each, or its folder for
+     * vectors saved before folders named their producer. Picture vectors are left out.
+     */
+    public static java.util.List<String> otherText(Path out, EmbeddingFingerprint fingerprint) {
+        var result = new java.util.ArrayList<String>();
+        Path root = out.resolve(DIRECTORY);
+        if (!Files.isDirectory(root)) return result;
+        try (var folders = Files.list(root)) {
+            for (Path folder : folders.sorted().toList()) {
+                Path vectors = folder.resolve(FILE);
+                if (folder.getFileName().toString().equals(fingerprint.textDigest()) || !Files.isRegularFile(vectors) || Files.size(vectors) == 0) continue;
+                long count = Files.size(vectors) / (HASH + fingerprint.model().dimension() * Float.BYTES + Integer.BYTES);
+                String described = "folder " + folder.getFileName();
+                Path identity = folder.resolve(IDENTITY);
+                if (Files.isRegularFile(identity)) {
+                    var node = com.luciadmcp.knowledge.mcp.Wire.parse(Files.readAllBytes(identity), 65536);
+                    if (node.path("kind").asText().equals("pictures")) continue;
+                    described = node.path("name").asText() + " " + node.path("version").asText();
+                }
+                result.add(described + " (" + count + " vectors)");
+            }
+        } catch (IOException | RuntimeException e) { throw new IllegalStateException("VECTOR_CACHE_UNAVAILABLE: " + root, e); }
+        return result;
+    }
+
+    /** Names the producer beside new vectors, so a later run can say what changed. */
+    private static void identify(Path vectors, String kind, EmbeddingFingerprint.Producer producer) {
+        Path identity = vectors.resolveSibling(IDENTITY);
+        try {
+            if (Files.exists(identity)) return;
+            Files.createDirectories(identity.getParent());
+            Files.write(identity, com.luciadmcp.knowledge.mcp.Wire.bytes(java.util.Map.of("kind", kind, "runtime", producer.runtime().name(),
+                    "name", producer.name(), "version", producer.version(), "modelDigest", producer.modelDigest())));
+        } catch (IOException e) { throw new UncheckedIOException("VECTOR_CACHE_WRITE_FAILED", e); }
     }
 
     /** Opens saved vectors for reading. */
@@ -64,6 +107,7 @@ public final class VectorCache implements AutoCloseable {
 
     /** Opens the picture vectors of {@code fingerprint}'s picture model for appending. */
     public static VectorCache picturesWriter(Path out, EmbeddingFingerprint fingerprint) {
+        identify(picturesFile(out, fingerprint), "pictures", fingerprint.pictures().producer());
         return new VectorCache(picturesFile(out, fingerprint), fingerprint.model().dimension(), true);
     }
 

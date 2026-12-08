@@ -17,14 +17,30 @@ import java.util.function.Function;
 public final class EmbeddingRun {
     private EmbeddingRun() { }
 
-    /** @param reference embeds exact inputs with the in-app model, for the equivalence probe */
+    /** As below, refusing to embed every passage again when only text vectors of another identity are saved. */
     public static EmbeddingFingerprint execute(Path out, Path stagingDir, DocumentationSource source, EmbeddingFingerprint.Model model,
             PassageEmbedder embedder, Function<List<String>, List<float[]>> reference, PrintStream log) {
+        return execute(out, stagingDir, source, model, embedder, reference, false, log);
+    }
+
+    /**
+     * @param reference      embeds exact inputs with the in-app model, for the equivalence probe
+     * @param newTextVectors allows starting text vectors of a new identity (another model, runtime or Ollama
+     *                       version) when vectors of another identity are saved; re-embedding takes long
+     */
+    public static EmbeddingFingerprint execute(Path out, Path stagingDir, DocumentationSource source, EmbeddingFingerprint.Model model,
+            PassageEmbedder embedder, Function<List<String>, List<float[]>> reference, boolean newTextVectors, PrintStream log) {
         double cosine = embedder.producer().runtime() == EmbeddingFingerprint.Runtime.ONNX ? 1
                 : EmbeddingProbe.minimumCosine(reference.apply(EmbeddingProbe.INPUTS), embedder.embed(EmbeddingProbe.INPUTS));
         log.printf(java.util.Locale.ROOT, "Probe: %d texts, lowest cosine %.6f%n", EmbeddingProbe.INPUTS.size(), cosine);
         // Throws EMBEDDING_NOT_EQUIVALENT below the required cosine, before any vector is saved.
         var fingerprint = new EmbeddingFingerprint(model, embedder.producer(), Math.min(1, cosine));
+        if (!newTextVectors && !VectorCache.exists(out, fingerprint)) {
+            var others = VectorCache.otherText(out, fingerprint);
+            if (!others.isEmpty()) throw new IllegalStateException("TEXT_VECTORS_NOT_REUSED: saved text vectors are from " + String.join(", ", others)
+                    + "; this run uses " + embedder.producer().name() + " " + embedder.producer().version()
+                    + " and would embed every passage again. Use the same model and version, or pass --new-text-vectors");
+        }
         try (var cache = VectorCache.writer(out, fingerprint)) {
             var coverage = SavedVectors.coverage(source, cache);
             log.printf("Passages: %d in %d records, %d to embed%n", coverage.passages(), coverage.embedded(), coverage.missing().size());
