@@ -15,7 +15,7 @@ import java.util.Map;
 import java.util.Set;
 
 /** Local Ollama on a literal loopback address. The only network client in the app, and only for {@code embed}. */
-final class OllamaEmbedder implements PassageEmbedder {
+final class OllamaEmbedder implements PassageEmbedder, PictureEmbeddingRun.PictureEmbedder {
     private static final Set<String> LOOPBACK = Set.of("127.0.0.1", "[::1]");
     private static final int MAX_RESPONSE = 64 * 1024 * 1024;
     private final URI base;
@@ -57,7 +57,15 @@ final class OllamaEmbedder implements PassageEmbedder {
         if (!identify().equals(producer)) throw new IllegalStateException("EMBEDDING_FAILED: the Ollama model or version changed during the run");
     }
 
-    @Override public List<float[]> embed(List<String> inputs) {
+    @Override public List<float[]> embed(List<String> inputs) { return vectors(inputs, inputs.size()); }
+
+    /** Story 4.7: unit vectors for picture files, in order, sent as {@code {"image": base64}} inputs. */
+    @Override public List<float[]> embedPictures(List<byte[]> files) {
+        var inputs = files.stream().map(bytes -> Map.of("image", java.util.Base64.getEncoder().encodeToString(bytes))).toList();
+        return vectors(inputs, files.size());
+    }
+
+    private List<float[]> vectors(List<?> inputs, int count) {
         // truncate=false makes an input that does not fit an error instead of silently losing text.
         JsonNode response = request("POST", "/api/embed", Wire.bytes(Map.of("model", model, "input", inputs, "truncate", false, "keep_alive", "10m")));
         var vectors = new ArrayList<float[]>();
@@ -67,7 +75,7 @@ final class OllamaEmbedder implements PassageEmbedder {
             if (vector.length != dimension) throw new IllegalStateException("EMBEDDING_FAILED: Ollama returned " + vector.length + " dimensions");
             vectors.add(OnnxEmbedder.normalized(vector));
         }
-        if (vectors.size() != inputs.size()) throw new IllegalStateException("EMBEDDING_FAILED: Ollama returned " + vectors.size() + " vectors for " + inputs.size() + " texts");
+        if (vectors.size() != count) throw new IllegalStateException("EMBEDDING_FAILED: Ollama returned " + vectors.size() + " vectors for " + count + " inputs");
         return vectors;
     }
 

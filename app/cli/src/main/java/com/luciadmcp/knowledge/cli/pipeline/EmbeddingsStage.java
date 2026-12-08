@@ -16,7 +16,13 @@ final class EmbeddingsStage implements Stage, RevalidatedStage {
                 var coverage = SavedVectors.coverage(source, cache);
                 if (!coverage.missing().isEmpty())
                     throw new IllegalStateException(coverage.missing().size() + " of " + coverage.passages() + " passages have no saved vector");
-                EmbeddingsReport.of(fingerprint, coverage).write(context);
+                SavedVectors.PictureCoverage pictures = null;
+                if (fingerprint.pictures() != null) try (var saved = VectorCache.picturesReader(context.out(), fingerprint)) {
+                    pictures = SavedVectors.pictureCoverage(source, saved);
+                    if (!pictures.missing().isEmpty())
+                        throw new IllegalStateException(pictures.missing().size() + " of " + pictures.files() + " pictures have no saved vector");
+                }
+                EmbeddingsReport.of(fingerprint, coverage, pictures).write(context);
             }
         } catch (RuntimeException failure) {
             failures.accept(StageFailure.of(PipelineStage.EMBEDDINGS, FailureSeverity.BUILD_INVALIDATING,

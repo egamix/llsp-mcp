@@ -10,6 +10,7 @@ import com.luciadmcp.knowledge.cli.IngestArguments;
 import com.luciadmcp.knowledge.cli.embed.EmbeddingRun;
 import com.luciadmcp.knowledge.cli.embed.EmbeddingSelection;
 import com.luciadmcp.knowledge.cli.embed.PassageEmbedder;
+import com.luciadmcp.knowledge.cli.embed.PictureEmbeddingRun;
 import com.luciadmcp.knowledge.cli.testsupport.EgressGuard;
 import com.luciadmcp.knowledge.config.ApplicationConfig;
 import com.luciadmcp.knowledge.domain.*;
@@ -297,6 +298,86 @@ class HybridBuildTest {
             assertEquals("INVALID_CONTINUATION", errorCode(call(service, "search_knowledge", "query", "widget", "pageSize", 1, "mode", "LEXICAL", "continuation", token)));
         } finally { EgressGuard.disarm(); }
         assertEquals(List.of(), EgressGuard.violations());
+    }
+
+    /** A multimodal fake: text as {@link #vector}, every picture as the words in {@code seen}. */
+    private static final class FakePictures implements PictureEmbeddingRun.PictureEmbedder {
+        final AtomicInteger pictures = new AtomicInteger();
+        final EmbeddingFingerprint.Producer producer =
+                new EmbeddingFingerprint.Producer(EmbeddingFingerprint.Runtime.OLLAMA, "fake-vision", "f".repeat(64), "1", EmbeddingProbe.DIGEST);
+        float skew;
+        public EmbeddingFingerprint.Producer producer() { return producer; }
+        public List<float[]> embed(List<String> texts) {
+            return texts.stream().map(t -> { float[] v = vector(t); v[0] += skew; return OnnxEmbedder.normalized(v); }).toList();
+        }
+        public List<float[]> embedPictures(List<byte[]> files) {
+            pictures.addAndGet(files.size());
+            return files.stream().map(f -> vector("gearbox")).toList();
+        }
+        public void verifyUnchanged() { }
+    }
+
+    @Test void picturesAreEmbeddedBesideTheTextAndFoundBySearch() throws Exception {
+        var args = args("input");
+        // A class diagram in the type description of p.T; its caption has no word of the query.
+        Path page = args.javadoc().resolve("p/T.html");
+        Files.writeString(page, Files.readString(page).replace("<p>Second caveat.</p>", "<p>Second caveat.</p><p><img src=\"doc-files/t.png\" alt=\"Diagram\"></p>"));
+        Files.createDirectories(args.javadoc().resolve("p/doc-files"));
+        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(200, 120, java.awt.image.BufferedImage.TYPE_INT_RGB), "png",
+                args.javadoc().resolve("p/doc-files/t.png").toFile());
+
+        var stopped = ingest(args);
+        assertEquals(List.of(PipelineStage.EMBEDDINGS), stopped.failures().stream().map(f -> f.stage()).distinct().toList(), stopped.failures().toString());
+        var context = stopped.buildContext();
+        var text = embed(args, context, new Fake("1"));
+        Function<List<String>, List<float[]>> reference = inputs -> inputs.stream().map(HybridBuildTest::vector).toList();
+        var folders = new PictureEmbeddingRun.Folders(List.of(args.javadoc()));
+
+        EmbeddingFingerprint fingerprint;
+        try (var source = new SqliteSymbolSource(context.catalogDbPath())) {
+            // A model whose text vectors differ from the in-app model is refused before any picture is embedded.
+            var other = new FakePictures();
+            other.skew = 1;
+            assertThrows(IllegalArgumentException.class, () -> PictureEmbeddingRun.execute(args.out(), source, text, other, reference, folders, SILENT));
+            assertEquals(0, other.pictures.get());
+            // Without the picture file the run fails before saving anything.
+            var empty = new PictureEmbeddingRun.Folders(List.of(Files.createDirectories(temp.resolve("empty"))));
+            var unreadable = assertThrows(IllegalStateException.class,
+                    () -> PictureEmbeddingRun.execute(args.out(), source, text, new FakePictures(), reference, empty, SILENT));
+            assertTrue(unreadable.getMessage().startsWith("PICTURES_UNREADABLE: 1 picture files"), unreadable.getMessage());
+
+            var model = new FakePictures();
+            fingerprint = PictureEmbeddingRun.execute(args.out(), source, text, model, reference, folders, SILENT);
+            assertEquals(1, model.pictures.get());
+            var again = new FakePictures();
+            assertEquals(fingerprint, PictureEmbeddingRun.execute(args.out(), source, text, again, reference, folders, SILENT));
+            assertEquals(0, again.pictures.get(), "saved picture vectors are reused");
+        }
+        // Text vectors keep their identity; the build identity covers both.
+        assertEquals(text.digest(), fingerprint.textDigest());
+        assertNotEquals(text.digest(), fingerprint.digest());
+        EmbeddingSelection.write(context.stagingDir(), fingerprint);
+
+        var result = ingest(args);
+        assertFalse(result.aborted(), result.failures().toString());
+        assertEquals(fingerprint, result.manifest().embedding());
+        var report = Wire.JSON.readTree(args.out().resolve(result.manifest().buildId()).resolve("ingestion-report.json").toFile());
+        Wire.validate("ingestion-report", report);
+        assertEquals(fingerprint.digest(), report.path("embeddings").path("fingerprint").asText());
+        assertEquals(1, report.path("embeddings").path("pictures").path("passages").asLong());
+        assertEquals("fake-vision", report.path("embeddings").path("pictures").path("model").asText());
+
+        var config = published(result, args.model());
+        try (var service = new BundleRepository.Serving(new BundleRepository(config, HybridBuildTest::queryEmbedder))) {
+            assertEquals("ACTIVE", vectorSearch(service).get("state"));
+            assertEquals(fingerprint.digest(), vectorSearch(service).get("fingerprint"));
+            assertEquals(List.of(), hits(call(service, "search_knowledge", "query", "gearbox", "mode", "LEXICAL")));
+            // Only the picture matches; the hit is the page section that shows it.
+            var found = hits(call(service, "search_knowledge", "query", "gearbox")).getFirst();
+            assertEquals(hits(call(service, "search_knowledge", "query", "p.T")).getFirst().get("recordId"), found.get("recordId"));
+            assertEquals("VECTOR", found.get("matchedBy"));
+            assertEquals("Diagram", found.get("snippet"));
+        }
     }
 
     private static List<Map<String, Object>> linked(Map<String, Object> hit) { return (List<Map<String, Object>>) hit.get("linked"); }
@@ -605,6 +686,8 @@ class HybridBuildTest {
                 {"embed", "--out", out, "--sdk-version", "1", "--build", "b", "--model", "m"},
                 {"embed", "--out", out, "--sdk-version", "1", "--build", build, "--model", "m", "--ollama-url", "http://127.0.0.1:1"},
                 {"embed", "--out", out, "--sdk-version", "1", "--build", build, "--model", "m", "--workers", "0"},
+                {"embed", "--out", out, "--sdk-version", "1", "--build", build, "--model", "m", "--picture-model", "v"},
+                {"embed", "--out", out, "--sdk-version", "1", "--build", build, "--model", "m", "--javadoc", out},
                 {"embed", "--out", out, "--sdk-version", "1", "--build", build, "--model", "m"}})
             assertEquals(CliMain.EXIT_USAGE_ERROR, CliMain.run(bad, SILENT, SILENT), String.join(" ", bad));
     }

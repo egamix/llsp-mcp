@@ -14,6 +14,9 @@ public final class Wire {
     public static final ObjectMapper JSON=new ObjectMapper(JsonFactory.builder().enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION).build()).enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
     // Builds without vectors keep their manifest bytes: the embedding entry is omitted, not null.
     static { JSON.configOverride(com.luciadmcp.knowledge.domain.EmbeddingFingerprint.class).setIncludeAsProperty(
+            com.fasterxml.jackson.annotation.JsonInclude.Value.construct(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL,null));
+        // Likewise builds without picture vectors (Story 4.7).
+        JSON.configOverride(com.luciadmcp.knowledge.domain.EmbeddingFingerprint.Pictures.class).setIncludeAsProperty(
             com.fasterxml.jackson.annotation.JsonInclude.Value.construct(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL,null)); }
     private static final Map<String,Schema> VALIDATORS=new java.util.concurrent.ConcurrentHashMap<>();
     public static LinkedHashMap<String,Object> map(Object... pairs) {
