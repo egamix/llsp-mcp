@@ -142,7 +142,7 @@ examples of the method.
 1. **Group** related article sections, training sections, samples and pictures, using their vectors and the stored
    class and method links. Represent whole samples as well as single methods.
 2. **Name each idea** with a model, and have it say what each piece does in the idea, with a citation.
-3. **Check** each link against the exact code links, then review and approve it like other explanations.
+3. **Check** each link against the exact code links. A batch whose claims all pass the 3.9 check goes in without owner review, under owner `grounding-check`, so results show it as machine-checked (owner decision 2026-12-04, confirmed 2026-12-09 after review: reviewing every claim does not scale). The owner spot-checks. Grounded means the cited lines and names exist, not that the claim is true.
 4. **Store the links both ways** and return them with search results. In the labelling test neither
    app run called `get_relationships`; the test told them not to use skills, so neither saw the Luciad skill.
 
@@ -163,7 +163,7 @@ capability guides yet. Existing explanations are 218 sample summaries and six tr
 2. **Gather evidence for each one.** Search finds starting points; stored links lead to the related
    classes and samples. Hybrid search (4.3–4.5) is meant to help here. It does not write guides.
 3. **Have a model write one page per capability** with a citation for each claim.
-4. **Check and approve.** The 3.9 check withholds unsupported claims and the owner approves the batch (3.3).
+4. **Check.** The 3.9 check withholds unsupported claims; a fully grounded batch goes in as machine-checked (`check-analysis --approve-if-grounded`), and the owner spot-checks (decision 2026-12-04).
 5. **Publish with two-way links** (3.10), so a capability leads to its classes and a class leads back.
 6. **Join the pages into a browsable map and refresh stale pages.** The map is not built. 3.11 covers refresh.
 

@@ -305,6 +305,14 @@ claims still exit 0; a catalog for another SDK version, a stale or invalid packa
 unavailable catalog exits 2 without a report. Opening a full published build validates it and can
 take minutes. Fix withheld claims in a new draft; never edit the package or the report.
 
+Add `--approve-if-grounded <file>` to also write `analysis-approval/1` when every claim is grounded.
+Its owner is `grounding-check`, which `get_record` shows in each explanation's governance, so readers
+can tell a machine-checked batch from one a person reviewed. Nothing is written if the batch has no
+claims, if any claim is withheld or incomplete, if the package changed after it was checked, or if the
+file already holds a different approval. The command prints `approved as ...` or `not approved: <reason>`
+and exits 0 either way. "Grounded" means the cited lines and API names exist; it does not prove the
+claim is true, so spot-check machine-checked batches.
+
 ### Find what is left to analyze
 
 ```powershell
