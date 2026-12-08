@@ -5,6 +5,10 @@ downloaded once with ``download-models`` and read from a local folder.
 
     python convert.py download-models --models DIR
     python convert.py convert --in DIR --out DIR --models DIR
+
+Story 9.4: pictures on a page are kept as PNG files in ``<name>.pictures/`` beside the markdown and
+referenced by a ``![caption](<file>)`` line under their page or slide marker. The text lines are the
+same as without pictures.
 """
 import argparse
 import hashlib
@@ -26,6 +30,10 @@ SOURCE_KINDS = {".pdf": "pdf", ".pptx": "slide-deck"}
 MARKERS = {"pdf": "page", "slide-deck": "slide"}
 REQUIRED_MODELS = ("RapidOcr", "docling-project--docling-layout-heron", "docling-project--docling-models")
 REPORT_FILE = "conversion-report.json"
+PICTURES_SUFFIX = ".pictures"
+PICTURE_SCALE = 2.0      # picture files are rendered at twice the page resolution (144 dpi for PDF)
+ICON_MAX_SIDE = 64       # a picture whose larger side is at most this many points (PDF) or pixels is an icon
+REPEATED_SHARE = 0.5     # a picture at the same place on at least this share of pages is a logo
 EXIT_OK, EXIT_FAILED, EXIT_NO_MODELS = 0, 1, 2
 
 
@@ -44,6 +52,16 @@ class Block:
     box: tuple | None = None  # (left, bottom, right, top) in PDF points, bottom-left origin
 
 
+@dataclass(frozen=True)
+class Picture:
+    """A picture on a page: its box (PDF points, bottom-left origin, or None), its caption and image."""
+    page: int
+    box: tuple | None
+    caption: str
+    image: object = field(compare=False, repr=False)  # PIL image, or None when docling has no pixels
+    size: tuple = (0, 0)  # (width, height) of the box in points, or of the image in pixels without a box
+
+
 @dataclass
 class Result:
     source: str
@@ -53,6 +71,7 @@ class Result:
     notesBaseline: str | None = None
     warnings: list = field(default_factory=list)
     reason: str | None = None
+    pictures: dict | None = None
 
 
 # ---------------------------------------------------------------------------------- network guard
@@ -253,6 +272,73 @@ def drop_slide_numbers(blocks):
     return [b for b in blocks if not (b.kind == "text" and b.text.strip() == str(b.page))]
 
 
+def pictures_from_docling(doc, page_height=None):
+    """Every picture docling found, in reading order, with its box and rendered image."""
+    from docling_core.types.doc import PictureItem
+
+    pictures = []
+    for item, _level in doc.iterate_items():
+        if not isinstance(item, PictureItem) or not getattr(item, "prov", None):
+            continue
+        prov = item.prov[0]
+        image = item.get_image(doc)
+        box, size = None, image.size if image is not None else (0, 0)
+        if page_height and prov.page_no in page_height:
+            b = prov.bbox.to_bottom_left_origin(page_height[prov.page_no])
+            box, size = (b.l, b.b, b.r, b.t), (b.r - b.l, b.t - b.b)
+        pictures.append(Picture(prov.page_no, box, clean(item.caption_text(doc) or ""), image, size))
+    return pictures
+
+
+PLACE_TOLERANCE = 5.0    # points: two boxes whose edges are this close are at the same place
+LOOK_DISTANCE = 6        # differing bits of the 128-bit look: two pictures this close look the same
+
+
+def look(image):
+    """A 16x8 average hash: each bit says whether that cell is brighter than the picture's mean."""
+    if image is None:
+        return None
+    cells = list(image.convert("L").resize((16, 8)).tobytes())
+    mean = sum(cells) / len(cells)
+    return sum(1 << i for i, c in enumerate(cells) if c > mean)
+
+
+def _same(p, q, looks):
+    if p.box and q.box and all(abs(a - b) <= PLACE_TOLERANCE for a, b in zip(p.box, q.box)):
+        return True
+    a, b = looks[id(p)], looks[id(q)]
+    # A flat picture has no look (hash 0); it never matches by look alone.
+    return bool(a) and bool(b) and bin(a ^ b).count("1") <= LOOK_DISTANCE
+
+
+def keep_pictures(pictures, pages):
+    """Split pictures into kept, repeated and icons. A picture that appears, at the same place (edges
+    within 5 points) or with the same look, on at least half of the pages is a repeated logo; one whose
+    larger side is at most ICON_MAX_SIDE is an icon; one without pixels cannot be kept and counts as an
+    icon."""
+    looks = {id(p): look(p.image) for p in pictures}
+    need = max(2, REPEATED_SHARE * pages)
+    repeated = set()
+    if pages >= 2:
+        for p in pictures:
+            seen = {q.page for q in pictures if q is p or _same(p, q, looks)}
+            if len(seen) >= need:
+                repeated.add(id(p))
+    kept, logos, icons = [], [], []
+    for p in pictures:
+        if id(p) in repeated:
+            logos.append(p)
+        elif p.image is None or max(p.size) <= ICON_MAX_SIDE:
+            icons.append(p)
+        else:
+            kept.append(p)
+    return kept, logos, icons
+
+
+def picture_name(marker, page, index):
+    return f"{marker}-{page:04d}-{index}.png"
+
+
 def note_lines(notes_text, base_text):
     """Lines of the "with notes" page that are not lines of the plain page."""
     base = {squash(line) for line in base_text.splitlines()}
@@ -418,16 +504,60 @@ def render_blocks(blocks):
     return lines
 
 
-def render(fields, marker, pages, tagged):
-    """Render the header, then for each page its marker, slide content and a notes block."""
+def picture_line(caption, path):
+    """A markdown picture line; the path is wrapped in <> because file names may hold spaces."""
+    text = caption.replace("\\", "\\\\").replace("[", "\\[").replace("]", "\\]")
+    return f"![{text}](<{path}>)"
+
+
+def with_pictures(content, pictures):
+    """Slide content with each picture placed before the first block that starts below its top edge;
+    pictures without a box, or below every block, follow the content."""
+    out, waiting = [], sorted(pictures, key=lambda pp: -(pp[0].box[3] if pp[0].box else float("-inf")))
+    for b in content:
+        while waiting and waiting[0][0].box and b.box and waiting[0][0].box[3] > b.box[3]:
+            out.append(waiting.pop(0))
+        out.append(b)
+    return out + waiting
+
+
+def render_page_content(content, pictures):
+    """Blocks as render_blocks does, with a picture line where each picture sits on the page. A
+    picture that falls between two list items follows the list, so no list is split and removing
+    the picture lines gives exactly the markdown without pictures."""
+    if not pictures:
+        return render_blocks(content)
+    lines, run, waiting = [], [], []
+    for item in with_pictures(content, pictures):
+        if not isinstance(item, Block):
+            waiting.append(item)
+            continue
+        if waiting and not (run and run[-1].kind == "list" and item.kind == "list"):
+            lines += render_blocks(run)
+            run = []
+            for p, path in waiting:
+                lines += ["", picture_line(p.caption, path)]
+            waiting = []
+        run.append(item)
+    lines += render_blocks(run)
+    for p, path in waiting:
+        lines += ["", picture_line(p.caption, path)]
+    return lines
+
+
+def render(fields, marker, pages, tagged, pictures=()):
+    """Render the header, then for each page its marker, slide content (with its pictures) and a
+    notes block. ``pictures`` holds (Picture, relative file path) pairs."""
     lines = header_lines(fields)
-    by_page = {}
+    by_page, pics = {}, {}
     for b, is_note in tagged:
         by_page.setdefault(b.page, ([], []))[1 if is_note else 0].append(b)
+    for p, path in pictures:
+        pics.setdefault(p.page, []).append((p, path))
     for page in range(1, pages + 1):
         content, notes = by_page.get(page, ([], []))
         lines += ["", f"<!-- {marker}: {page} -->"]
-        lines += render_blocks(content)
+        lines += render_page_content(content, pics.get(page, []))
         if notes:
             lines += ["", "<!-- notes -->"] + render_blocks(notes) + ["", "<!-- /notes -->"]
     return "\n".join(lines) + "\n"
@@ -457,6 +587,7 @@ def make_converter(models_dir):
     opts = PdfPipelineOptions(artifacts_path=str(models_dir), do_ocr=True, do_table_structure=True,
                               do_code_enrichment=False, do_formula_enrichment=False,
                               do_picture_classification=False, do_picture_description=False,
+                              generate_picture_images=True, images_scale=PICTURE_SCALE,
                               ocr_options=RapidOcrOptions(backend="torch"))
     return DocumentConverter(
         allowed_formats=[InputFormat.PDF, InputFormat.PPTX],
@@ -464,12 +595,38 @@ def make_converter(models_dir):
                         InputFormat.PPTX: PowerpointFormatOption()})
 
 
-def convert_one(converter, source, baseline, rel, out_path, models, warnings):
+def write_pictures(folder, marker, kept):
+    """Write the kept pictures into ``folder`` (replaced as a whole, so no file of an earlier
+    conversion stays) and return (Picture, path relative to the markdown) pairs."""
+    import shutil
+    tmp = folder.with_name(folder.name + ".tmp")
+    shutil.rmtree(tmp, ignore_errors=True)
+    out, counts = [], {}
+    try:
+        if kept:
+            tmp.mkdir(parents=True)
+        for p in kept:
+            counts[p.page] = counts.get(p.page, 0) + 1
+            name = picture_name(marker, p.page, counts[p.page])
+            p.image.convert("RGB").save(tmp / name, format="PNG", optimize=False)
+            out.append((p, f"{folder.name}/{name}"))
+        shutil.rmtree(folder, ignore_errors=True)
+        if kept:
+            os.replace(tmp, folder)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return out
+
+
+def convert_one(converter, source, baseline, rel, out_path, models, warnings, picture_counts=None):
     kind = SOURCE_KINDS[source.suffix.lower()]
     doc = converter.convert(source, raises_on_error=True).document
     pages = max([len(doc.pages)] + [p.page_no for item, _ in doc.iterate_items() for p in getattr(item, "prov", [])])
     heights = {n: p.size.height for n, p in doc.pages.items()} if kind == "pdf" else None
     blocks = drop_slide_numbers(blocks_from_docling(doc, heights))
+    kept, logos, icons = keep_pictures(pictures_from_docling(doc, heights), pages)
+    if picture_counts is not None:
+        picture_counts.update(kept=len(kept), repeated=len(logos), icons=len(icons))
     tagged = None
     if kind == "pdf":
         pdf, notes_text, text_in_box = pdf_tools(source)
@@ -489,7 +646,8 @@ def convert_one(converter, source, baseline, rel, out_path, models, warnings):
               "notesBaseline": baseline.name if baseline else None,
               "notesBaselineSha256": sha256_file(baseline) if baseline else None,
               "converter": converter_id(), "worker": worker_id(), "models": models}
-    write_atomically(out_path, render(fields, MARKERS[kind], pages, tagged).encode("utf-8"))
+    pictures = write_pictures(out_path.with_name(out_path.stem + PICTURES_SUFFIX), MARKERS[kind], kept)
+    write_atomically(out_path, render(fields, MARKERS[kind], pages, tagged, pictures).encode("utf-8"))
     return pages
 
 
@@ -566,7 +724,8 @@ def run(in_dir, out_dir, models_dir, converter_factory=make_converter):
                         result.warnings.append(warning)
                 else:
                     converter = converter or converter_factory(models_dir)
-                    result.pages = convert_one(converter, source, baseline, rel, out_path, models, result.warnings)
+                    result.pictures = {}
+                    result.pages = convert_one(converter, source, baseline, rel, out_path, models, result.warnings, result.pictures)
                     result.status = "CONVERTED"
             except Exception as e:  # one bad file never stops the others
                 result.reason = f"{type(e).__name__}: {e}"
