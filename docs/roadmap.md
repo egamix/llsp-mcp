@@ -78,6 +78,18 @@ Stated by the owner on 2026-12-03.
   diagram-type queries. An agent mostly gains from the picture blocks themselves (path and caption in
   `get_record`). The run re-embedded all text vectors because Ollama had moved from 0.40.16 to
   0.40.21. `embed` now refuses this without `--new-text-vectors`.
+  Enriched passages, 2026-12-08 (not adopted): each of the 1,202 text passages that show pictures was
+  embedded together with them (mean of text+picture vectors), replacing its text vector. Build C
+  (`compare-enriched.json`) was better than A for the data-model diagram, the vertical profile, radar
+  coverage and arc band, mixed for labeled roads and military symbols, and worse for the balloon popup
+  (lost TLcdModelElementBalloonDescriptor) and 2 of 4 controls ("load a GeoJSON file" lost
+  TLcyGeoJsonAddOn). Replacing 1,197 vectors shifts the ranking for every query. The code stays on
+  the unmerged branch `codex/enriched-passages`; the review is in `D:/tmp/branch-review/REVIEW.md`.
+  Picture records (owner, 2026-12-08, corrected 2026-12-09): each picture gets a written description of
+  what it shows (Sonnet, from the picture and its caption), stored as a record that belongs to its
+  original source (Javadoc, guide, sample or deck) and links to the page that shows it. Pictures are
+  not a source of their own. 400 of 1,506 descriptions are written; the owner deferred the rest on
+  2026-12-09 (`D:/tmp/pictures/describe/PROGRESS.md`). Deck descriptions stay out of git.
 - **A resumable analysis run across the full corpus.** Commands prepare sources, accept drafts,
   check grounding, and report coverage. Work Item 3.11 coordinates the full workflow.
 - **SDK JARs and decompiled classes.** Ingestion is unsupported. Decompiled output is parked as a
@@ -133,6 +145,11 @@ examples of the method.
 3. **Check** each link against the exact code links, then review and approve it like other explanations.
 4. **Store the links both ways** and return them with search results. In the labelling test neither
    app run called `get_relationships`; the test told them not to use skills, so neither saw the Luciad skill.
+
+**First end-to-end test (2026-12-04, unmerged branch `codex/idea-links`):** two ideas built into a test copy
+with guide citation links. On the shape-editing, WMS and snapping-and-undo tasks, Opus and Sonnet wrote the
+same code with or without ideas; Opus barely opened the idea records, Sonnet did. Inconclusive: one or two
+runs per arm, compile only, tasks chosen to suit the ideas. [Result](../_bmad-output/implementation-artifacts/verification/idea-links/result.md)
 
 Work Items 3.12, 3.9, 3.10, 4.4 and 3.14, starting with a small 3.12 test the owner reviews. The groups also supply the evidence for capability guides and the browsable map.
 

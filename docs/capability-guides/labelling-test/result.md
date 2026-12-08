@@ -4,9 +4,6 @@ One task, one run per arm, three fresh Sonnet 5.5 agents running at the same tim
 Build `b-a8f8520e…` (keyword search, not the hybrid branch). Compile only: the development licence has expired.
 The 21-item checklist was written before any run, by the author of the guide. The author also scored it, not blind.
 The guide arm read the guide as a file; finding it through search was not tested.
-The prompts told all runs not to use other skills, so neither app run loaded the Luciad skill. This does not
-show how the app performs with it.
-The tested guide draft is kept on the branch `codex/labelling-guide` at `a648f87`; it is unapproved and not merged.
 
 | | Files only | App | App + guide |
 |---|---|---|---|
@@ -47,3 +44,17 @@ The guide arm made 16 evidence calls to the app; the app arm made 45.
 - Evidence rules were kept: neither app arm read SDK documentation, articles or samples on disk.
 
 Do not fix the guide against this task and then retest with this task.
+
+## Limits and follow-up (review, 2026-12-09)
+
+- One run per arm, one task, three agents at the same time. The guide author wrote the checklist and
+  scored it, not blind, and the guide was written with this task's requirements in view.
+- The 7 guide-arm failures have 2 root causes (above). Item 11 checks an obstacle provider the guide arm
+  did not write, so it is closer to N/A than FAIL.
+- The guide arm wrote 211 lines against 386 and 515 and made fewer evidence calls; faster is not the
+  same as better here.
+- Behavioural items (7, 12, 14, 19) were judged by reading code; nothing was run (licence expired).
+- The three arms' TrafficLabels.java files are agent outputs that compile but were never run. They are
+  test evidence, not sample code.
+- The guide now states the `submit()` reset rule and when to use an obstacle provider instead of an
+  icon label. Retest on a different task.
