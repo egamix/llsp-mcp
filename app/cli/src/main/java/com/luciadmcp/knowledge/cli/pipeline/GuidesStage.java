@@ -1,5 +1,6 @@
 package com.luciadmcp.knowledge.cli.pipeline;
 
+import com.luciadmcp.knowledge.domain.PictureFiles;
 import com.luciadmcp.knowledge.domain.DocumentationStore;
 import com.luciadmcp.knowledge.domain.ReferenceResolution;
 import com.luciadmcp.knowledge.domain.RelationshipStore;
@@ -82,7 +83,7 @@ public final class GuidesStage implements Stage {
 
     private List<Stored> store(BuildContext context, List<Path> selected, Consumer<StageFailure> failures) {
         var out = new ArrayList<Stored>();
-        var pictureFiles = new GuidePictureFiles(guides);
+        var pictureFiles = PictureFiles.onDisk(guides);
         try (var documentation = store.apply(context)) {
             for (Path file : selected) {
                 String relative = SourceAdmission.relative(guides, file);
