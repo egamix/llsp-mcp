@@ -101,7 +101,7 @@ development_status:
   4-4-fuse-lexical-and-vector-results-under-exact-priority: done
   4-5-enforce-a-consistent-embedding-fingerprint: done
   4-6-assemble-bounded-cited-lexical-results: done
-  4-7-embed-pictures-with-embeddinggemma-2: in-progress
+  4-7-embed-pictures-with-embeddinggemma-2: review
   epic-4-retrospective: optional
 
   # Epic 5: Six-Tool MCP Surface
