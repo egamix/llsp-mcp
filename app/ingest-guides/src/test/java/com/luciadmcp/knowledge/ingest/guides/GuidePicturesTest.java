@@ -101,6 +101,56 @@ class GuidePicturesTest {
                 result.warnings());
     }
 
+    static final String DECK = """
+            ---
+            source: "Deck (with notes).pdf"
+            sourceSha256: "%s"
+            sourceKind: "pdf"
+            converter: "docling 2"
+            worker: "convert.py@sha256:0123456789abcdef"
+            models:
+              - "m@sha256:0123456789abcdef"
+            ---
+
+            <!-- page: 1 -->
+
+            ## Install
+
+            - Run samples
+
+            ![Start \\[page\\]](<Deck (with notes).pictures/page-0001-1.png>)
+
+            Below the screenshot
+
+            <!-- page: 2 -->
+
+            ![](<Deck (with notes).pictures/page-0002-1.png>)
+
+            ![](<Deck (with notes).pictures/page-0002-2.png>)
+
+            ![](<Deck (with notes).pictures/page-0002-3.png>)
+            """.formatted("c".repeat(64));
+
+    /** Story 9.4: picture lines of a converted deck become picture blocks in their section, with their page. */
+    @Test void convertedDeckPictureLinesArePictureBlocks() {
+        PictureFiles files = path -> Optional.ofNullable(Map.of(
+                "decks/Deck (with notes).pictures/page-0001-1.png", new PictureFiles.File(HASH, "image/png", 1463, 686),
+                "decks/Deck (with notes).pictures/page-0002-1.png", new PictureFiles.File(THUMB, "image/png", 400, 300),
+                "decks/Deck (with notes).pictures/page-0002-2.png", new PictureFiles.File(THUMB, "image/png", 40, 30)).get(path));
+        var result = new GuideExtractor().extract(SDK, "decks/Deck (with notes).md", DECK.getBytes(StandardCharsets.UTF_8), files);
+        assertEquals(List.of(), result.failures());
+        var blocks = result.sections().getFirst().payload().sections().getFirst().blocks();
+        assertEquals(List.of("PARAGRAPH:1-2", "LIST:", "PICTURE:Start [page]", "PARAGRAPH:Below the screenshot", "PICTURE:"),
+                blocks.stream().map(b -> b.kind() + ":" + b.text()).toList());
+        assertEquals("decks/Deck (with notes).pictures/page-0001-1.png", blocks.get(2).picture().orElseThrow().relativePath());
+        assertEquals(new GuideSection.PictureCounts(4, 0, 1, 1), result.pictures());
+        assertEquals(List.of("decks/Deck (with notes).md: picture not found: Deck (with notes).pictures/page-0002-3.png"), result.warnings());
+
+        var plain = new GuideExtractor().extract(SDK, "decks/Deck (with notes).md", DECK.getBytes(StandardCharsets.UTF_8));
+        assertEquals(List.of("PARAGRAPH:1", "LIST:", "PARAGRAPH:Below the screenshot"),
+                plain.sections().getFirst().payload().sections().getFirst().blocks().stream().map(b -> b.kind() + ":" + b.text()).toList());
+    }
+
     @Test void picturePathsStayUnderTheRoot() {
         assertEquals(Optional.of("a/b/c.png"), Pictures.path("a/b", "c.png"));
         assertEquals(Optional.of("a/c.png"), Pictures.path("a/b", "../c.png#frag"));

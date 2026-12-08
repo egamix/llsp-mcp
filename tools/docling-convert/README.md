@@ -33,6 +33,11 @@ D:/tmp/docling-venv/Scripts/python.exe tools/docling-convert/convert.py convert 
   plain page goes into a `<!-- notes -->` … `<!-- /notes -->` block for that page.
 - One markdown file per source, with a YAML header (source, SHA-256, source kind, converter, model
   hashes) and a `<!-- page: N -->` or `<!-- slide: N -->` marker before each page.
+- Pictures on a page (Story 9.4) are saved as PNG files in `<name>.pictures/` beside the markdown,
+  named by page or slide (`page-0011-1.png`), and referenced by a `![caption](<file>)` line under
+  that page's marker, placed by height on the page. A picture at the same place on at least half
+  the pages (a logo) and one whose larger side is at most 64 points are left out. The text lines are
+  the same as without pictures. `conversion-report.json` counts kept, repeated and icon pictures.
 - Rerunning skips files whose source, notes baseline and converter are unchanged and leaves their
   markdown byte-identical.
 - `conversion-report.json` in the output folder lists each file as `CONVERTED`, `UNCHANGED` or

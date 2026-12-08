@@ -33,7 +33,7 @@ public final class GuideExtractor {
         if (text.startsWith("﻿")) text = text.substring(1);
         if (relativePath.equals(SAMPLE_PAGE_PATH)) return SamplePageExtractor.extract(sdkVersion, text, bytes, pictures);
         String lower = relativePath.toLowerCase(Locale.ROOT);
-        if (lower.endsWith(".md")) return markdown.extract(sdkVersion, relativePath, text, bytes);
+        if (lower.endsWith(".md")) return markdown.extract(sdkVersion, relativePath, text, bytes, pictures);
         if (lower.endsWith(".html")) return html.extract(sdkVersion, relativePath, text, bytes, pictures);
         return new GuideSection.Result(List.of(), List.of(relativePath + ": not a guide file (.html or .md)"), List.of());
     }

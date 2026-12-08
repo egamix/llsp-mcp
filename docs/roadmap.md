@@ -52,9 +52,12 @@ Stated by the owner on 2026-12-03.
   leaves out 929 site logos, 97 icons (larger side at most 64 px) and the 9 featured-sample copies.
   The index keeps each picture's path and file hash, not the file. The configured guides folder holds
   only HTML, so copy the picture folders in before the next ingest ([setup](server-guide.md#3-ingest)).
-  Still open: training slide pictures (9.4, needs a Docling rerun), picture embeddings (4.7: first check
-  that EmbeddingGemma 2's image files run in this setup) and the 1,726 Javadoc images, which mostly look
-  like icons and are out until the owner decides.
+  Training slide pictures (9.4) were added on 2026-12-08: the Docling converter now keeps 130 pictures
+  from the Lightspeed deck and 47 from the Lucy deck. It leaves out 425 copies of the repeated logo and
+  one icon. With the picture lines removed, the converted markdown is byte-identical to the current
+  decks. The reconverted decks are in `D:/tmp/guides-converted-9-4b` and are not ingested yet.
+  Still open: picture embeddings (4.7: first check that EmbeddingGemma 2's image files run in this
+  setup) and the 1,726 Javadoc images, which mostly look like icons and are out until the owner decides.
 - **A resumable analysis run across the full corpus.** Commands prepare sources, accept drafts,
   check grounding, and report coverage. Work Item 3.11 coordinates the full workflow.
 - **SDK JARs and decompiled classes.** Ingestion is unsupported. Decompiled output is parked as a

@@ -158,7 +158,7 @@ development_status:
   9-1-convert-pdf-and-pptx-files-to-guide-markdown-with-docling: done
   9-2-ingest-converted-documents-as-cited-linked-guide-records: done  # Owner approved contract exemption 2026-11-06.
   9-3-package-the-conversion-step-and-its-models-for-the-offline-host: backlog
-  9-4-keep-training-slide-pictures: backlog
+  9-4-keep-training-slide-pictures: review  # Merged to master 2026-12-08; real-deck counts in docs/roadmap.md. Not yet ingested.
   epic-9-retrospective: optional
 
   # Epic 10: Agent Outcome Evaluation

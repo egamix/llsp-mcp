@@ -85,6 +85,77 @@ class RenderTest(unittest.TestCase):
         self.assertNotIn("image", text)
 
 
+class PictureTest(unittest.TestCase):
+    """Story 9.4: pictures are kept beside the markdown, logos and icons are left out."""
+    @staticmethod
+    def image(stripe):
+        """A 64x32 picture with a bright vertical band at ``stripe`` (0-3): four distinct looks."""
+        from PIL import Image
+        im = Image.new("L", (64, 32), 0)
+        im.paste(255, (stripe * 16, 0, stripe * 16 + 16, 32))
+        return im
+
+    def pic(self, page, box, caption="", stripe=1):
+        return convert.Picture(page, box, caption, self.image(stripe), (box[2] - box[0], box[3] - box[1]))
+
+    def test_logo_on_half_the_pages_and_icons_are_left_out(self):
+        logo = [self.pic(n, (822, 29, 912, 58), stripe=0) for n in (1, 2, 3)]
+        shot = self.pic(2, (46, 66, 777, 409), stripe=1)
+        icon = self.pic(3, (214, 333, 263, 381), stripe=2)
+        blank = convert.Picture(3, (10, 10, 300, 300), "", None, (290, 290))
+        kept, logos, icons = convert.keep_pictures(logo + [shot, icon, blank], pages=4)
+        self.assertEqual([shot], kept)
+        self.assertEqual(logo, logos)
+        self.assertEqual([icon, blank], icons)
+
+    def test_a_shifted_logo_and_one_elsewhere_with_the_same_look_are_repeated(self):
+        logo = [self.pic(1, (822.4, 29, 912.4, 58), stripe=0), self.pic(2, (825.1, 29, 915.1, 58), stripe=0),
+                self.pic(3, (40, 480, 130, 509), stripe=0)]
+        shots = [self.pic(n, (46 + 100 * n, 66, 600 + 100 * n, 409), stripe=s) for n, s in ((1, 1), (2, 2), (3, 3))]
+        kept, logos, _ = convert.keep_pictures(logo + shots, pages=4)
+        self.assertEqual(logo, logos)
+        self.assertEqual(shots, kept)
+
+    def test_a_picture_on_one_page_of_two_is_not_a_logo(self):
+        shot = self.pic(1, (46, 66, 777, 409))
+        self.assertEqual(([shot], [], []), convert.keep_pictures([shot], pages=2))
+
+    def test_picture_lines_sit_where_the_picture_is_and_text_lines_do_not_change(self):
+        top = Block(1, "heading", "Install", box=(40, 480, 600, 520))
+        bullet = Block(1, "list", "Run samples", box=(600, 420, 900, 440))
+        below = Block(1, "text", "Below the screenshot", box=(40, 20, 600, 40))
+        tagged = [(top, False), (bullet, False), (below, False), (Block(1, "text", "trainer remark"), True)]
+        shot = (self.pic(1, (46, 66, 777, 409), "Start [page]"), "d.pictures/page-0001-1.png")
+        plain = convert.render({}, "page", 1, tagged)
+        text = convert.render({}, "page", 1, tagged, [shot])
+        self.assertIn('- Run samples\n\n![Start \\[page\\]](<d.pictures/page-0001-1.png>)\n\nBelow the screenshot', text)
+        without = "\n\n".join(part for part in text.split("\n\n") if not part.startswith("!["))
+        self.assertEqual(plain, without)
+
+    def test_a_picture_between_list_items_follows_the_list(self):
+        one = Block(1, "list", "One", box=(40, 480, 600, 500))
+        two = Block(1, "list", "Two", box=(40, 300, 600, 320))
+        after = Block(1, "text", "After", box=(40, 100, 600, 120))
+        tagged = [(one, False), (two, False), (after, False)]
+        shot = (self.pic(1, (600, 330, 900, 400)), "d.pictures/page-0001-1.png")
+        text = convert.render({}, "page", 1, tagged, [shot])
+        self.assertIn("- One\n- Two\n\n![](<d.pictures/page-0001-1.png>)\n\nAfter", text)
+        self.assertEqual(convert.render({}, "page", 1, tagged), text.replace("\n\n![](<d.pictures/page-0001-1.png>)", ""))
+
+    def test_written_pictures_replace_the_folder(self):
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d) / "deck.pictures"
+            folder.mkdir()
+            (folder / "page-0009-1.png").write_bytes(b"old")
+            p = convert.Picture(2, None, "", Image.new("RGB", (100, 80)), (100, 80))
+            written = convert.write_pictures(folder, "page", [p, p])
+            self.assertEqual(["deck.pictures/page-0002-1.png", "deck.pictures/page-0002-2.png"], [w[1] for w in written])
+            self.assertEqual(["page-0002-1.png", "page-0002-2.png"], sorted(f.name for f in folder.iterdir()))
+            self.assertEqual([], convert.write_pictures(folder, "page", []))
+            self.assertFalse(folder.exists())
+
+
 class BlockCleanupTest(unittest.TestCase):
     def test_entities_decoded(self):
         self.assertEqual("Installation & dev <setup>", convert.clean(" Installation &amp; dev &lt;setup&gt; "))
