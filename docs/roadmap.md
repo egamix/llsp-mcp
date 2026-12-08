@@ -46,11 +46,15 @@ Stated by the owner on 2026-12-03.
 
 - **Team workflow recipes and engineering practices.** Their text can already go in as Markdown
   guides. Import as approved recipes or practices is still pending (3.3, 3.4, 3.6).
-- **Images** (added by the owner, 2026-12-03). Ingestion drops pictures from articles, sample pages,
-  Javadoc and training decks. The hybrid branch embeds text only. Include the 814 article pictures and 205 sample
-  thumbnails, whose file names identify their samples. Training slide pictures need a Docling
-  rerun and have not been counted. Most of the 1,726 Javadoc images look like icons; whether to include
-  them is open. First check that EmbeddingGemma 2's image files run in this setup.
+- **Images** (added by the owner, 2026-12-03). Article pictures and sample thumbnails (3.13) are
+  built on `codex/article-pictures`, not yet ingested: on the 2024.0.07 install they give 767 pictures
+  in 347 article sections and 195 sample thumbnails, all named after their sample. The general rule
+  leaves out 929 site logos, 97 icons (larger side at most 64 px) and the 9 featured-sample copies.
+  The index keeps each picture's path and file hash, not the file. The configured guides folder holds
+  only HTML, so copy the picture folders in before the next ingest ([setup](server-guide.md#3-ingest)).
+  Still open: training slide pictures (9.4, needs a Docling rerun), picture embeddings (4.7: first check
+  that EmbeddingGemma 2's image files run in this setup) and the 1,726 Javadoc images, which mostly look
+  like icons and are out until the owner decides.
 - **A resumable analysis run across the full corpus.** Commands prepare sources, accept drafts,
   check grounding, and report coverage. Work Item 3.11 coordinates the full workflow.
 - **SDK JARs and decompiled classes.** Ingestion is unsupported. Decompiled output is parked as a
