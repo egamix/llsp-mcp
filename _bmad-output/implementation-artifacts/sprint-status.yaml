@@ -89,7 +89,7 @@ development_status:
   3-10-store-and-retrieve-contextual-knowledge: in-progress
   3-11-complete-resumable-contextual-ingestion: backlog
   3-12-find-the-docs-samples-and-pictures-that-belong-to-one-idea: backlog
-  3-13-keep-article-pictures-and-sample-thumbnails: review  # Built on codex/article-pictures 2026-12-08; real-install counts in docs/roadmap.md. Not yet ingested.
+  3-13-keep-article-pictures-and-sample-thumbnails: review  # Merged to master 2026-12-08; real-install counts in docs/roadmap.md. Not yet ingested.
   3-14-build-the-idea-hierarchy-and-the-relations-between-ideas: backlog
   epic-3-retrospective: optional
 
