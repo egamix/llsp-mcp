@@ -146,6 +146,11 @@ examples of the method.
 4. **Store the links both ways** and return them with search results. In the labelling test neither
    app run called `get_relationships`; the test told them not to use skills, so neither saw the Luciad skill.
 
+**First end-to-end test (2026-12-04, unmerged branch `codex/idea-links`):** two ideas built into a test copy
+with guide citation links. On the shape-editing, WMS and snapping-and-undo tasks, Opus and Sonnet wrote the
+same code with or without ideas; Opus barely opened the idea records, Sonnet did. Inconclusive: one or two
+runs per arm, compile only, tasks chosen to suit the ideas. [Result](../_bmad-output/implementation-artifacts/verification/idea-links/result.md)
+
 Work Items 3.12, 3.9, 3.10, 4.4 and 3.14, starting with a small 3.12 test the owner reviews. The groups also supply the evidence for capability guides and the browsable map.
 
 ### Path to capability guides
