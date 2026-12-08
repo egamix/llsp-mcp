@@ -128,6 +128,42 @@ class CheckAnalysisCommandTest {
         }
     }
 
+    /** --approve-if-grounded writes a machine approval only for a non-empty, fully grounded, unchanged batch. */
+    @Test void machineApprovalOnlyForFullyGroundedUnchangedBatches() throws Exception {
+        var store=RubricSupport.prepare(temp.resolve("contexts"));
+        Path grounded=RubricSupport.accept(store,c->c.get("polarity").asText().equals("positive"),temp.resolve("good"),"unknown","recipe\n");
+        Path mixed=RubricSupport.accept(store,c->true,temp.resolve("mixed"),"unknown","recipe\n");
+        try(var catalog=RubricSupport.catalog()) {
+            var report=RubricSupport.check(store,grounded,catalog);
+            assertEquals(report.summary().claims(),report.summary().grounded());
+            Path target=temp.resolve("approvals/good.json");
+            assertEquals("approved as grounding-check: "+target,CheckAnalysisCommand.approve(store.directory(),grounded,report,target));
+            var analysis=ContextSnapshotStore.readAnalysis(grounded,store);
+            var approval=ContextSnapshotStore.readApproval(target,analysis);
+            assertEquals(CheckAnalysisCommand.MACHINE_OWNER,approval.owner());
+            // Running again is harmless; a different approval already in place is never replaced.
+            assertTrue(CheckAnalysisCommand.approve(store.directory(),grounded,report,target).startsWith("already approved"));
+            Path human=temp.resolve("approvals/human.json");
+            Files.write(human,ContextSnapshotStore.bytes(new AnalysisPackage.Approval("analysis-approval/1","owner",analysis.digest(),analysis.contextDigest(),analysis.evidenceDigest())));
+            byte[] before=Files.readAllBytes(human);
+            assertTrue(CheckAnalysisCommand.approve(store.directory(),grounded,report,human).contains("already holds an approval by owner"));
+            assertArrayEquals(before,Files.readAllBytes(human));
+
+            var mixedReport=RubricSupport.check(store,mixed,catalog);
+            assertTrue(mixedReport.summary().grounded()<mixedReport.summary().claims());
+            Path refused=temp.resolve("approvals/mixed.json");
+            assertEquals("not approved: not every claim is grounded",CheckAnalysisCommand.approve(store.directory(),mixed,mixedReport,refused));
+            // A report for other bytes, or for no claims, approves nothing.
+            var other=new GroundingCheckService.Report(report.version(),"0".repeat(64),report.contextDigest(),report.catalogBuildId(),report.catalogSdkVersion(),
+                    report.recipeDigest(),report.provider(),report.model(),report.claims(),report.units(),report.summary());
+            assertEquals("not approved: the analysis changed after it was checked",CheckAnalysisCommand.approve(store.directory(),grounded,other,refused));
+            var empty=new GroundingCheckService.Report(report.version(),report.packageDigest(),report.contextDigest(),report.catalogBuildId(),report.catalogSdkVersion(),
+                    report.recipeDigest(),report.provider(),report.model(),List.of(),report.units(),new GroundingCheckService.Summary(0,0,0,0,Map.of(),Map.of()));
+            assertEquals("not approved: the batch has no claims",CheckAnalysisCommand.approve(store.directory(),grounded,empty,refused));
+            assertFalse(Files.exists(refused));
+        }
+    }
+
     /** The CLI admits a real published build read-only, grades through it, and rejects a catalog for another SDK. */
     @Test void cliChecksAgainstPublishedBuildAndRejectsWrongCatalog() throws Exception {
         Path index=publishWidgetCatalog();
