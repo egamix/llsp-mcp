@@ -107,9 +107,13 @@ class HybridBuildTest {
     }
 
     private static EmbeddingFingerprint embed(IngestArguments args, BuildContext context, PassageEmbedder embedder) {
+        return embed(args, context, embedder, false);
+    }
+
+    private static EmbeddingFingerprint embed(IngestArguments args, BuildContext context, PassageEmbedder embedder, boolean newTextVectors) {
         Function<List<String>, List<float[]>> reference = inputs -> inputs.stream().map(HybridBuildTest::vector).toList();
         try (var source = new SqliteSymbolSource(context.catalogDbPath())) {
-            return EmbeddingRun.execute(args.out(), context.stagingDir(), source, ModelFolder.open(args.model()).model(), embedder, reference, SILENT);
+            return EmbeddingRun.execute(args.out(), context.stagingDir(), source, ModelFolder.open(args.model()).model(), embedder, reference, newTextVectors, SILENT);
         }
     }
 
@@ -199,7 +203,13 @@ class HybridBuildTest {
     @Test void otherVectorsSelectedLaterRebuildTheIndex() throws Exception {
         var args = args("input");
         var first = build(args);
-        var changed = embed(args, first.buildContext(), new Fake("2"));
+        // Another Ollama version is another text identity: every passage would be embedded again, so it needs the flag.
+        var refused = new Fake("2");
+        String reason = assertThrows(IllegalStateException.class, () -> embed(args, first.buildContext(), refused)).getMessage();
+        assertTrue(reason.startsWith("TEXT_VECTORS_NOT_REUSED: saved text vectors are from fake 1 ("), reason);
+        assertTrue(reason.contains("this run uses fake 2"), reason);
+        assertEquals(0, refused.embedded.get());
+        var changed = embed(args, first.buildContext(), new Fake("2"), true);
         var second = ingest(args);
         assertFalse(second.aborted(), second.failures().toString());
         assertEquals(first.manifest().buildId(), second.manifest().buildId());
@@ -215,7 +225,7 @@ class HybridBuildTest {
         repository.publish(first);
         var other = new Fake("2");
         other.skew = 0.01f;
-        embed(args, first.buildContext(), other);
+        embed(args, first.buildContext(), other, true);
         var second = ingest(args);
         assertFalse(second.aborted(), second.failures().toString());
         assertEquals(first.manifest().buildId(), second.manifest().buildId());

@@ -16,9 +16,10 @@ public final class EmbedService {
      * {@code ollamaModel} null selects the in-app model; {@code workers} 0 selects a default. {@code pictureModel}
      * (Story 4.7) names a multimodal Ollama model for picture vectors, read from {@code pictureFolders}; null skips pictures.
      */
-    public record Options(String ollamaModel, String ollamaUrl, int workers, String pictureModel, java.util.List<Path> pictureFolders) {
+    public record Options(String ollamaModel, String ollamaUrl, int workers, String pictureModel, java.util.List<Path> pictureFolders,
+            boolean newTextVectors) {
         public Options { pictureFolders = pictureFolders == null ? java.util.List.of() : java.util.List.copyOf(pictureFolders); }
-        public Options(String ollamaModel, String ollamaUrl, int workers) { this(ollamaModel, ollamaUrl, workers, null, null); }
+        public Options(String ollamaModel, String ollamaUrl, int workers) { this(ollamaModel, ollamaUrl, workers, null, null, false); }
     }
 
     public static EmbeddingFingerprint run(Path out, Path stagingDir, Path catalog, Path modelFolder, Options options, PrintStream log) {
@@ -32,7 +33,7 @@ public final class EmbedService {
                         ? new OllamaEmbedder(options.ollamaUrl(), options.ollamaModel(), folder.model().dimension(), options.workers() > 0 ? options.workers() : 4)
                         : new LocalEmbedder(local, options.workers() > 0 ? options.workers() : cores)) {
             java.util.function.Function<java.util.List<String>, java.util.List<float[]>> reference = inputs -> inputs.stream().map(local::embedInput).toList();
-            var fingerprint = EmbeddingRun.execute(out, stagingDir, source, folder.model(), embedder, reference, log);
+            var fingerprint = EmbeddingRun.execute(out, stagingDir, source, folder.model(), embedder, reference, options.newTextVectors(), log);
             if (options.pictureModel() == null) return fingerprint;
             var pictures = new OllamaEmbedder(options.ollamaUrl(), options.pictureModel(), folder.model().dimension(), 1);
             var withPictures = PictureEmbeddingRun.execute(out, source, fingerprint, pictures, reference,
