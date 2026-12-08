@@ -60,8 +60,14 @@ Stated by the owner on 2026-12-03.
   2024.0.07 Javadoc, 567 are kept. Also on that Javadoc: 1,399 icons, 224 outside the content (copy
   buttons, summary icons) and 0 missing. Pictures in tables, lists and code follow their evidence block,
   with the row text as caption. Partial-page issues drop from 3,647 to 3,055. Not ingested yet.
-  Still open: picture embeddings (4.7: first check that EmbeddingGemma 2's image files run in this
-  setup).
+  Picture vectors (4.7) were added on 2026-12-08. Dev and build use the Ollama model
+  `embeddinggemma-2:440m-q8_0-text-vision` (owner: Ollama for dev). Its text vectors equal those of
+  the 270m text model (cosine 1.0), so the 124,025 saved text vectors are reused (owner chose option A:
+  a separate picture model, not re-embedding all text). Embedding takes about 0.7 s per picture. In a
+  sample run, text queries found the right picture, for example "data model class diagram" found
+  Metamodel.png. SVG cannot be embedded; there are only 4. Queries are still embedded in the server by
+  the in-app text model. Still open: an ingest with pictures and a comparison with and without
+  pictures on real queries (needs the owner's go-ahead for the run).
 - **A resumable analysis run across the full corpus.** Commands prepare sources, accept drafts,
   check grounding, and report coverage. Work Item 3.11 coordinates the full workflow.
 - **SDK JARs and decompiled classes.** Ingestion is unsupported. Decompiled output is parked as a

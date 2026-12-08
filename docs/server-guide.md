@@ -163,6 +163,19 @@ cli ingest --javadoc ... --out <staging-dir> --sdk-version 2024.0 --model <model
 - The second `ingest` skips finished stages and builds the vector index from the saved vectors.
   `ingest` never calls a model.
 
+To make pictures searchable too, add a multimodal Ollama model and the folders given to `ingest`
+to the `embed` command:
+
+```powershell
+cli embed ... --ollama-model embeddinggemma-2:270m-q8_0-text --picture-model embeddinggemma-2:440m-q8_0-text-vision --javadoc <javadoc-dir> --guides <guides-dir>
+```
+
+Each stored PNG, JPEG or GIF picture is read from those folders, checked against the hash stored at
+ingest, and embedded once, however many pages show it. SVG pictures keep only their caption. The
+picture model is accepted only when its text vectors match the in-app model on the probe texts
+(cosine 0.999); text vectors already saved are reused. A missing or changed picture file stops the
+run before anything is saved. A search hit on a picture returns the section that shows it.
+
 Publish and activate as before, and set `embeddingModel` to `<model-dir>` before `serve`. Queries are
 embedded inside the server process. If the model is missing, damaged or different from the one the
 build was made with, startup fails and names the cause. With `lexicalFallback: true` it serves

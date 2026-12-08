@@ -10,8 +10,9 @@ import java.util.Objects;
  * @param model       model files and text settings the query side must match exactly
  * @param producer    what computed the saved document vectors
  * @param probeCosine lowest cosine between the producer and the in-app model over the fixed probe texts
+ * @param pictures    what computed the saved picture vectors, or null for a build without picture vectors
  */
-public record EmbeddingFingerprint(Model model, Producer producer, double probeCosine) {
+public record EmbeddingFingerprint(Model model, Producer producer, double probeCosine, Pictures pictures) {
     /** Minimum cosine for accepting document vectors made by another runtime. */
     public static final double REQUIRED_COSINE = 0.999;
 
@@ -39,6 +40,20 @@ public record EmbeddingFingerprint(Model model, Producer producer, double probeC
         }
     }
 
+    /**
+     * Picture vectors (Story 4.7) from a multimodal model whose text vectors match the in-app model on the
+     * same probe texts, so pictures and text share one space. Text vectors stay keyed by {@link #textDigest}.
+     */
+    public record Pictures(Producer producer, double probeCosine) {
+        public Pictures {
+            Objects.requireNonNull(producer);
+            if (!(probeCosine >= REQUIRED_COSINE && probeCosine <= 1.0001))
+                throw new IllegalArgumentException("EMBEDDING_NOT_EQUIVALENT: picture model probe cosine below " + REQUIRED_COSINE);
+        }
+    }
+
+    public EmbeddingFingerprint(Model model, Producer producer, double probeCosine) { this(model, producer, probeCosine, null); }
+
     public EmbeddingFingerprint {
         Objects.requireNonNull(model); Objects.requireNonNull(producer);
         if (!(probeCosine >= REQUIRED_COSINE && probeCosine <= 1.0001))
@@ -47,10 +62,30 @@ public record EmbeddingFingerprint(Model model, Producer producer, double probeC
             throw new IllegalArgumentException("in-app producer must use the fingerprinted model");
     }
 
-    /** Full identity. The measured cosine is evidence, not identity, so a repeated run matches. */
+    /** The same space with picture vectors from {@code value}. */
+    public EmbeddingFingerprint withPictures(Pictures value) { return new EmbeddingFingerprint(model, producer, probeCosine, value); }
+
+    /**
+     * Full identity, which the vector index and manifest are bound to. The measured cosine is evidence, not
+     * identity, so a repeated run matches. Without pictures it is {@link #textDigest}, as before Story 4.7.
+     */
     public String digest() {
+        if (pictures == null) return textDigest();
+        return ContentHashes.digest("embedding/2", List.of(textDigest(), picturesDigest()));
+    }
+
+    /** Identity of the text vectors: the model and their producer. Saved text vectors are keyed by it. */
+    public String textDigest() {
         return ContentHashes.digest("embedding/1", List.of(model.digest(), producer.runtime().name(), producer.name(),
                 producer.modelDigest(), producer.version(), producer.probeDigest()));
+    }
+
+    /** Identity of the picture vectors: the model and the picture producer. Saved picture vectors are keyed by it. */
+    public String picturesDigest() {
+        if (pictures == null) throw new IllegalStateException("no picture vectors");
+        var p = pictures.producer();
+        return ContentHashes.digest("embedding-pictures/1", List.of(model.digest(), p.runtime().name(), p.name(),
+                p.modelDigest(), p.version(), p.probeDigest()));
     }
 
     private static void hash(String value) {

@@ -43,7 +43,12 @@ public final class VectorCache implements AutoCloseable {
         } catch (IOException e) { throw new UncheckedIOException("VECTOR_CACHE_UNAVAILABLE", e); }
     }
 
-    static Path file(Path out, EmbeddingFingerprint fingerprint) { return out.resolve(DIRECTORY).resolve(fingerprint.digest()).resolve(FILE); }
+    /** Text vectors stay keyed by the text identity, so adding picture vectors never moves them. */
+    static Path file(Path out, EmbeddingFingerprint fingerprint) { return out.resolve(DIRECTORY).resolve(fingerprint.textDigest()).resolve(FILE); }
+
+    static Path picturesFile(Path out, EmbeddingFingerprint fingerprint) {
+        return out.resolve(DIRECTORY).resolve(fingerprint.picturesDigest()).resolve(FILE);
+    }
 
     /** Opens for appending; the caller holds the output writer lock. */
     public static VectorCache writer(Path out, EmbeddingFingerprint fingerprint) {
@@ -54,6 +59,18 @@ public final class VectorCache implements AutoCloseable {
     public static VectorCache reader(Path out, EmbeddingFingerprint fingerprint) {
         Path file = file(out, fingerprint);
         if (!Files.isRegularFile(file)) throw new IllegalStateException("no saved vectors for this embedding model");
+        return new VectorCache(file, fingerprint.model().dimension(), false);
+    }
+
+    /** Opens the picture vectors of {@code fingerprint}'s picture model for appending. */
+    public static VectorCache picturesWriter(Path out, EmbeddingFingerprint fingerprint) {
+        return new VectorCache(picturesFile(out, fingerprint), fingerprint.model().dimension(), true);
+    }
+
+    /** Opens saved picture vectors for reading. */
+    public static VectorCache picturesReader(Path out, EmbeddingFingerprint fingerprint) {
+        Path file = picturesFile(out, fingerprint);
+        if (!Files.isRegularFile(file)) throw new IllegalStateException("no saved picture vectors for this picture model");
         return new VectorCache(file, fingerprint.model().dimension(), false);
     }
 

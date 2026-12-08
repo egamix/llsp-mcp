@@ -121,6 +121,57 @@
           "type": "number",
           "minimum": 0.999,
           "maximum": 1
+        },
+        "pictures": {
+          "description": "Story 4.7: the multimodal model that made the picture vectors. Its text vectors match the in-app model on the probe texts. Absent for a build without picture vectors.",
+          "type": "object",
+          "properties": {
+            "producer": {
+              "type": "object",
+              "properties": {
+                "runtime": {
+                  "enum": [
+                    "ONNX",
+                    "OLLAMA"
+                  ]
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "modelDigest": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "version": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "probeDigest": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              },
+              "required": [
+                "runtime",
+                "name",
+                "modelDigest",
+                "version",
+                "probeDigest"
+              ],
+              "additionalProperties": false
+            },
+            "probeCosine": {
+              "type": "number",
+              "minimum": 0.999,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "producer",
+            "probeCosine"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [

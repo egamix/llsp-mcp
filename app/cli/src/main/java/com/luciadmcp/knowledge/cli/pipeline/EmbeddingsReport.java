@@ -15,17 +15,26 @@ import java.util.Optional;
 
 /** The ingestion report's {@code embeddings} section, kept in staging so a resumed run reports it too. */
 record EmbeddingsReport(String fingerprint, String runtime, String model, String version, double probeCosine,
-        long recordsEmbedded, Map<String, Long> recordsSkipped, long passages) {
+        long recordsEmbedded, Map<String, Long> recordsSkipped, long passages,
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) Pictures pictures) {
     private static final String FILE = "embeddings-report.json";
 
-    static EmbeddingsReport of(EmbeddingFingerprint fingerprint, SavedVectors.Coverage coverage) {
+    /** Story 4.7: the picture model and how many picture passages and distinct files have vectors; absent without pictures. */
+    record Pictures(String model, String version, double probeCosine, long passages, long files) { }
+
+    static EmbeddingsReport of(EmbeddingFingerprint fingerprint, SavedVectors.Coverage coverage) { return of(fingerprint, coverage, null); }
+
+    static EmbeddingsReport of(EmbeddingFingerprint fingerprint, SavedVectors.Coverage coverage, SavedVectors.PictureCoverage pictures) {
         var producer = fingerprint.producer();
+        var p = fingerprint.pictures();
+        var picturesReport = p == null || pictures == null ? null
+                : new Pictures(p.producer().name(), p.producer().version(), p.probeCosine(), pictures.passages(), pictures.files());
         return new EmbeddingsReport(fingerprint.digest(), producer.runtime().name(), producer.name(), producer.version(), fingerprint.probeCosine(),
                 coverage.embedded(), new java.util.TreeMap<>(Map.of(
                         "signatureOnly", coverage.skipped().get(EmbeddingPassage.Skip.SIGNATURE_ONLY),
                         "navigation", coverage.skipped().get(EmbeddingPassage.Skip.NAVIGATION),
                         "empty", coverage.skipped().get(EmbeddingPassage.Skip.EMPTY))),
-                coverage.passages());
+                coverage.passages(), picturesReport);
     }
 
     void write(BuildContext context) {
