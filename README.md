@@ -36,6 +36,61 @@ The skill guides your agent to:
 
 You get a code change, evidence behind the important choices, and the build/test results. You stay in your coding assistant.
 
+## 📚 What's inside
+
+The development index for LuciadLightspeed 2024.0.07 holds:
+
+| Source | Loaded |
+|---|---|
+| Javadoc | 118,012 API records: every class, method, field and overload with its signature, plus 858 narrative pages |
+| Java samples | 17,663 records from all 2,028 sample files, grouped into the applications they belong to |
+| Developer articles | All 929 HTML articles, as 2,095 sections |
+| Sample descriptions | 218 official sample cards, linked to their Java entry points |
+| Training material | The Lightspeed and Lucy training PDFs and slide decks, speaker notes included, as 424 sections that cite their page or slide |
+| Explanations | 224 approved explanations, such as what each sample application does and how, every claim tied to cited lines |
+
+Everything stays on your machine or your team's server: ingestion and search send nothing outside it.
+
+## 🔍 What it does that reading files can't
+
+**Search by meaning and by name at once.** Every query runs keyword search and vector search
+together. "Labelling data" finds the labelling guide even though the guide never uses that phrase,
+and an exact class name such as `TLspLabelPainter` still comes first.
+
+**Checks names before the compiler does.** `check_symbols` takes the classes, methods and overloads
+the agent is about to write and answers `EXACT`, `AMBIGUOUS` or `UNKNOWN_IN_SCOPE`. It gives the
+package to import and finds inherited members. With it, Sonnet runs that followed the skill went from
+2–3 compile attempts to 1.
+
+**Follows the code, not just the text.** Ingestion records which classes each sample constructs and
+calls, which APIs each explanation covers, and which sample each explanation describes. The top search
+hits come with up to six linked records each, so the agent goes from a guide section to the API and to a sample
+that uses it in one step.
+
+**Explanations with receipts.** Model-written explanations are only published after a check
+confirms that every cited line exists and every API name is real. Each one shows who approved it:
+a person, or the automatic check. Unsupported claims are withheld, not published.
+
+**Says what it doesn't know.** Every answer names the build that produced it and whether the
+evidence is complete. An empty result says why: no match, unknown in this SDK, or incomplete docs.
+
+**Training material becomes searchable.** PDF and PowerPoint training decks are converted to text
+before ingestion, so slide content and speaker notes are searched like any other guide.
+
+### Six read-only tools
+
+| Tool | What the agent uses it for |
+|---|---|
+| `search_knowledge` | Find docs, samples, guides and explanations for a task |
+| `resolve_symbol` | Turn a name into the exact API record |
+| `get_record` | Read a record in full, with its source and citations |
+| `get_relationships` | Walk the links: who uses this class, what this sample calls |
+| `check_symbols` | Check a list of names before compiling |
+| `index_status` | See which SDK build is served and how complete it is |
+
+**Coming next:** pictures searchable by what they show (diagrams, screenshots, rendered maps), and
+topic groups that join the docs, samples, training and pictures about one idea.
+
 ## ✨ Why Luciad Knowledge?
 
 | | What it means for you |
