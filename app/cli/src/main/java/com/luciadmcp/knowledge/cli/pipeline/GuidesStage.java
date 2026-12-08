@@ -33,7 +33,7 @@ public final class GuidesStage implements Stage {
     private final Function<BuildContext, RelationshipStore> relationships;
     private final GuideExtractor extractor = new GuideExtractor();
 
-    private record Stored(Path file, String path, List<GuideSection> sections, long failed, List<String> warnings) {}
+    private record Stored(Path file, String path, List<GuideSection> sections, long failed, List<String> warnings, GuidesReport.Pictures pictures) {}
 
     public GuidesStage(Path guides, Function<BuildContext, DocumentationStore> store,
             Function<BuildContext, List<StoredCatalogRecord>> catalog, Function<BuildContext, RelationshipStore> relationships) {
@@ -82,15 +82,18 @@ public final class GuidesStage implements Stage {
 
     private List<Stored> store(BuildContext context, List<Path> selected, Consumer<StageFailure> failures) {
         var out = new ArrayList<Stored>();
+        var pictureFiles = new GuidePictureFiles(guides);
         try (var documentation = store.apply(context)) {
             for (Path file : selected) {
                 String relative = SourceAdmission.relative(guides, file);
                 var kept = new ArrayList<GuideSection>();
                 long failed = 0;
                 var warnings = new ArrayList<String>();
+                var pictures = GuidesReport.Pictures.NONE;
                 try {
-                    var result = extractor.extract(context.sdkVersion(), relative, SourceAdmission.read(file));
+                    var result = extractor.extract(context.sdkVersion(), relative, SourceAdmission.read(file), pictureFiles);
                     warnings.addAll(result.warnings());
+                    var counts = result.pictures();
                     for (String failure : result.failures()) {
                         failed++;
                         failures.accept(StageFailure.ofFile(PipelineStage.EXAMPLES_WORKFLOWS, FailureSeverity.RECOVERABLE, file, failure));
@@ -102,12 +105,15 @@ public final class GuidesStage implements Stage {
                                     relative + ": guide identity clash for section " + section.payload().sections().getFirst().title()));
                         } else kept.add(section);
                     }
+                    long stored = kept.stream().flatMap(s -> s.payload().sections().stream()).flatMap(s -> s.blocks().stream())
+                            .filter(b -> b.picture().isPresent()).count();
+                    pictures = new GuidesReport.Pictures(counts.found(), stored, counts.outsideContent(), counts.icons(), counts.unresolved());
                 } catch (IOException | RuntimeException e) {
                     failed++;
                     failures.accept(StageFailure.ofFile(PipelineStage.EXAMPLES_WORKFLOWS, FailureSeverity.RECOVERABLE, file,
                             relative + ": guide not stored: " + e.getMessage()));
                 }
-                out.add(new Stored(file, relative, kept, failed, warnings));
+                out.add(new Stored(file, relative, kept, failed, warnings, pictures));
             }
         }
         return out;
@@ -140,7 +146,8 @@ public final class GuidesStage implements Stage {
                 entries.add(new GuidesReport.FileEntry(file.path(), status, file.sections().size(), file.failed(),
                         counts[ReferenceResolution.Status.EXACT.ordinal()], counts[ReferenceResolution.Status.AMBIGUOUS.ordinal()],
                         counts[ReferenceResolution.Status.UNRESOLVED.ordinal()], file.warnings(),file.sections().isEmpty()?"guide":file.sections().getFirst().record().sourceKind().orElseThrow(),
-                        file.sections().isEmpty()?null:file.sections().getFirst().record().locator().original().map(com.luciadmcp.knowledge.domain.SourceLocator.OriginalDocument::relativePath).orElse(null)));
+                        file.sections().isEmpty()?null:file.sections().getFirst().record().locator().original().map(com.luciadmcp.knowledge.domain.SourceLocator.OriginalDocument::relativePath).orElse(null),
+                        file.pictures()));
             }
         }
         return entries;

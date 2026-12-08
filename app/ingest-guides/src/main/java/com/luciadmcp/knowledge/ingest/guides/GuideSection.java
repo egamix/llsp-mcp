@@ -22,9 +22,27 @@ public record GuideSection(KnowledgeRecord record, DocumentationPayload payload,
     /** Payload section id; there is exactly one section per guide record. */
     public static final String SECTION_ID = "guide";
 
-    /** Everything one guide file produced: stored-ready sections, failures (sections lost) and warnings. */
-    public record Result(List<GuideSection> sections, List<String> failures, List<String> warnings) {
+    /**
+     * Everything one guide file produced: stored-ready sections, failures (sections lost), warnings and the
+     * pictures the file shows that were not stored (Story 3.13).
+     */
+    public record Result(List<GuideSection> sections, List<String> failures, List<String> warnings, PictureCounts pictures) {
+        public Result(List<GuideSection> sections, List<String> failures, List<String> warnings) { this(sections, failures, warnings, PictureCounts.NONE); }
         public Result { sections = List.copyOf(sections); failures = List.copyOf(failures); warnings = List.copyOf(warnings); }
+
+        /** Picture blocks in the stored-ready sections. */
+        public long picturesStored() {
+            return sections.stream().flatMap(s -> s.payload().sections().stream()).flatMap(s -> s.blocks().stream())
+                    .filter(b -> b.picture().isPresent()).count();
+        }
+    }
+
+    /**
+     * Pictures in one file: all {@code <img>} found, those outside the page content (logos, navigation, the
+     * samples page's featured cards), icons by size, and those whose file could not be read.
+     */
+    public record PictureCounts(long found, long outsideContent, long icons, long unresolved) {
+        public static final PictureCounts NONE = new PictureCounts(0, 0, 0, 0);
     }
 
     /**
