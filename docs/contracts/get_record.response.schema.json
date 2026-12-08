@@ -94,7 +94,8 @@
                                       "CODE",
                                       "TABLE",
                                       "LIST",
-                                      "NOTE"
+                                      "NOTE",
+                                      "PICTURE"
                                     ]
                                   },
                                   "label": {
@@ -182,6 +183,52 @@
                                   },
                                   "ordered": {
                                     "type": "boolean"
+                                  },
+                                  "picture": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "relativePath": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 2048
+                                          },
+                                          "sha256": {
+                                            "type": "string",
+                                            "pattern": "^[0-9a-f]{64}$"
+                                          },
+                                          "mediaType": {
+                                            "type": "string",
+                                            "pattern": "^image/[a-z0-9.+-]+$"
+                                          },
+                                          "width": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "height": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "alt": {
+                                            "type": "string",
+                                            "maxLength": 2048
+                                          }
+                                        },
+                                        "required": [
+                                          "relativePath",
+                                          "sha256",
+                                          "mediaType",
+                                          "width",
+                                          "height",
+                                          "alt"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -191,7 +238,8 @@
                                   "links",
                                   "table",
                                   "items",
-                                  "ordered"
+                                  "ordered",
+                                  "picture"
                                 ],
                                 "additionalProperties": false
                               },

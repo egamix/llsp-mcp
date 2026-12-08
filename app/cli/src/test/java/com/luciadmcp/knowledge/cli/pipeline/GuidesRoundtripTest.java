@@ -244,6 +244,49 @@ class GuidesRoundtripTest {
         }
     }
 
+    private static void png(Path file, int width, int height) {
+        try {
+            Files.createDirectories(file.getParent());
+            javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(width, height, java.awt.image.BufferedImage.TYPE_INT_RGB), "png", file.toFile());
+        } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
+    }
+
+    /** Story 3.13: a stored article picture is listed, with its file hash, when its section is fetched. */
+    @Test void articlePicturesAreStoredFetchedAndCounted() throws Exception {
+        var result = ingest(temp.resolve("input"), g -> {
+            write(g.resolve("guides-allowlist.txt"), "articles/**/*.html\n");
+            write(g.resolve("articles/guide/pictures.html"), """
+                    <html><body><div class="navbar"><img src="../img/logo.png" alt="Hexagon"></div><div id="content">
+                    <div class="sect1"><h2 id="_map">The map</h2><div class="sectionbody">
+                    <div class="paragraph"><p>Press <span class="image"><img src="images/icon.png" alt="open icon"></span> to open.</p></div>
+                    <div class="imageblock"><div class="content"><img src="images/map.png" alt="map view"></div><div class="title">Figure 1. Labels on a map</div></div>
+                    </div></div></div></body></html>
+                    """);
+            png(g.resolve("articles/img/logo.png"), 120, 40);
+            png(g.resolve("articles/guide/images/icon.png"), 16, 16);
+            png(g.resolve("articles/guide/images/map.png"), 320, 200);
+        });
+        assertFalse(result.aborted(), result.failures().toString());
+        assertEquals(List.of(), result.failures());
+        String report = report(result, temp.resolve("input/out"));
+        assertTrue(report.contains("\"pictures\":{\"found\":3,\"stored\":1,\"outsideContent\":1,\"icons\":1,\"unresolved\":0}"), report);
+
+        int port;
+        try (var socket = new java.net.ServerSocket(0)) { port = socket.getLocalPort(); }
+        var config = new ApplicationConfig(temp.resolve("index"), "synthetic", port, false);
+        var repo = new BundleRepository(config);
+        try (var writer = BundleRepository.writer(config.indexRoot())) { repo.publish(result); repo.activate("1", result.manifest().buildId()); }
+        String hash = com.luciadmcp.knowledge.domain.ContentHashes.sourceHash(Files.readAllBytes(temp.resolve("input/guides/articles/guide/images/map.png")));
+        try (var service = new BundleRepository.Serving(repo); var lease = service.lease()) {
+            String id = com.luciadmcp.knowledge.domain.KnowledgeRecord.guideId("1", "articles/guide/pictures.html", "_map");
+            String json = Wire.JSON.valueToTree(call(lease, "get_record", request("recordIds", List.of(id), "includeContent", true))).toString();
+            assertTrue(json.contains("\"kind\":\"PICTURE\",\"label\":\"picture\",\"text\":\"Figure 1. Labels on a map\""), json);
+            assertTrue(json.contains("\"picture\":{\"relativePath\":\"articles/guide/images/map.png\",\"sha256\":\"" + hash
+                    + "\",\"mediaType\":\"image/png\",\"width\":320,\"height\":200,\"alt\":\"map view\"}"), json);
+            assertFalse(json.contains("icon.png") || json.contains("logo.png"), json);
+        }
+    }
+
     private static Map<String, Object> call(BundleRepository.Serving.Lease lease, String tool, Map<String, Object> request) {
         var body = lease.tools().call(tool, request);
         Wire.validate(tool + ".response", body);

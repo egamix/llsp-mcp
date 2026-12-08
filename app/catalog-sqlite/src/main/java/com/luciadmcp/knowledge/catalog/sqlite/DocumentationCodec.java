@@ -53,6 +53,7 @@ final class DocumentationCodec {
         List<DocumentationPayload.Block> blocks=new ArrayList<>();
         for(int i=0;i<count;i++) {
             Optional<DocumentationPayload.Table> table=Optional.empty();
+            Optional<DocumentationPayload.Picture> picture=Optional.empty();
             String marker=c.next();
             if(marker.equals("table")) {
                 int width=c.count(65536); List<String> headers=c.strings(width);
@@ -60,13 +61,15 @@ final class DocumentationCodec {
                 if ((long)width*rows>65536) throw new IllegalArgumentException("CORRUPT_CONTENT");
                 for(int r=0;r<rows;r++) values.add(c.strings(width));
                 table=Optional.of(new DocumentationPayload.Table(headers,values));
+            } else if(marker.equals("picture")) {
+                picture=Optional.of(DocumentationPayload.Picture.fromFields(c.strings(6)));
             } else if(!marker.equals("absent")) throw new IllegalArgumentException("CORRUPT_CONTENT");
             String bool=c.next(); if(!bool.equals("true")&&!bool.equals("false")) throw new IllegalArgumentException("CORRUPT_CONTENT");
             boolean ordered=Boolean.parseBoolean(bool); var items=c.items(0);
             var kind=DocumentationPayload.BlockKind.valueOf(c.next()); String label=c.next(),text=c.next();
             int links=c.count(65536); List<DocumentationPayload.Link> refs=new ArrayList<>();
             for(int l=0;l<links;l++) refs.add(new DocumentationPayload.Link(c.next(),c.next(),c.next(),c.locator()));
-            blocks.add(new DocumentationPayload.Block(kind,label,text,refs,table,items,ordered));
+            blocks.add(new DocumentationPayload.Block(kind,label,text,refs,table,items,ordered,picture));
         }
         Optional<DocumentationPayload.Citation> citation=Optional.empty();
         if(c.index<c.fields.size()) {

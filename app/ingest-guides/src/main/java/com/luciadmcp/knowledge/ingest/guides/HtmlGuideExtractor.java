@@ -29,7 +29,14 @@ public final class HtmlGuideExtractor {
     private record Unit(Element heading, List<Element> contents, Element sect1) {}
 
     public GuideSection.Result extract(String sdk, String relativePath, String html, byte[] bytes) {
+        return extract(sdk, relativePath, html, bytes, PictureFiles.NONE);
+    }
+
+    /** Story 3.13: as {@link #extract(String, String, String, byte[])}, keeping the pictures {@code files} can read. */
+    public GuideSection.Result extract(String sdk, String relativePath, String html, byte[] bytes, PictureFiles files) {
         Document doc = Jsoup.parse(html);
+        List<Element> images = List.copyOf(doc.select("img"));
+        var pictures = files == PictureFiles.NONE ? null : new Pictures(files, relativePath);
         doc.select("script,style,noscript,nav,footer,link,meta,#toc,.toc,#toctitle,.subcategories,.breadcrumb,.alert.hidden,[hidden],a.anchor").remove();
         String title = title(doc, relativePath);
         Element root = Optional.ofNullable(doc.getElementById("content")).or(() -> Optional.ofNullable(doc.selectFirst("[role=main]")))
@@ -39,10 +46,11 @@ public final class HtmlGuideExtractor {
         var failures = new ArrayList<String>();
         var warnings = new ArrayList<String>();
         var keys = new HashMap<String, Integer>();
+        var pictureCounts = pictures == null ? GuideSection.PictureCounts.NONE : pictures.count(images, root, warnings, relativePath);
         var units = units(root);
         for (Unit unit : units) {
             if (unit.heading() == null) {
-                var blocks = blocks(unit.contents());
+                var blocks = blocks(unit.contents(), pictures);
                 if (blocks.isEmpty()) continue;
                 emit(sdk, relativePath, "", title, Optional.empty(), title, blocks, unit.contents(), sourceHash, sections, failures);
                 continue;
@@ -50,7 +58,7 @@ public final class HtmlGuideExtractor {
             String heading = unit.heading().text().strip();
             String key = key(unit.heading(), heading, keys);
             Optional<String> anchor = id(unit.heading());
-            var blocks = blocks(unit.contents());
+            var blocks = blocks(unit.contents(), pictures);
             if (blocks.isEmpty()) { warnings.add(relativePath + ": section '" + heading + "' has no content"); continue; }
             String sectionTitle = title + TITLE_SEPARATOR + heading;
             try {
@@ -62,7 +70,7 @@ public final class HtmlGuideExtractor {
                 }
                 // Oversized sect1: its introduction and each sect2 become their own records.
                 for (Unit part : split(unit)) {
-                    var partBlocks = blocks(part.contents());
+                    var partBlocks = blocks(part.contents(), pictures);
                     if (partBlocks.isEmpty()) continue;
                     if (part.heading() == unit.heading()) {
                         emit(sdk, relativePath, key, sectionTitle, anchor, heading, partBlocks, part.contents(), sourceHash, sections, failures);
@@ -75,7 +83,7 @@ public final class HtmlGuideExtractor {
             }
         }
         if (sections.isEmpty() && failures.isEmpty()) warnings.add(relativePath + ": no guide content found");
-        return new GuideSection.Result(sections, failures, warnings);
+        return new GuideSection.Result(sections, failures, warnings, pictureCounts);
     }
 
     private static void emit(String sdk, String path, String key, String title, Optional<String> anchor, String heading,
@@ -178,36 +186,53 @@ public final class HtmlGuideExtractor {
         return NameMention.distinct(out);
     }
 
-    static List<DocumentationPayload.Block> blocks(List<Element> contents) {
+    /** Blocks without pictures. */
+    static List<DocumentationPayload.Block> blocks(List<Element> contents) { return blocks(contents, null); }
+
+    /** Blocks with the pictures {@code pictures} keeps, each where it appears; none when {@code pictures} is null. */
+    static List<DocumentationPayload.Block> blocks(List<Element> contents, Pictures pictures) {
         var out = new ArrayList<DocumentationPayload.Block>();
-        for (Element e : contents) block(e, out, 0);
+        Pictures pics = pictures == null ? null : pictures.walk();
+        for (Element e : contents) block(e, out, 0, pics);
         return out;
     }
 
-    private static void block(Element e, List<DocumentationPayload.Block> out, int depth) {
+    /** One element's blocks, then its pictures not yet placed by a nested element (inline pictures follow their text). */
+    private static void block(Element e, List<DocumentationPayload.Block> out, int depth, Pictures pics) {
+        dispatch(e, out, depth, pics);
+        if (pics != null) pics.emit(e, "", out);
+    }
+
+    private static void dispatch(Element e, List<DocumentationPayload.Block> out, int depth, Pictures pics) {
         if (depth > 64) { text(e, out); return; }
         String tag = e.tagName();
         if (e.hasClass("paragraph")) { paragraphs(e, out); return; }
         if (e.hasClass("ulist") || e.hasClass("olist") || e.hasClass("colist")) {
             caption(e, out);
             Element list = e.selectFirst("> ul, > ol");
-            if (list != null) list(list, out, depth); else if (e.selectFirst("table") != null) table(e.selectFirst("table"), out); else text(e, out);
+            if (list != null) list(list, out, depth, pics); else if (e.selectFirst("table") != null) table(e.selectFirst("table"), out); else text(e, out);
             return;
         }
-        if (e.hasClass("dlist") || tag.equals("dl")) { caption(e, out); definitions(tag.equals("dl") ? e : e.selectFirst("dl"), e, out, depth); return; }
+        if (e.hasClass("dlist") || tag.equals("dl")) { caption(e, out); definitions(tag.equals("dl") ? e : e.selectFirst("dl"), e, out, depth, pics); return; }
         if (e.hasClass("listingblock") || e.hasClass("literalblock") || tag.equals("pre")) { listing(e, out); return; }
-        if (e.className().startsWith("admonitionblock")) { admonition(e, out, depth); return; }
+        if (e.className().startsWith("admonitionblock")) { admonition(e, out, depth, pics); return; }
         if (e.hasClass("tableblock") && tag.equals("table") || tag.equals("table")) { table(e, out); return; }
-        if (e.hasClass("imageblock")) { caption(e, out); return; }
+        if (e.hasClass("imageblock")) {
+            int before = out.size();
+            Element title = e.selectFirst("> .title");
+            if (pics != null) pics.emit(e, title == null ? "" : title.text().strip(), out);
+            if (out.size() == before) caption(e, out); // no stored picture: keep the caption text as before
+            return;
+        }
         if (tag.matches("h[1-6]")) { if (!e.text().isBlank()) out.add(GuideSection.paragraph("heading", e.text().strip())); return; }
-        if (tag.equals("ul") || tag.equals("ol")) { list(e, out, depth); return; }
+        if (tag.equals("ul") || tag.equals("ol")) { list(e, out, depth, pics); return; }
         if (tag.equals("p")) { if (!e.text().isBlank()) out.add(GuideSection.paragraph("text", e.text().strip())); return; }
         if (e.hasClass("title") && tag.equals("div")) { if (!e.text().isBlank()) out.add(GuideSection.paragraph("caption", e.text().strip())); return; }
         if (e.children().isEmpty()) { text(e, out); return; }
         // Containers (sectionbody, sect2-5, openblock, exampleblock, quoteblock, sidebarblock, wrappers): their
         // children in order, plus any loose text directly inside them.
         if (!e.ownText().isBlank()) out.add(GuideSection.paragraph("text", e.ownText().strip()));
-        for (Element child : e.children()) block(child, out, depth + 1);
+        for (Element child : e.children()) block(child, out, depth + 1, pics);
     }
 
     private static void text(Element e, List<DocumentationPayload.Block> out) {
@@ -243,13 +268,13 @@ public final class HtmlGuideExtractor {
     /** Block content that keeps its own block when it sits inside a list item or definition. */
     private static final String ITEM_BLOCKS = NOTE_BLOCKS + ", .dlist, dl, ul, ol";
 
-    private static void admonition(Element e, List<DocumentationPayload.Block> out, int depth) {
+    private static void admonition(Element e, List<DocumentationPayload.Block> out, int depth, Pictures pics) {
         String kind = "note";
         for (String c : e.classNames()) if (!c.equals("admonitionblock")) { kind = c.toLowerCase(Locale.ROOT); break; }
         Element content = Optional.ofNullable(e.selectFirst("td.content")).orElse(e);
         String text = prose(content, NOTE_BLOCKS);
         if (!text.isEmpty()) out.add(GuideSection.note(kind, text));
-        nested(content, NOTE_BLOCKS, Set.of(), null, out, 0, depth);
+        nested(content, NOTE_BLOCKS, Set.of(), null, out, 0, depth, pics);
     }
 
     /**
@@ -257,12 +282,12 @@ public final class HtmlGuideExtractor {
      * tables, notes and deeper lists inside an item become their own blocks right after the list part that
      * ends with that item, so a numbered step's code listing stays a code block.
      */
-    private static void list(Element list, List<DocumentationPayload.Block> out, int depth) {
+    private static void list(Element list, List<DocumentationPayload.Block> out, int depth, Pictures pics) {
         boolean ordered = list.tagName().equals("ol");
         var items = new ArrayList<DocumentationPayload.ListItem>();
         for (Element li : list.select("> li")) {
             var pending = new ArrayList<DocumentationPayload.Block>();
-            items.add(item(li, 0, pending, depth));
+            items.add(item(li, 0, pending, depth, pics));
             if (!pending.isEmpty()) {
                 out.add(GuideSection.list(items, ordered));
                 items = new ArrayList<>();
@@ -272,11 +297,11 @@ public final class HtmlGuideExtractor {
         if (!items.isEmpty()) out.add(GuideSection.list(items, ordered));
     }
 
-    private static DocumentationPayload.ListItem item(Element li, int level, List<DocumentationPayload.Block> pending, int depth) {
+    private static DocumentationPayload.ListItem item(Element li, int level, List<DocumentationPayload.Block> pending, int depth, Pictures pics) {
         Set<Element> structural = Collections.newSetFromMap(new IdentityHashMap<>());
         structural.addAll(li.select("> ul, > ol, > div > ul, > div > ol"));
         var children = new ArrayList<DocumentationPayload.ListItem>();
-        nested(li, ITEM_BLOCKS, structural, children, pending, level, depth);
+        nested(li, ITEM_BLOCKS, structural, children, pending, level, depth, pics);
         return new DocumentationPayload.ListItem(prose(li, ITEM_BLOCKS), children);
     }
 
@@ -285,14 +310,14 @@ public final class HtmlGuideExtractor {
      * elements matching {@code blocks} go through {@link #block}; the rest is prose, taken by {@link #prose}.
      */
     private static void nested(Element node, String blocks, Set<Element> structural, List<DocumentationPayload.ListItem> children,
-            List<DocumentationPayload.Block> out, int level, int depth) {
+            List<DocumentationPayload.Block> out, int level, int depth, Pictures pics) {
         for (Element c : node.children()) {
             if (structural.contains(c)) {
-                if (level < 30) for (Element li : c.select("> li")) children.add(item(li, level + 1, out, depth));
+                if (level < 30) for (Element li : c.select("> li")) children.add(item(li, level + 1, out, depth, pics));
             } else if (c.is(blocks)) {
-                block(c, out, depth + 1);
+                block(c, out, depth + 1, pics);
             } else {
-                nested(c, blocks, structural, children, out, level, depth);
+                nested(c, blocks, structural, children, out, level, depth, pics);
             }
         }
     }
@@ -304,7 +329,7 @@ public final class HtmlGuideExtractor {
         return copy.text().strip();
     }
 
-    private static void definitions(Element dl, Element wrapper, List<DocumentationPayload.Block> out, int depth) {
+    private static void definitions(Element dl, Element wrapper, List<DocumentationPayload.Block> out, int depth, Pictures pics) {
         if (dl == null) { text(wrapper, out); return; }
         var items = new ArrayList<DocumentationPayload.ListItem>();
         var pending = new ArrayList<DocumentationPayload.Block>();
@@ -317,7 +342,7 @@ public final class HtmlGuideExtractor {
                 String d = prose(c, ITEM_BLOCKS);
                 items.add(new DocumentationPayload.ListItem(term == null ? d : d.isEmpty() ? term : term + ": " + d, List.of()));
                 term = null;
-                nested(c, ITEM_BLOCKS, Set.of(), null, pending, 0, depth);
+                nested(c, ITEM_BLOCKS, Set.of(), null, pending, 0, depth, pics);
                 if (!pending.isEmpty()) {
                     out.add(GuideSection.list(items, false));
                     items = new ArrayList<>();

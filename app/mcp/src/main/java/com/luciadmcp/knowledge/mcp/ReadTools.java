@@ -636,9 +636,14 @@ public final class ReadTools {
         "lines",l.lines().map(v->map("first",v.first(),"last",v.last())).orElse(null),"section",l.section().orElse(null),"original",l.original().map(o->map("sourceKind",o.sourceKind(),"relativePath",o.relativePath(),"sourceSha256",o.sourceSha256(),"converter",o.converter(),"worker",o.worker(),"models",o.models(),"notesBaseline",o.notesBaseline().orElse(null),"notesBaselineSha256",o.notesBaselineSha256().orElse(null),"range",map("first",o.range().first(),"last",o.range().last()))).orElse(null)); }
     public static Map<String,Object> section(DocumentationPayload.Section s) { var result=map("id",s.id(),"title",s.title(),"locator",locator(s.locator()),"blocks",s.blocks().stream().map(b->map(
         "kind",b.kind().name(),"label",b.label(),"text",b.text(),"links",b.links().stream().map(l->map("label",l.label(),"originalTarget",l.originalTarget(),"sdkVersion",l.sdkVersion(),"locator",locator(l.locator()))).toList(),
-        "table",b.table().map(t->map("headers",t.headers(),"rows",t.rows())).orElse(null),"items",b.items().stream().map(ReadTools::listItem).toList(),"ordered",b.ordered())).toList());
+        "table",b.table().map(t->map("headers",t.headers(),"rows",t.rows())).orElse(null),"items",b.items().stream().map(ReadTools::listItem).toList(),"ordered",b.ordered(),
+        "picture",b.picture().map(ReadTools::picture).orElse(null))).toList());
         s.citation().ifPresent(c -> result.put("sourceEvidence",sourceEvidence(c)));
         return result;
+    }
+    /** Story 3.13: the picture file, cited by its path under the source root and its file hash. */
+    private static Map<String,Object> picture(DocumentationPayload.Picture p) {
+        return map("relativePath",p.relativePath(),"sha256",p.sha256(),"mediaType",p.mediaType(),"width",p.width(),"height",p.height(),"alt",p.alt());
     }
     private static Map<String,Object> listItem(DocumentationPayload.ListItem i) { return map("text",i.text(),"children",i.children().stream().map(ReadTools::listItem).toList()); }
     private Map<String,Object> envelope(String name,Map<String,Object> q,String proof,Object data) {

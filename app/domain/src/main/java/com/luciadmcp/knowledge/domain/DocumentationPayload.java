@@ -8,7 +8,28 @@ public record DocumentationPayload(String recordId, String sourceHash, List<Sect
 
     public static final int MAX_SECTIONS = 256, MAX_BLOCKS = 4096, MAX_BYTES = 1_048_576;
 
-    public enum BlockKind { PARAGRAPH, CODE, TABLE, LIST, NOTE }
+    public enum BlockKind { PARAGRAPH, CODE, TABLE, LIST, NOTE, PICTURE }
+
+    /**
+     * Story 3.13: a picture file the section shows. {@code relativePath} is {@code /}-separated and relative to
+     * the source root, {@code sha256} hashes the file bytes, width and height are pixels (0 when unknown) and
+     * {@code alt} is the source's alternative text. The block text holds the caption, or the alt text without one.
+     */
+    public record Picture(String relativePath, String sha256, String mediaType, int width, int height, String alt) {
+        public Picture {
+            if (relativePath == null || relativePath.isBlank() || relativePath.startsWith("/") || relativePath.contains("\\")
+                    || java.util.Arrays.asList(relativePath.split("/", -1)).contains(".."))
+                throw new IllegalArgumentException("invalid picture path");
+            if (sha256 == null || !sha256.matches("[0-9a-f]{64}")) throw new IllegalArgumentException("invalid picture hash");
+            if (mediaType == null || !mediaType.matches("image/[a-z0-9.+-]+")) throw new IllegalArgumentException("invalid picture media type");
+            if (width < 0 || height < 0 || alt == null) throw new IllegalArgumentException("invalid picture fields");
+        }
+        public List<String> fields() { return List.of(relativePath, sha256, mediaType, Integer.toString(width), Integer.toString(height), alt); }
+        public static Picture fromFields(List<String> f) {
+            if (f.size() != 6) throw new IllegalArgumentException("CORRUPT_CONTENT");
+            return new Picture(f.get(0), f.get(1), f.get(2), Integer.parseInt(f.get(3)), Integer.parseInt(f.get(4)), f.get(5));
+        }
+    }
 
     public record Link(String label, String originalTarget, String sdkVersion, SourceLocator locator) {
 
@@ -30,11 +51,16 @@ public record DocumentationPayload(String recordId, String sourceHash, List<Sect
 
     public record Block(BlockKind kind, String label, String text, List<Link> links,
 
-            java.util.Optional<Table> table, List<ListItem> items, boolean ordered) {
+            java.util.Optional<Table> table, List<ListItem> items, boolean ordered, java.util.Optional<Picture> picture) {
 
         public Block(BlockKind kind,String label,String text,List<Link> links) { this(kind,label,text,links,java.util.Optional.empty(),List.of(),false); }
 
-        public Block { if (kind == null || label == null || text == null || links == null || table == null || items == null) throw new IllegalArgumentException("block fields required"); links = List.copyOf(links); items=List.copyOf(items); if(table.isPresent() && kind!=BlockKind.TABLE || !items.isEmpty() && kind!=BlockKind.LIST) throw new IllegalArgumentException("block structure mismatch"); }
+        public Block(BlockKind kind,String label,String text,List<Link> links,java.util.Optional<Table> table,List<ListItem> items,boolean ordered) { this(kind,label,text,links,table,items,ordered,java.util.Optional.empty()); }
+
+        /** A {@link BlockKind#PICTURE} block; {@code text} is the caption, or the alt text when there is none. */
+        public static Block picture(String label,String text,Picture picture) { return new Block(BlockKind.PICTURE,label,text,List.of(),java.util.Optional.empty(),List.of(),false,java.util.Optional.of(picture)); }
+
+        public Block { if (kind == null || label == null || text == null || links == null || table == null || items == null || picture == null) throw new IllegalArgumentException("block fields required"); links = List.copyOf(links); items=List.copyOf(items); if(table.isPresent() && kind!=BlockKind.TABLE || !items.isEmpty() && kind!=BlockKind.LIST || picture.isPresent() != (kind==BlockKind.PICTURE)) throw new IllegalArgumentException("block structure mismatch"); }
 
     }
 
@@ -116,7 +142,10 @@ public record DocumentationPayload(String recordId, String sourceHash, List<Sect
 
             for (Block b : s.blocks()) {
 
-                fields.add(b.table().isPresent() ? "table" : "absent");
+                // Blocks without a picture keep the original two markers, so payloads stored before 3.13 hash the same.
+                fields.add(b.table().isPresent() ? "table" : b.picture().isPresent() ? "picture" : "absent");
+
+                b.picture().ifPresent(p -> fields.addAll(p.fields()));
 
                 if(b.table().isPresent()) { Table t=b.table().get(); fields.add(Integer.toString(t.headers().size())); fields.addAll(t.headers()); fields.add(Integer.toString(t.rows().size())); for(var row:t.rows()) fields.addAll(row); }
 

@@ -29,9 +29,24 @@ record GuidesReport(String allowlist, int patterns, long filesSkipped, List<File
      * @param exact           names linked to exactly one catalog record
      */
     record FileEntry(String path, String status, long sectionsStored, long sectionsFailed, long exact, long ambiguous, long unresolved,
-            List<String> warnings, String sourceKind, String originalSource) {
+            List<String> warnings, String sourceKind, String originalSource, Pictures pictures) {
         FileEntry(String path,String status,long stored,long failed,long exact,long ambiguous,long unresolved,List<String> warnings) { this(path,status,stored,failed,exact,ambiguous,unresolved,warnings,"guide",null); }
+        FileEntry(String path,String status,long stored,long failed,long exact,long ambiguous,long unresolved,List<String> warnings,String sourceKind,String originalSource) { this(path,status,stored,failed,exact,ambiguous,unresolved,warnings,sourceKind,originalSource,Pictures.NONE); }
         FileEntry { warnings = List.copyOf(warnings); }
+    }
+
+    /**
+     * Story 3.13 picture coverage: every {@code <img>} found, those stored as picture blocks, and those left out
+     * by the general rule: outside the page content (logos, navigation), icons (larger side at most 64 pixels)
+     * and unresolved (file missing, outside the root, not a picture).
+     */
+    record Pictures(long found, long stored, long outsideContent, long icons, long unresolved) {
+        static final Pictures NONE = new Pictures(0, 0, 0, 0, 0);
+        Pictures plus(Pictures o) { return new Pictures(found + o.found, stored + o.stored, outsideContent + o.outsideContent, icons + o.icons, unresolved + o.unresolved); }
+        String toJson() {
+            return "{\"found\":" + found + ",\"stored\":" + stored + ",\"outsideContent\":" + outsideContent
+                    + ",\"icons\":" + icons + ",\"unresolved\":" + unresolved + "}";
+        }
     }
 
     GuidesReport { files = List.copyOf(files); }
@@ -49,7 +64,8 @@ record GuidesReport(String allowlist, int patterns, long filesSkipped, List<File
                 .append(",\"names\":{\"exact\":").append(files.stream().mapToLong(FileEntry::exact).sum())
                 .append(",\"ambiguous\":").append(files.stream().mapToLong(FileEntry::ambiguous).sum())
                 .append(",\"unresolved\":").append(files.stream().mapToLong(FileEntry::unresolved).sum())
-                .append("},\"files\":[");
+                .append("},\"pictures\":").append(files.stream().map(FileEntry::pictures).reduce(Pictures.NONE, Pictures::plus).toJson())
+                .append(",\"files\":[");
         for (int i = 0; i < files.size(); i++) {
             var f = files.get(i);
             if (i > 0) out.append(',');
@@ -57,7 +73,7 @@ record GuidesReport(String allowlist, int patterns, long filesSkipped, List<File
                     .append(",\"sourceKind\":").append(IngestionReport.quote(f.sourceKind())).append(",\"originalSource\":").append(f.originalSource()==null?"null":IngestionReport.quote(f.originalSource()))
                     .append(",\"sectionsStored\":").append(f.sectionsStored()).append(",\"sectionsFailed\":").append(f.sectionsFailed())
                     .append(",\"exact\":").append(f.exact()).append(",\"ambiguous\":").append(f.ambiguous())
-                    .append(",\"unresolved\":").append(f.unresolved()).append(",\"warnings\":[");
+                    .append(",\"unresolved\":").append(f.unresolved()).append(",\"pictures\":").append(f.pictures().toJson()).append(",\"warnings\":[");
             for (int w = 0; w < f.warnings().size(); w++) out.append(w > 0 ? "," : "").append(IngestionReport.quote(f.warnings().get(w)));
             out.append("]}");
         }
