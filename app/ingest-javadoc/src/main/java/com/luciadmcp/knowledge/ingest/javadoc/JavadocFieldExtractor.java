@@ -56,6 +56,16 @@ public final class JavadocFieldExtractor {
     private static final String SIGNATURE = ".member-signature, .memberSignature, pre";
 
     private final JavadocPageClassifier classifier = new JavadocPageClassifier();
+    private final com.luciadmcp.knowledge.domain.PictureFiles pictureFiles;
+    private final com.luciadmcp.knowledge.domain.PictureTally pictureTally;
+
+    public JavadocFieldExtractor() { this(com.luciadmcp.knowledge.domain.PictureFiles.NONE, new com.luciadmcp.knowledge.domain.PictureTally()); }
+
+    /** Keeps the pictures {@code pictureFiles} can read (under the Javadoc root) and counts them in {@code pictureTally}. */
+    public JavadocFieldExtractor(com.luciadmcp.knowledge.domain.PictureFiles pictureFiles, com.luciadmcp.knowledge.domain.PictureTally pictureTally) {
+        this.pictureFiles = pictureFiles;
+        this.pictureTally = pictureTally;
+    }
 
     /**
      * Parses {@code file} from local bytes and extracts its fields. A read failure is non-fatal: it
@@ -104,6 +114,7 @@ public final class JavadocFieldExtractor {
         }
 
         List<String> issues = new ArrayList<>();
+        if (pictureFiles != com.luciadmcp.knowledge.domain.PictureFiles.NONE) pictureTally.found(doc.select("img").size());
 
         // --- Type-level fields ---
         Element scope = doc.selectFirst(TYPE_DESC_SCOPE);
@@ -142,7 +153,7 @@ public final class JavadocFieldExtractor {
                 header.superclass(), header.superInterfaces(), header.implementedInterfaces(), typeSeeAlso,
                 scope == null || firstOwned(scope,".type-signature, .typeSignature, pre") == null ? "" : norm(firstOwned(scope,".type-signature, .typeSignature, pre")),
                 scope == null ? List.of() : parseNotes(scope, relativePath, "type", issues).typeParameters,
-                scope == null ? Optional.empty() : actualAnchor(scope),OwnedDocumentationExtractor.extract(scope,relativePath,issues),
+                scope == null ? Optional.empty() : actualAnchor(scope),OwnedDocumentationExtractor.extract(scope,relativePath,issues,pictureFiles,pictureTally),
                 allInterfaceRefs(doc, scope, relativePath));
         return new ExtractionResult(type, issues);
     }
@@ -223,7 +234,7 @@ public final class JavadocFieldExtractor {
                 notes.params, notes.returns, notes.throwsTypes, notes.since, deprecation,
                 returnType, fieldType, notes.overrides, notes.specifiedBy, List.copyOf(notes.seeAlso),
                 parameterReferences(sig, signature, relativePath),
-                throwsReferences(sig, signature, relativePath, notes.throwsRefs), notes.typeParameters, actualAnchor(block),OwnedDocumentationExtractor.extract(block,relativePath,issues));
+                throwsReferences(sig, signature, relativePath, notes.throwsRefs), notes.typeParameters, actualAnchor(block),OwnedDocumentationExtractor.extract(block,relativePath,issues,pictureFiles,pictureTally));
     }
 
     /**

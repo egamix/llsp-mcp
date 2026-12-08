@@ -68,7 +68,7 @@ public final class CatalogStage implements Stage {
 
         JavadocCatalogSource.Result result;
         try {
-            result = source.ingest(javadocRoot);
+            result = source.ingest(javadocRoot, com.luciadmcp.knowledge.domain.PictureFiles.onDisk(javadocRoot));
         } catch (RuntimeException e) {
             failures.accept(StageFailure.of(
                     PipelineStage.CATALOG,
@@ -77,6 +77,10 @@ public final class CatalogStage implements Stage {
             return;
         }
 
+        try { JavadocPicturesReport.write(context, result.pictures()); }
+        catch (RuntimeException e) {
+            failures.accept(StageFailure.of(PipelineStage.CATALOG, FailureSeverity.RECOVERABLE, "Javadoc picture counts not written: " + e.getMessage()));
+        }
         CoverageAccounting accounting = new CoverageAccounting(result);
         for (var page : result.inventory()) if (page.type() == com.luciadmcp.knowledge.ingest.javadoc.PageType.UNKNOWN)
             failures.accept(StageFailure.ofFile(PipelineStage.CATALOG, FailureSeverity.RECOVERABLE,

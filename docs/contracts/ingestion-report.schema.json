@@ -668,6 +668,40 @@
         "passages"
       ],
       "additionalProperties": false
+    },
+    "javadocPictures": {
+      "type": "object",
+      "description": "Javadoc <img> on the pages read: stored as picture blocks, outside the documented content (navigation, buttons), icons (larger side at most 64 px) and unresolved files. Absent when none was found.",
+      "properties": {
+        "found": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stored": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "outsideContent": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "icons": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unresolved": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "found",
+        "stored",
+        "outsideContent",
+        "icons",
+        "unresolved"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [

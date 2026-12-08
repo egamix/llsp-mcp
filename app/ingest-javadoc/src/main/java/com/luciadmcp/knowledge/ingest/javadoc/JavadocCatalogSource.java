@@ -18,7 +18,6 @@ import java.util.List;
 public final class JavadocCatalogSource {
 
     private final JavadocDiscovery discovery = new JavadocDiscovery();
-    private final JavadocFieldExtractor extractor = new JavadocFieldExtractor();
     private final CanonicalSymbolMinter minter = new CanonicalSymbolMinter();
 
     /**
@@ -28,7 +27,12 @@ public final class JavadocCatalogSource {
      * @param javadocRoot the Javadoc tree root
      * @return per-page minted records plus issues, and the discovery-level warnings
      */
-    public Result ingest(Path javadocRoot) {
+    public Result ingest(Path javadocRoot) { return ingest(javadocRoot, com.luciadmcp.knowledge.domain.PictureFiles.NONE); }
+
+    /** As {@link #ingest(Path)}, keeping the pictures {@code pictureFiles} reads under the Javadoc root. */
+    public Result ingest(Path javadocRoot, com.luciadmcp.knowledge.domain.PictureFiles pictureFiles) {
+        var pictures = new com.luciadmcp.knowledge.domain.PictureTally();
+        var extractor = new JavadocFieldExtractor(pictureFiles, pictures);
         DiscoveryResult discovered = discovery.classify(javadocRoot);
         List<PageResult> pages = new ArrayList<>();
         for (ClassifiedPage page : discovered.memberPages()) {
@@ -41,18 +45,19 @@ public final class JavadocCatalogSource {
             pages.add(new PageResult(relativePath, minted.records(), issues, extracted.type(), extracted.sourceHash()));
         }
         List<NarrativePage> narratives=new ArrayList<>();
-        for(ClassifiedPage page:discovered.narrativePages())narratives.add(narrative(javadocRoot,page));
-        return new Result(discovered.warnings(), pages,narratives,discovered.pages());
+        for(ClassifiedPage page:discovered.narrativePages())narratives.add(narrative(javadocRoot,page,pictureFiles,pictures));
+        return new Result(discovered.warnings(), pages,narratives,discovered.pages(),pictures.counts());
     }
 
     public record NarrativePage(String relativePath,PageType kind,List<com.luciadmcp.knowledge.domain.DocumentationPayload.Block> blocks,java.util.Optional<String> anchor,java.util.Optional<String> sourceHash,List<String> issues) {
         public NarrativePage { blocks=List.copyOf(blocks);issues=List.copyOf(issues); }
     }
-    private NarrativePage narrative(Path root,ClassifiedPage page) {
+    private NarrativePage narrative(Path root,ClassifiedPage page,com.luciadmcp.knowledge.domain.PictureFiles pictureFiles,com.luciadmcp.knowledge.domain.PictureTally pictures) {
         List<String> issues=new ArrayList<>();String path=page.relativePath();
         try {
             byte[] bytes=com.luciadmcp.knowledge.domain.SourceAdmission.read(root.resolve(path));
             var doc=org.jsoup.Jsoup.parse(new java.io.ByteArrayInputStream(bytes),null,"");
+            if(pictureFiles!=com.luciadmcp.knowledge.domain.PictureFiles.NONE)pictures.found(doc.select("img").size());
             String selector=page.type()==PageType.PACKAGE?"section.package-description, .packageDescription, #package-description, [id='package.description']":"section.overview-description, .overview-description, #overview-description, [id='overview.description'], .overviewDescription";
             var owners=doc.select(selector);
             var markers=new org.jsoup.select.Elements(owners.stream().filter(el->el.tagName().equals("a") && el.text().isBlank() && el.children().isEmpty()).toList());
@@ -67,7 +72,7 @@ public final class JavadocCatalogSource {
                 issues.add(path+": PARTIAL_UNSUPPORTED: "+(owners.isEmpty()?"no known narrative ownership wrapper":"ambiguous narrative ownership wrappers"));
                 return new NarrativePage(path,page.type(),List.of(),java.util.Optional.empty(),java.util.Optional.of(com.luciadmcp.knowledge.domain.ContentHashes.sourceHash(bytes)),issues);
             }
-            var owner=owners.first();var blocks=OwnedDocumentationExtractor.narrative(owner,path,issues);
+            var owner=owners.first();var blocks=OwnedDocumentationExtractor.narrative(owner,path,issues,pictureFiles,pictures);
             if(blocks.isEmpty())issues.add(path+": PARTIAL_UNSUPPORTED: empty narrative content");
             var anchor=JavadocFieldExtractor.actualAnchor(owner);
             if(anchor.isEmpty())for(var alias:aliases)if(alias==owner || alias.parents().contains(owner)) {
@@ -113,7 +118,9 @@ public final class JavadocCatalogSource {
      * @param discoveryWarnings non-fatal discovery/classification warnings (AD-4)
      * @param pages             per-type-page minted records and issues, in discovery order
      */
-    public record Result(List<String> discoveryWarnings, List<PageResult> pages,List<NarrativePage> narratives,List<ClassifiedPage> inventory) {
+    public record Result(List<String> discoveryWarnings, List<PageResult> pages,List<NarrativePage> narratives,List<ClassifiedPage> inventory,
+            com.luciadmcp.knowledge.domain.PictureTally.Counts pictures) {
+        public Result(List<String> warnings,List<PageResult> pages,List<NarrativePage> narratives,List<ClassifiedPage> inventory) { this(warnings,pages,narratives,inventory,new com.luciadmcp.knowledge.domain.PictureTally().counts()); }
         public Result(List<String> warnings,List<PageResult> pages,List<NarrativePage> narratives) { this(warnings,pages,narratives,List.of()); }
         public Result(List<String> discoveryWarnings,List<PageResult> pages) { this(discoveryWarnings,pages,List.of(),List.of()); }
 
