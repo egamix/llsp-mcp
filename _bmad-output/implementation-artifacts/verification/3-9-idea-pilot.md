@@ -1,8 +1,8 @@
 # 3.9 idea pilot, 2026-12-09
 
 Four ideas from the 3.12 third-run groups were written as cited claims, checked, and approved as
-`grounding-check`. The batch also carries the 224 claims of the approved package from 2026-12-04, so one
-ingest can publish both. Nothing is ingested yet.
+`grounding-check`. The batch also carries the 224 claims of the approved package from 2026-12-04. Both are
+live in build `b-981fd07b7e95…` (activated 2026-12-09); the script is `local/analysis/build-live.sh`.
 
 | Claim | Group | Cites | API names |
 |---|---|---|---|
@@ -42,5 +42,11 @@ Draft, selection, recipe, candidate, grounding report and approval are in `local
 ## Found on the way
 
 The live build `b-65e0e2254119…` (activated 2026-12-09) was ingested without `--analysis-package`, so the
-224 approved explanations from the previous live build are not served now. The next ingest with this batch
-restores them.
+224 approved explanations from the previous live build were not served. Build `b-981fd07b7e95…` restores them.
+
+## Live check
+
+The embed added 228 passages; all other text and picture vectors came from the cache (Ollama 0.40.21, same
+model digests). The catalog holds 228 `EXPLANATION` records owned by `grounding-check`. On the live server,
+each idea is the first search hit for its topic (for example "calculate line of sight coverage Lightspeed"),
+and "create and edit shapes in Lightspeed" again returns the earlier explanations first.
