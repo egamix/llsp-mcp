@@ -33,6 +33,7 @@ import java.util.Optional;
  * @param analysis   the approved analysis batch, or empty
  * @param reuse      a published bundle made from the same inputs whose records are copied, or empty
  * @param verifyHashes whether to read every source file instead of trusting saved hashes of unchanged ones
+ * @param pictureDescriptions a folder of written picture descriptions added to the pages that show the pictures, or empty
  */
 public record IngestArguments(
         Path javadoc,
@@ -44,7 +45,8 @@ public record IngestArguments(
         Optional<String> sdkVersion,
         Optional<AnalysisInputs> analysis,
         Optional<Path> reuse,
-        boolean verifyHashes) {
+        boolean verifyHashes,
+        Optional<Path> pictureDescriptions) {
 
     public record AnalysisInputs(Path context, Path output, Path approval) {}
 
@@ -63,6 +65,11 @@ public record IngestArguments(
         this(javadoc, samples, guides, model, out, trainings, sdkVersion, analysis, reuse, false);
     }
 
+    public IngestArguments(Path javadoc, Path samples, Path guides, Path model, Path out, Optional<Path> trainings,
+            Optional<String> sdkVersion, Optional<AnalysisInputs> analysis, Optional<Path> reuse, boolean verifyHashes) {
+        this(javadoc, samples, guides, model, out, trainings, sdkVersion, analysis, reuse, verifyHashes, Optional.empty());
+    }
+
     public IngestArguments {
         if (javadoc == null || samples == null || guides == null || out == null) {
             throw new IllegalArgumentException("offline ingest paths must not be null");
@@ -71,5 +78,6 @@ public record IngestArguments(
         sdkVersion = sdkVersion == null ? Optional.empty() : sdkVersion;
         analysis = analysis == null ? Optional.empty() : analysis;
         reuse = reuse == null ? Optional.empty() : reuse;
+        pictureDescriptions = pictureDescriptions == null ? Optional.empty() : pictureDescriptions;
     }
 }

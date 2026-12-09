@@ -41,6 +41,15 @@ public final class PictureRule {
     }
 
     /**
+     * The block text for {@code picture}: {@code caption}, followed by the picture's written description on a new
+     * line when there is one.
+     */
+    public String text(String caption, DocumentationPayload.Picture picture) {
+        String c = caption == null ? "" : caption.strip();
+        return files.description(picture.sha256()).map(d -> c.isEmpty() ? d : c + "\n" + d).orElse(c);
+    }
+
+    /**
      * The {@code /}-separated path under the root that {@code src} names from {@code directory}, or empty for an
      * absolute or external reference (scheme, {@code //}, leading {@code /}) or one that leaves the root.
      */

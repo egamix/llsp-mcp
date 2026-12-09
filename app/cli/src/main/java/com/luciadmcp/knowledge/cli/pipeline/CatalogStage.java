@@ -41,6 +41,7 @@ public final class CatalogStage implements Stage {
     private final Path javadocRoot;
     private final JavadocCatalogSource source;
     private final Function<BuildContext, CatalogStore> storeFactory;
+    private final java.util.Map<String, String> pictureDescriptions;
 
     /**
      * @param javadocRoot  the Javadoc tree root to ingest (validated to exist by {@code IngestCommand})
@@ -51,6 +52,13 @@ public final class CatalogStage implements Stage {
             Path javadocRoot,
             JavadocCatalogSource source,
             Function<BuildContext, CatalogStore> storeFactory) {
+        this(javadocRoot, source, storeFactory, java.util.Map.of());
+    }
+
+    /** As above, adding {@code pictureDescriptions} (file hash to text) to the picture blocks of the pages. */
+    public CatalogStage(Path javadocRoot, JavadocCatalogSource source, Function<BuildContext, CatalogStore> storeFactory,
+            java.util.Map<String, String> pictureDescriptions) {
+        this.pictureDescriptions = java.util.Map.copyOf(pictureDescriptions);
         this.javadocRoot = javadocRoot;
         this.source = source;
         this.storeFactory = storeFactory;
@@ -68,7 +76,7 @@ public final class CatalogStage implements Stage {
 
         JavadocCatalogSource.Result result;
         try {
-            result = source.ingest(javadocRoot, com.luciadmcp.knowledge.domain.PictureFiles.onDisk(javadocRoot));
+            result = source.ingest(javadocRoot, com.luciadmcp.knowledge.domain.PictureFiles.onDisk(javadocRoot).describedBy(pictureDescriptions));
         } catch (RuntimeException e) {
             failures.accept(StageFailure.of(
                     PipelineStage.CATALOG,

@@ -119,12 +119,14 @@ public final class IngestPipelineRunner implements IngestPipeline {
      */
     public static IngestPipelineRunner withCatalogStage(FailurePolicy policy, IngestArguments args) {
         JavadocCatalogSource source = new JavadocCatalogSource();
+        var pictureDescriptions = args.pictureDescriptions().map(PictureDescriptions::load).orElse(java.util.Map.of());
         // The catalog and relationship stages are each the build file's only writer while their store is
         // open, so they bulk-load through batched writers instead of one transaction per row.
         Stage catalog = new CatalogStage(
                 args.javadoc(),
                 source,
-                ctx -> openBuildCatalog(ctx, SqliteCatalogStore.batchedWriter(ctx.catalogDbPath())));
+                ctx -> openBuildCatalog(ctx, SqliteCatalogStore.batchedWriter(ctx.catalogDbPath())),
+                pictureDescriptions);
         Stage relationships = new RelationshipsStage(
                 args.javadoc(),
                 source,
@@ -146,7 +148,8 @@ public final class IngestPipelineRunner implements IngestPipeline {
                     var guides = new GuidesStage(args.guides(),
                             ctx -> com.luciadmcp.knowledge.catalog.sqlite.SqliteDocumentationStore.batchedWriter(ctx.catalogDbPath()),
                             ctx -> { try (var store = new SqliteCatalogStore(ctx.catalogDbPath())) { return store.allRecords(); } },
-                            ctx -> SqliteRelationshipStore.batchedWriter(ctx.catalogDbPath()));
+                            ctx -> SqliteRelationshipStore.batchedWriter(ctx.catalogDbPath()),
+                            pictureDescriptions);
                     yield (ctx, failures) -> {
                         examples.execute(ctx, failures);
                         var sampleDescriptions = guides.stage(ctx, failures);

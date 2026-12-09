@@ -1,6 +1,7 @@
 package com.luciadmcp.knowledge.domain;
 
 import java.nio.file.Path;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -15,6 +16,20 @@ public interface PictureFiles {
 
     /** The picture at {@code relativePath}, or empty when it is missing, outside the root or not a picture. */
     Optional<File> read(String relativePath);
+
+    /** A written description of the picture with this file hash, or empty. */
+    default Optional<String> description(String sha256) { return Optional.empty(); }
+
+    /** These files, with {@code descriptions} (file hash to text) for the pictures they show. */
+    default PictureFiles describedBy(Map<String, String> descriptions) {
+        if (descriptions.isEmpty()) return this;
+        var files = this;
+        var copy = Map.copyOf(descriptions);
+        return new PictureFiles() {
+            @Override public Optional<File> read(String relativePath) { return files.read(relativePath); }
+            @Override public Optional<String> description(String sha256) { return Optional.ofNullable(copy.get(sha256)); }
+        };
+    }
 
     /** No files: pictures are not looked at and none is stored. */
     PictureFiles NONE = path -> Optional.empty();

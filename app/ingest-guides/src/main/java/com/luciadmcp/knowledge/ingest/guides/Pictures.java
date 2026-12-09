@@ -37,6 +37,9 @@ final class Pictures {
 
     PictureRule.Resolved resolve(String src, String alt) { return rule.resolve(src, alt); }
 
+    /** The block text for {@code picture}: {@code caption} and its written description, if any. */
+    String text(String caption, DocumentationPayload.Picture picture) { return rule.text(caption, picture); }
+
     /**
      * A picture block for each {@code <img>} in {@code e} (or {@code e} itself) not taken yet, in source order.
      * The block text is {@code caption} when given, else the alt text.
@@ -46,7 +49,7 @@ final class Pictures {
             if (!done.add(img)) continue;
             var picture = resolve(img).picture();
             if (picture.isEmpty()) continue;
-            out.add(DocumentationPayload.Block.picture(LABEL, caption.isBlank() ? picture.get().alt() : caption, picture.get()));
+            out.add(DocumentationPayload.Block.picture(LABEL, text(caption.isBlank() ? picture.get().alt() : caption, picture.get()), picture.get()));
         }
     }
 

@@ -106,7 +106,7 @@ final class OwnedDocumentationExtractor {
         tally.decided(resolved.verdict());
         resolved.picture().ifPresent(p->{
             Element row=img.closest("tr,li,dd");
-            add(DocumentationPayload.Block.picture(PictureRule.LABEL,p.alt().isEmpty() && row!=null?row.text().strip():p.alt(),p));
+            add(DocumentationPayload.Block.picture(PictureRule.LABEL,pictures.text(p.alt().isEmpty() && row!=null?row.text().strip():p.alt(),p),p));
         });
         return resolved;
     }

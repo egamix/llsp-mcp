@@ -80,6 +80,14 @@ class IngestArgumentContractTest {
         }
     }
 
+    @Test void pictureDescriptionsIsAnOptionalFolder(@TempDir Path tmp) throws Exception {
+        String[] base=validOfflineArgs(tmp);
+        var tokens=new java.util.ArrayList<>(java.util.Arrays.asList(base).subList(1,base.length));
+        assertEquals(java.util.Optional.empty(),IngestArgumentParser.parse(tokens.toArray(String[]::new)).arguments().pictureDescriptions());
+        tokens.addAll(java.util.List.of("--picture-descriptions",tmp.resolve("described").toString()));
+        assertEquals(java.util.Optional.of(tmp.resolve("described")),IngestArgumentParser.parse(tokens.toArray(String[]::new)).arguments().pictureDescriptions());
+    }
+
     @Test void verifyHashesTakesNoValue(@TempDir Path tmp) throws Exception {
         String[] base=validOfflineArgs(tmp);
         var tokens=new java.util.ArrayList<>(java.util.Arrays.asList(base).subList(1,base.length));
