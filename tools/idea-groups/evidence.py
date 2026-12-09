@@ -19,6 +19,7 @@ FILES = 8        # sample files shown per sample
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8")  # labels hold arrows and other non-cp1252 characters
     work, bundle, gid = Path(sys.argv[1]), Path(sys.argv[2]), int(sys.argv[3])
     extra = sys.argv[4:]
     units = json.loads((work / "units.json").read_text(encoding="utf8"))
