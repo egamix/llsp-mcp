@@ -11,6 +11,17 @@ import static org.junit.jupiter.api.Assertions.*;
 class GuideContextPreparationTest {
     @TempDir Path temp;
 
+    /** A guide over the read limit is listed as an issue and left out; the other guides are kept. */
+    @Test void oversizedGuideIsListedAndLeftOut() throws Exception {
+        Path input = Files.createDirectory(temp.resolve("input"));
+        Files.writeString(input.resolve(GuideAllowlist.FILE), "*.html\n");
+        Files.writeString(input.resolve("small.html"), "<html><body><h1>Small</h1><p>Kept.</p></body></html>");
+        Files.writeString(input.resolve("big.html"), "<html><body><h1>Big</h1><p>" + "x".repeat(PreparationContext.MAX_READ_BYTES) + "</p></body></html>");
+        var store = new GuideContextPreparationService().prepare(input, "1", temp.resolve("contexts"));
+        assertEquals(List.of("small.html"), store.context().units().stream().map(PreparationContext.Unit::path).toList());
+        assertTrue(store.context().issues().stream().anyMatch(i -> i.startsWith("GUIDE_SOURCE_LIMIT: big.html")));
+    }
+
     @Test void sampleCitationsUseTheMatchedCardRangeWithoutAnAnchor() throws Exception {
         Path input = Files.createDirectory(temp.resolve("input"));
         Files.createDirectory(input.resolve("docs"));
