@@ -1,4 +1,4 @@
-# 3.12 grouping test, 2026-12-04
+# 3.12 grouping test, 2026-12-04 (third run 2026-12-09)
 
 Grouped every article section, training section and whole sample of the 2024.0 build `b-f18b8d9f…`
 two ways, then picked the groups for five topics. Nothing was re-ingested or re-embedded; pictures are
@@ -78,9 +78,84 @@ Treat the A-versus-B result as a first look, not a decision. [Review](D:/tmp/bra
 - `report.py` takes hits from the server's current build without checking it matches the bundle.
 - One random seed; group stability was not measured.
 
+## Third run: pictures and stored links (2026-12-09)
+
+Build `b-65e0e2254119…`, the live build with pictures and their descriptions. B only. Nothing was
+re-ingested or re-embedded: text vectors come from the bundle, picture vectors from the build's vector cache.
+
+New rules, all from stored structure, none per topic:
+
+- Sections of one article page are tied to each other. Training decks are not: one deck file holds many ideas.
+- A section that is mostly code has no vector ties. If its page has other sections, it is tied only to them.
+- A section that names a sample's package or file in its text is tied to that sample. A name that fits more
+  than 3 samples (a shared helper class) is ignored. 102 sections name a sample.
+- API ties between a sample and a section count double.
+- A picture does not shape the groups. It joins the groups of the sections and samples that show it, and any
+  group that holds at least 35% of its API ties. Its API types are the class names in its description that
+  are Javadoc types, plus the type of a Javadoc page that shows it. Names that are not Javadoc types are
+  dropped (31 names, for example `TLcyCircleShapeSupplier`).
+- The review page uses the default search plus a guides-only search, both pinned to the grouped build.
+
+| B | Second run | Third run |
+|---|---|---|
+| Units grouped | 2,712 | 2,732 (2,080 article, 442 training, 210 sample) |
+| Groups | 171 | 159 |
+| Median size (largest) | 15 (41) | 17 (44) |
+| Groups over 40 members | 1 | 5 |
+| Groups of one | 6 | 4 |
+| Groups mixing samples with articles or training | 79 | 82 |
+| Units in more than one group | not counted | 86 |
+| Groups split from a bigger one | 108, under 28 parents | 94, under 21 parents |
+| Most code listings from different pages in one group | not counted | 4 (one tutorial series) |
+| Grouped units in the topic hits | 4–12 of 20 | 36–52 of 100 |
+| Pictures | none | 1,495 (165 from training decks) |
+| Pictures in a group | none | 1,134; the other 361 are shown only in Javadoc pages |
+| Groups with a picture | none | 105 |
+
+Counts come from `tools/idea-groups/stats.py`, except the topic hits, which come from the review page.
+
+What changed:
+
+- **Code listings stay with their page.** "The full code" sections now group with their own tutorial
+  instead of with other tutorials' code. The most from different pages in one group is 4, all from one
+  tutorial series (first application, networking).
+- **Samples join through written names.** The line-of-sight sample is in the line-of-sight group because the
+  LOS guide names it.
+- **Labelling is one idea in two parts.** The Lightspeed labelling guide (B143 in the stats run) and the
+  training's label styling sections with the label placement sample (B142) are split from the same parent.
+  The labelling guide does not name the sample, so the two are not in one group.
+- **Pictures land with their pages.** For example, the line-of-sight group holds 39 pictures: the sample's
+  screenshot, the Lucy dialogs and the coverage diagrams.
+
+Still wrong:
+
+- Javadoc-only pictures (361) are in no group. A Javadoc page is not a group member, and their descriptions
+  name types that are too common or not used by any member.
+- The topic picker still misses groups: "labelling data on the map" shows the GXY labelling group (B118) but
+  not the Lightspeed labelling group (B143), because the tutorial set-up sections hold more hits.
+- Five groups are over 40 members.
+- One random seed; stability is not measured. The settings were checked on the same five topics as before
+  plus two new ones (military symbols, line of sight), judged by the author.
+
+The review page quotes picture descriptions, so it is kept in the git-ignored `local/idea-groups/`
+(see `local/README.md`), not here.
+
+Run:
+
+```powershell
+java -cp "<runtime>/lib/*" tools/idea-groups/DumpVectors.java <bundle>/vector-index local/idea-groups/work
+copy <bundle>/catalog.sqlite local/idea-groups/work/
+uv run --no-project --python 3.12 --with numpy --with networkx --with scipy python tools/idea-groups/group.py local/idea-groups/work <catalogue.json> <out>/.vectors/<pictures-digest> local/picture-descriptions
+python tools/idea-groups/stats.py local/idea-groups/work
+python tools/idea-groups/report.py local/idea-groups/work local/idea-groups/groups-to-review.md http://127.0.0.1:8766/mcp <build-id> "<topic>" ...
+```
+
+`<catalogue.json>` is `_bmad-output/implementation-artifacts/analysis/lightspeed-2024.0.07-catalogue/catalogue.json`.
+The pictures digest is the `.vectors` folder whose `identity.json` says `"kind":"pictures"`.
+
 ## Not done
 
-- Pictures (3.13, 9.4, 4.7).
+- Owner review of the third run.
 - Naming the ideas and checking the links (3.9); closeness alone publishes nothing.
 
 Settings: UMAP to 10 dimensions and a Gaussian mixture with soft membership at 0.2 (A); 10 nearest
