@@ -37,3 +37,8 @@ review_diff_*.patch
 
 # Machine-specific operator runtime configuration
 /application.yaml
+
+# Local inputs that must not be committed (confidential or derived from proprietary docs).
+# local/README.md is tracked and lists what belongs here.
+/local/*
+!/local/README.md

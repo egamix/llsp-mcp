@@ -89,8 +89,8 @@ Stated by the owner on 2026-12-03.
   what it shows (Sonnet, from the picture and its caption). Pictures are not a source of their own: the
   description belongs to the original source (Javadoc, guide, sample or deck) and is stored in the
   picture's block on the page that shows it (`cli ingest --picture-descriptions`), so no new record type
-  was needed. All 1,506 descriptions are written (`D:/tmp/pictures/describe/out`, state in
-  `PROGRESS.md`). 16 class names in them are not in the Javadoc (stale diagram names or misreads); they
+  was needed. All 1,506 descriptions are written and kept in `local/picture-descriptions/` (ignored by git;
+  see `local/README.md`). 16 class names in them are not in the Javadoc (stale diagram names or misreads); they
   stay plain text and make no links. Deck descriptions stay out of git.
 - **A resumable analysis run across the full corpus.** Commands prepare sources, accept drafts,
   check grounding, and report coverage. Work Item 3.11 coordinates the full workflow.
@@ -113,6 +113,7 @@ records plus search vectors. For the commands used to publish sample cards and e
 | HTML developer articles | All 929 articles in `docs/articles`, stored as 2,095 guide sections. |
 | Official sample descriptions | 218 cards from `docs/samples.html`, linked to their Java entry points. |
 | Training PDFs and decks | 424 guide sections from the Lightspeed and Lucy training PDFs with notes. The matching plain PDFs helped identify speaker notes. |
+| Picture descriptions | Not in the configured build yet. 1,506 descriptions are in `local/picture-descriptions/` (not in git). Pass `--picture-descriptions local/picture-descriptions` to the next ingest. |
 | Model-written explanations | 224 approved records, including 218 sample application summaries and six claims from the Lightspeed training guide. Broader capability-guide coverage remains open. |
 
 The two small training exercise projects were inventoried as low-value examples. Docling runs

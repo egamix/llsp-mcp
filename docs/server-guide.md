@@ -107,8 +107,9 @@ one picture per line: `sha256` (the picture file's hash), `kind`, `summary`, `de
 `searchTerms`. Each description is added after the caption of the picture's block on every page that
 shows the picture, so keyword and vector search find the page by what the picture shows. Pictures are
 not records or a source of their own. The descriptions are part of the build's inputs: a changed file
-gives a new build ID, and `--reuse` refuses a bundle made without them. Deck descriptions are
-confidential like the converted decks; keep the folder out of git.
+gives a new build ID, and `--reuse` refuses a bundle made without them. The written descriptions are
+in `local/picture-descriptions/`, which git ignores because deck descriptions are confidential like the
+converted decks ([local inputs](../local/README.md)).
 
 Progress goes to stderr. The build ID is the `b-...` folder created under `--out`;
 `<out>/<buildId>/ingestion-report.json` lists what was stored, what was skipped and why.
