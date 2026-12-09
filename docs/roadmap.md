@@ -161,7 +161,7 @@ runs per arm, compile only, tasks chosen to suit the ideas. [Result](../_bmad-ou
 client, real-time tracks) written as cited claims; with the 224 earlier approved claims, 228 of 228 grounded and
 approved as `grounding-check`. Live since 2026-12-09 in build `b-981fd07b7e95…`, which also restores the 224 earlier
 explanations that the picture build `b-65e0e2254119…` had dropped (it was ingested without the analysis batch).
-Each idea is the top search hit for its topic. Two more batches add 21 ideas (25 in all); 249 of 249 claims are grounded and approved, and live since 2026-12-09 in build b-a04c5061 (249 explanations). It resumed the stopped full ingest; `ingest --reuse` (explanations only) is merged but not yet run on real data. [Pilot](../_bmad-output/implementation-artifacts/verification/3-9-idea-pilot.md)
+Each idea is the top search hit for its topic. Two more batches add 21 ideas (25 in all); 249 of 249 claims are grounded and approved, and live since 2026-12-09 in build b-a04c5061 (249 explanations). It resumed the stopped full ingest; `ingest --reuse` of b-981 with the same batch, checked afterwards, gives a catalog identical to b-a04c5061 in every table, in 13.5 min keyword-only (4 min of it hashing files in a new `--out`). [Pilot](../_bmad-output/implementation-artifacts/verification/3-9-idea-pilot.md)
 
 Work Items 3.12, 3.9, 3.10, 4.4 and 3.14, starting with a small 3.12 test the owner reviews. The groups also supply the evidence for capability guides and the browsable map.
 
