@@ -41,7 +41,7 @@
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
 generated: 2026-08-24
-last_updated: 2026-12-09
+last_updated: 2026-12-10
 project: luciad-mcp
 project_key: NOKEY
 tracking_system: file-system
@@ -86,7 +86,7 @@ development_status:
   # 3.7 code review, Gradle-host verification and owner format ratification complete (2026-11-03).
   3-8-run-configurable-analysis-providers: done  # Implementation verified; parent acceptance and independent review passed; owner closed 2026-11-06. Owner rescope 2026-11-04: current-agent draft handoff; automated adapters deferred.
   3-9-produce-grounded-concept-and-implementation-knowledge: review  # Three idea batches merged 2026-12-09: 25 ideas, 249 of 249 claims grounded, live in build b-a04c5061. See docs/roadmap.md.
-  3-10-store-and-retrieve-contextual-knowledge: in-progress  # Ideas are searchable in build b-a04c5061. Storing idea links both ways has no commits yet.
+  3-10-store-and-retrieve-contextual-knowledge: review  # Idea links live 2026-12-10 in build b-9ad17ae0: IDEA_MEMBER (707) and IDEA_PICTURE (224) for 25 ideas, both directions and in search hits. New ideas from 3.11 need claim-groups.json entries. Owner review pending.
   3-11-complete-resumable-contextual-ingestion: in-progress  # PAUSED 2026-12-09: ideas written for 25 of 159 groups (3.12 run 3, three batches, live in b-a04c5061). Resume with the next batch from local/analysis/ideas; full ingest needs owner go-ahead.
   3-12-find-the-docs-samples-and-pictures-that-belong-to-one-idea: review  # Third grouping run (pictures, stored links) merged 2026-12-09. Owner review of run 3 pending.
   3-13-keep-article-pictures-and-sample-thumbnails: done  # In the configured build b-65e0e2254119 since 2026-12-09.

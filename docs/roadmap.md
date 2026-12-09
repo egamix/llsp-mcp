@@ -216,7 +216,7 @@ that coding workflow end to end.
    | 3.12 test | Groups for a few topics, reviewed by the owner |
    | 3.13, 9.4, 4.7 | Article, thumbnail and slide pictures kept and embedded |
    | 3.12, 3.9, 3.3 | Groups with pictures, then ideas named, cited, checked and approved |
-   | 3.10 | Idea links published both ways, with stored relation types that 4.4 search results include. 4.3–4.5 are merged |
+   | 3.10 | Idea links published both ways, with stored relation types that 4.4 search results include. **Live 2026-12-10 in build b-9ad17ae0**: 25 ideas link to 707 group sections and sample files (`IDEA_MEMBER`) and to the records showing 224 group pictures (`IDEA_PICTURE`). [Check](../_bmad-output/implementation-artifacts/verification/3-9-idea-pilot.md#idea-links-310-2026-12-10) |
    | 3.14 | Idea hierarchy and relations between ideas |
    | 3.11 | The whole corpus, resumable. **Paused 2026-12-09 at 25 of 159 groups**; resume with the next idea batch |
 

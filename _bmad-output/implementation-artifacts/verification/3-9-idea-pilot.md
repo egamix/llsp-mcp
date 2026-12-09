@@ -94,3 +94,25 @@ Fourteen more, same method. Not ingested yet.
 Check result against build `b-981fd07b7e95…`: `claims=249 grounded=249 withheld=0 incomplete=0`, mentions
 172 exact, 1 unresolved, 4 incomplete (the same carried claims). Package `3f360586…`, approval
 `local/analysis/ideas/analysis-approval-3.json`. This package contains all 25 ideas and replaces `00ac7e51…`.
+
+## Idea links (3.10), 2026-12-10
+
+Each idea now links to its whole 3.12 group, not only the lines it cites. `tools/idea-groups/idea_links.py` wrote
+`local/analysis/ideas/idea-groups.json` from the run 3 groups, `local/analysis/ideas/claim-groups.json` (claim to
+group, from the tables above) and the catalog of b-a04c5061. Sample files are linked by their outermost record, not
+per method. Ingest with `--analysis-groups` (script `local/analysis/build-live-3-10.sh`, `--reuse` of b-a04c5061,
+0 vectors to embed) made build `b-9ad17ae0…`, live since 2026-12-10 00:30.
+
+| Link | Count | Target |
+|---|---|---|
+| `IDEA_MEMBER` | 707 | 450 guide sections, 257 sample files |
+| `IDEA_PICTURE` | 224 | 138 guide sections, the rest API records (Javadoc pictures) |
+
+Checked on the live build with `cli query`: from `idea-gxy-labelling`, `OUT` lists its group sections, samples and
+pictures; from a `gxylabeling.html` section, `IN` returns the idea; a search for "label objects in a GXY layer and
+declutter the labels" returns the idea first with `IDEA_MEMBER` links among its linked records. Traversal skipped
+links that end at a guide section until commit `803f971`.
+
+Limits: the links show grouping, not a checked claim, and the groups were not formally reviewed by the owner.
+New ideas need an entry in `claim-groups.json` and a rerun of the tool.
+
