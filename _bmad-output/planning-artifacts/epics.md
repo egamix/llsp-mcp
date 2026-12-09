@@ -277,6 +277,18 @@ None. The PRD (§2.2, §9 assumptions) confirms the only consumer interface is t
 
 ## Epic List
 
+## Course correction: MVP only — 2026-12-09
+
+The owner dropped production release work, formal evaluation and process that does not help an agent
+write Luciad code ([proposal](sprint-change-proposal-2026-12-09.md)). The MVP is the six tools over the
+ingested sources, pictures, idea groups and approved explanations, checked by one real development task
+through the app.
+
+- **Done:** 5.3, 5.6, 6.1, 6.2 (validate, activate, startup and reload) and 7.1, checked against the code.
+- **Parked (not deleted, owner may reactivate):** 3.4, 3.6, 6.3, 6.4, 6.5, 7.2, 8.1–8.3, 9.3 and 10.1–10.4.
+- **MVP work left, in order:** one full ingest with pictures, decks and picture descriptions (closes 3.13,
+  9.4 and 4.7); 3.12; 3.9, 3.3 and 3.10; 3.14; 3.11; one real development task through the app.
+
 ## Owner decision — contextual ingestion, 2026-11-02
 
 The [approved proposal](sprint-change-proposal-2026-11-02.md) extends normal guide and sample
@@ -653,6 +665,8 @@ Read quality and explicit practice approval metadata from governed input. Missin
 
 ### Story 3.4: Compile workflow recipes and required knowledge links
 
+**Parked 2026-12-09** (MVP only; not scheduled, owner may reactivate). [Proposal](sprint-change-proposal-2026-12-09.md)
+
 **Acceptance criteria:**
 
 Preserve those procedural fields, compile as Workflow records with `RECIPE` kind, and reference stable knowledge IDs with explicit version/applicability. Resolve required dependencies against facts/approved practices; an absent, incompatible or candidate required dependency blocks activation of the build containing that recipe. Freeze treatment of dependency cycles in 2.8 and reject invalid graphs deterministically. Return source provenance and applicability explanation. No duplicated authoritative facts as a competing runtime store.
@@ -678,6 +692,8 @@ Consume an explicit allowlist of approved local guide pages/sections selected us
 **Approved contextual-ingestion amendment (2026-11-02):** Export bounded selected document context and retained evidence to 3.9; preserve 9.1 Markdown provenance, page/slide locators, source kind and informal-notes distinctions. The parser does not call a model; 3.11 coordinates normal enriched ingestion. Extraction alone is not enriched-workflow completion.
 
 ### Story 3.6: Compile approved engineering practices
+
+**Parked 2026-12-09** (MVP only; not scheduled, owner may reactivate). [Proposal](sprint-change-proposal-2026-12-09.md)
 
 **Acceptance criteria:**
 
@@ -904,6 +920,8 @@ Given exact and lexical candidates, enforce trust/applicability/citation rules, 
 
 **Dependencies:** 4.3–4.5 and 3.13. **Coverage:** FR-18, FR-20, FR-57; AD-8, AD-21.
 
+**Picture descriptions (owner, 2026-12-08, corrected 2026-12-09):** 1,506 Sonnet-written descriptions, kept in `local/picture-descriptions/` (not in git). `cli ingest --picture-descriptions` adds each to the picture block of the page that shows it (`e5c5a45`); pictures are not records or a source of their own. Not yet in the configured build.
+
 ## Epic 5: Six-Tool MCP Surface
 
 **Future feature to consider during Epic 5 refinement (2026-10-22):** App-managed retention and HTTP serving of imported source documentation, with clickable agent citations to the original pages and genuine section anchors. The product owner explicitly deferred implementation. Before refining transport (5.5), build serving (5.6), or citation envelopes (5.7), read [the retained-source feature entry](../implementation-artifacts/deferred-work.md#future-feature-retained-source-documentation-and-clickable-citations-2026-10-22) and assess ingestion/build-lifecycle dependencies. This is a discovery pointer for future planning, not an added acceptance criterion, ready story, contract approval, or current-sprint commitment. Refine and schedule a separate story before implementation.
@@ -931,6 +949,8 @@ Implement only `get_relationships` with typed/family/direction/depth filters and
 **Coverage:** FR-22/47; AD-11/24/32/33/35 as applicable.
 
 ### Story 5.3: Bounded record fetch across supported content
+
+**Done 2026-12-09** (`get_record` serves API, narrative, example, guide and explanation records from the active build). [MVP only](sprint-change-proposal-2026-12-09.md)
 
 **Acceptance criteria:**
 
@@ -1015,6 +1035,8 @@ Retain transport `/mcp` and optional stdio. Enforce shared input/output/time lim
 
 ### Story 5.6: Serve validated immutable build handles
 
+**Done 2026-12-09** (`serve` validates on startup, reloads `active.json` and keeps the current build when a replacement fails). [MVP only](sprint-change-proposal-2026-12-09.md)
+
 **Acceptance criteria:**
 
 Serve only from a validated immutable build. Shared validator runs on startup/reload; each request pins a single build; invalid replacement leaves a valid current build serving or fails clearly on cold start. Depend on minimum 6.1/6.2; no bypass demo accepted as first proof.
@@ -1047,6 +1069,8 @@ Draft guidance as six contracts stabilize, link 7.1 completion and include exter
 
 ### Story 6.1: Immutable builds with shared validation and atomic activation
 
+**Done 2026-12-09** (`validate`, `publish-staged` and `activate`; staged builds stay invisible until activated). [MVP only](sprint-change-proposal-2026-12-09.md)
+
 **Acceptance criteria:**
 
 Use shared validator; reject invalid SDK/schema/governance/dependencies and build-invalidating outcomes. Serialize competing writers; publish only sealed builds. Interrupted staging/activation and in-flight readers follow frozen recovery rules.
@@ -1058,6 +1082,8 @@ Use shared validator; reject invalid SDK/schema/governance/dependencies and buil
 **Approved contextual-ingestion amendment (2026-11-02):** Validate contextual output/source/approval digests and reviewed derived classification through the shared policy; keep failed or unapproved preparation outside active builds.
 
 ### Story 6.2: Reject incompatible builds on every entry path
+
+**Done 2026-12-09** (one validator on validate, activate, startup and reload; rollback and restore paths are parked with 6.3/6.4). [MVP only](sprint-change-proposal-2026-12-09.md)
 
 **Acceptance criteria:**
 
@@ -1071,6 +1097,8 @@ Apply same rejection policy at validation, activation, startup, reload, rollback
 
 ### Story 6.3: Reader-safe rollback and retention
 
+**Parked 2026-12-09** (MVP only; not scheduled, owner may reactivate). [Proposal](sprint-change-proposal-2026-12-09.md)
+
 **Acceptance criteria:**
 
 Revalidate runtime compatibility before rollback and pin readers safely. Retain current/previous per policy; no deletion while in use. Preserve explicit version default. Retain at least current and previous compatible builds where storage allows; side-by-side versions use an explicit default and never mixed query scope.
@@ -1080,6 +1108,8 @@ Revalidate runtime compatibility before rollback and pin readers safely. Retain 
 **Coverage:** FR-28/46; AD-11/24/32/33/35 as applicable.
 
 ### Story 6.4: Manifest-complete backups and validated restore
+
+**Parked 2026-12-09** (MVP only; not scheduled, owner may reactivate). [Proposal](sprint-change-proposal-2026-12-09.md)
 
 **Acceptance criteria:**
 
@@ -1092,6 +1122,8 @@ Validate completeness against the manifest/profile; explicitly absent model in l
 **Approved contextual-ingestion amendment (2026-11-02):** Include all manifest-required frozen contextual evidence and approval assets in backup/restore; provider credentials are not backup assets.
 
 ### Story 6.5: Shared diagnostics and service conformance
+
+**Parked 2026-12-09** (MVP only; not scheduled, owner may reactivate). [Proposal](sprint-change-proposal-2026-12-09.md)
 
 **Acceptance criteria:**
 
@@ -1107,6 +1139,8 @@ CLI diagnostics and MCP use the same query/proof/validation services and produce
 
 ### Story 7.1: Ship the agent SKILL.md
 
+**Done 2026-12-09** (`plugins/luciad/skills/luciad-sdk/SKILL.md` covers the six tools, explanations and `check_symbols`). [MVP only](sprint-change-proposal-2026-12-09.md)
+
 **Acceptance criteria:**
 
 Complete 5.8 with six-tool retrieve → resolve → context/relationships → generate → check → external compile/test → repair guidance. Include one worked display-a-point sequence, exact constructors/overloads, concrete implementation navigation, approved examples and recipe applicability/dependency checks. Use only actual tool names and MCP-returned SDK APIs; report unresolved and untested outcomes honestly. Policy is usable in first-proof evaluation.
@@ -1118,6 +1152,8 @@ Complete 5.8 with six-tool retrieve → resolve → context/relationships → ge
 **Approved contextual-ingestion amendment (2026-11-02):** Explain retrieval of contextual records and source evidence through existing tools, distinguishing interpretations from exact API proof.
 
 ### Story 7.2: Guarantee typed citations on primary content
+
+**Parked 2026-12-09** (MVP only; not scheduled, owner may reactivate). [Proposal](sprint-change-proposal-2026-12-09.md)
 
 **Acceptance criteria:**
 
@@ -1132,6 +1168,8 @@ Validate SDK scope, record type, stable record ID and truthful typed source loca
 ## Epic 8: Air-Gap Packaging & Release
 
 ### Story 8.1: Single serving image and Compose layout
+
+**Parked 2026-12-09** (MVP only; not scheduled, owner may reactivate). [Proposal](sprint-change-proposal-2026-12-09.md)
 
 As a release operator,
 I want one image that runs `ingest`/`validate-index`/`serve`, with Compose separating one-shot ingestion from read-only serving, `pull_policy: never`, non-root, read-only root FS where practical, cap-drop ALL, `no-new-privileges`, proprietary inputs mounted read-only, and MCP bound to the internal host interface reachable by the trusted team,
@@ -1149,6 +1187,8 @@ So that the deployed image can't be pulled from a registry, escalate privileges,
 
 ### Story 8.2: Air-gap transfer bundle
 
+**Parked 2026-12-09** (MVP only; not scheduled, owner may reactivate). [Proposal](sprint-change-proposal-2026-12-09.md)
+
 **Acceptance criteria:**
 
 Bundle serving image tar + SHA256SUMS + SBOM + install docs + frozen index and all manifest-declared profile assets with licenses. Lexical needs no model; omit training image. Verify every checksum and reject tampering. On a networking-disabled clean machine verify load, approved fixture ingestion, MCP serving and smoke tests. Document both prebuilt transfer and in-gap rebuild paths. Preserve proprietary-corpus handling and existing release approvals.
@@ -1160,6 +1200,8 @@ Bundle serving image tar + SHA256SUMS + SBOM + install docs + frozen index and a
 **Approved contextual-ingestion amendment (2026-11-02):** Document transfer/replay of frozen approved contextual outputs into offline compilation or a built index; no provider is required to serve.
 
 ### Story 8.3: Headless CLI with documented exit codes
+
+**Parked 2026-12-09** (MVP only; not scheduled, owner may reactivate). [Proposal](sprint-change-proposal-2026-12-09.md)
 
 As a release operator,
 I want `ingest`, `validate-index`, `serve`, and `stats` as documented CLI commands with defined exit codes, running fully headless,
@@ -1243,6 +1285,8 @@ So that the agent finds that content with the existing six tools and can follow 
 
 ### Story 9.3: Package the conversion step and its models for the offline host
 
+**Parked 2026-12-09** (MVP only; not scheduled, owner may reactivate). [Proposal](sprint-change-proposal-2026-12-09.md)
+
 As a release operator,
 I want the conversion step and its docling models shipped as a separate worker, apart from the serving image,
 So that conversion runs on the offline host after one model download elsewhere, and the serving image never contains Python, docling or models.
@@ -1275,6 +1319,8 @@ First-proof decision and human-governed correction loop; no measured outcome is 
 
 ### Story 10.1: Freeze the evaluation protocol and task set
 
+**Parked 2026-12-09** (MVP only; not scheduled, owner may reactivate). [Proposal](sprint-change-proposal-2026-12-09.md)
+
 **Acceptance criteria:**
 
 Curate 20–30 representative Luciad tasks and source evidence within existing handling rules; partition development/held-out before corpus selection. Freeze success rubric, improvement rule, treatment controls, repeat policy and budgets. Keep held-out gold answers/scoring inaccessible to the agent and corpus authors; development tasks alone guide curation/tuning. Owners approve thresholds before trials. Retain retrieval diagnostics alongside outcome metrics; no invented claim of success.
@@ -1288,6 +1334,8 @@ Curate 20–30 representative Luciad tasks and source evidence within existing h
 **Approved contextual-ingestion amendment (2026-11-02):** Predeclare extraction-only versus context-enriched comparisons, grounding/grouping metrics and preparation-cost accounting; analysis cannot access held-out gold.
 
 ### Story 10.2: Build the controlled external evaluation harness
+
+**Parked 2026-12-09** (MVP only; not scheduled, owner may reactivate). [Proposal](sprint-change-proposal-2026-12-09.md)
 
 **Acceptance criteria:**
 
@@ -1303,6 +1351,8 @@ Run unaided, exact+lexical, then relationship/example/practice treatments with t
 
 ### Story 10.3: Evaluate outcomes and decide expansion
 
+**Parked 2026-12-09** (MVP only; not scheduled, owner may reactivate). [Proposal](sprint-change-proposal-2026-12-09.md)
+
 **Acceptance criteria:**
 
 Execute the frozen suite, include all failures and uncertainty, compare to the unaided baseline, and apply the predeclared decision rule. Report coverage and measurement limitations. Propose vectors, corpora or specialized tools only when a diagnosed gap and controlled comparison justify them without breaking safety gates.
@@ -1314,6 +1364,8 @@ Execute the frozen suite, include all failures and uncertainty, compare to the u
 **Approved contextual-ingestion amendment (2026-11-02):** Report contextual benefit and failures under the predeclared rubric; valid structured analysis or successful ingestion alone proves no answer-quality gain.
 
 ### Story 10.4: Govern corrections and retain regressions
+
+**Parked 2026-12-09** (MVP only; not scheduled, owner may reactivate). [Proposal](sprint-change-proposal-2026-12-09.md)
 
 **Acceptance criteria:**
 

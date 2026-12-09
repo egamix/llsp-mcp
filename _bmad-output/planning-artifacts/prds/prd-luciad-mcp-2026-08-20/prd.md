@@ -440,7 +440,11 @@ The 2026-12-02 [MVP delivery order](../../../../docs/roadmap.md#agreed-order) pu
 
 **MVP scope (owner, 2026-12-04):** 3.12–3.14, 4.7, 9.4, 3.11 and 4.4 linked results are in the MVP, in the order of the [change proposal](../../sprint-change-proposal-2026-12-03.md). This replaces the vector exclusions above and below.
 
+**MVP scope (owner, 2026-12-09):** The MVP is the product an agent uses: the six tools over the ingested sources, pictures, idea groups and approved explanations, checked by one real development task through the app. Controlled evaluation (10.1–10.4), the remaining lifecycle work (6.3–6.5), citation guarantees (7.2), packaging (8.1–8.3, 9.3) and team workflows and practices (3.4, 3.6) are parked. This replaces the evaluation and minimum-lifecycle requirements above. [Change proposal](../../sprint-change-proposal-2026-12-09.md)
+
 ### 6.2 Production release
+
+**Parked by the owner on 2026-12-09** ([change proposal](../../sprint-change-proposal-2026-12-09.md)).
 
 Complete lifecycle/rollback/backup, offline packaging, approved NFR evidence, corpus/legal/governance and release sign-offs. A successful product proof does not establish production release acceptance.
 
