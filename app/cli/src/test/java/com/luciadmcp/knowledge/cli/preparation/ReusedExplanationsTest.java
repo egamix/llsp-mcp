@@ -27,6 +27,16 @@ class ReusedExplanationsTest {
         Files.copy(fixtures.resolve("app/ingest-javadoc/src/test/resources/javadoc-fixtures/extract/jdk17/Widget.html"), docs.resolve("Widget.html"));
         Path samples = Files.createDirectories(root.resolve("samples/demo"));
         Files.writeString(samples.resolve("Use.java"), "package demo;\n\nimport com.example.Widget;\n\npublic class Use {\n  void run(Widget w) {\n    w.doThing(1, \"x\");\n    w.contains(1, 2);\n  }\n}\n");
+        // A sample card in the guides, so sample descriptions link to the explanations that cite the sample.
+        Path guides = Files.createDirectories(root.resolve("guides/docs"));
+        Files.writeString(root.resolve("guides/guides-allowlist.txt"), "docs/samples.html\n");
+        Files.writeString(guides.resolve("samples.html"), """
+                <div class="media"><div class="media-body">
+                  <h4 class="media-heading">Widget use <small>demo.Use</small></h4>
+                  <p>Calls a widget.</p>
+                  <p><button data-sample="demo.Use">Run sample</button></p>
+                </div></div>
+                """);
         Path layout = Files.writeString(temp.resolve("layout.json"), "{\"version\":\"sample-layout/1\",\"roots\":[\"demo\"],\"shared\":[]}");
         var out = new ByteArrayOutputStream();
         assertEquals(0, CliMain.run(new String[]{"prepare-context", "--samples", root.resolve("samples").toString(), "--layout", layout.toString(),
@@ -48,11 +58,21 @@ class ReusedExplanationsTest {
         assertFalse(read.aborted(), read.failures().toString());
 
         assertEquals(read.manifest(), reused.manifest());
+        assertEquals(List.of("1"), query(reused.buildContext().catalogDbPath(), "SELECT count(*) FROM edges WHERE type='DESCRIBES_SAMPLE'"));
+        assertEquals(List.of("1"), query(reused.buildContext().catalogDbPath(), "SELECT count(*) FROM edges WHERE type='RELATED_EXPLANATION'"));
         assertNotEquals(old.manifest().buildId(), reused.manifest().buildId());
         assertEquals(rows(read.buildContext().catalogDbPath()), rows(reused.buildContext().catalogDbPath()));
         assertNotEquals(rows(old.buildContext().catalogDbPath()), rows(reused.buildContext().catalogDbPath()));
         assertEquals(files(read.buildContext().stagingDir().resolve(ApprovedAnalysis.DIRECTORY)),
                 files(reused.buildContext().stagingDir().resolve(ApprovedAnalysis.DIRECTORY)));
+
+        // A compile that did not record its end is repeated on the next run and changes nothing.
+        var before = rows(reused.buildContext().catalogDbPath());
+        Files.delete(reused.buildContext().stagingDir().resolve("explanations-compiled"));
+        var repeated = ingest(args(root, "reused", second, Optional.of(bundle)));
+        assertFalse(repeated.aborted(), repeated.failures().toString());
+        assertTrue(Files.exists(reused.buildContext().stagingDir().resolve("explanations-compiled")));
+        assertEquals(before, rows(reused.buildContext().catalogDbPath()));
 
         // A batch over another frozen context is still refused.
         Files.writeString(samples.resolve("Use.java"), Files.readString(samples.resolve("Use.java")) + "// changed\n");
@@ -83,7 +103,7 @@ class ReusedExplanationsTest {
     }
 
     private IngestArguments args(Path root, String out, IngestArguments.AnalysisInputs analysis, Optional<Path> reuse) throws IOException {
-        return new IngestArguments(root.resolve("javadoc"), root.resolve("samples"), Files.createDirectories(root.resolve("guides")),
+        return new IngestArguments(root.resolve("javadoc"), root.resolve("samples"), root.resolve("guides"),
                 root.resolve("unused-model"), temp.resolve(out), Optional.empty(), Optional.of(SDK), Optional.of(analysis), reuse);
     }
 
@@ -112,6 +132,14 @@ class ReusedExplanationsTest {
             }
         }
         return rows;
+    }
+
+    private static List<String> query(Path catalog, String sql) throws Exception {
+        try (var db = java.sql.DriverManager.getConnection("jdbc:sqlite:" + catalog); var s = db.createStatement(); var r = s.executeQuery(sql)) {
+            var values = new ArrayList<String>();
+            while (r.next()) values.add(r.getString(1));
+            return values;
+        }
     }
 
     private static Map<String, String> files(Path root) throws Exception {

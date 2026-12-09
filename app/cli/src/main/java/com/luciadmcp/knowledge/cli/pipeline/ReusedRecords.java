@@ -51,18 +51,21 @@ final class ReusedRecords {
             com.luciadmcp.knowledge.cli.preparation.ExplanationCompiler.stage(context);
         } catch (IOException | RuntimeException e) {
             failures.accept(StageFailure.of(PipelineStage.EXAMPLES_WORKFLOWS, FailureSeverity.BUILD_INVALIDATING,
-                    "EXPLANATION_COMPILATION_FAILED: " + e.getMessage()));
+                    "EXPLANATION_COMPILATION_FAILED: " + e));
             return;
         }
         try {
             SampleDescriptionLinks.relinkExplanations(context, failures);
         } catch (RuntimeException e) {
             failures.accept(StageFailure.of(PipelineStage.EXAMPLES_WORKFLOWS, FailureSeverity.BUILD_INVALIDATING,
-                    "SAMPLE_DESCRIPTION_LINKS_FAILED: " + e.getMessage()));
+                    "SAMPLE_DESCRIPTION_LINKS_FAILED: " + e));
             return;
         }
         try { Files.writeString(done, context.buildId()); }
-        catch (IOException e) { throw new UncheckedIOException("EXPLANATIONS_MARKER_UNWRITABLE", e); }
+        catch (IOException e) {
+            failures.accept(StageFailure.of(PipelineStage.EXAMPLES_WORKFLOWS, FailureSeverity.BUILD_INVALIDATING,
+                    "EXPLANATIONS_MARKER_UNWRITABLE: " + e));
+        }
     }
 
     List<StageFailure> failures(PipelineStage stage) {
@@ -152,7 +155,7 @@ final class ReusedRecords {
         if (!Files.isDirectory(retained)) return false;
         ApprovedAnalysis old;
         try { old = ApprovedAnalysis.retained(retained, context.sdkVersion()); }
-        catch (RuntimeException e) { return false; }
+        catch (RuntimeException e) { throw refused("RETAINED_ANALYSIS", source.buildId() + " has an unreadable approved batch: " + e); }
         if (!old.approval().contextDigest().equals(inputs.analysis().get().approval().contextDigest())) return false;
         return source.inputDigest().equals(inputs.digestWithAnalysis(old.identityFields(), model));
     }
