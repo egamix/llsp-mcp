@@ -103,8 +103,10 @@ Stated by the owner on 2026-12-03.
 
 The LuciadLightspeed 2024.0.07 development index was checked on 2026-12-03 against build
 `b-a8f8520e8e41…`. The server moved to build `b-f18b8d9f6aa3…` on 2026-12-04, which holds the same
-records plus search vectors. For the commands used to publish sample cards and explanations, see the
-[server guide](server-guide.md).
+records plus search vectors. On 2026-12-09 it moved to build `b-65e0e2254119…`, which adds article
+pictures, sample thumbnails, training slide pictures and Javadoc pictures with their written
+descriptions, and picture vectors. Its inputs are in `local/` ([local inputs](../local/README.md)). For the
+commands used to publish sample cards and explanations, see the [server guide](server-guide.md).
 
 | Material | What the configured build contains |
 |---|---|
@@ -113,7 +115,7 @@ records plus search vectors. For the commands used to publish sample cards and e
 | HTML developer articles | All 929 articles in `docs/articles`, stored as 2,095 guide sections. |
 | Official sample descriptions | 218 cards from `docs/samples.html`, linked to their Java entry points. |
 | Training PDFs and decks | 424 guide sections from the Lightspeed and Lucy training PDFs with notes. The matching plain PDFs helped identify speaker notes. |
-| Picture descriptions | Not in the configured build yet. 1,506 descriptions are in `local/picture-descriptions/` (not in git). Pass `--picture-descriptions local/picture-descriptions` to the next ingest. |
+| Pictures | 1,706 pictures kept: 1,139 in articles, sample cards and decks, and 567 in Javadoc. The 1,699 PNG, JPEG and GIF pictures (1,506 unique files) each have a written description (`local/picture-descriptions/`, not in git) and a picture vector. On 16 test queries, descriptions found the matching figures, thumbnails and slides; control queries barely changed. |
 | Model-written explanations | 224 approved records, including 218 sample application summaries and six claims from the Lightspeed training guide. Broader capability-guide coverage remains open. |
 
 The two small training exercise projects were inventoried as low-value examples. Docling runs
