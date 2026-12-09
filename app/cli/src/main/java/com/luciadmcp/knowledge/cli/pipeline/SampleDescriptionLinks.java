@@ -24,6 +24,31 @@ final class SampleDescriptionLinks {
             var units = context.analysis().map(batch -> batch.context().context().units()).orElseGet(List::of);
             links = prepare(context.sdkVersion(), descriptions, units, source, failures);
         }
+        write(context, links, failures);
+    }
+
+    /**
+     * Links sample descriptions to the explanations compiled into a reused catalog. The descriptions
+     * and their DESCRIBES_SAMPLE links come from the copied build, so the guides are not read again.
+     */
+    static void relinkExplanations(BuildContext context, Consumer<StageFailure> failures) {
+        if (context.sdkVersion().equals(IngestPipelineRunner.STUB_SDK_VERSION)) return;
+        List<Link> links;
+        try (var source = new SqliteSymbolSource(context.catalogDbPath(), BuildValidator.Operation.CLI)) {
+            var byLauncher = new HashMap<String, String>();
+            for (var described : source.describedSamples()) {
+                String launcher = described.evidence().substring(described.evidence().lastIndexOf(' ') + 1);
+                if (byLauncher.put(launcher, described.source()) != null)
+                    throw new IllegalStateException("SAMPLE_DESCRIBED_TWICE: " + launcher);
+            }
+            if (byLauncher.isEmpty()) return;
+            var units = context.analysis().map(batch -> batch.context().context().units()).orElseGet(List::of);
+            links = explanationLinks(units, byLauncher, source);
+        }
+        write(context, links, failures);
+    }
+
+    private static void write(BuildContext context, List<Link> links, Consumer<StageFailure> failures) {
         // Release the read snapshot before opening the batched writer on this SQLite file.
         try (var graph = SqliteRelationshipStore.batchedWriter(context.catalogDbPath())) {
             for (var link : links) {
@@ -55,6 +80,13 @@ final class SampleDescriptionLinks {
             links.add(new Link(id, RelationshipType.DESCRIBES_SAMPLE, exampleId, evidence));
             byLauncher.put(launcher, id);
         }
+        links.addAll(explanationLinks(units, byLauncher, source));
+        return links;
+    }
+
+    private static List<Link> explanationLinks(List<PreparationContext.Unit> units, java.util.Map<String, String> byLauncher,
+            SqliteSymbolSource source) {
+        var links = new ArrayList<Link>();
         var ownersByPath = new HashMap<String, String>();
         for (var unit : units) {
             if (unit.kind() != PreparationContext.Kind.JAVA) continue;

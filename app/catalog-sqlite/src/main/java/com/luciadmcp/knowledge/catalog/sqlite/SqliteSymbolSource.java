@@ -192,6 +192,19 @@ public final class SqliteSymbolSource implements SymbolSource, DocumentationSour
         }catch(SQLException e) { throw new IllegalStateException("Could not read explanation records",e); }
     }
 
+    public record DescribedSample(String source, String evidence) {}
+
+    /** Every DESCRIBES_SAMPLE link of this version: the describing section and the link evidence. */
+    public synchronized List<DescribedSample> describedSamples() {
+        try(var p=db.prepareStatement("SELECT source_id,evidence FROM edges WHERE sdk_version=? AND type='DESCRIBES_SAMPLE' ORDER BY edge_id LIMIT 10001")) {
+            p.setString(1,binding.sdkVersion());
+            var found=new ArrayList<DescribedSample>();
+            try(var r=p.executeQuery()) { while(r.next())found.add(new DescribedSample(r.getString(1),r.getString(2))); }
+            if(found.size()>10000)throw new IllegalStateException("DESCRIBED_SAMPLE_LIMIT");
+            return List.copyOf(found);
+        }catch(SQLException e) { throw new IllegalStateException("Could not read sample descriptions",e); }
+    }
+
     public record LinkEvidence(String target, RelationshipType type, String evidence) {}
 
     /** Read content links from the same version-scoped snapshot as their cited records. */

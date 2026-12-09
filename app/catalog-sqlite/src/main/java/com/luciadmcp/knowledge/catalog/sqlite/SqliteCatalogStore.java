@@ -182,6 +182,30 @@ public final class SqliteCatalogStore implements CatalogStore {
             store.bindManifest(manifest);
         } catch (SQLException e) { throw new IllegalStateException("could not rebind build metadata", e); }
     }
+    /**
+     * Removes every compiled explanation from a copied catalog: the records, their documentation and
+     * every link from or to them. Used before a reused build compiles another approved batch.
+     */
+    public static void dropExplanations(Path copy) {
+        try (var store = new SqliteCatalogStore(copy)) {
+            var db = store.connection;
+            boolean auto = db.getAutoCommit();
+            db.setAutoCommit(false);
+            try (Statement s = db.createStatement()) {
+                s.executeUpdate("CREATE TEMP TABLE dropped AS SELECT record_id FROM knowledge_records WHERE record_type='EXPLANATION'");
+                s.executeUpdate("DELETE FROM edges WHERE source_id IN (SELECT record_id FROM dropped) OR target_id IN (SELECT record_id FROM dropped)");
+                s.executeUpdate("DELETE FROM knowledge_dependencies WHERE source_id IN (SELECT record_id FROM dropped) OR target_id IN (SELECT record_id FROM dropped)");
+                s.executeUpdate("DELETE FROM reference_candidates WHERE resolution_id IN (SELECT id FROM reference_resolutions WHERE source_id IN (SELECT record_id FROM dropped))");
+                s.executeUpdate("DELETE FROM reference_resolutions WHERE source_id IN (SELECT record_id FROM dropped)");
+                s.executeUpdate("DELETE FROM documentation_sections WHERE record_id IN (SELECT record_id FROM dropped)");
+                s.executeUpdate("DELETE FROM documentation WHERE record_id IN (SELECT record_id FROM dropped)");
+                s.executeUpdate("DELETE FROM knowledge_records WHERE record_id IN (SELECT record_id FROM dropped)");
+                s.executeUpdate("DROP TABLE dropped");
+                db.commit();
+            } catch (SQLException e) { db.rollback(); throw e; }
+            finally { db.setAutoCommit(auto); }
+        } catch (SQLException e) { throw new IllegalStateException("could not drop explanations", e); }
+    }
     @Override
     public com.luciadmcp.knowledge.domain.BuildValidator.Result validateBuild(com.luciadmcp.knowledge.domain.BuildValidator validator,
             com.luciadmcp.knowledge.domain.BuildValidator.Operation operation, String buildId, String sdkVersion) {

@@ -22,18 +22,48 @@ import java.util.Set;
  * Records, links and report coverage copied from a published bundle made from the same inputs, whatever its
  * embedding model. The stages that would read the sources are skipped and their recorded failures carried over.
  * Derived indexes name their build, so they are rebuilt. The source bundle is only read.
+ *
+ * <p>A bundle that differs only in its approved explanation batch, with the same frozen context, is also
+ * reused: its explanations are dropped from the copy and the new batch is compiled into it.
  */
 final class ReusedRecords {
     static final String FILE = "reused-records.json";
+    static final String EXPLANATIONS_DONE = "explanations-compiled";
     static final Set<PipelineStage> STAGES = Set.of(PipelineStage.CATALOG, PipelineStage.RELATIONSHIPS, PipelineStage.EXAMPLES_WORKFLOWS);
 
     record Failure(PipelineStage stage, String file, String message) { }
     /** Written before the catalog is moved into place, so a marker without a catalog is an unfinished copy. */
-    private record Marker(String buildId, String source, List<Failure> failures) { }
+    private record Marker(String buildId, String source, List<Failure> failures, boolean recompileExplanations) { }
 
     private final Marker marker;
 
     private ReusedRecords(Marker marker) { this.marker = marker; }
+
+    /** Whether the copy dropped the source's explanations, so the new batch must be compiled into it. */
+    boolean recompileExplanations() { return marker.recompileExplanations(); }
+
+    /** Compiles this build's approved batch into the copied catalog, once. */
+    static void compileExplanations(BuildContext context, java.util.function.Consumer<StageFailure> failures) {
+        Path done = context.stagingDir().resolve(EXPLANATIONS_DONE);
+        if (Files.exists(done)) return;
+        try {
+            deleteTree(context.stagingDir().resolve(ApprovedAnalysis.DIRECTORY));
+            com.luciadmcp.knowledge.cli.preparation.ExplanationCompiler.stage(context);
+        } catch (IOException | RuntimeException e) {
+            failures.accept(StageFailure.of(PipelineStage.EXAMPLES_WORKFLOWS, FailureSeverity.BUILD_INVALIDATING,
+                    "EXPLANATION_COMPILATION_FAILED: " + e.getMessage()));
+            return;
+        }
+        try {
+            SampleDescriptionLinks.relinkExplanations(context, failures);
+        } catch (RuntimeException e) {
+            failures.accept(StageFailure.of(PipelineStage.EXAMPLES_WORKFLOWS, FailureSeverity.BUILD_INVALIDATING,
+                    "SAMPLE_DESCRIPTION_LINKS_FAILED: " + e.getMessage()));
+            return;
+        }
+        try { Files.writeString(done, context.buildId()); }
+        catch (IOException e) { throw new UncheckedIOException("EXPLANATIONS_MARKER_UNWRITABLE", e); }
+    }
 
     List<StageFailure> failures(PipelineStage stage) {
         return marker.failures().stream().filter(f -> f.stage() == stage).map(f -> new StageFailure(stage, FailureSeverity.RECOVERABLE,
@@ -73,8 +103,12 @@ final class ReusedRecords {
             throw refused("SDK_VERSION", source.buildId() + " is " + source.sdkVersion() + ", not " + context.sdkVersion());
         if (!source.toolchainFingerprint().equals(IngestPipelineRunner.toolchainFingerprint(model)))
             throw refused("TOOL_VERSION", source.buildId() + " was made by another version of the ingestion code");
-        if (!source.inputDigest().equals(inputs.digest(model)))
-            throw refused("INPUTS", source.buildId() + " was made from other inputs");
+        boolean recompile = false;
+        if (!source.inputDigest().equals(inputs.digest(model))) {
+            if (!onlyExplanationsDiffer(bundle, inputs, context, source, model))
+                throw refused("INPUTS", source.buildId() + " was made from other inputs");
+            recompile = true;
+        }
 
         if (Files.exists(context.catalogDbPath())) {
             // A finished copy of the same build needs no second one; anything else is not replaced.
@@ -94,15 +128,33 @@ final class ReusedRecords {
                 Files.writeString(context.stagingDir().resolve(GuidesReport.FILE), Wire.JSON.writeValueAsString(report.path("guides")), StandardCharsets.UTF_8);
             Path approved = context.stagingDir().resolve(ApprovedAnalysis.DIRECTORY);
             deleteTree(approved);
-            if (source.capabilities().contains(IndexManifest.EXPLANATIONS)) copyTree(bundle.resolve(ApprovedAnalysis.DIRECTORY), approved);
+            if (!recompile && source.capabilities().contains(IndexManifest.EXPLANATIONS)) copyTree(bundle.resolve(ApprovedAnalysis.DIRECTORY), approved);
             Path temporary = Files.createTempFile(context.stagingDir(), "catalog-", ".tmp");
             try {
                 Files.copy(bundle.resolve("catalog.sqlite"), temporary, StandardCopyOption.REPLACE_EXISTING);
                 SqliteCatalogStore.rebind(temporary, target);
-                Files.write(context.stagingDir().resolve(FILE), Wire.bytes(new Marker(context.buildId(), source.buildId(), failures)));
+                if (recompile) SqliteCatalogStore.dropExplanations(temporary);
+                Files.deleteIfExists(context.stagingDir().resolve(EXPLANATIONS_DONE));
+                Files.write(context.stagingDir().resolve(FILE), Wire.bytes(new Marker(context.buildId(), source.buildId(), failures, recompile)));
                 Files.move(temporary, context.catalogDbPath(), StandardCopyOption.ATOMIC_MOVE);
             } finally { Files.deleteIfExists(temporary); }
         } catch (IOException e) { throw refused("COPY_FAILED", e.toString()); }
+    }
+
+    /**
+     * True when the bundle holds explanations from a batch over the same frozen context and every other
+     * input is the same: the bundle's digest is reproduced with its own batch in place of the new one.
+     */
+    private static boolean onlyExplanationsDiffer(Path bundle, BuildContext.Inputs inputs, BuildContext context, IndexManifest source,
+            Optional<com.luciadmcp.knowledge.domain.EmbeddingFingerprint.Model> model) {
+        if (inputs.analysis().isEmpty() || !source.capabilities().contains(IndexManifest.EXPLANATIONS)) return false;
+        Path retained = bundle.resolve(ApprovedAnalysis.DIRECTORY);
+        if (!Files.isDirectory(retained)) return false;
+        ApprovedAnalysis old;
+        try { old = ApprovedAnalysis.retained(retained, context.sdkVersion()); }
+        catch (RuntimeException e) { return false; }
+        if (!old.approval().contextDigest().equals(inputs.analysis().get().approval().contextDigest())) return false;
+        return source.inputDigest().equals(inputs.digestWithAnalysis(old.identityFields(), model));
     }
 
     private static List<Failure> failures(JsonNode report, String build) {

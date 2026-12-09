@@ -1,0 +1,124 @@
+package com.luciadmcp.knowledge.cli.preparation;
+
+import com.luciadmcp.knowledge.cli.BundleRepository;
+import com.luciadmcp.knowledge.cli.CliMain;
+import com.luciadmcp.knowledge.cli.IngestArguments;
+import com.luciadmcp.knowledge.cli.pipeline.FailurePolicy;
+import com.luciadmcp.knowledge.cli.pipeline.IngestPipelineRunner;
+import com.luciadmcp.knowledge.cli.pipeline.PipelineResult;
+import com.luciadmcp.knowledge.config.ApplicationConfig;
+import com.luciadmcp.knowledge.domain.*;
+import java.io.*;
+import java.nio.file.*;
+import java.util.*;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.io.TempDir;
+import static org.junit.jupiter.api.Assertions.*;
+
+/** A new approved batch over the same frozen context reuses a published build instead of reading the sources. */
+class ReusedExplanationsTest {
+    @TempDir Path temp;
+    private static final String SDK = "2023.5";
+
+    @Test void anotherBatchIsCompiledIntoTheCopiedCatalog() throws Exception {
+        Path root = temp.resolve("in"), docs = Files.createDirectories(root.resolve("javadoc/com/example"));
+        Path fixtures = RubricSupport.rubric();
+        while (!Files.isDirectory(fixtures.resolve("app"))) fixtures = fixtures.getParent();
+        Files.copy(fixtures.resolve("app/ingest-javadoc/src/test/resources/javadoc-fixtures/extract/jdk17/Widget.html"), docs.resolve("Widget.html"));
+        Path samples = Files.createDirectories(root.resolve("samples/demo"));
+        Files.writeString(samples.resolve("Use.java"), "package demo;\n\nimport com.example.Widget;\n\npublic class Use {\n  void run(Widget w) {\n    w.doThing(1, \"x\");\n    w.contains(1, 2);\n  }\n}\n");
+        Path layout = Files.writeString(temp.resolve("layout.json"), "{\"version\":\"sample-layout/1\",\"roots\":[\"demo\"],\"shared\":[]}");
+        var out = new ByteArrayOutputStream();
+        assertEquals(0, CliMain.run(new String[]{"prepare-context", "--samples", root.resolve("samples").toString(), "--layout", layout.toString(),
+                "--out", temp.resolve("contexts").toString(), "--sdk-version", SDK}, new PrintStream(out), System.err));
+        var store = ContextSnapshotStore.open(Path.of(out.toString().strip()));
+
+        var first = batch(store, "first", "Use calls doThing on a Widget.");
+        var second = batch(store, "second", "Use checks whether a Widget contains a point.");
+        var old = ingest(args(root, "old", first, Optional.empty()));
+        assertFalse(old.aborted(), old.failures().toString());
+        var config = new ApplicationConfig(temp.resolve("index"), SDK, 8080, true);
+        var repo = new BundleRepository(config);
+        try (var writer = BundleRepository.writer(config.indexRoot())) { repo.publish(old); }
+        Path bundle = config.indexRoot().resolve(SDK).resolve(old.manifest().buildId());
+
+        var reused = ingest(args(root, "reused", second, Optional.of(bundle)));
+        assertFalse(reused.aborted(), reused.failures().toString());
+        var read = ingest(args(root, "read", second, Optional.empty()));
+        assertFalse(read.aborted(), read.failures().toString());
+
+        assertEquals(read.manifest(), reused.manifest());
+        assertNotEquals(old.manifest().buildId(), reused.manifest().buildId());
+        assertEquals(rows(read.buildContext().catalogDbPath()), rows(reused.buildContext().catalogDbPath()));
+        assertNotEquals(rows(old.buildContext().catalogDbPath()), rows(reused.buildContext().catalogDbPath()));
+        assertEquals(files(read.buildContext().stagingDir().resolve(ApprovedAnalysis.DIRECTORY)),
+                files(reused.buildContext().stagingDir().resolve(ApprovedAnalysis.DIRECTORY)));
+
+        // A batch over another frozen context is still refused.
+        Files.writeString(samples.resolve("Use.java"), Files.readString(samples.resolve("Use.java")) + "// changed\n");
+        var changedOut = new ByteArrayOutputStream();
+        assertEquals(0, CliMain.run(new String[]{"prepare-context", "--samples", root.resolve("samples").toString(), "--layout", layout.toString(),
+                "--out", temp.resolve("contexts").toString(), "--sdk-version", SDK}, new PrintStream(changedOut), System.err));
+        var changed = batch(ContextSnapshotStore.open(Path.of(changedOut.toString().strip())), "third", "Use calls doThing on a Widget.");
+        var refused = assertThrows(IllegalStateException.class, () -> ingest(args(root, "refused", changed, Optional.of(bundle))));
+        assertTrue(refused.getMessage().startsWith("BUILD_INVALID: REUSE_REFUSED: INPUTS"), refused.getMessage());
+    }
+
+    private IngestArguments.AnalysisInputs batch(ContextSnapshotStore store, String name, String summary) throws Exception {
+        var u = store.context().units().getFirst();
+        var e = (java.util.function.BiFunction<Integer, Integer, PreparationContext.Evidence>) (a, b) -> new PreparationContext.Evidence(u.id(), u.sourceHash(), a, b, u.descriptor());
+        var claim = new AnalysisPackage.Claim("use", AnalysisPackage.Classification.EXPLANATION_CANDIDATE, "component: Widget user", summary,
+                List.of(e.apply(5, 9)), List.of(new AnalysisPackage.ApiMention("Widget", List.of(e.apply(6, 6)))));
+        Path work = Files.createDirectories(temp.resolve("work-" + name));
+        Files.write(work.resolve("draft.json"), ContextSnapshotStore.bytes(Map.of("version", "analysis-draft/1", "claims", List.of(claim), "associations", List.of(), "issues", List.of())));
+        Files.write(work.resolve("selection.json"), ContextSnapshotStore.bytes(Map.of("sourceIds", List.of(u.id()))));
+        Files.writeString(work.resolve("recipe.txt"), "recipe");
+        Path candidate = new AnalysisAcceptanceService().accept(store.directory(), work.resolve("draft.json"), work.resolve("selection.json"),
+                "synthetic", "unknown", work.resolve("recipe.txt"), work.resolve("candidates"));
+        var analysis = ContextSnapshotStore.readAnalysis(candidate, store);
+        Path approval = work.resolve("approval.json");
+        Files.write(approval, ContextSnapshotStore.bytes(new AnalysisPackage.Approval("analysis-approval/1", "owner",
+                analysis.digest(), analysis.contextDigest(), analysis.evidenceDigest())));
+        return new IngestArguments.AnalysisInputs(store.directory(), candidate, approval);
+    }
+
+    private IngestArguments args(Path root, String out, IngestArguments.AnalysisInputs analysis, Optional<Path> reuse) throws IOException {
+        return new IngestArguments(root.resolve("javadoc"), root.resolve("samples"), Files.createDirectories(root.resolve("guides")),
+                root.resolve("unused-model"), temp.resolve(out), Optional.empty(), Optional.of(SDK), Optional.of(analysis), reuse);
+    }
+
+    private static PipelineResult ingest(IngestArguments args) {
+        return IngestPipelineRunner.withCatalogStage(FailurePolicy.COLLECT_AND_CONTINUE, args).runToResult(args);
+    }
+
+    /** Every stored row except the build's own identity. */
+    private static Map<String, List<String>> rows(Path catalog) throws Exception {
+        var rows = new TreeMap<String, List<String>>();
+        try (var db = java.sql.DriverManager.getConnection("jdbc:sqlite:" + catalog); var s = db.createStatement()) {
+            var tables = new ArrayList<String>();
+            try (var r = s.executeQuery("SELECT name FROM sqlite_master WHERE type='table' AND name<>'build_metadata'")) { while (r.next()) tables.add(r.getString(1)); }
+            for (String table : tables) try (var r = s.executeQuery("SELECT * FROM " + table)) {
+                var lines = new ArrayList<String>();
+                while (r.next()) {
+                    var line = new StringBuilder();
+                    for (int i = 1; i <= r.getMetaData().getColumnCount(); i++) {
+                        byte[] bytes = r.getBytes(i);
+                        line.append(bytes == null ? "null" : HexFormat.of().formatHex(bytes)).append('|');
+                    }
+                    lines.add(line.toString());
+                }
+                Collections.sort(lines);
+                rows.put(table, lines);
+            }
+        }
+        return rows;
+    }
+
+    private static Map<String, String> files(Path root) throws Exception {
+        var files = new TreeMap<String, String>();
+        try (var paths = Files.walk(root)) {
+            for (Path p : paths.filter(Files::isRegularFile).toList()) files.put(root.relativize(p).toString(), ContentHashes.sourceFileHash(p));
+        }
+        return files;
+    }
+}
