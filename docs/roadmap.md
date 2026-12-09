@@ -55,7 +55,7 @@ Stated by the owner on 2026-12-03.
   Training slide pictures (9.4) were added on 2026-12-08: the Docling converter now keeps 130 pictures
   from the Lightspeed deck and 47 from the Lucy deck. It leaves out 425 copies of the repeated logo and
   one icon. With the picture lines removed, the converted markdown is byte-identical to the current
-  decks. The reconverted decks are in `local/decks/` (ignored by git; see `local/README.md`) and are not ingested yet.
+  decks. The reconverted decks are in the guide root `local/guides/` (ignored by git; see `local/README.md`).
   Javadoc pictures were added on 2026-12-08 (owner: in the MVP). They use the same rule. On the
   2024.0.07 Javadoc, 567 are kept. Also on that Javadoc: 1,399 icons, 224 outside the content (copy
   buttons, summary icons) and 0 missing. Pictures in tables, lists and code follow their evidence block,
