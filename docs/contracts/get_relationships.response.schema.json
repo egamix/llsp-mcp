@@ -352,7 +352,9 @@
                               "EXPLAINS_API",
                               "CITES_SAMPLE",
                               "DESCRIBES_SAMPLE",
-                              "RELATED_EXPLANATION"
+                              "RELATED_EXPLANATION",
+                              "IDEA_MEMBER",
+                              "IDEA_PICTURE"
                             ]
                           }
                         }

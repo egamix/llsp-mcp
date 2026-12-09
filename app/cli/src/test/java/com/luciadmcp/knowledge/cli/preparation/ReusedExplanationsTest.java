@@ -51,6 +51,9 @@ class ReusedExplanationsTest {
         var repo = new BundleRepository(config);
         try (var writer = BundleRepository.writer(config.indexRoot())) { repo.publish(old); }
         Path bundle = config.indexRoot().resolve(SDK).resolve(old.manifest().buildId());
+        // The old build has no idea groups; the new batch adds them and still reuses it.
+        second = withGroups(second, query(old.buildContext().catalogDbPath(), "SELECT record_id FROM knowledge_records WHERE record_type='GUIDE'").getFirst(),
+                query(old.buildContext().catalogDbPath(), "SELECT canonical_key FROM records WHERE canonical_key NOT LIKE '%#%' ORDER BY canonical_key").getFirst());
 
         var reused = ingest(args(root, "reused", second, Optional.of(bundle)));
         assertFalse(reused.aborted(), reused.failures().toString());
@@ -60,6 +63,26 @@ class ReusedExplanationsTest {
         assertEquals(read.manifest(), reused.manifest());
         assertEquals(List.of("1"), query(reused.buildContext().catalogDbPath(), "SELECT count(*) FROM edges WHERE type='DESCRIBES_SAMPLE'"));
         assertEquals(List.of("1"), query(reused.buildContext().catalogDbPath(), "SELECT count(*) FROM edges WHERE type='RELATED_EXPLANATION'"));
+        // The idea links to its group's members and to the record that shows its picture, and back.
+        assertEquals(List.of("IDEA_MEMBER|GUIDE|B1: vector + names sample", "IDEA_PICTURE|API|B1 picture " + PICTURE + ": shared API"),
+                query(reused.buildContext().catalogDbPath(), "SELECT e.type||'|'||COALESCE(k.record_type,'API')||'|'||e.evidence FROM edges e"
+                        + " LEFT JOIN knowledge_records k ON k.record_id=e.target_id WHERE e.type LIKE 'IDEA_%' ORDER BY e.type"));
+        assertTrue(Files.exists(reused.buildContext().stagingDir().resolve(ApprovedAnalysis.DIRECTORY).resolve(IdeaGroups.FILE)));
+        // Publication rechecks the links against the retained groups; the tools follow them both ways.
+        try (var writer = BundleRepository.writer(config.indexRoot())) { repo.publish(reused); repo.activate(SDK, reused.manifest().buildId()); }
+        String idea = query(reused.buildContext().catalogDbPath(), "SELECT record_id FROM knowledge_records WHERE record_type='EXPLANATION'").getFirst();
+        String card = query(reused.buildContext().catalogDbPath(), "SELECT target_id FROM edges WHERE type='IDEA_MEMBER'").getFirst();
+        try (var service = new BundleRepository.Serving(repo); var lease = service.lease()) {
+            for (var direction : List.of("OUT", "IN")) {
+                var body = lease.tools().call("get_relationships", new HashMap<String, Object>(Map.of(
+                        "contractVersion", "read-tools/4", "seed", direction.equals("OUT") ? idea : card,
+                        "family", "CONTEXTUAL", "direction", direction, "types", List.of("IDEA_MEMBER", "IDEA_PICTURE"))));
+                com.luciadmcp.knowledge.mcp.Wire.validate("get_relationships.response", body);
+                String graph = body.get("data").toString();
+                assertTrue(graph.contains("IDEA_MEMBER") && graph.contains(idea) && graph.contains(card), graph);
+                assertEquals(direction.equals("OUT"), graph.contains("IDEA_PICTURE"), graph);
+            }
+        }
         assertNotEquals(old.manifest().buildId(), reused.manifest().buildId());
         assertEquals(rows(read.buildContext().catalogDbPath()), rows(reused.buildContext().catalogDbPath()));
         assertNotEquals(rows(old.buildContext().catalogDbPath()), rows(reused.buildContext().catalogDbPath()));
@@ -100,6 +123,16 @@ class ReusedExplanationsTest {
         Files.write(approval, ContextSnapshotStore.bytes(new AnalysisPackage.Approval("analysis-approval/1", "owner",
                 analysis.digest(), analysis.contextDigest(), analysis.evidenceDigest())));
         return new IngestArguments.AnalysisInputs(store.directory(), candidate, approval);
+    }
+
+    private static final String PICTURE = "a".repeat(64);
+
+    /** Links claim "use" to the sample card section and to an API record as the one showing a picture. */
+    private IngestArguments.AnalysisInputs withGroups(IngestArguments.AnalysisInputs analysis, String card, String api) throws IOException {
+        Path file = Files.write(temp.resolve("idea-groups.json"), ContextSnapshotStore.bytes(new IdeaGroups(IdeaGroups.VERSION, List.of(
+                new IdeaGroups.Idea("use", "B1", List.of(new IdeaGroups.Member(card, "vector + names sample")),
+                        List.of(new IdeaGroups.Picture(PICTURE, api, "shared API")))))));
+        return new IngestArguments.AnalysisInputs(analysis.context(), analysis.output(), analysis.approval(), Optional.of(file));
     }
 
     private IngestArguments args(Path root, String out, IngestArguments.AnalysisInputs analysis, Optional<Path> reuse) throws IOException {

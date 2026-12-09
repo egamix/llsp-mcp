@@ -365,6 +365,8 @@ public final class SqliteCatalogStore implements CatalogStore {
                         boolean target = switch (type) {
                             case CITES_SAMPLE, DESCRIBES_SAMPLE -> exampleIds.contains(r.getString(5));
                             case RELATED_EXPLANATION -> explanationIds.contains(r.getString(5));
+                            case IDEA_MEMBER -> exampleIds.contains(r.getString(5)) || guideIds.contains(r.getString(5));
+                            case IDEA_PICTURE -> exampleIds.contains(r.getString(5)) || guideIds.contains(r.getString(5)) || recordIds.contains(r.getString(5));
                             default -> recordIds.contains(r.getString(5));
                         };
                         if(!id.equals(r.getString(1)) || !source || !target) reasons.add(com.luciadmcp.knowledge.domain.BuildValidator.Reason.INVALID_IDENTITY);

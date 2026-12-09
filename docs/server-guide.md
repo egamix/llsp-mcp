@@ -91,6 +91,15 @@ the frozen bytes and the staged documentation. It uses the staged Javadoc catalo
 API links. Ambiguous and unresolved mentions remain available as cited notes in `get_record`.
 An invalid or ungrounded batch aborts staging before publication.
 
+Add `--analysis-groups <idea-groups.json>` to link each idea to the guide sections, sample files
+and pictures of the 3.12 group it was written from. `tools/idea-groups/idea_links.py` writes the
+file (`idea-groups/1`) from the grouping output, a claim-to-group map and the catalog of the build
+the ideas go into; it leaves out records that build lacks. Ingest stores `IDEA_MEMBER` links to
+the sections and samples and `IDEA_PICTURE` links to the record that shows each picture, with the
+group and the grouping reason as evidence. A record named in the file that the build lacks, or a
+claim the batch lacks, aborts staging. The file is kept with the approved batch and its links are
+checked again on publication and on every load.
+
 A full LuciadLightspeed SDK (about 17,600 pages and 2,000 sample files) takes 20–30 minutes.
 Problems in individual pages or samples, such as members without a description or a sample that
 doesn't parse, are recorded in the report and the run continues; add
@@ -246,6 +255,11 @@ From an official sample description, use `family: "CONTEXTUAL"` with `direction:
 follow `DESCRIBES_SAMPLE` to its Java entry point or `RELATED_EXPLANATION` to an approved AI
 explanation that cites the sample. Use `direction: "IN"` from either target to find the
 official description. Fetch the Java record to read its authored Javadoc and source.
+
+From an idea, `direction: "OUT"` with `types: ["IDEA_MEMBER", "IDEA_PICTURE"]` lists the guide
+sections and sample files of its group and the records that show its pictures. From a guide
+section or sample, `direction: "IN"` with `types: ["IDEA_MEMBER"]` finds the ideas it belongs to.
+Search hits list these links among their linked records.
 
 Existing agents can continue to use `read-tools/2` for source records and SDK links.
 Use `read-tools/3` or later for approved explanations and contextual links, and `read-tools/4` for

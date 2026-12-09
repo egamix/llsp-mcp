@@ -76,7 +76,7 @@ public interface RelationshipStore extends AutoCloseable {
     java.util.Set<RelationshipType> GUIDE_TYPES = java.util.Set.of(RelationshipType.SEE_ALSO,
             RelationshipType.DESCRIBES_SAMPLE, RelationshipType.RELATED_EXPLANATION);
     java.util.Set<RelationshipType> EXPLANATION_TYPES = java.util.Set.of(RelationshipType.EXPLAINS_API,
-            RelationshipType.CITES_SAMPLE);
+            RelationshipType.CITES_SAMPLE, RelationshipType.IDEA_MEMBER, RelationshipType.IDEA_PICTURE);
 
     /**
      * Stores an evidence-backed link from a content record to a catalog symbol key or a content record ID.

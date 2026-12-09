@@ -162,7 +162,7 @@ final class BoundedRelationshipTraversal {
                 + " LEFT JOIN records s ON s.record_id=e.source_id AND s.sdk_version=e.sdk_version"
                 + " LEFT JOIN knowledge_records x ON x.record_id=e.source_id AND x.sdk_version=e.sdk_version AND x.record_type IN ('EXAMPLE','GUIDE','EXPLANATION')"
                 + " LEFT JOIN records t ON t.record_id=e.target_id AND t.sdk_version=e.sdk_version"
-                 + " LEFT JOIN knowledge_records y ON y.record_id=e.target_id AND y.sdk_version=e.sdk_version AND y.record_type IN ('EXAMPLE','EXPLANATION')"
+                 + " LEFT JOIN knowledge_records y ON y.record_id=e.target_id AND y.sdk_version=e.sdk_version AND y.record_type IN ('EXAMPLE','GUIDE','EXPLANATION')"
                 + " WHERE e.sdk_version=? AND e." + (out ? "source_id" : "target_id") + "=? AND e.edge_id>?"
                 + " AND (s.record_id IS NOT NULL OR x.record_id IS NOT NULL)"
                 + " AND (t.record_id IS NOT NULL OR y.record_id IS NOT NULL)"
