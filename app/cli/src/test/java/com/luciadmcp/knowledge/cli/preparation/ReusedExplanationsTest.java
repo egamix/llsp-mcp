@@ -68,8 +68,21 @@ class ReusedExplanationsTest {
                 query(reused.buildContext().catalogDbPath(), "SELECT e.type||'|'||COALESCE(k.record_type,'API')||'|'||e.evidence FROM edges e"
                         + " LEFT JOIN knowledge_records k ON k.record_id=e.target_id WHERE e.type LIKE 'IDEA_%' ORDER BY e.type"));
         assertTrue(Files.exists(reused.buildContext().stagingDir().resolve(ApprovedAnalysis.DIRECTORY).resolve(IdeaGroups.FILE)));
-        // Publication rechecks the links against the retained groups.
-        try (var writer = BundleRepository.writer(config.indexRoot())) { repo.publish(reused); }
+        // Publication rechecks the links against the retained groups; the tools follow them both ways.
+        try (var writer = BundleRepository.writer(config.indexRoot())) { repo.publish(reused); repo.activate(SDK, reused.manifest().buildId()); }
+        String idea = query(reused.buildContext().catalogDbPath(), "SELECT record_id FROM knowledge_records WHERE record_type='EXPLANATION'").getFirst();
+        String card = query(reused.buildContext().catalogDbPath(), "SELECT target_id FROM edges WHERE type='IDEA_MEMBER'").getFirst();
+        try (var service = new BundleRepository.Serving(repo); var lease = service.lease()) {
+            for (var direction : List.of("OUT", "IN")) {
+                var body = lease.tools().call("get_relationships", new HashMap<String, Object>(Map.of(
+                        "contractVersion", "read-tools/4", "seed", direction.equals("OUT") ? idea : card,
+                        "family", "CONTEXTUAL", "direction", direction, "types", List.of("IDEA_MEMBER", "IDEA_PICTURE"))));
+                com.luciadmcp.knowledge.mcp.Wire.validate("get_relationships.response", body);
+                String graph = body.get("data").toString();
+                assertTrue(graph.contains("IDEA_MEMBER") && graph.contains(idea) && graph.contains(card), graph);
+                assertEquals(direction.equals("OUT"), graph.contains("IDEA_PICTURE"), graph);
+            }
+        }
         assertNotEquals(old.manifest().buildId(), reused.manifest().buildId());
         assertEquals(rows(read.buildContext().catalogDbPath()), rows(reused.buildContext().catalogDbPath()));
         assertNotEquals(rows(old.buildContext().catalogDbPath()), rows(reused.buildContext().catalogDbPath()));
