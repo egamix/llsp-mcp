@@ -32,7 +32,7 @@ Draft, selection, recipe, candidate, grounding report and approval are in `local
 
 ## Limits
 
-- Eleven ideas in two batches, picked from the review topics and from common view tasks. 148 groups have no claim.
+- 25 ideas in three batches, picked from the review topics and from groups that pair a guide with a sample. 134 groups have no claim; many of those mix several topics or have no sample.
 - A claim cites the central guide and sample lines, not every group member. Pictures and the other members
   are not linked to the idea yet (3.10).
 - Grounded means the cited lines and API names exist. The author checked that each claim matches its lines;
@@ -69,3 +69,28 @@ still serves the first batch.
 Check result (`check-analysis --approve-if-grounded` against build `b-981fd07b7e95…`):
 `claims=235 grounded=235 withheld=0 incomplete=0`, mentions 106 exact, 1 unresolved, 4 incomplete (the same
 carried claims as before). Package `00ac7e51…`, approval `local/analysis/ideas/analysis-approval-2.json`.
+
+## Third batch, 2026-12-09
+
+Fourteen more, same method. Not ingested yet.
+
+| Claim | Group | Cites |
+|---|---|---|
+| `idea-hypsometry-lightspeed` | B1 | hypsometry guide; Lightspeed hypsometry sample |
+| `idea-map-scales-lightspeed` | B9 | map scales tutorial, scale range how-to, scale indicator FAQ; Lightspeed sample base class |
+| `idea-async-painting-gxy` | B52 | asynchronous painting tutorial and guide; GXY asynchronous painting sample |
+| `idea-ogc-filter-query` | B58 | OGC filter tutorial; earthquake filtering sample |
+| `idea-military-grid-lightspeed` | B61 | Lightspeed military grid how-to; Lightspeed grid sample (MGRS factory) |
+| `idea-radar-video-lightspeed` | B82 | radar video guide; Lightspeed radar video sample |
+| `idea-sld-styling-lightspeed` | B91 | Lightspeed SLD tutorial; Lightspeed SLD sample |
+| `idea-custom-styler-lightspeed` | B144 | ILspStyler guide; thematic mapping sample (`CountryStyler`) |
+| `idea-service-registry-formats` | B146 | services mechanism guide; `OpenSupport`, custom format sample |
+| `idea-print-view` | B101 | printing tutorial; GXY printing sample |
+| `idea-screen-to-lonlat-lightspeed` | B151 | world position how-to; `MouseReadoutProvider` |
+| `idea-position-view-lightspeed` | B151 | view positioning how-to; limit navigation sample |
+| `idea-shape-visibility` | B75 | visibility guide; visibility sample (`AbstractVisibilityAction`) |
+| `idea-asterix-decode` | B57 | ASTERIX decoding guide; ASTERIX radar video sample |
+
+Check result against build `b-981fd07b7e95…`: `claims=249 grounded=249 withheld=0 incomplete=0`, mentions
+172 exact, 1 unresolved, 4 incomplete (the same carried claims). Package `3f360586…`, approval
+`local/analysis/ideas/analysis-approval-3.json`. This package contains all 25 ideas and replaces `00ac7e51…`.
