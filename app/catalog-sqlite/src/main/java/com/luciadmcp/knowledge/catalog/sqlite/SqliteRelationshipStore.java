@@ -285,6 +285,10 @@ public final class SqliteRelationshipStore implements RelationshipStore {
         String targetId = switch (type) {
             case CITES_SAMPLE, DESCRIBES_SAMPLE -> contentTarget(sdkVersion, targetKey, "EXAMPLE");
             case RELATED_EXPLANATION -> contentTarget(sdkVersion, targetKey, "EXPLANATION");
+            case IDEA_MEMBER -> contentTarget(sdkVersion, targetKey, "GUIDE", "EXAMPLE");
+            // A Javadoc picture is shown by an API record, named by its canonical key like EXPLAINS_API targets.
+            case IDEA_PICTURE -> java.util.Optional.ofNullable(contentTarget(sdkVersion, targetKey, "GUIDE", "EXAMPLE"))
+                    .orElseGet(() -> resolveRecordId(sdkVersion, targetKey));
             default -> resolveRecordId(sdkVersion, targetKey);
         };
         if (targetId == null) throw new IllegalStateException("no catalog record for target key '" + targetKey + "' (SDK version " + sdkVersion + ")");
@@ -302,10 +306,10 @@ public final class SqliteRelationshipStore implements RelationshipStore {
         }
     }
 
-    private String contentTarget(String sdkVersion, String id, String recordType) {
-        try (var ps = connection.prepareStatement("SELECT record_id FROM knowledge_records WHERE sdk_version=? AND record_id=? AND record_type=?")) {
-            ps.setString(1, sdkVersion);ps.setString(2, id);ps.setString(3, recordType);
-            try (var rs = ps.executeQuery()) { return rs.next() ? rs.getString(1) : null; }
+    private String contentTarget(String sdkVersion, String id, String... recordTypes) {
+        try (var ps = connection.prepareStatement("SELECT record_id, record_type FROM knowledge_records WHERE sdk_version=? AND record_id=?")) {
+            ps.setString(1, sdkVersion);ps.setString(2, id);
+            try (var rs = ps.executeQuery()) { return rs.next() && java.util.List.of(recordTypes).contains(rs.getString(2)) ? rs.getString(1) : null; }
         } catch (SQLException e) { throw new IllegalStateException("could not read sample link target", e); }
     }
 

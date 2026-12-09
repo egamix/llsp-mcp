@@ -91,6 +91,10 @@ public final class ExplanationCompiler {
         var units = new HashMap<String, PreparationContext.Unit>();
         store.context().units().forEach(unit -> units.put(unit.id(), unit));
         var sdk = source.binding().sdkVersion();
+        var ideas = new HashMap<String, IdeaGroups.Idea>();
+        batch.groups().ifPresent(groups -> groups.ideas().forEach(idea -> ideas.put(idea.claim(), idea)));
+        var claimIds = output.claims().stream().map(AnalysisPackage.Claim::id).collect(java.util.stream.Collectors.toSet());
+        if (!claimIds.containsAll(ideas.keySet())) throw invalid("IDEA_GROUP_UNKNOWN_CLAIM");
         var compiled = new ArrayList<Compiled>();
         for (int i = 0; i < output.claims().size(); i++) {
             var claim = output.claims().get(i);
@@ -131,6 +135,11 @@ public final class ExplanationCompiler {
                 blocks.add(new Block(BlockKind.NOTE, "API mention " + status, mention.token(), links));
             }
             for (var ref : refs) addSampleLinks(ref, citations.get(ref), source, edges);
+            var idea = ideas.get(claim.id());
+            if (idea != null) {
+                for (var member : idea.members()) edges.add(new Edge(RelationshipType.IDEA_MEMBER, member.record(), idea.evidence(member)));
+                for (var picture : idea.pictures()) edges.add(new Edge(RelationshipType.IDEA_PICTURE, picture.record(), idea.evidence(picture)));
+            }
             var sections = new ArrayList<Section>();
             sections.add(new Section("explanation", claim.concept(), first.locator(), blocks, first.citation()));
             refs.forEach(ref -> sections.add(citations.get(ref).section()));

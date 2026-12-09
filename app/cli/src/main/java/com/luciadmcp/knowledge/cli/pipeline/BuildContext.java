@@ -139,9 +139,11 @@ public record BuildContext(String buildId, String sealedInputDigest, Path stagin
         String digestWithAnalysis(List<String> otherIdentity, java.util.Optional<com.luciadmcp.knowledge.domain.EmbeddingFingerprint.Model> embedding) {
             var own = analysis.orElseThrow().identityFields();
             int at = java.util.Collections.indexOfSubList(beforeModel, own);
-            if (at < 0 || otherIdentity.size() != own.size()) throw new IllegalStateException("analysis identity not found in inputs");
-            var swapped = new ArrayList<>(beforeModel);
-            for (int i = 0; i < own.size(); i++) swapped.set(at + i, otherIdentity.get(i));
+            if (at < 0) throw new IllegalStateException("analysis identity not found in inputs");
+            // Batches with and without idea groups have identities of different lengths.
+            var swapped = new ArrayList<>(beforeModel.subList(0, at));
+            swapped.addAll(otherIdentity);
+            swapped.addAll(beforeModel.subList(at + own.size(), beforeModel.size()));
             return new Inputs(swapped, afterModel, sdkVersion, analysis).digest(embedding);
         }
 

@@ -26,11 +26,15 @@ public enum RelationshipType {
     EXPLAINS_API,
     CITES_SAMPLE,
     DESCRIBES_SAMPLE,
-    RELATED_EXPLANATION;
+    RELATED_EXPLANATION,
+    /** From an approved idea to a guide section or sample in the 3.12 group it was written from. */
+    IDEA_MEMBER,
+    /** From an approved idea to the record that shows a picture of its 3.12 group. */
+    IDEA_PICTURE;
 
     public boolean contextual() {
         return switch (this) {
-            case EXPLAINS_API, CITES_SAMPLE, DESCRIBES_SAMPLE, RELATED_EXPLANATION -> true;
+            case EXPLAINS_API, CITES_SAMPLE, DESCRIBES_SAMPLE, RELATED_EXPLANATION, IDEA_MEMBER, IDEA_PICTURE -> true;
             default -> false;
         };
     }

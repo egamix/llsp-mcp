@@ -48,7 +48,11 @@ public record IngestArguments(
         boolean verifyHashes,
         Optional<Path> pictureDescriptions) {
 
-    public record AnalysisInputs(Path context, Path output, Path approval) {}
+    /** @param groups the 3.12 groups the approved ideas were written from ({@code idea-groups/1}), or empty */
+    public record AnalysisInputs(Path context, Path output, Path approval, Optional<Path> groups) {
+        public AnalysisInputs { groups = groups == null ? Optional.empty() : groups; }
+        public AnalysisInputs(Path context, Path output, Path approval) { this(context, output, approval, Optional.empty()); }
+    }
 
     public IngestArguments(Path javadoc, Path samples, Path guides, Path model, Path out,
             Optional<Path> trainings, Optional<String> sdkVersion) {

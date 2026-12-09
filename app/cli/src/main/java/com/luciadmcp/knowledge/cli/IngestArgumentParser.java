@@ -38,6 +38,7 @@ public final class IngestArgumentParser {
     static final String OPT_ANALYSIS_CONTEXT = "--analysis-context";
     static final String OPT_ANALYSIS_PACKAGE = "--analysis-package";
     static final String OPT_ANALYSIS_APPROVAL = "--analysis-approval";
+    static final String OPT_ANALYSIS_GROUPS = "--analysis-groups";
     static final String OPT_REUSE = "--reuse";
     static final String OPT_PICTURE_DESCRIPTIONS = "--picture-descriptions";
     /** Takes no value. */
@@ -69,7 +70,7 @@ public final class IngestArgumentParser {
                             CliErrorCode.UNKNOWN_OPTION,
                             "unknown option; ingest accepts only "
                                     + "--javadoc, --samples, --guides, --model, --out, --trainings, "
-                                    + "--failure-policy, --sdk-version, --analysis-context, --analysis-package, --analysis-approval, --reuse, --picture-descriptions, --verify-hashes",
+                                    + "--failure-policy, --sdk-version, --analysis-context, --analysis-package, --analysis-approval, --analysis-groups, --reuse, --picture-descriptions, --verify-hashes",
                             token));
                 }
                 throw new CliException(CliError.of(
@@ -116,9 +117,10 @@ public final class IngestArgumentParser {
 
         Optional<IngestArguments.AnalysisInputs> analysis = Optional.empty();
         if (values.containsKey(OPT_ANALYSIS_CONTEXT) || values.containsKey(OPT_ANALYSIS_PACKAGE)
-                || values.containsKey(OPT_ANALYSIS_APPROVAL)) {
+                || values.containsKey(OPT_ANALYSIS_APPROVAL) || values.containsKey(OPT_ANALYSIS_GROUPS)) {
             analysis = Optional.of(new IngestArguments.AnalysisInputs(required(values, OPT_ANALYSIS_CONTEXT),
-                    required(values, OPT_ANALYSIS_PACKAGE), required(values, OPT_ANALYSIS_APPROVAL)));
+                    required(values, OPT_ANALYSIS_PACKAGE), required(values, OPT_ANALYSIS_APPROVAL),
+                    Optional.ofNullable(values.get(OPT_ANALYSIS_GROUPS)).map(Path::of)));
         }
         return new IngestInvocation(
                 new IngestArguments(javadoc, samples, guides, model, out, trainings, sdkVersion, analysis,
@@ -129,7 +131,7 @@ public final class IngestArgumentParser {
     private static boolean isKnownOption(String token) {
         return switch (token) {
             case OPT_JAVADOC, OPT_SAMPLES, OPT_GUIDES, OPT_MODEL, OPT_OUT, OPT_TRAININGS,
-                    OPT_FAILURE_POLICY, OPT_SDK_VERSION, OPT_ANALYSIS_CONTEXT, OPT_ANALYSIS_PACKAGE, OPT_ANALYSIS_APPROVAL, OPT_REUSE, OPT_PICTURE_DESCRIPTIONS, OPT_VERIFY_HASHES -> true;
+                    OPT_FAILURE_POLICY, OPT_SDK_VERSION, OPT_ANALYSIS_CONTEXT, OPT_ANALYSIS_PACKAGE, OPT_ANALYSIS_APPROVAL, OPT_ANALYSIS_GROUPS, OPT_REUSE, OPT_PICTURE_DESCRIPTIONS, OPT_VERIFY_HASHES -> true;
             default -> false;
         };
     }
