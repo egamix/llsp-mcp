@@ -57,7 +57,7 @@ the release and evaluation work in the plan. Option 2 (rollback) does not apply.
 
 **MVP work left, in order:**
 
-1. One full ingest with article and slide pictures, the converted decks (`local/decks/`) and the picture descriptions
+1. One full ingest with article and slide pictures, the converted decks (now in the guide root `local/guides/`) and the picture descriptions
    (`local/picture-descriptions/`). Closes 3.13, 9.4 and 4.7. Needs the owner's go-ahead.
 2. 3.12: groups of docs, samples and pictures per idea (graph-based method chosen 2026-12-04).
 3. 3.9, 3.3 and 3.10: explanations per group, checked, approved and published with links both ways.
