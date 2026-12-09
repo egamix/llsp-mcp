@@ -135,6 +135,16 @@ public record BuildContext(String buildId, String sealedInputDigest, Path stagin
             return ContentHashes.digest("build/1", ordered);
         }
 
+        /** The digest these inputs would have with another approved batch in place of their own. */
+        String digestWithAnalysis(List<String> otherIdentity, java.util.Optional<com.luciadmcp.knowledge.domain.EmbeddingFingerprint.Model> embedding) {
+            var own = analysis.orElseThrow().identityFields();
+            int at = java.util.Collections.indexOfSubList(beforeModel, own);
+            if (at < 0 || otherIdentity.size() != own.size()) throw new IllegalStateException("analysis identity not found in inputs");
+            var swapped = new ArrayList<>(beforeModel);
+            for (int i = 0; i < own.size(); i++) swapped.set(at + i, otherIdentity.get(i));
+            return new Inputs(swapped, afterModel, sdkVersion, analysis).digest(embedding);
+        }
+
         BuildContext context(IngestArguments args) {
             var embedding = java.util.Optional.ofNullable(args.model())
                     .flatMap(com.luciadmcp.knowledge.embeddings.onnx.ModelFolder::find)

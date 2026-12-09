@@ -237,6 +237,15 @@ public final class IngestPipelineRunner implements IngestPipeline {
                 continue;
             }
             if (reused.isPresent() && ReusedRecords.STAGES.contains(stage)) {
+                if (stage == PipelineStage.EXAMPLES_WORKFLOWS && reused.get().recompileExplanations()) {
+                    var compiled = new ArrayList<StageFailure>();
+                    ReusedRecords.compileExplanations(context, compiled::add);
+                    collected.addAll(compiled);
+                    if (containsSeverity(compiled, FailureSeverity.BUILD_INVALIDATING)) {
+                        statuses.put(stage, StageStatus.FAILED);
+                        return aborted(args, context, manifest, checkpoint, collected, statuses);
+                    }
+                }
                 var carried = reused.get().failures(stage);
                 collected.addAll(carried);
                 // A stage with recorded failures stays FAILED, as it was in the source build's report.

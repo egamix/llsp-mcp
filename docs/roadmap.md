@@ -83,8 +83,8 @@ Stated by the owner on 2026-12-03.
   (`compare-enriched.json`) was better than A for the data-model diagram, the vertical profile, radar
   coverage and arc band, mixed for labeled roads and military symbols, and worse for the balloon popup
   (lost TLcdModelElementBalloonDescriptor) and 2 of 4 controls ("load a GeoJSON file" lost
-  TLcyGeoJsonAddOn). Replacing 1,197 vectors shifts the ranking for every query. The code stays on
-  the unmerged branch `codex/enriched-passages`; the review is in `D:/tmp/branch-review/REVIEW.md`.
+  TLcyGeoJsonAddOn). Replacing 1,197 vectors shifts the ranking for every query. The branch
+  `codex/enriched-passages` was deleted 2026-12-09; the review is in `D:/tmp/branch-review/REVIEW.md`.
   Picture descriptions (owner, 2026-12-08, corrected 2026-12-09): each picture gets a written description of
   what it shows (Sonnet, from the picture and its caption). Pictures are not a source of their own: the
   description belongs to the original source (Javadoc, guide, sample or deck) and is stored in the
@@ -152,7 +152,7 @@ examples of the method.
 4. **Store the links both ways** and return them with search results. In the labelling test neither
    app run called `get_relationships`; the test told them not to use skills, so neither saw the Luciad skill.
 
-**First end-to-end test (2026-12-04, unmerged branch `codex/idea-links`):** two ideas built into a test copy
+**First end-to-end test (2026-12-04, branch `codex/idea-links`, deleted 2026-12-09):** two ideas built into a test copy
 with guide citation links. On the shape-editing, WMS and snapping-and-undo tasks, Opus and Sonnet wrote the
 same code with or without ideas; Opus barely opened the idea records, Sonnet did. Inconclusive: one or two
 runs per arm, compile only, tasks chosen to suit the ideas. [Result](../_bmad-output/implementation-artifacts/verification/idea-links/result.md)

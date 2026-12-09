@@ -83,6 +83,6 @@ Ideas still made no difference.
 Read every "no measured benefit" above as inconclusive, not as proof of no benefit. One or two runs per
 arm, compile only (the licence had expired), tasks picked because the ideas covered them, and the test
 build differs from the live build in more than the idea records. The `check_symbols` defects found here
-are fixed on master (`codex/check-symbols-fixes`). The code for guide links and auto-approval stays on the
-unmerged branch `codex/idea-links`; the review is in `D:/tmp/branch-review/REVIEW.md`. The claims file
+are fixed on master (`codex/check-symbols-fixes`). The code for guide links and auto-approval was not adopted;
+its branch `codex/idea-links` was deleted 2026-12-09; the review is in `D:/tmp/branch-review/REVIEW.md`. The claims file
 for approval was not carried over because it quotes training-deck text.

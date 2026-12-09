@@ -201,8 +201,8 @@ results also list up to six linked records each; see the [contract notes](contra
 
 ### Reuse an earlier build's records
 
-To add, drop or replace only the embedding model, pass a published bundle to `--reuse` so the
-sources are not parsed again:
+To add, drop or replace only the embedding model, or to load another approved explanation batch,
+pass a published bundle to `--reuse` so the sources are not parsed again:
 
 ```powershell
 cli ingest --javadoc ... --out <staging-dir> --sdk-version 2024.0 --model <model-dir> --reuse <index-root>/2024.0/<buildId>
@@ -212,9 +212,12 @@ cli ingest --javadoc ... --out <staging-dir> --sdk-version 2024.0 --model <model
   rebuilt. The new report names the bundle in `reusedFrom`. The bundle itself is never written.
 - Use the `--out` the bundle was staged from. It has the saved file hashes, so unchanged sources are not
   opened, and the saved vectors. In another `--out`, every file is read once to hash it.
-- Every input except the model must be the same: source files, guides, approved explanations, SDK
-  version and tool version. Anything else is refused with `REUSE_REFUSED` and the cause. After a
-  source change, run a full `ingest`.
+- Every input except the model must be the same: source files, guides, SDK version and tool version.
+  Anything else is refused with `REUSE_REFUSED` and the cause. After a source change, run a full
+  `ingest`.
+- The approved explanations may differ if the new batch was made from the same `prepare-context`
+  snapshot. The bundle's explanations and their links are then dropped from the copy, and the new
+  batch is compiled into it. A batch from another snapshot is refused.
 - The bundle must have been made by `ingest`. A bundle derived another way has no input identity to
   match and is refused.
 - With `--model`, still run `embed` and then the same `ingest` again; `embed` computes only missing
