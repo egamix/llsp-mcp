@@ -198,6 +198,18 @@ class CheckAnalysisCommandTest {
                 assertEquals("com.example.Widget",mentions.getFirst().recordKey());
                 assertEquals("GROUNDED",report.claims().getFirst().verdict());
                 assertTrue(report.catalogBuildId().startsWith("b-"));
+                // --approve-if-grounded writes the machine approval; a refusal prints why and fails the command.
+                Path approval=work.resolve("approval.json");
+                String[] approve={"check-analysis","--context",store.directory().toString(),"--analysis",candidate.toString(),"--catalog",index.toString(),"--approve-if-grounded",approval.toString()};
+                assertEquals(0,CliMain.run(approve,new PrintStream(new ByteArrayOutputStream()),System.err));
+                var analysis=ContextSnapshotStore.readAnalysis(candidate,store);
+                assertEquals(CheckAnalysisCommand.MACHINE_OWNER,ContextSnapshotStore.readApproval(approval,analysis).owner());
+                Files.write(approval,ContextSnapshotStore.bytes(new AnalysisPackage.Approval("analysis-approval/1","owner",analysis.digest(),analysis.contextDigest(),analysis.evidenceDigest())));
+                var refusedOut=new ByteArrayOutputStream();var refusedErr=new ByteArrayOutputStream();
+                assertEquals(2,CliMain.run(approve,new PrintStream(refusedOut),new PrintStream(refusedErr)));
+                assertTrue(refusedOut.toString().contains("not approved:"),refusedOut.toString());
+                assertTrue(refusedErr.toString().contains("NOT_APPROVED"),refusedErr.toString());
+                assertEquals("owner",ContextSnapshotStore.readApproval(approval,analysis).owner());
             } else {
                 assertEquals(2,code);assertTrue(stderr.toString().contains("WRONG_CATALOG:SDK_MISMATCH"),stderr.toString());
                 assertFalse(Files.exists(sidecar));

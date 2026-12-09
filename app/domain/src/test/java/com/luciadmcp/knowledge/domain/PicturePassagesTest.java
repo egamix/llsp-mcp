@@ -31,6 +31,20 @@ class PicturePassagesTest {
         assertEquals("Short caption", passages.get(1).passage().excerpt());
     }
 
+    @Test void onlyRasterPicturesInTheExplanationSectionOfAnExplanationGetPassages() {
+        var svg = DocumentationPayload.Block.picture(PictureRule.LABEL, "Vector diagram",
+                new DocumentationPayload.Picture("articles/img/d.svg", "d".repeat(64), "image/svg+xml", 400, 300, ""));
+        var guide = PicturePassages.of(GUIDE, List.of(new DocumentationPayload.Section("s", "S", PAGE, List.of(svg, picture("Map", 'e')))));
+        assertEquals(List.of("e".repeat(64)), guide.stream().map(p -> p.picture().sha256()).toList(), "SVG keeps only its caption in text passages");
+
+        var explanation = new KnowledgeRecord("x", "2024.0", KnowledgeRecord.RecordType.EXPLANATION,
+                KnowledgeRecord.KnowledgeKind.DERIVED_EXPLANATION, Optional.empty(), PAGE, GUIDE.governance(), GUIDE.applicability());
+        var passages = PicturePassages.of(explanation, List.of(
+                new DocumentationPayload.Section("explanation", "Idea", PAGE, List.of(picture("Idea picture", 'f'))),
+                new DocumentationPayload.Section("citation-1", "Cited excerpt", PAGE, List.of(picture("Cited picture", '0')))));
+        assertEquals(List.of("f".repeat(64)), passages.stream().map(p -> p.picture().sha256()).toList(), "citation sections are skipped");
+    }
+
     @Test void cutNeverSplitsASurrogatePair() {
         String text = "x".repeat(511) + "🗺" + "y";
         assertEquals("x".repeat(511), PicturePassages.excerpt(text));

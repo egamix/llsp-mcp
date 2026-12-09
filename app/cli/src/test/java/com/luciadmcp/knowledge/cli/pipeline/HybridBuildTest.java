@@ -327,6 +327,47 @@ class HybridBuildTest {
         public void verifyUnchanged() { }
     }
 
+    /** --picture-descriptions puts each written description into the picture block of a Javadoc page and of a guide. */
+    @Test void pictureDescriptionsReachTheJavadocAndGuidePictureBlocks() throws Exception {
+        var args = args("described");
+        Path page = args.javadoc().resolve("p/T.html");
+        Files.writeString(page, Files.readString(page).replace("<p>Second caveat.</p>", "<p>Second caveat.</p><p><img src=\"doc-files/t.png\" alt=\"Diagram\"></p>"));
+        Path diagram = Files.createDirectories(args.javadoc().resolve("p/doc-files")).resolve("t.png");
+        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(200, 120, java.awt.image.BufferedImage.TYPE_INT_RGB), "png", diagram.toFile());
+        Files.createDirectories(args.guides());
+        Files.writeString(args.guides().resolve("guides-allowlist.txt"), "articles/**/*.html\n");
+        Path map = Files.createDirectories(args.guides().resolve("articles/x/images")).resolve("map.png");
+        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(300, 200, java.awt.image.BufferedImage.TYPE_INT_ARGB), "png", map.toFile());
+        Files.writeString(args.guides().resolve("articles/x/labels.html"), """
+                <html><body><div id="content"><div class="sect1"><h2 id="_labels">Labels</h2><div class="sectionbody">
+                  <div class="paragraph"><p>Labels are placed on the map.</p></div>
+                  <div class="imageblock"><div class="content"><img src="images/map.png" alt="map"></div><div class="title">Figure 1. Labels on the map</div></div>
+                </div></div></div></body></html>
+                """);
+        Path descriptions = Files.createDirectories(temp.resolve("descriptions"));
+        Files.writeString(descriptions.resolve("batch-01.jsonl"),
+                "{\"sha256\": \"" + sha256(diagram) + "\", \"kind\": \"UML class diagram\", \"summary\": \"Boxes for the T class.\", \"description\": \"T calls run.\", \"searchTerms\": [\"widget\"]}\n"
+                + "{\"sha256\": \"" + sha256(map) + "\", \"kind\": \"rendered map\", \"summary\": \"Roads with their labels.\", \"description\": \"Street names along roads.\"}\n");
+
+        var described = new IngestArguments(args.javadoc(), args.samples(), args.guides(), temp.resolve("none"), args.out(), args.trainings(),
+                args.sdkVersion(), Optional.empty(), Optional.empty(), false, Optional.of(descriptions));
+        var result = ingest(described);
+        assertFalse(result.aborted(), result.failures().toString());
+        var texts = new ArrayList<String>();
+        try (var source = new SqliteSymbolSource(result.buildContext().catalogDbPath(), BuildValidator.Operation.CLI)) {
+            for (var ids = source.documentationIdsAfter("", 256); !ids.isEmpty(); ids = source.documentationIdsAfter(ids.getLast(), 256))
+                for (String id : ids)
+                    for (var section : source.sections(id, 0, 256))
+                        for (var block : section.blocks()) if (block.picture().isPresent()) texts.add(section.locator().relativePath() + " " + block.text());
+        }
+        assertTrue(texts.stream().anyMatch(t -> t.startsWith("p/T.html") && t.contains("Picture (UML class diagram): Boxes for the T class. T calls run. Search terms: widget.")), texts.toString());
+        assertTrue(texts.stream().anyMatch(t -> t.startsWith("articles/x/labels.html") && t.contains("Roads with their labels. Street names along roads.")), texts.toString());
+    }
+
+    private static String sha256(Path file) throws Exception {
+        return HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(file)));
+    }
+
     @Test void picturesAreEmbeddedBesideTheTextAndFoundBySearch() throws Exception {
         var args = args("input");
         // A class diagram in the type description of p.T; its caption has no word of the query.

@@ -25,7 +25,7 @@ public final class GroundingCheckService {
     public static final String REPORT_SUFFIX=".grounding.json";
     private static final int MAX_SHARED_TRAVERSAL=1_000_000;
 
-    public enum Code { INVALID_OPTIONS, INVALID_INPUT, STALE_CONTEXT, WRONG_CATALOG, CATALOG_UNAVAILABLE, SOURCE_ESCAPE, IO_FAILURE }
+    public enum Code { INVALID_OPTIONS, INVALID_INPUT, STALE_CONTEXT, WRONG_CATALOG, CATALOG_UNAVAILABLE, SOURCE_ESCAPE, IO_FAILURE, NOT_APPROVED }
     public enum Verdict { GROUNDED, WITHHELD, INCOMPLETE }
     public enum MentionStatus { EXACT, AMBIGUOUS, UNRESOLVED, INCOMPLETE, UNSUPPORTED }
     /** Claim kind, read from the instructed {@code kind:} prefix of the concept; anything else is OTHER. */
