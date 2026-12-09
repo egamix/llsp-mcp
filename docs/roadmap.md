@@ -218,7 +218,7 @@ that coding workflow end to end.
    | 3.12, 3.9, 3.3 | Groups with pictures, then ideas named, cited, checked and approved |
    | 3.10 | Idea links published both ways, with stored relation types that 4.4 search results include. 4.3–4.5 are merged |
    | 3.14 | Idea hierarchy and relations between ideas |
-   | 3.11 | The whole corpus, resumable |
+   | 3.11 | The whole corpus, resumable. **Paused 2026-12-09 at 25 of 159 groups**; resume with the next idea batch |
 
    New full ingestion or embedding runs need the owner's go-ahead.
 4. **Try a real development task through the configured MCP app.** Pick a task covered by the
