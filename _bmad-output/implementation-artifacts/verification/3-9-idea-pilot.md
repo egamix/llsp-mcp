@@ -32,7 +32,7 @@ Draft, selection, recipe, candidate, grounding report and approval are in `local
 
 ## Limits
 
-- Four ideas, picked from the review topics. 155 groups have no claim.
+- Eleven ideas in two batches, picked from the review topics and from common view tasks. 148 groups have no claim.
 - A claim cites the central guide and sample lines, not every group member. Pictures and the other members
   are not linked to the idea yet (3.10).
 - Grounded means the cited lines and API names exist. The author checked that each claim matches its lines;
@@ -50,3 +50,22 @@ The embed added 228 passages; all other text and picture vectors came from the c
 model digests). The catalog holds 228 `EXPLANATION` records owned by `grounding-check`. On the live server,
 each idea is the first search hit for its topic (for example "calculate line of sight coverage Lightspeed"),
 and "create and edit shapes in Lightspeed" again returns the earlier explanations first.
+
+## Second batch, 2026-12-09
+
+Seven more ideas, same method, from groups that pair a guide with a sample. Not ingested yet: the live build
+still serves the first batch.
+
+| Claim | Group | Cites | API names |
+|---|---|---|---|
+| `idea-navigation-controls`: Add on-map navigation controls (compass, pan, zoom) to a view | B4 | Lightspeed and GXY navigation controls FAQs, magnetic north how-to; Lightspeed navigation controls sample | 5 exact |
+| `idea-vertical-view-gxy`: Show a vertical profile of a selected flight next to a GXY map | B3 | vertical view tutorial; GXY vertical view sample (`MainPanel`, `FlightVVModel`) | 6 exact |
+| `idea-undo-gxy`: Add undo and redo for edits in a GXY view | B124 | GXY undo guide; undo sample (`MainPanel`, `UndoableEditor`) | 5 exact |
+| `idea-create-controller-lightspeed`: Let users draw new shapes in a Lightspeed layer | B152 | customizing object editing and creation guide; Lightspeed editing sample (`LspCreateAction`) | 4 exact |
+| `idea-controller-chaining-lightspeed`: Combine Lightspeed controllers in a chain with event filters | B155 | controller chaining guide; custom controllers sample | 4 exact |
+| `idea-balloons-lightspeed`: Show a balloon popup about an object in a Lightspeed view | B6 | balloons how-to; Lightspeed balloon sample and its selection listener | 4 exact |
+| `idea-selection-listen-and-set`: React to selection changes and change the selection from code | B153 | selection tutorial; GXY swing table sample (`SelectionMediator`) | 5 exact |
+
+Check result (`check-analysis --approve-if-grounded` against build `b-981fd07b7e95…`):
+`claims=235 grounded=235 withheld=0 incomplete=0`, mentions 106 exact, 1 unresolved, 4 incomplete (the same
+carried claims as before). Package `00ac7e51…`, approval `local/analysis/ideas/analysis-approval-2.json`.

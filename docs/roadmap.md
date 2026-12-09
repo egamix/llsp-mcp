@@ -161,7 +161,7 @@ runs per arm, compile only, tasks chosen to suit the ideas. [Result](../_bmad-ou
 client, real-time tracks) written as cited claims; with the 224 earlier approved claims, 228 of 228 grounded and
 approved as `grounding-check`. Live since 2026-12-09 in build `b-981fd07b7e95…`, which also restores the 224 earlier
 explanations that the picture build `b-65e0e2254119…` had dropped (it was ingested without the analysis batch).
-Each idea is the top search hit for its topic. [Pilot](../_bmad-output/implementation-artifacts/verification/3-9-idea-pilot.md)
+Each idea is the top search hit for its topic. A second batch of seven (navigation controls, vertical view, GXY undo, Lightspeed create controller, controller chaining, balloons, selection) is grounded and approved (235 of 235) but not ingested yet. [Pilot](../_bmad-output/implementation-artifacts/verification/3-9-idea-pilot.md)
 
 Work Items 3.12, 3.9, 3.10, 4.4 and 3.14, starting with a small 3.12 test the owner reviews. The groups also supply the evidence for capability guides and the browsable map.
 
