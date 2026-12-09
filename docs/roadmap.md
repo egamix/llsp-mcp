@@ -105,7 +105,8 @@ The LuciadLightspeed 2024.0.07 development index was checked on 2026-12-03 again
 `b-a8f8520e8e41…`. The server moved to build `b-f18b8d9f6aa3…` on 2026-12-04, which holds the same
 records plus search vectors. On 2026-12-09 it moved to build `b-65e0e2254119…`, which adds article
 pictures, sample thumbnails, training slide pictures and Javadoc pictures with their written
-descriptions, and picture vectors. Its inputs are in `local/` ([local inputs](../local/README.md)). For the
+descriptions, and picture vectors, and then to `b-981fd07b7e95…`, which adds the 228 approved explanations
+(224 earlier ones and four ideas). Its inputs are in `local/` ([local inputs](../local/README.md)). For the
 commands used to publish sample cards and explanations, see the [server guide](server-guide.md).
 
 | Material | What the configured build contains |
@@ -158,8 +159,9 @@ runs per arm, compile only, tasks chosen to suit the ideas. [Result](../_bmad-ou
 
 **3.9 idea pilot (2026-12-09):** four ideas from the 3.12 third-run groups (line of sight, GXY labelling, WMS
 client, real-time tracks) written as cited claims; with the 224 earlier approved claims, 228 of 228 grounded and
-approved as `grounding-check`. Not ingested yet. The live build `b-65e0e2254119…` lacks the 224 earlier explanations
-because it was ingested without the analysis batch; the next ingest restores them. [Pilot](../_bmad-output/implementation-artifacts/verification/3-9-idea-pilot.md)
+approved as `grounding-check`. Live since 2026-12-09 in build `b-981fd07b7e95…`, which also restores the 224 earlier
+explanations that the picture build `b-65e0e2254119…` had dropped (it was ingested without the analysis batch).
+Each idea is the top search hit for its topic. [Pilot](../_bmad-output/implementation-artifacts/verification/3-9-idea-pilot.md)
 
 Work Items 3.12, 3.9, 3.10, 4.4 and 3.14, starting with a small 3.12 test the owner reviews. The groups also supply the evidence for capability guides and the browsable map.
 
