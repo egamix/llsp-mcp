@@ -41,7 +41,7 @@
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
 generated: 2026-08-24
-last_updated: 2026-12-04
+last_updated: 2026-12-09
 project: luciad-mcp
 project_key: NOKEY
 tracking_system: file-system
@@ -76,7 +76,7 @@ development_status:
   3-1-parse-java-examples-via-ast: done
   3-2-link-examples-to-catalog-symbols: done
   # Rescoped: quality and practice approval; broad tags deferred.
-  3-3-apply-governance-supplied-quality-labels-and-technique-tags: backlog
+  3-3-apply-governance-supplied-quality-labels-and-technique-tags: in-progress  # Machine approval of fully grounded batches (owner grounding-check) merged 2026-12-09; 249 claims approved. Owner spot checks remain.
   # Rescoped: compiled Workflow recipes and required knowledge dependencies.
   3-4-ingest-and-link-workflow-documents: backlog
   # Rescoped: selected allowed local guide sections only.
@@ -85,10 +85,10 @@ development_status:
   3-7-preserve-application-context-and-freeze-contextual-contracts: done
   # 3.7 code review, Gradle-host verification and owner format ratification complete (2026-11-03).
   3-8-run-configurable-analysis-providers: done  # Implementation verified; parent acceptance and independent review passed; owner closed 2026-11-06. Owner rescope 2026-11-04: current-agent draft handoff; automated adapters deferred.
-  3-9-produce-grounded-concept-and-implementation-knowledge: review  # Evidence and follow-up linked from docs/roadmap.md.
-  3-10-store-and-retrieve-contextual-knowledge: in-progress
+  3-9-produce-grounded-concept-and-implementation-knowledge: review  # Three idea batches merged 2026-12-09: 25 ideas, 249 of 249 claims grounded, live in build b-a04c5061. See docs/roadmap.md.
+  3-10-store-and-retrieve-contextual-knowledge: in-progress  # Ideas are searchable in build b-a04c5061. Storing idea links both ways has no commits yet.
   3-11-complete-resumable-contextual-ingestion: backlog
-  3-12-find-the-docs-samples-and-pictures-that-belong-to-one-idea: backlog
+  3-12-find-the-docs-samples-and-pictures-that-belong-to-one-idea: review  # Third grouping run (pictures, stored links) merged 2026-12-09. Owner review of run 3 pending.
   3-13-keep-article-pictures-and-sample-thumbnails: done  # In the configured build b-65e0e2254119 since 2026-12-09.
   3-14-build-the-idea-hierarchy-and-the-relations-between-ideas: backlog
   epic-3-retrospective: optional
