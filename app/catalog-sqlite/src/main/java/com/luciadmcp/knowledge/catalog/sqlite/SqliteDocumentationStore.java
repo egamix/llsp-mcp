@@ -148,9 +148,32 @@ public final class SqliteDocumentationStore implements DocumentationStore {
         } catch(SQLException e) { throw new IllegalStateException("documentation enumeration failed",e); }
     }
 
+    /**
+     * Prepared statements kept open for one pass over many records, so the validation of a whole catalog prepares
+     * each query once instead of once per record. Not thread-safe; closed with the pass.
+     */
+    static final class Statements implements AutoCloseable {
+        private final Connection db;private final Map<String,PreparedStatement> open=new HashMap<>();
+        Statements(Connection db) { this.db=db; }
+        PreparedStatement get(String sql) throws SQLException {
+            var p=open.get(sql);
+            if(p==null) { p=db.prepareStatement(sql);open.put(sql,p); } else p.clearParameters();
+            return p;
+        }
+        @Override public void close() throws SQLException {
+            SQLException failure=null;
+            for(var p:open.values())try { p.close(); }catch(SQLException e) { if(failure==null)failure=e;else failure.addSuppressed(e); }
+            open.clear();if(failure!=null)throw failure;
+        }
+    }
+
     static DocumentationPayload load(Connection db,String id) throws SQLException {
+        try(var statements=new Statements(db)) { return load(statements,id); }
+    }
+
+    static DocumentationPayload load(Statements db,String id) throws SQLException {
         int count;String source,content;
-        try(var p=db.prepareStatement("SELECT CASE WHEN octet_length(source_hash)=64 THEN source_hash END,CASE WHEN octet_length(content_hash)=64 THEN content_hash END,section_count FROM documentation WHERE record_id=?")) {
+        { var p=db.get("SELECT CASE WHEN octet_length(source_hash)=64 THEN source_hash END,CASE WHEN octet_length(content_hash)=64 THEN content_hash END,section_count FROM documentation WHERE record_id=?");
             p.setString(1,id);try(var r=p.executeQuery()) { if(!r.next())throw new IllegalStateException("MISSING_CONTENT");source=r.getString(1);content=r.getString(2);count=r.getInt(3); }
         }
         if(count<1||count>256)throw new IllegalStateException("CORRUPT_CONTENT");
@@ -158,14 +181,18 @@ public final class SqliteDocumentationStore implements DocumentationStore {
     }
 
     static List<DocumentationPayload.Section> read(Connection db,String id,int first,int count,long budget) throws SQLException {
+        try(var statements=new Statements(db)) { return read(statements,id,first,count,budget); }
+    }
+
+    static List<DocumentationPayload.Section> read(Statements db,String id,int first,int count,long budget) throws SQLException {
         long total=0;int rows=0;
         // Lengths only first. No JDBC getBytes/getString on untrusted content until all selected rows fit.
-        try(var p=db.prepareStatement("SELECT ordinal,octet_length(payload) FROM documentation_sections WHERE record_id=? AND ordinal>=? AND ordinal<? ORDER BY ordinal LIMIT 257")) {
+        { var p=db.get("SELECT ordinal,octet_length(payload) FROM documentation_sections WHERE record_id=? AND ordinal>=? AND ordinal<? ORDER BY ordinal LIMIT 257");
             p.setString(1,id);p.setInt(2,first);p.setInt(3,first+count);try(var r=p.executeQuery()) { while(r.next()) { if(r.getInt(1)!=first+rows++ || r.getLong(2)<4 || r.getLong(2)>DocumentationCodec.MAX_ENCODED_BYTES || (total+=r.getLong(2))>budget)throw new IllegalStateException("PAYLOAD_TOO_LARGE_OR_CORRUPT"); } }
         }
         if(rows!=count)throw new IllegalStateException("CORRUPT_CONTENT");
         List<DocumentationPayload.Section> sections=new ArrayList<>();
-        try(var p=db.prepareStatement("SELECT payload,CASE WHEN octet_length(content_hash)=64 THEN content_hash END FROM documentation_sections WHERE record_id=? AND ordinal>=? AND ordinal<? ORDER BY ordinal LIMIT 256")) {
+        { var p=db.get("SELECT payload,CASE WHEN octet_length(content_hash)=64 THEN content_hash END FROM documentation_sections WHERE record_id=? AND ordinal>=? AND ordinal<? ORDER BY ordinal LIMIT 256");
             p.setString(1,id);p.setInt(2,first);p.setInt(3,first+count);try(var r=p.executeQuery()) { while(r.next()) { var section=DocumentationCodec.section(r.getBytes(1));if(!ContentHashes.contentHash(DocumentationPayload.canonicalFields(List.of(section))).equals(r.getString(2)))throw new IllegalStateException("CORRUPT_CONTENT");sections.add(section); } }
         }
         return sections;
@@ -207,22 +234,25 @@ public final class SqliteDocumentationStore implements DocumentationStore {
         try(var s=db.createStatement();var r=s.executeQuery("SELECT CASE WHEN octet_length(record_id)=64 THEN record_id END FROM knowledge_records LIMIT "+(com.luciadmcp.knowledge.domain.StandardBuildValidator.MAX_RECORDS+1))) { while(r.next()) { if(ids.size()>=com.luciadmcp.knowledge.domain.StandardBuildValidator.MAX_RECORDS || r.getString(1)==null)throw new IllegalStateException("WORK_LIMIT: knowledge records");ids.add(r.getString(1)); } }
         String sdk;
         try(var s=db.createStatement();var r=s.executeQuery("SELECT sdk_version FROM build_metadata LIMIT 1")) { sdk=r.next()?r.getString(1):null; }
+        String columns="record_id,sdk_product,sdk_version,record_type,knowledge_kind,symbol_coordinate,locator_kind,source_path,source_anchor,source_first_line,source_last_line,source_section,absent_reason,approval,owner,provenance,approval_evidence,applicability,narrative_kind";
+        String lengths="SELECT "+Arrays.stream(columns.split(",")).map(c->"octet_length("+c+")").collect(java.util.stream.Collectors.joining(","))+" FROM knowledge_records WHERE record_id=?";
+        try(var statements=new Statements(db)) {
         for(String id:ids) {
             // Catalog-only lower-level builds retain their declared capability; production requires every payload.
-            try(var p=db.prepareStatement("SELECT octet_length(metadata) FROM documentation WHERE record_id=?")) {
+            { var p=statements.get("SELECT octet_length(metadata) FROM documentation WHERE record_id=?");
                 p.setString(1,id);try(var r=p.executeQuery()) { if(!r.next()) { if(required)throw new IllegalStateException("MISSING_CONTENT");continue; }if(r.getLong(1)>DocumentationCodec.MAX_ENCODED_BYTES)throw new IllegalStateException("PAYLOAD_TOO_LARGE"); }
             }
             List<String> fields;
-            try(var p=db.prepareStatement("SELECT metadata FROM documentation WHERE record_id=?")) { p.setString(1,id);try(var r=p.executeQuery()) { r.next();fields=DocumentationCodec.decode(r.getBytes(1)); } }
+            { var p=statements.get("SELECT metadata FROM documentation WHERE record_id=?");p.setString(1,id);try(var r=p.executeQuery()) { r.next();fields=DocumentationCodec.decode(r.getBytes(1)); } }
             if(fields.size()!=20)throw new IllegalStateException("CORRUPT_METADATA");
-            String columns="record_id,sdk_product,sdk_version,record_type,knowledge_kind,symbol_coordinate,locator_kind,source_path,source_anchor,source_first_line,source_last_line,source_section,absent_reason,approval,owner,provenance,approval_evidence,applicability,narrative_kind";
-            try(var p=db.prepareStatement("SELECT "+Arrays.stream(columns.split(",")).map(c->"octet_length("+c+")").collect(java.util.stream.Collectors.joining(","))+" FROM knowledge_records WHERE record_id=?")) {
+            { var p=statements.get(lengths);
                 p.setString(1,id);try(var r=p.executeQuery()) { if(!r.next())throw new IllegalStateException("MISSING_METADATA");long bytes=0;for(int i=1;i<=19;i++)if(r.getLong(i)>DocumentationCodec.MAX_ENCODED_BYTES || (bytes+=r.getLong(i))>DocumentationCodec.MAX_ENCODED_BYTES)throw new IllegalStateException("PAYLOAD_TOO_LARGE"); }
             }
-            try(var p=db.prepareStatement("SELECT "+columns+" FROM knowledge_records WHERE record_id=?")) { p.setString(1,id);try(var r=p.executeQuery()) { r.next();for(int i=0;i<19;i++)if(!Objects.equals(fields.get(i),r.getString(i+1)))throw new IllegalStateException("CORRUPT_METADATA"); } }
+            { var p=statements.get("SELECT "+columns+" FROM knowledge_records WHERE record_id=?");p.setString(1,id);try(var r=p.executeQuery()) { r.next();for(int i=0;i<19;i++)if(!Objects.equals(fields.get(i),r.getString(i+1)))throw new IllegalStateException("CORRUPT_METADATA"); } }
             var record=decodeMetadata(fields);
             if(sdk==null || !sdk.equals(record.sdkVersion()))throw new IllegalStateException("INVALID_SCOPE");
-            validateAssociation(tuples.get(id),record,load(db,id));
+            validateAssociation(tuples.get(id),record,load(statements,id));
+        }
         }
     }
 
