@@ -215,9 +215,8 @@ that coding workflow end to end.
 4. **Try a real development task through the configured MCP app.** Pick a task covered by the
    published batch. Check that the agent can find and use an approved explanation, follow its links
    to the API docs, tutorial and sample, and produce code that passes the SDK project's build and
-   available runtime checks. Start 10.1 early so the formal comparison uses a frozen protocol and
-   keeps held-out solutions out of the evaluation build.
-5. **Measure the benefit.** Use 10.2–10.4 to compare plain file lookup, source-only
+   available runtime checks. This is the MVP check.
+5. **Measure the benefit (parked 2026-12-09).** Use 10.2–10.4 to compare plain file lookup, source-only
    MCP and MCP with approved explanations under the 10.1 protocol. Keep clustering and expression
    styling as held-out cases and verify the shipped solutions are inaccessible. Record correctness,
    actual behavior, effort and time. The November 6 comparison
@@ -235,10 +234,12 @@ tasks neither found an expected source. This is search quality, not coding benef
 (built 2026-12-04) copies stored records when only the model changes; ingesting each source
 separately is still undecided. [Results](../_bmad-output/implementation-artifacts/verification/4-3-search-comparison.md) · [Setup](server-guide.md#hybrid-search) [Spec](../_bmad-output/implementation-artifacts/spec-4-3-hybrid-search.md)
 
-**Release requirements still apply.** Meet the minimum build validation and serving requirements
-for proof acceptance (5.5, 5.6, 6.1, 6.2 and 6.5). Schedule remaining rollback, backup, citation
-coverage and packaging work around the existing release gates. Approved team workflows and
-practices (3.4 and 3.6) follow the first working source and summary paths.
+**MVP only (owner, 2026-12-09).** The MVP is the product an agent uses: the six tools over the
+ingested sources, pictures, idea groups and approved explanations, checked by one real development
+task through the app. Build validation, activation and reload are done (5.6, 6.1, 6.2). Formal
+evaluation (10.1–10.4), rollback and backups (6.3, 6.4), the conformance test matrix (6.5), citation
+guarantees (7.2), packaging (8.1–8.3, 9.3) and team workflows and practices (3.4, 3.6) are parked.
+[Change proposal](../_bmad-output/planning-artifacts/sprint-change-proposal-2026-12-09.md)
 
 ## Parked on purpose
 
