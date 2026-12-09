@@ -35,6 +35,16 @@ class SqliteSymbolSourceTest {
             assertArrayEquals(before,Files.readAllBytes(path),sql);
         }
     }
+    /** A passed check is remembered only while the file is unchanged: damage after a successful open is still found. */
+    @Test void aCatalogChangedAfterPassingIsCheckedAgain() throws Exception {
+        int n=0;
+        for(String sql:List.of("UPDATE contract_metadata SET runtime_fingerprint='other'","UPDATE build_metadata SET validation_reasons='[\"invalid\"]'","UPDATE records SET relative_path='../escape.html'")) {
+            Path path=catalog("passed"+(n++)+".sqlite");
+            try(var first=new SqliteSymbolSource(path);var again=new SqliteSymbolSource(path)) { assertTrue(first.canonical("test.Widget").isPresent()); }
+            try(var db=DriverManager.getConnection("jdbc:sqlite:"+path);var s=db.createStatement()) { s.execute(sql); }
+            assertEquals(SymbolSourceException.Code.BUILD_INVALID,assertThrows(SymbolSourceException.class,()->new SqliteSymbolSource(path),sql).code());
+        }
+    }
     @Test void pinnedSnapshotSurvivesConcurrentWalMutationAndEnforcesBatchBounds() throws Exception {
         Path path=catalog("snapshot.sqlite");
         try(var writer=DriverManager.getConnection("jdbc:sqlite:"+path);var s=writer.createStatement()) {

@@ -257,7 +257,48 @@ public final class SqliteCatalogStore implements CatalogStore {
                     java.util.List.of(com.luciadmcp.knowledge.domain.BuildValidator.Reason.INVALID_IDENTITY));
         }
     }
+    /** Passed checks of catalog files in this process, keyed by file, size, modification time, build and validator. */
+    private static final java.util.Map<String,com.luciadmcp.knowledge.domain.BuildValidator.Result> PASSED =
+            java.util.Collections.synchronizedMap(new java.util.LinkedHashMap<>(16,0.75f,true) {
+                @Override protected boolean removeEldestEntry(java.util.Map.Entry<String,com.luciadmcp.knowledge.domain.BuildValidator.Result> e) { return size()>16; }
+            });
+
+    /**
+     * The file a connection reads, as path, size and modification time; empty for an in-memory database or while a
+     * rollback journal shows a write in progress. A write changes the size or the modification time.
+     */
+    private static java.util.Optional<String> fileState(Connection db) {
+        try (Statement s=db.createStatement(); ResultSet r=s.executeQuery("PRAGMA database_list")) {
+            while (r.next()) {
+                if (!"main".equals(r.getString(2))) continue;
+                String file=r.getString(3);
+                if (file==null || file.isBlank()) return java.util.Optional.empty();
+                Path path=Path.of(file);
+                if (Files.exists(Path.of(file+"-journal")) || Files.exists(Path.of(file+"-wal"))) return java.util.Optional.empty();
+                var attributes=Files.readAttributes(path,java.nio.file.attribute.BasicFileAttributes.class);
+                return java.util.Optional.of(path.toRealPath()+"|"+attributes.size()+"|"+attributes.lastModifiedTime().toInstant());
+            }
+        } catch (SQLException | IOException | RuntimeException e) { return java.util.Optional.empty(); }
+        return java.util.Optional.empty();
+    }
+
+    /**
+     * The full check reads every payload, which takes most of a minute on an SDK catalog. A file that passed it in
+     * this process and has not changed since is not read again; a failed check is never remembered.
+     */
     static com.luciadmcp.knowledge.domain.BuildValidator.Result validatePersisted(Connection db,
+            com.luciadmcp.knowledge.domain.BuildValidator validator, com.luciadmcp.knowledge.domain.BuildValidator.Operation operation,
+            String buildId,String sdkVersion, java.util.List<com.luciadmcp.knowledge.domain.StoredCatalogRecord> records) {
+        var before=fileState(db).map(state->state+"|"+buildId+"|"+sdkVersion+"|"+validator.getClass().getName());
+        if (before.isPresent()) { var passed=PASSED.get(before.get()); if (passed!=null) return passed; }
+        var result=checkPersisted(db,validator,operation,buildId,sdkVersion,records);
+        if (result.valid() && before.isPresent()
+                && before.equals(fileState(db).map(state->state+"|"+buildId+"|"+sdkVersion+"|"+validator.getClass().getName())))
+            PASSED.put(before.get(),result);
+        return result;
+    }
+
+    private static com.luciadmcp.knowledge.domain.BuildValidator.Result checkPersisted(Connection db,
             com.luciadmcp.knowledge.domain.BuildValidator validator, com.luciadmcp.knowledge.domain.BuildValidator.Operation operation,
             String buildId,String sdkVersion, java.util.List<com.luciadmcp.knowledge.domain.StoredCatalogRecord> records) {
         var reasons = new java.util.ArrayList<com.luciadmcp.knowledge.domain.BuildValidator.Reason>();
