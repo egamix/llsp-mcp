@@ -156,6 +156,11 @@ with guide citation links. On the shape-editing, WMS and snapping-and-undo tasks
 same code with or without ideas; Opus barely opened the idea records, Sonnet did. Inconclusive: one or two
 runs per arm, compile only, tasks chosen to suit the ideas. [Result](../_bmad-output/implementation-artifacts/verification/idea-links/result.md)
 
+**3.9 idea pilot (2026-12-09):** four ideas from the 3.12 third-run groups (line of sight, GXY labelling, WMS
+client, real-time tracks) written as cited claims; with the 224 earlier approved claims, 228 of 228 grounded and
+approved as `grounding-check`. Not ingested yet. The live build `b-65e0e2254119…` lacks the 224 earlier explanations
+because it was ingested without the analysis batch; the next ingest restores them. [Pilot](../_bmad-output/implementation-artifacts/verification/3-9-idea-pilot.md)
+
 Work Items 3.12, 3.9, 3.10, 4.4 and 3.14, starting with a small 3.12 test the owner reviews. The groups also supply the evidence for capability guides and the browsable map.
 
 ### Path to capability guides

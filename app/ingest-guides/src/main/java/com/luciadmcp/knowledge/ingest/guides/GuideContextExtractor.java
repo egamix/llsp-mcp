@@ -10,7 +10,9 @@ public final class GuideContextExtractor {
         var units=new ArrayList<PreparationContext.Unit>();var issues=new ArrayList<String>();boolean html=false;
         for(var entry:new TreeMap<>(sources).entrySet()) {
             String path=entry.getKey();byte[] bytes=entry.getValue();PreparationContext.path(path);
-            if(!(path.endsWith(".md") || path.endsWith(".html")) || bytes.length>PreparationContext.MAX_READ_BYTES)throw PreparationContext.invalid("GUIDE_SOURCE_LIMIT");
+            if(!(path.endsWith(".md") || path.endsWith(".html")))throw PreparationContext.invalid("GUIDE_SOURCE_LIMIT");
+            // A guide too large to cite in one read is left out and listed, so one page does not stop the bundle.
+            if(bytes.length>PreparationContext.MAX_READ_BYTES) { issues.add("GUIDE_SOURCE_LIMIT: "+path+" ("+bytes.length+" bytes) not retained");continue; }
             html|=path.endsWith(".html");
             var result=new GuideExtractor().extract(sdk,path,bytes);
             issues.addAll(result.failures());issues.addAll(result.warnings());

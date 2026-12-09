@@ -61,6 +61,8 @@ public final class GuideContextPreparationService {
     }
 
     private static TreeMap<String,byte[]> blobs(Map<String,byte[]> sources) {
-        var blobs=new TreeMap<String,byte[]>();sources.values().forEach(b->blobs.put(ContentHashes.sourceHash(b),b));return blobs;
+        var blobs=new TreeMap<String,byte[]>();
+        sources.values().stream().filter(b->b.length<=PreparationContext.MAX_READ_BYTES).forEach(b->blobs.put(ContentHashes.sourceHash(b),b));
+        return blobs;
     }
 }
