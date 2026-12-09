@@ -21,6 +21,15 @@ class JavadocPicturesTest {
         default -> Optional.empty();
     };
 
+    @Test void describedPictureCarriesItsDescriptionAfterTheAltText() {
+        var owner = Jsoup.parse(HTML).selectFirst("div.block");
+        var described = FILES.describedBy(Map.of("a".repeat(64), "Picture (architecture diagram): Layers stacked in a view."));
+        var blocks = OwnedDocumentationExtractor.narrative(owner, PAGE, new ArrayList<>(), described, new PictureTally());
+        var picture = blocks.stream().filter(b -> b.kind() == DocumentationPayload.BlockKind.PICTURE).findFirst().orElseThrow();
+        assertEquals("Layer stack\nPicture (architecture diagram): Layers stacked in a view.", picture.text());
+        assertEquals("Layer stack", picture.picture().orElseThrow().alt());
+    }
+
     @Test void keptPictureIsABlockIconIsDroppedMissingFileIsAnIssue() {
         var owner = Jsoup.parse(HTML).selectFirst("div.block");
         var issues = new ArrayList<String>();

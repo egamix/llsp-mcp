@@ -85,11 +85,13 @@ Stated by the owner on 2026-12-03.
   (lost TLcdModelElementBalloonDescriptor) and 2 of 4 controls ("load a GeoJSON file" lost
   TLcyGeoJsonAddOn). Replacing 1,197 vectors shifts the ranking for every query. The code stays on
   the unmerged branch `codex/enriched-passages`; the review is in `D:/tmp/branch-review/REVIEW.md`.
-  Picture records (owner, 2026-12-08, corrected 2026-12-09): each picture gets a written description of
-  what it shows (Sonnet, from the picture and its caption), stored as a record that belongs to its
-  original source (Javadoc, guide, sample or deck) and links to the page that shows it. Pictures are
-  not a source of their own. 400 of 1,506 descriptions are written; the owner deferred the rest on
-  2026-12-09 (`D:/tmp/pictures/describe/PROGRESS.md`). Deck descriptions stay out of git.
+  Picture descriptions (owner, 2026-12-08, corrected 2026-12-09): each picture gets a written description of
+  what it shows (Sonnet, from the picture and its caption). Pictures are not a source of their own: the
+  description belongs to the original source (Javadoc, guide, sample or deck) and is stored in the
+  picture's block on the page that shows it (`cli ingest --picture-descriptions`), so no new record type
+  was needed. All 1,506 descriptions are written (`D:/tmp/pictures/describe/out`, state in
+  `PROGRESS.md`). 16 class names in them are not in the Javadoc (stale diagram names or misreads); they
+  stay plain text and make no links. Deck descriptions stay out of git.
 - **A resumable analysis run across the full corpus.** Commands prepare sources, accept drafts,
   check grounding, and report coverage. Work Item 3.11 coordinates the full workflow.
 - **SDK JARs and decompiled classes.** Ingestion is unsupported. Decompiled output is parked as a

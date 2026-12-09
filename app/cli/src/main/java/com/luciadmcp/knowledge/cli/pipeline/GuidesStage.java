@@ -33,11 +33,20 @@ public final class GuidesStage implements Stage {
     private final Function<BuildContext, List<StoredCatalogRecord>> catalog;
     private final Function<BuildContext, RelationshipStore> relationships;
     private final GuideExtractor extractor = new GuideExtractor();
+    private final java.util.Map<String, String> pictureDescriptions;
 
     private record Stored(Path file, String path, List<GuideSection> sections, long failed, List<String> warnings, GuidesReport.Pictures pictures) {}
 
     public GuidesStage(Path guides, Function<BuildContext, DocumentationStore> store,
             Function<BuildContext, List<StoredCatalogRecord>> catalog, Function<BuildContext, RelationshipStore> relationships) {
+        this(guides, store, catalog, relationships, java.util.Map.of());
+    }
+
+    /** As above, adding {@code pictureDescriptions} (file hash to text) to the picture blocks of the pages. */
+    public GuidesStage(Path guides, Function<BuildContext, DocumentationStore> store,
+            Function<BuildContext, List<StoredCatalogRecord>> catalog, Function<BuildContext, RelationshipStore> relationships,
+            java.util.Map<String, String> pictureDescriptions) {
+        this.pictureDescriptions = java.util.Map.copyOf(pictureDescriptions);
         this.guides = guides;
         this.store = store;
         this.catalog = catalog;
@@ -83,7 +92,7 @@ public final class GuidesStage implements Stage {
 
     private List<Stored> store(BuildContext context, List<Path> selected, Consumer<StageFailure> failures) {
         var out = new ArrayList<Stored>();
-        var pictureFiles = PictureFiles.onDisk(guides);
+        var pictureFiles = PictureFiles.onDisk(guides).describedBy(pictureDescriptions);
         try (var documentation = store.apply(context)) {
             for (Path file : selected) {
                 String relative = SourceAdmission.relative(guides, file);

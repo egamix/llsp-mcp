@@ -102,6 +102,14 @@ same command again: completed stages are skipped.
 change to its size or times is missed; add `--verify-hashes` to read every file. Parsing still reads the
 sources.
 
+`--picture-descriptions <folder>` adds written picture descriptions. The folder holds `*.jsonl` files with
+one picture per line: `sha256` (the picture file's hash), `kind`, `summary`, `description` and
+`searchTerms`. Each description is added after the caption of the picture's block on every page that
+shows the picture, so keyword and vector search find the page by what the picture shows. Pictures are
+not records or a source of their own. The descriptions are part of the build's inputs: a changed file
+gives a new build ID, and `--reuse` refuses a bundle made without them. Deck descriptions are
+confidential like the converted decks; keep the folder out of git.
+
 Progress goes to stderr. The build ID is the `b-...` folder created under `--out`;
 `<out>/<buildId>/ingestion-report.json` lists what was stored, what was skipped and why.
 

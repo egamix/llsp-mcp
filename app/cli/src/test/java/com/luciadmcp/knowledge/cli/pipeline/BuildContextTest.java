@@ -53,6 +53,20 @@ class BuildContextTest {
                 BuildContext.forInputs(with).sealedInputDigest());
     }
 
+    /** Picture descriptions change the pages that show the pictures, so their bytes are part of the identity. */
+    @Test
+    void pictureDescriptionsChangeIdentity(@TempDir Path tmp) throws Exception {
+        IngestArguments without = PipelineTestSupport.argsIn(tmp);
+        Path descriptions = Files.createDirectories(tmp.resolve("descriptions"));
+        Files.writeString(descriptions.resolve("batch-01.jsonl"), "{}\n");
+        IngestArguments with = new IngestArguments(without.javadoc(), without.samples(), without.guides(), without.model(), without.out(),
+                without.trainings(), without.sdkVersion(), without.analysis(), without.reuse(), false, Optional.of(descriptions));
+        String first = BuildContext.forInputs(with).sealedInputDigest();
+        assertNotEquals(BuildContext.forInputs(without).sealedInputDigest(), first);
+        Files.writeString(descriptions.resolve("batch-01.jsonl"), "{\"sha256\": \"x\"}\n");
+        assertNotEquals(first, BuildContext.forInputs(with).sealedInputDigest());
+    }
+
     /** The SDK version is part of the sealed identity; absent must not collide with an explicit stub. */
     @Test
     void sdkVersionIsPartOfIdentity(@TempDir Path tmp) throws Exception {

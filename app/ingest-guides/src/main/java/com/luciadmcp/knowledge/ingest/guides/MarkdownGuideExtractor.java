@@ -179,7 +179,8 @@ public final class MarkdownGuideExtractor {
                     case ICON -> icons++;
                     case UNRESOLVED -> { unresolved++; warnings.add(relativePath + ": picture not found: " + src); }
                     case KEPT -> {
-                        current.blocks.add(DocumentationPayload.Block.picture(Pictures.LABEL, caption, resolved.picture().orElseThrow()));
+                        var kept = resolved.picture().orElseThrow();
+                        current.blocks.add(DocumentationPayload.Block.picture(Pictures.LABEL, pictures.text(caption, kept), kept));
                         current.touch(lineNo, page);
                     }
                 }

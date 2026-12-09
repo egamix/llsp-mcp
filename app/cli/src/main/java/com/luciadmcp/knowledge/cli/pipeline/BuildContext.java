@@ -172,6 +172,8 @@ public record BuildContext(String buildId, String sealedInputDigest, Path stagin
             hashRootFiles(ordered, "samples", args.samples(), hashes);
             hashRootFiles(ordered, "guides", args.guides(), hashes);
             args.trainings().ifPresent(root -> hashRootFiles(afterModel, "trainings", root, hashes));
+            // Descriptions change the picture blocks of the pages that show the pictures.
+            args.pictureDescriptions().ifPresent(root -> hashRootFiles(afterModel, "picture-descriptions", root, hashes));
         }
         return new Inputs(ordered, afterModel, sdkVersion, analysis);
     }

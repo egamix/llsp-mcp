@@ -152,6 +152,25 @@ class GuidePicturesTest {
                 plain.sections().getFirst().payload().sections().getFirst().blocks().stream().map(b -> b.kind() + ":" + b.text()).toList());
     }
 
+    /** A written description follows the caption in the picture block, in articles and converted decks alike. */
+    @Test void describedPicturesCarryTheirDescriptionAfterTheCaption() {
+        var described = FILES.describedBy(Map.of(HASH, "Picture (map): Labels placed on a map."));
+        var article = new GuideExtractor().extract(SDK, "articles/x/labels.html", ARTICLE.getBytes(StandardCharsets.UTF_8), described);
+        var texts = article.sections().getFirst().payload().sections().getFirst().blocks().stream()
+                .filter(b -> b.picture().isPresent()).map(DocumentationPayload.Block::text).toList();
+        assertEquals(List.of("Figure 1. Labels on the map\nPicture (map): Labels placed on a map.",
+                "inline result\nPicture (map): Labels placed on a map."), texts);
+
+        PictureFiles deckFiles = path -> Optional.ofNullable(Map.of(
+                "decks/Deck (with notes).pictures/page-0001-1.png", new PictureFiles.File(HASH, "image/png", 1463, 686),
+                "decks/Deck (with notes).pictures/page-0002-1.png", new PictureFiles.File(THUMB, "image/png", 400, 300)).get(path));
+        var deck = new GuideExtractor().extract(SDK, "decks/Deck (with notes).md", DECK.getBytes(StandardCharsets.UTF_8),
+                deckFiles.describedBy(Map.of(HASH, "Picture (UI screenshot): The start screen.", THUMB, "Picture: A chart.")));
+        assertEquals(List.of("Start [page]\nPicture (UI screenshot): The start screen.", "Picture: A chart."),
+                deck.sections().getFirst().payload().sections().getFirst().blocks().stream()
+                        .filter(b -> b.picture().isPresent()).map(DocumentationPayload.Block::text).toList());
+    }
+
     @Test void picturePathsStayUnderTheRoot() {
         assertEquals(Optional.of("a/b/c.png"), Pictures.path("a/b", "c.png"));
         assertEquals(Optional.of("a/c.png"), Pictures.path("a/b", "../c.png#frag"));
