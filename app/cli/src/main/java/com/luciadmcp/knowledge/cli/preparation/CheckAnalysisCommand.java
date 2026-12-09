@@ -30,8 +30,12 @@ public final class CheckAnalysisCommand {
             var summary=GroundingCheckService.readReport(report).summary();
             out.println("claims="+summary.claims()+" grounded="+summary.grounded()+" withheld="+summary.withheld()+" incomplete="+summary.incomplete()
                     +" mentions="+summary.mentionsByStatus());
-            if(options.containsKey(APPROVE))
-                out.println(approve(Path.of(options.get("--context")),Path.of(options.get("--analysis")),GroundingCheckService.readReport(report),Path.of(options.get(APPROVE))));
+            if(options.containsKey(APPROVE)) {
+                String result=approve(Path.of(options.get("--context")),Path.of(options.get("--analysis")),GroundingCheckService.readReport(report),Path.of(options.get(APPROVE)));
+                out.println(result);
+                // A refusal fails the command, so a script that only checks the exit code does not go on to ingest.
+                if(result.startsWith("not approved"))throw new GroundingCheckService.Failure(GroundingCheckService.Code.NOT_APPROVED,"NOT_APPROVED");
+            }
         } catch(java.nio.file.InvalidPathException e) {
             throw new GroundingCheckService.Failure(GroundingCheckService.Code.INVALID_OPTIONS,"INVALID_CHECK_PATH");
         } catch(java.io.IOException e) {

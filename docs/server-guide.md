@@ -317,7 +317,7 @@ claims still exit 0; a catalog for another SDK version, a stale or invalid packa
 unavailable catalog exits 2 without a report. Opening a full published build validates it and can
 take minutes. Fix withheld claims in a new draft; never edit the package or the report.
 
-Add `--approve-if-grounded <file>` to also write `analysis-approval/1` when every claim is grounded.
+Add `--approve-if-grounded <file>` to also write `analysis-approval/1` when every claim is grounded. A refusal prints the reason and exits with code 2 (`NOT_APPROVED`).
 Its owner is `grounding-check`, which `get_record` shows in each explanation's governance, so readers
 can tell a machine-checked batch from one a person reviewed. Nothing is written if the batch has no
 claims, if any claim is withheld or incomplete, if the package changed after it was checked, or if the
