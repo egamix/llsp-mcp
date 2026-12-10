@@ -266,6 +266,11 @@ lists what is directly under it; from an idea, `direction: "IN"` finds its topic
 leads across to a related idea; its evidence gives the kind (`REQUIRES`, `USED_WITH`,
 `ALTERNATIVE_TO`) and the cited relation claim, which you can open with `get_record`.
 
+To see which ideas a source change affects, add `--analysis <package>` and `--groups <idea-groups.json>`
+to `analysis-status`. Each idea, topic and relation is listed as `COVERED` or `STALE`: an idea when a
+source it cites changed or is gone, a topic when anything under it is stale (`BELOW_STALE`), and a
+relation when either end is stale (`END_STALE`).
+
 Existing agents can continue to use `read-tools/2` for source records and SDK links.
 Use `read-tools/3` or later for approved explanations and contextual links, and `read-tools/4` for
 hybrid search.

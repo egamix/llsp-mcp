@@ -61,6 +61,34 @@ class AnalysisStatusCommandTest {
         return RubricSupport.prepare(samples,guides,temp.resolve("contexts"),RubricSupport.SDK);
     }
 
+    @Test void aChangedSourceMarksTheTopicAboveAndTheRelationsOfItsClaimStale() throws Exception {
+        var store=RubricSupport.prepare(temp.resolve("contexts"));
+        Path analysis=accept(store,ids("routes-interaction","tracks-application","layer-builder-concept","deck-procedure"),"unknown",null);
+        // A topic over two claims, and a relation between them stated by a third (Story 3.14).
+        Path groups=Files.write(temp.resolve("idea-groups.json"),ContextSnapshotStore.bytes(new IdeaGroups(IdeaGroups.VERSION,List.of(),
+                List.of(new IdeaGroups.Topic("layer-builder-concept",List.of("routes-interaction","tracks-application"))),
+                List.of(new IdeaGroups.Relation("deck-procedure","tracks-application","routes-interaction",IdeaGroups.Kind.USED_WITH)))));
+        java.util.function.Function<ContextSnapshotStore,Map<String,String>> claims=s->new AnalysisLedger()
+                .status(s.directory(),temp.resolve("candidates"),recipe,"rubric","unknown",analysis,groups).claims().stream()
+                .collect(Collectors.toMap(AnalysisLedger.ClaimEntry::claim,c->c.kind()+" "+c.status()+" "+c.reasons(),(a,b)->a,TreeMap::new));
+        assertEquals(Map.of("layer-builder-concept","TOPIC COVERED []","routes-interaction","IDEA COVERED []",
+                "tracks-application","IDEA COVERED []","deck-procedure","RELATION COVERED []"),claims.apply(store));
+        // The shared helper only routes-interaction cites changes: its topic and the relation to it follow.
+        var helper=reprepare("helper","samples/helpers/ViewSupport.java","0x202020","0x303030");
+        assertEquals(Map.of("layer-builder-concept","TOPIC STALE [BELOW_STALE]","routes-interaction","IDEA STALE [SOURCES_CHANGED]",
+                "tracks-application","IDEA COVERED []","deck-procedure","RELATION STALE [END_STALE]"),claims.apply(helper));
+        // Without the options the ledger is unchanged; one option alone is refused.
+        assertTrue(status(helper,"unknown").claims().isEmpty());
+        var err=new ByteArrayOutputStream();
+        assertNotEquals(0,CliMain.run(new String[]{"analysis-status","--context",helper.directory().toString(),"--candidates",temp.resolve("candidates").toString(),
+                "--recipe",recipe.toString(),"--provider","rubric","--model","unknown","--groups",groups.toString()},new PrintStream(new ByteArrayOutputStream()),new PrintStream(err)));
+        var out=new ByteArrayOutputStream();
+        assertEquals(0,CliMain.run(new String[]{"analysis-status","--context",helper.directory().toString(),"--candidates",temp.resolve("candidates").toString(),
+                "--recipe",recipe.toString(),"--provider","rubric","--model","unknown","--analysis",analysis.toString(),"--groups",groups.toString()},
+                new PrintStream(out),new PrintStream(err)),err.toString());
+        assertTrue(out.toString(StandardCharsets.UTF_8).contains("STALE TOPIC layer-builder-concept BELOW_STALE"),out.toString(StandardCharsets.UTF_8));
+    }
+
     @Test void applicationsNeedAnApplicationClaimAndGuideSectionsAreCoveredOneByOne() throws Exception {
         var store=RubricSupport.prepare(temp.resolve("contexts"));
         var empty=status(store,"unknown");

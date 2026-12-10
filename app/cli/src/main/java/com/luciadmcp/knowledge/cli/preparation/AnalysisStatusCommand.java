@@ -11,16 +11,19 @@ public final class AnalysisStatusCommand {
     public void run(String[] args,PrintStream out) {
         var options=new HashMap<String,String>();
         for(int i=0;i<args.length;i+=2) {
-            if(!(REQUIRED.contains(args[i]) || args[i].equals("--format")) || i+1==args.length || options.putIfAbsent(args[i],args[i+1])!=null)
+            if(!(REQUIRED.contains(args[i]) || Set.of("--format","--analysis","--groups").contains(args[i])) || i+1==args.length || options.putIfAbsent(args[i],args[i+1])!=null)
                 throw new GroundingCheckService.Failure(GroundingCheckService.Code.INVALID_OPTIONS,"INVALID_STATUS_OPTIONS");
         }
         String format=options.getOrDefault("--format","text");
-        if(!options.keySet().containsAll(REQUIRED) || !Set.of("text","json").contains(format))
+        if(!options.keySet().containsAll(REQUIRED) || !Set.of("text","json").contains(format)
+                || options.containsKey("--analysis")!=options.containsKey("--groups"))
             throw new GroundingCheckService.Failure(GroundingCheckService.Code.INVALID_OPTIONS,"MISSING_STATUS_OPTIONS");
         AnalysisLedger.Ledger ledger;
         try {
             ledger=new AnalysisLedger().status(Path.of(options.get("--context")),Path.of(options.get("--candidates")),
-                    Path.of(options.get("--recipe")),options.get("--provider"),options.get("--model"));
+                    Path.of(options.get("--recipe")),options.get("--provider"),options.get("--model"),
+                    options.containsKey("--analysis")?Path.of(options.get("--analysis")):null,
+                    options.containsKey("--groups")?Path.of(options.get("--groups")):null);
         } catch(java.nio.file.InvalidPathException e) {
             throw new GroundingCheckService.Failure(GroundingCheckService.Code.INVALID_OPTIONS,"INVALID_STATUS_PATH");
         }
@@ -30,6 +33,8 @@ public final class AnalysisStatusCommand {
         for(var e:ledger.units())
             text.append(e.status()+" "+e.kind()+" "+e.unit()+" "+e.label()+(e.first()==null?"":" lines "+e.first()+"-"+e.last())
                     +(e.packageDigest()==null?"":" "+e.packageDigest())+(e.reasons().isEmpty()?"":" "+String.join(",",e.reasons()))).append('\n');
+        for(var c:ledger.claims())
+            text.append(c.status()+" "+c.kind()+" "+c.claim()+(c.reasons().isEmpty()?"":" "+String.join(",",c.reasons()))).append('\n');
         text.append("covered="+ledger.counts().get("COVERED")+" stale="+ledger.counts().get("STALE")+" missing="+ledger.counts().get("MISSING")
                 +" unchecked="+ledger.unchecked()).append('\n');
         write(out,text.toString());
