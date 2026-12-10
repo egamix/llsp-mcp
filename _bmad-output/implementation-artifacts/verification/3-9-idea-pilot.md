@@ -202,3 +202,30 @@ and `search-topic-877*.json`):
 - The 20 committed search tasks (4.3), hybrid: T03 improved (first relevant hit from 7th to 1st), T13
   improved slightly (9th to 8th, 2 relevant hits instead of 1), and T19 has one relevant hit fewer in the
   first 10 (its first is still 1st). The other 17 are unchanged. All 130 exact symbol names still rank first.
+
+## Idea batches 5-7 (3.11), 2026-12-10
+
+Thirty more ideas, ten per batch, written from 3.12 third-run groups with `local/analysis/ideas/ideas5.py`,
+`ideas6.py` and `ideas7.py` (groups and recipe in `local/analysis/ideas/recipe-3-14.txt`). Batch 5 covers
+models, references and application setup; batch 6 styling, terrain and editing; batch 7 formats, routing,
+OGC requests and Lucy. The 65 ideas were reorganised into 15 topics under three broad ones (map views,
+styling, data) plus a top-level topic for application basics, and 5 relations were added (18 topics, 14
+relations in all). Package `157b868f`: 321 of 321 claims grounded, approved by the grounding check
+(`analysis-approval-6.json`). Built in `b-d0dba7b1` (89 new passages embedded, Ollama 0.40.21 as before),
+not live.
+
+**Checks**, batch 4 build `b-d8b04cf4` against `b-d0dba7b1` (results in `local/analysis/ideas/compare-3-11b57*.json`
+and `search-b57-877*.json`; questions in `tools/idea-groups/batch57-tasks.json`):
+
+- Specific questions for the 30 new ideas: all 30 in the first 10 hits, 25 of them first, the rest 2nd to 5th.
+- Broad questions (4, covering 20 new ideas): the matching topic ranks 1st for each and leads to all 20
+  ideas; 5 of them are also direct hits.
+- Earlier questions (batch 4 and 3.14, 30): unchanged except model changes (2nd to 1st), MGRS (4th to 3rd)
+  and one fewer direct styling hit. The data-access topic now leads to 2 of its 3 wanted ideas: the OGC
+  filter idea moved to the new OGC standards topic.
+- The 20 committed search tasks (4.3), hybrid: T03 and T12 gained a relevant hit (T12 had none), T15 fell
+  from 1st to 3rd because the raster styling and plot painting ideas now rank above the density guide. All
+  130 exact symbol names still rank first.
+
+65 of 159 groups now have ideas.
+

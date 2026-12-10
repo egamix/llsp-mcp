@@ -1,0 +1,260 @@
+{
+ "broad": [
+  {
+   "id": "data-model",
+   "query": "How do I model my own data and place it on the earth with the right coordinate reference?",
+   "ideas": [
+    "idea-vector-shapes",
+    "idea-data-models",
+    "idea-group-models",
+    "idea-transform-references",
+    "idea-model-reference-decoding",
+    "idea-vertical-datum-geoid"
+   ]
+  },
+  {
+   "id": "raster-dense",
+   "query": "How do I show and style raster data and large point clouds in Lightspeed?",
+   "ideas": [
+    "idea-raster-styling-lightspeed",
+    "idea-raster-color-maps",
+    "idea-plots-point-clouds-lightspeed"
+   ]
+  },
+  {
+   "id": "app-basics",
+   "query": "What do I need to know to set up a LuciadLightspeed application: views, threading and performance?",
+   "ideas": [
+    "idea-mvc-architecture",
+    "idea-create-lightspeed-view",
+    "idea-first-app-data-2d-3d",
+    "idea-threading-locking",
+    "idea-performance-lightspeed"
+   ]
+  },
+  {
+   "id": "load-save",
+   "query": "What are the ways to load data into a model and save it again?",
+   "ideas": [
+    "idea-layer-factory-lightspeed",
+    "idea-custom-raster-decoder",
+    "idea-save-export-models",
+    "idea-lucy-load-data-api",
+    "idea-service-registry-formats",
+    "idea-wms-client-layer"
+   ]
+  }
+ ],
+ "specific": [
+  {
+   "id": "refs",
+   "query": "convert a lon lat point to UTM grid coordinates",
+   "ideas": [
+    "idea-transform-references"
+   ]
+  },
+  {
+   "id": "shapes",
+   "query": "create a polygon shape and add it to a vector model",
+   "ideas": [
+    "idea-vector-shapes"
+   ]
+  },
+  {
+   "id": "datamodel",
+   "query": "define my own data types with properties for domain objects",
+   "ideas": [
+    "idea-data-models"
+   ]
+  },
+  {
+   "id": "layerfactory",
+   "query": "write a layer factory that creates a Lightspeed layer for my decoded model",
+   "ideas": [
+    "idea-layer-factory-lightspeed"
+   ]
+  },
+  {
+   "id": "threads",
+   "query": "which thread may I update a model on and do I need a lock",
+   "ideas": [
+    "idea-threading-locking"
+   ]
+  },
+  {
+   "id": "prj",
+   "query": "my data has no coordinate reference system, how do I add a prj or epsg file",
+   "ideas": [
+    "idea-model-reference-decoding"
+   ]
+  },
+  {
+   "id": "modellist",
+   "query": "combine several models into one model list or tree node",
+   "ideas": [
+    "idea-group-models"
+   ]
+  },
+  {
+   "id": "mvc",
+   "query": "explain the model view controller architecture of LuciadLightspeed",
+   "ideas": [
+    "idea-mvc-architecture"
+   ]
+  },
+  {
+   "id": "view",
+   "query": "create a Lightspeed view in a JavaFX application",
+   "ideas": [
+    "idea-create-lightspeed-view"
+   ]
+  },
+  {
+   "id": "2d3d",
+   "query": "switch my Lightspeed map between 2D and 3D",
+   "ideas": [
+    "idea-first-app-data-2d-3d"
+   ]
+  },
+  {
+   "id": "fill",
+   "query": "fill polygons with a texture or hatch pattern in Lightspeed",
+   "ideas": [
+    "idea-fill-line-styles-lightspeed"
+   ]
+  },
+  {
+   "id": "anim",
+   "query": "make one object blink or fade on the map",
+   "ideas": [
+    "idea-animated-style-lightspeed"
+   ]
+  },
+  {
+   "id": "rasterstyle",
+   "query": "change brightness and contrast of a raster layer",
+   "ideas": [
+    "idea-raster-styling-lightspeed"
+   ]
+  },
+  {
+   "id": "colormap",
+   "query": "color elevation data with a color map",
+   "ideas": [
+    "idea-raster-color-maps"
+   ]
+  },
+  {
+   "id": "height",
+   "query": "get the terrain height under the mouse in a 3D view",
+   "ideas": [
+    "idea-terrain-elevation-lightspeed"
+   ]
+  },
+  {
+   "id": "lidar",
+   "query": "show a LIDAR point cloud colored by height",
+   "ideas": [
+    "idea-plots-point-clouds-lightspeed"
+   ]
+  },
+  {
+   "id": "milsym",
+   "query": "show APP-6 military symbols in a Lightspeed view",
+   "ideas": [
+    "idea-military-symbols-lightspeed"
+   ]
+  },
+  {
+   "id": "gxyedit",
+   "query": "let users create and edit shapes on a GXY map",
+   "ideas": [
+    "idea-create-edit-gxy"
+   ]
+  },
+  {
+   "id": "perf",
+   "query": "my Lightspeed map is slow with lots of data, how do I tune performance",
+   "ideas": [
+    "idea-performance-lightspeed"
+   ]
+  },
+  {
+   "id": "painter",
+   "query": "write my own painter for a new shape in a GXY view",
+   "ideas": [
+    "idea-custom-painter-editor-gxy"
+   ]
+  },
+  {
+   "id": "route",
+   "query": "calculate the shortest route through a road network graph",
+   "ideas": [
+    "idea-shortest-route-graph"
+   ]
+  },
+  {
+   "id": "aixm",
+   "query": "read and write AIXM 5.1 files",
+   "ideas": [
+    "idea-aixm51-decode-encode"
+   ]
+  },
+  {
+   "id": "customraster",
+   "query": "decode my own raster elevation format",
+   "ideas": [
+    "idea-custom-raster-decoder"
+   ]
+  },
+  {
+   "id": "save",
+   "query": "save changes to a model back to a file or export it as GeoJSON",
+   "ideas": [
+    "idea-save-export-models"
+   ]
+  },
+  {
+   "id": "geoid",
+   "query": "my 3D data floats above the terrain, is it the vertical datum or geoid",
+   "ideas": [
+    "idea-vertical-datum-geoid"
+   ]
+  },
+  {
+   "id": "getmap",
+   "query": "send a GetLegendGraphic request to a WMS server myself",
+   "ideas": [
+    "idea-ogc-client-requests"
+   ]
+  },
+  {
+   "id": "edge",
+   "query": "shapes disappear at the edge of the Lightspeed view",
+   "ideas": [
+    "idea-keep-shapes-at-view-edge"
+   ]
+  },
+  {
+   "id": "gxystyle",
+   "query": "use different icons per object in a GXY layer",
+   "ideas": [
+    "idea-style-vector-gxy"
+   ]
+  },
+  {
+   "id": "lucyload",
+   "query": "open a WMTS layer on a Lucy map from code",
+   "ideas": [
+    "idea-lucy-load-data-api"
+   ]
+  },
+  {
+   "id": "customizer",
+   "query": "write a customizer panel to edit layer properties in Lucy",
+   "ideas": [
+    "idea-lucy-customizer-panel"
+   ]
+  }
+ ]
+}
