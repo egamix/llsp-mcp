@@ -173,3 +173,32 @@ label; a balloon on a moving object). Package `1c18c134`, 278 of 278 claims grou
   idea moved from rank 1 to 2; the others kept their ranks.
 
 35 of 159 groups now have ideas.
+
+## Topic match for explanations, 2026-12-10
+
+Two batch 4 ideas were not in the first 10 hits for their own questions: model changes and layer order.
+In keyword search an approved explanation gets a fixed boost when it covers the query's topic. The
+old test required half of the query's distinct words to appear exactly. Word forms ("keeps"/"keep",
+"changes"/"change") and filler words ("my", "does", "after") kept both ideas below that bar. Vector
+search ranked them low as well: the questions describe a symptom, and the ideas describe what to do.
+
+The new test, in `LuceneLexicalIndex.coveringExplanations`, uses a separate stemmed field holding only
+explanation text, and the Snowball English stop words. An explanation covers the query when it contains
+at least two query words that carry at least half of the query's weight. A word's weight is its rarity
+among explanations (BM25 IDF), and words no explanation uses are left out. A Python simulation over the
+278 claims and all 48 committed questions chose this over a plain count with stemming: that count gave
+the boost to 2.7 times as many explanations, and common words like "layer" and "view" were enough. The
+keyword index format changed, so `--reuse` now accepts a source bundle whose keyword index is in an
+older format (`BundleRepository.inspectRecords`).
+
+**Checks**, same build `b-d8b04cf4`, old rule against new (results in `local/analysis/ideas/compare-topic-*.json`
+and `search-topic-877*.json`):
+
+- Specific idea questions (18): 17 ideas in the first 10 hits, against 16. Model changes is now 2nd and
+  layer order 1st. The AIS idea is no longer in the first 10: the question says "AIXM", and the idea says
+  "AIS" and has no word for "customize".
+- Broad questions (10): ideas found directly in the first 10 hits rose from 3 to 9; the topics still
+  rank 1st to 3rd and lead to every wanted idea.
+- The 20 committed search tasks (4.3), hybrid: T03 improved (first relevant hit from 7th to 1st), T13
+  improved slightly (9th to 8th, 2 relevant hits instead of 1), and T19 has one relevant hit fewer in the
+  first 10 (its first is still 1st). The other 17 are unchanged. All 130 exact symbol names still rank first.

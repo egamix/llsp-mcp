@@ -69,7 +69,7 @@ public final class BundleRepository {
     public Path publish(PipelineResult result) {
         if(result.aborted() || result.failures().stream().anyMatch(f->f.severity().name().equals("BUILD_INVALIDATING")))throw invalid("BUILD_INVALIDATING_OUTCOME");
         var context=result.buildContext();var destination=bundle(context.sdkVersion(),context.buildId());
-        if(Files.exists(destination)) { try(var handle=scoped(admit(destination,BuildValidator.Operation.CLI,false),context.sdkVersion(),context.buildId())) {
+        if(Files.exists(destination)) { try(var handle=scoped(admit(destination,BuildValidator.Operation.CLI,false,true),context.sdkVersion(),context.buildId())) {
             // The build ID names the model, not the vectors, so other vectors can arrive for a sealed build.
             if(!embeddingDigest(handle.manifest).equals(embeddingDigest(result.manifest())))
                 throw invalid("EMBEDDING_DIFFERS: "+context.buildId()+" is already published with different vectors; the sealed bundle was not changed");
@@ -88,7 +88,7 @@ public final class BundleRepository {
             Files.copy(report,temporary.resolve("ingestion-report.json"));
             Files.write(temporary.resolve("manifest.json"),Wire.bytes(result.manifest()));
             Files.write(temporary.resolve("bundle.json"),Wire.bytes(map("bundleVersion",1,"assets",inventory(temporary))));
-            try(var candidate=admit(temporary,BuildValidator.Operation.CLI,false)) { }
+            try(var candidate=admit(temporary,BuildValidator.Operation.CLI,false,true)) { }
             Files.createDirectories(destination.getParent());
             Files.move(temporary,destination,StandardCopyOption.ATOMIC_MOVE);
             return destination;
@@ -124,11 +124,18 @@ public final class BundleRepository {
     }
     /** Checks a sealed bundle wherever it lies. CLI admission reads no serving configuration. */
     public static Handle inspect(Path directory) { return new BundleRepository((ApplicationConfig)null).admit(directory,BuildValidator.Operation.CLI); }
+    /**
+     * Checks a sealed bundle as a source of records for another build. The keyword index is left out: the new build
+     * makes its own, so an index in an older format does not stop reuse. The handle has no tools.
+     */
+    public static Handle inspectRecords(Path directory) {
+        return new BundleRepository((ApplicationConfig)null).admit(directory,BuildValidator.Operation.CLI,true,false);
+    }
     public Handle admit(Path directory,BuildValidator.Operation operation) {
-        return admit(directory,operation,true);
+        return admit(directory,operation,true,true);
     }
 
-    private Handle admit(Path directory,BuildValidator.Operation operation,boolean allowLegacySampleCardLabels) {
+    private Handle admit(Path directory,BuildValidator.Operation operation,boolean allowLegacySampleCardLabels,boolean keywordIndex) {
         SqliteSymbolSource source=null;LuceneLexicalIndex index=null;LuceneVectorIndex vectorIndex=null;SqliteRelationshipStore graph=null;
         try {
             if(!Files.isDirectory(directory) || Files.isSymbolicLink(directory))throw invalid("BUNDLE_UNAVAILABLE");
@@ -152,7 +159,7 @@ public final class BundleRepository {
                 if(!done)throw invalid("INCOMPLETE_STAGING");
             }
             source=new SqliteSymbolSource(directory.resolve("catalog.sqlite"),operation);source.verifyManifest(manifest);
-            index=new LuceneLexicalIndex(directory.resolve("lexical-index"),LexicalIndex.Binding.of(source));index.verifyIntegrity();
+            if(keywordIndex) { index=new LuceneLexicalIndex(directory.resolve("lexical-index"),LexicalIndex.Binding.of(source));index.verifyIntegrity(); }
             Optional<CitedRetrieval.Vectors> search=Optional.empty();String fallback=null;
             if(vectors) {
                 if(!report.path("embeddings").path("fingerprint").asText().equals(manifest.embedding().digest()))throw invalid("REPORT_BINDING");
@@ -166,6 +173,7 @@ public final class BundleRepository {
                     directory.resolve(com.luciadmcp.knowledge.cli.preparation.ApprovedAnalysis.DIRECTORY),
                     explanations,source,allowLegacySampleCardLabels);
             boolean complete=report.path("completion").asText().equals("COMPLETE_FOR_PROFILE");
+            if(!keywordIndex)return new Handle(directory,manifest,source,null,vectorIndex,graph,null);
             var status=new ReadTools.Status(operation==BuildValidator.Operation.CLI?"VALIDATED":"ACTIVE",manifest,report,fallback);
             return new Handle(directory,manifest,source,index,vectorIndex,graph,new ReadTools(source,source,index,graph,status,search,key,complete,
                 complete?"Complete for implemented ingestion profile; independent expectations may be unavailable":"Partial ingestion coverage; inspect ingestion report"));
@@ -204,7 +212,7 @@ public final class BundleRepository {
         }
         /** Read-only catalog port of this admitted build; valid until the handle closes. */
         public SymbolSource symbols() { return source; }
-        public void close() { try { graph.close(); }finally { try { index.close(); }finally { try { if(vectors!=null)vectors.close(); }finally { source.close(); } } } }
+        public void close() { try { graph.close(); }finally { try { if(index!=null)index.close(); }finally { try { if(vectors!=null)vectors.close(); }finally { source.close(); } } } }
     }
     /** Publication swaps ownership; old handles close only after their last request lease. */
     public static final class Serving implements AutoCloseable {

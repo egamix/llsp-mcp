@@ -673,6 +673,35 @@ class HybridBuildTest {
         assertFalse(Files.exists(source.resolve("out")));
     }
 
+    @Test void reuseDoesNotNeedTheSourceKeywordIndex() throws Exception {
+        var args = withoutModel(args("input"), temp.resolve("none"));
+        var keyword = ingest(args);
+        published(keyword, null);
+        // The same build with a keyword index this runtime cannot open, sealed again as a valid bundle.
+        Path older = temp.resolve("older");
+        try (var paths = Files.walk(bundle(keyword))) {
+            for (Path p : paths.toList()) Files.copy(p, older.resolve(bundle(keyword).relativize(p).toString()));
+        }
+        Path lexical = older.resolve("lexical-index");
+        try (var paths = Files.list(lexical)) { for (Path p : paths.toList()) Files.delete(p); }
+        Files.writeString(lexical.resolve("segments_1"), "an older keyword index format");
+        var assets = new TreeMap<String, String>();
+        try (var paths = Files.walk(older)) {
+            for (Path p : paths.filter(Files::isRegularFile).toList()) {
+                String relative = older.relativize(p).toString().replace('\\', '/');
+                if (!relative.equals("bundle.json"))
+                    assets.put(relative, HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(p))));
+            }
+        }
+        Wire.JSON.writeValue(older.resolve("bundle.json").toFile(), Map.of("bundleVersion", 1, "assets", assets));
+        assertThrows(IllegalStateException.class, () -> BundleRepository.inspect(older).close(), "serving still needs the keyword index");
+
+        var result = ingest(reusing(args, older, temp.resolve("reused")));
+        assertFalse(result.aborted(), result.failures().toString());
+        assertEquals(keyword.manifest(), result.manifest());
+        assertEquals(rows(keyword.buildContext().catalogDbPath()), rows(result.buildContext().catalogDbPath()));
+    }
+
     @Test void anInterruptedCopyIsRepeatedOrReplacedByReadingTheSources() throws Exception {
         var args = withoutModel(args("input"), temp.resolve("none"));
         var keyword = ingest(args);
