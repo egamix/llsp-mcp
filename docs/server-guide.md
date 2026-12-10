@@ -218,7 +218,8 @@ cli ingest --javadoc ... --out <staging-dir> --sdk-version 2024.0 --model <model
 ```
 
 - The records, sections, links and recorded failures are copied from the bundle. Search indexes are
-  rebuilt. The new report names the bundle in `reusedFrom`. The bundle itself is never written.
+  rebuilt, so a bundle whose keyword index this version can no longer open can still be reused. The
+  new report names the bundle in `reusedFrom`. The bundle itself is never written.
 - Use the `--out` the bundle was staged from. It has the saved file hashes, so unchanged sources are not
   opened, and the saved vectors. In another `--out`, every file is read once to hash it.
 - Every input except the model must be the same: source files, guides, SDK version and tool version.
@@ -394,6 +395,15 @@ tokens (`continuation`) are tied to the request and build, and stop working when
 - A stored link with an empty target can't be returned by `get_record`; that record comes back
   `INAPPLICABLE` with the reason "Stored content is not representable under the current wire schema".
 - No rollback, cleanup or backup commands yet; old bundles are kept on disk.
+- When a new version changes the keyword index format, the build ID stays the same, but a server of
+  the new version refuses older bundles with `INCOMPATIBLE_LEXICAL_INDEX`. Rebuild with `--reuse` into
+  a staging folder that does not hold that build yet: resuming the old staged build fails at the
+  keyword index. Copy the old folder's `.vectors` into the new one so vectors are not computed again.
+- An approved explanation ranks higher in keyword search when it covers the query's topic: it
+  contains at least two of the query's words, and those words carry at least half of the query's
+  weight. Words that fewer explanations use weigh more. Words are stemmed, common English words are
+  ignored, and so are words no explanation uses. A query worded differently from every explanation
+  (for example "AIXM" when the explanation says "AIS") gets no such boost.
 
 ## Converted PDF and slide-deck guides
 

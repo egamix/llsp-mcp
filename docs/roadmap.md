@@ -241,7 +241,10 @@ has used it since then, with build `b-f18b8d9f…`. Search results also return t
 committed tasks it found sources better than keyword search on 9, the same on 10 and worse on 1; on 5
 tasks neither found an expected source. This is search quality, not coding benefit. `ingest --reuse`
 (built 2026-12-04) copies stored records when only the model changes; ingesting each source
-separately is still undecided. [Results](../_bmad-output/implementation-artifacts/verification/4-3-search-comparison.md) · [Setup](server-guide.md#hybrid-search) [Spec](../_bmad-output/implementation-artifacts/spec-4-3-hybrid-search.md)
+separately is still undecided. On 2026-12-10 the keyword test for an approved explanation that covers the
+query's topic was changed to weigh rare words more, compare stemmed words and ignore filler words; on the same build,
+17 of 18 ideas rank in the first 10 for their own question against 16; of the 20 tasks one improved, two moved slightly
+and the rest are unchanged. Older keyword indexes must be rebuilt. [Topic match check](../_bmad-output/implementation-artifacts/verification/3-9-idea-pilot.md#topic-match-for-explanations-2026-12-10) · [Results](../_bmad-output/implementation-artifacts/verification/4-3-search-comparison.md) · [Setup](server-guide.md#hybrid-search) [Spec](../_bmad-output/implementation-artifacts/spec-4-3-hybrid-search.md)
 
 **MVP only (owner, 2026-12-09).** The MVP is the product an agent uses: the six tools over the
 ingested sources, pictures, idea groups and approved explanations, checked by one real development
