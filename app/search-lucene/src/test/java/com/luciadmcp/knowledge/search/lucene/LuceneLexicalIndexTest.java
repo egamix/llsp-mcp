@@ -218,6 +218,15 @@ class LuceneLexicalIndexTest {
                     painting.stream().filter(hit -> hit.recordId().equals("common")).findFirst().orElseThrow().score());
         }
     }
+    @Test void topicBonusGrowsWithCoverageInsteadOfJumpingAtHalf() {
+        assertEquals(0,LuceneLexicalIndex.topicBonusShare(0.3));
+        assertEquals(0,LuceneLexicalIndex.topicBonusShare(0.4));
+        assertEquals(0.5,LuceneLexicalIndex.topicBonusShare(0.45),1e-9);
+        // Just under half the weight gets nearly all of the bonus, not none of it.
+        assertTrue(LuceneLexicalIndex.topicBonusShare(0.499)>0.98);
+        assertEquals(1,LuceneLexicalIndex.topicBonusShare(0.5));
+        assertEquals(1,LuceneLexicalIndex.topicBonusShare(0.9));
+    }
     @Test void informalGuideNotesAreSearchableBelowEquivalentSlideTextAndKindFiltersAreStrict() {
         var source=new Source();
         for(String id:List.of("a-note","z-slide")) {
