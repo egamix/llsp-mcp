@@ -229,3 +229,26 @@ and `search-b57-877*.json`; questions in `tools/idea-groups/batch57-tasks.json`)
 
 65 of 159 groups now have ideas.
 
+## Audit of batches 5-7, 2026-12-10
+
+The grounding check proves that cited lines exist and that named classes appear in them, not that the
+text says what the lines say. A separate agent (Claude Sonnet, given only each claim and its cited lines)
+checked the 30 new ideas and 5 new relations sentence by sentence: 16 OK, 18 with small issues, 1 error.
+
+- Error: the Lucy customizer idea said all four context objects give access to the model, layer and view.
+  The guide says only the first three do; the encoder and style contexts give the encoder and the style.
+  It also left out TLcyModelContext. Corrected.
+- Small issues corrected (14): details not in the cited lines (a reason for NO_EVENT, "countries" and
+  "USA", "azimuths", getCursor, "data viewer", how a decoder service is picked up), "must" or "all" where
+  the source says "should" or "some", the animation's alpha curve, the threading conditions, the SLD route
+  for color replacement, and "WFS and WCS work the same way".
+- Left as they are (4): inferences across cited lines, such as UTM as a grid destination, and two relations
+  whose link is shown by code but not stated in prose.
+- The agent also noted that the data model tutorial gives Chicago a positive longitude (87.9073); the
+  claims do not repeat it.
+
+Package `09c67607`: 321 of 321 claims grounded (`analysis-approval-7.json`), built in `b-ed39913e`, not
+live. Against the pre-audit build: the 20 search tasks and 130 exact names are unchanged, three idea ranks
+rose (threading now a direct hit for the broad application question, custom styler 8th to 7th, screen
+to lon/lat 2nd to 1st), none fell. The earlier 35 ideas have not had this audit.
+
