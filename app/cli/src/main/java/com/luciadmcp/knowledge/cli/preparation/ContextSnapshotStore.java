@@ -29,6 +29,12 @@ public final class ContextSnapshotStore implements ContextStore {
     }
     private final Path directory;
     private final PreparationContext context;
+    /**
+     * Lines of each blob already read and verified through this store. Citations read the same files many times;
+     * a file whose size or modified time changed since, or that is gone, is read and verified again.
+     */
+    private record Verified(long size,java.nio.file.attribute.FileTime modified,String[] lines) {}
+    private final Map<String,Verified> verified=new java.util.concurrent.ConcurrentHashMap<>();
     private ContextSnapshotStore(Path directory,PreparationContext context) { this.directory=directory;this.context=context; }
     public Path directory() { return directory; }
     @Override public PreparationContext context() { return context; }
@@ -135,6 +141,16 @@ public final class ContextSnapshotStore implements ContextStore {
             verifyBlob(unit,content);return content;
         }catch(IOException e) { throw invalid("MISSING_BLOB"); }
     }
+    private String[] lines(Unit unit) {
+        java.nio.file.attribute.BasicFileAttributes now;
+        try { now=Files.readAttributes(directory.resolve("sources").resolve(unit.sourceHash()),java.nio.file.attribute.BasicFileAttributes.class,LinkOption.NOFOLLOW_LINKS); }
+        catch(IOException e) { throw invalid("MISSING_BLOB"); }
+        var known=verified.get(unit.sourceHash());
+        if(known!=null && now.isRegularFile() && known.size()==now.size() && known.modified().equals(now.lastModifiedTime()))return known.lines();
+        String[] lines=decode(blob(unit)).split("\\r?\\n",-1);
+        verified.put(unit.sourceHash(),new Verified(now.size(),now.lastModifiedTime(),lines));
+        return lines;
+    }
     private static void verifyBlob(Unit unit,byte[] content) {
         if(content.length!=unit.bytes() || !ContentHashes.sourceHash(content).equals(unit.sourceHash())
                 || decode(content).split("\\r?\\n",-1).length!=unit.lines())throw invalid("ALTERED_BLOB");
@@ -154,7 +170,7 @@ public final class ContextSnapshotStore implements ContextStore {
         return new Page(result,result.size()<remaining.size()?new Cursor(context.digest(),result.getLast().id()):null);
     }
     @Override public String content(Evidence evidence,int maxBytes) {
-        bounds(1,maxBytes);Unit unit=context.evidence(evidence);String[] lines=decode(blob(unit)).split("\\r?\\n",-1);
+        bounds(1,maxBytes);Unit unit=context.evidence(evidence);String[] lines=lines(unit);
         // Read range inclusive, preserving CRLF and LF evidence via the frozen blob; returned text normalizes separators.
         String content=String.join("\n",Arrays.copyOfRange(lines,evidence.first()-1,evidence.last()));
         if(content.getBytes(StandardCharsets.UTF_8).length>maxBytes)throw invalid("READ_BUDGET");return content;

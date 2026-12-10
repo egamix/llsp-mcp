@@ -20,6 +20,7 @@ import java.util.concurrent.TimeUnit;
 /**
  * Hashes of input files, saved in the output folder so a later ingest reads only files whose size or times changed.
  * A file changed without changing any of those is missed; {@code --verify-hashes} reads every file.
+ * {@link #hash} may be called from several threads.
  */
 final class FileHashes implements AutoCloseable {
     static final String FILE = ".file-hashes.json";
@@ -35,7 +36,8 @@ final class FileHashes implements AutoCloseable {
 
     private final Path out;
     private final Map<String, Entry> saved;
-    private final Map<String, Entry> current = new TreeMap<>();
+    /** Written by parallel {@link #hash} calls. */
+    private final Map<String, Entry> current = new java.util.concurrent.ConcurrentSkipListMap<>();
     private final Set<String> finishedRoots = new HashSet<>();
     private final boolean verify;
 
