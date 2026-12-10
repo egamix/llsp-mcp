@@ -92,6 +92,11 @@ class PrepareContextCommandTest {
         assertThrows(IllegalArgumentException.class,()->ContextSnapshotStore.readAnalysis(file,store));
         var foreign=AnalysisPackage.create(store.context().digest(),result.provider(),result.recipeDigest(),List.of(new AnalysisPackage.Claim("c1",AnalysisPackage.Classification.CONCEPT_CANDIDATE,"a","b",List.of(new Evidence("foreign",refs.getFirst().sourceHash(),1,1,Descriptor.file())),List.of())),List.of(),List.of());
         assertThrows(IllegalArgumentException.class,()->foreign.validate(store));
+        // A blob changed after it was read and verified is caught on the next read.
+        Path blob=store.directory().resolve("sources").resolve(refs.getFirst().sourceHash());byte[] original=Files.readAllBytes(blob);
+        blob.toFile().setWritable(true);Files.write(blob,(new String(original,java.nio.charset.StandardCharsets.UTF_8)+"x").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        assertThrows(IllegalArgumentException.class,()->result.validate(store));
+        Files.write(blob,original);result.validate(store);
         Files.delete(store.directory().resolve("sources").resolve(refs.getFirst().sourceHash()));assertThrows(IllegalArgumentException.class,()->result.validate(store));
     }
     @Test void admissionBoundsUnknownVersionsAndOutputContainmentBeforeWriting() throws Exception {
