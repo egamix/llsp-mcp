@@ -1,0 +1,18 @@
+{"broad": [
+ {"id": "styling", "query": "What are the ways to style and label objects on a map?",
+  "ideas": ["idea-sld-styling-lightspeed", "idea-custom-styler-lightspeed", "idea-gxy-labelling", "idea-ais-styling-lightspeed", "idea-icon-styles-lightspeed", "idea-complex-stroke-lightspeed", "idea-military-symbol-properties", "idea-labels-lightspeed"]},
+ {"id": "painting", "query": "How do I control how a Lightspeed or GXY view paints its layers?",
+  "ideas": ["idea-layer-tree-order", "idea-view-effects-lightspeed", "idea-async-painting-gxy", "idea-print-view"]}
+],
+"specific": [
+ {"id": "stroke", "query": "draw an arrow pattern along a line in Lightspeed", "ideas": ["idea-complex-stroke-lightspeed"]},
+ {"id": "icon", "query": "rotate point icons by heading in a Lightspeed layer", "ideas": ["idea-icon-styles-lightspeed"]},
+ {"id": "label", "query": "add text labels with a halo to a Lightspeed layer", "ideas": ["idea-labels-lightspeed"]},
+ {"id": "distance", "query": "measure distance over terrain", "ideas": ["idea-terrain-distance"]},
+ {"id": "ais", "query": "customize the styling of AIXM data in a Lightspeed view", "ideas": ["idea-ais-styling-lightspeed"]},
+ {"id": "touch", "query": "feed touch events from my own touch device", "ideas": ["idea-custom-touch-input"]},
+ {"id": "changes", "query": "my map does not update after I change an object in the model", "ideas": ["idea-notify-model-changes"]},
+ {"id": "milsym", "query": "change the affiliation of an APP-6 symbol", "ideas": ["idea-military-symbol-properties"]},
+ {"id": "layers", "query": "group layers and keep raster layers below vector layers", "ideas": ["idea-layer-tree-order"]},
+ {"id": "effects", "query": "add fog and lighting to a 3D view", "ideas": ["idea-view-effects-lightspeed"]}
+]}
