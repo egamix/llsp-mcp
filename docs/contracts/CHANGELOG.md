@@ -1,5 +1,9 @@
 # Contract changes
 
+## 2026-12-10 — Idea hierarchy (Work Item 3.14)
+
+The `CONTEXTUAL` family adds `IDEA_NARROWER`, from a topic to an idea or narrower topic directly under it, and `IDEA_RELATED`, from an idea or topic to another one; its evidence is the relation kind (`REQUIRES`, `USED_WITH` or `ALTERNATIVE_TO`) and the relation claim that states it. The relation claim's own record has `IDEA_RELATED` links to both ends. Topics and relations are approved explanation records like ideas, so search covers every level. `get_relationships` accepts up to eight contextual types. `idea-groups/1` gains optional `topics` (`claim`, `children`) and `relations` (`claim`, `from`, `to`, `kind`); a file without them keeps its bytes and digest. Every claim they name must be in the approved batch, and topics may not form a cycle.
+
 ## 2026-12-09 — Idea links (Work Item 3.10)
 
 The `CONTEXTUAL` family adds `IDEA_MEMBER`, from an approved idea to a guide section or sample file of the 3.12 group it was written from, and `IDEA_PICTURE`, from the idea to the guide, sample or API record that shows a picture of that group. The evidence names the group, the picture's SHA-256 for `IDEA_PICTURE`, and the grouping reason. Both support incoming and outgoing traversal, `get_relationships` accepts up to six contextual types, and search hits under `read-tools/4` list both among linked records (after `RELATED_EXPLANATION` and `CITES_SAMPLE` respectively). `ingest --analysis-groups` reads the new offline format `idea-groups/1`; the file is retained with the approved batch as `idea-groups.json` and its digest joins the build identity. Builds without it keep their bytes and identities. Storage schema 5 is unchanged, but a build with these links needs this runtime.

@@ -284,7 +284,7 @@ public final class SqliteRelationshipStore implements RelationshipStore {
             throw new IllegalArgumentException("not a " + sourceType.toLowerCase(java.util.Locale.ROOT) + " relationship type: " + type);
         String targetId = switch (type) {
             case CITES_SAMPLE, DESCRIBES_SAMPLE -> contentTarget(sdkVersion, targetKey, "EXAMPLE");
-            case RELATED_EXPLANATION -> contentTarget(sdkVersion, targetKey, "EXPLANATION");
+            case RELATED_EXPLANATION, IDEA_NARROWER, IDEA_RELATED -> contentTarget(sdkVersion, targetKey, "EXPLANATION");
             case IDEA_MEMBER -> contentTarget(sdkVersion, targetKey, "GUIDE", "EXAMPLE");
             // A Javadoc picture is shown by an API record, named by its canonical key like EXPLAINS_API targets.
             case IDEA_PICTURE -> java.util.Optional.ofNullable(contentTarget(sdkVersion, targetKey, "GUIDE", "EXAMPLE"))

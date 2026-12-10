@@ -18,7 +18,7 @@ public final class LinkedRecords {
     /** Most telling first. Types already visible in a signature (parameter, return, field, throws) are left out. */
     private static final List<RelationshipType> ORDER = List.of(
             RelationshipType.EXPLAINS_API, RelationshipType.DESCRIBES_SAMPLE, RelationshipType.RELATED_EXPLANATION,
-            RelationshipType.IDEA_MEMBER, RelationshipType.CITES_SAMPLE, RelationshipType.IDEA_PICTURE, RelationshipType.CONSTRUCTS, RelationshipType.CALLS, RelationshipType.USES_TYPE,
+            RelationshipType.IDEA_NARROWER, RelationshipType.IDEA_RELATED, RelationshipType.IDEA_MEMBER, RelationshipType.CITES_SAMPLE, RelationshipType.IDEA_PICTURE, RelationshipType.CONSTRUCTS, RelationshipType.CALLS, RelationshipType.USES_TYPE,
             RelationshipType.IMPLEMENTS, RelationshipType.EXTENDS_CLASS, RelationshipType.EXTENDS_INTERFACE,
             RelationshipType.IMPLEMENTED_BY, RelationshipType.DIRECT_SUBCLASS, RelationshipType.SPECIFIED_BY,
             RelationshipType.OVERRIDES, RelationshipType.SEE_ALSO, RelationshipType.WORKFLOW_REQUIRES);

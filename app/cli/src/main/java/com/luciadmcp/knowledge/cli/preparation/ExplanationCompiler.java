@@ -95,6 +95,20 @@ public final class ExplanationCompiler {
         batch.groups().ifPresent(groups -> groups.ideas().forEach(idea -> ideas.put(idea.claim(), idea)));
         var claimIds = output.claims().stream().map(AnalysisPackage.Claim::id).collect(java.util.stream.Collectors.toSet());
         if (!claimIds.containsAll(ideas.keySet())) throw invalid("IDEA_GROUP_UNKNOWN_CLAIM");
+        var structure = new HashMap<String, Set<Edge>>();
+        batch.groups().ifPresent(groups -> {
+            if (!claimIds.containsAll(groups.namedClaims())) throw invalid("IDEA_TOPIC_UNKNOWN_CLAIM");
+            java.util.function.Function<String, String> record = claim -> KnowledgeRecord.explanationId(sdk, output.digest(), claim);
+            java.util.function.BiConsumer<String, Edge> add = (claim, edge) -> structure.computeIfAbsent(claim, c -> new LinkedHashSet<>()).add(edge);
+            for (var topic : groups.topics())
+                for (var child : topic.children()) add.accept(topic.claim(), new Edge(RelationshipType.IDEA_NARROWER, record.apply(child), "topic"));
+            for (var relation : groups.relations()) {
+                // The relation claim's own record leads to both ends, so finding the relation finds what it connects.
+                add.accept(relation.from(), new Edge(RelationshipType.IDEA_RELATED, record.apply(relation.to()), relation.evidence()));
+                add.accept(relation.claim(), new Edge(RelationshipType.IDEA_RELATED, record.apply(relation.from()), relation.kind() + " from"));
+                add.accept(relation.claim(), new Edge(RelationshipType.IDEA_RELATED, record.apply(relation.to()), relation.kind() + " to"));
+            }
+        });
         var compiled = new ArrayList<Compiled>();
         for (int i = 0; i < output.claims().size(); i++) {
             var claim = output.claims().get(i);
@@ -135,6 +149,7 @@ public final class ExplanationCompiler {
                 blocks.add(new Block(BlockKind.NOTE, "API mention " + status, mention.token(), links));
             }
             for (var ref : refs) addSampleLinks(ref, citations.get(ref), source, edges);
+            edges.addAll(structure.getOrDefault(claim.id(), Set.of()));
             var idea = ideas.get(claim.id());
             if (idea != null) {
                 for (var member : idea.members()) edges.add(new Edge(RelationshipType.IDEA_MEMBER, member.record(), idea.evidence(member)));

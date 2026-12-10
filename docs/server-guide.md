@@ -261,6 +261,11 @@ sections and sample files of its group and the records that show its pictures. F
 section or sample, `direction: "IN"` with `types: ["IDEA_MEMBER"]` finds the ideas it belongs to.
 Search hits list these links among their linked records.
 
+Ideas sit under broader topics. From a topic, `direction: "OUT"` with `types: ["IDEA_NARROWER"]`
+lists what is directly under it; from an idea, `direction: "IN"` finds its topic. `IDEA_RELATED`
+leads across to a related idea; its evidence gives the kind (`REQUIRES`, `USED_WITH`,
+`ALTERNATIVE_TO`) and the cited relation claim, which you can open with `get_record`.
+
 Existing agents can continue to use `read-tools/2` for source records and SDK links.
 Use `read-tools/3` or later for approved explanations and contextual links, and `read-tools/4` for
 hybrid search.
