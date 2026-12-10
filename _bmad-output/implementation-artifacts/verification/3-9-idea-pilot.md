@@ -306,3 +306,52 @@ Package `81fc8ec6`: 360 of 360 claims grounded (`analysis-approval-8.json`). Bui
   exact symbol names still rank first.
 
 95 of 159 groups now have ideas. The earlier 35 ideas have still not had the audit.
+
+## Idea batches 11-13 (3.11), 2026-12-11
+
+Thirty more ideas, written on 2026-12-10 from 3.12 third-run groups with `local/analysis/ideas/ideas11.py`,
+`ideas12.py` and `ideas13.py` (groups and recipe in `local/analysis/ideas/recipe-3-14.txt`). Batch 11 covers
+AIS in GXY, MBTiles, S-57 updates, a custom real-time format and ASDI, writing database tables, WMS/WCS
+performance, the CSW server, custom topology relations and connection pooling; batch 12 GXY styles and icons,
+the first GXY application, Bing Maps, MGCP, IDE setup, logging, .NET, the license server and GXY tooltips;
+batch 13 Lucy map components, branding, translation, action bar order, terrain analysis, frontends,
+services, progress and undo, printing and table properties.
+
+The separate audit (Claude Sonnet, given each claim and its cited lines) ran before acceptance: no errors,
+four small issues, all corrected (line-area relation wording, ASDI history length applies to trajectories
+only, how the tooltip controller is installed, Lucy services and `@LcdService`). The connection pooling idea
+also cites the PostGIS properties FAQ, and the IDE setup idea the first GXY application tutorial, so that
+each concept claim names a class.
+
+One topic was added (customizing Lucy), nine were extended, and three relations were added (ASDI tracks and
+the simulator model, Lucy line of sight and Lightspeed line-of-sight properties, the first application and
+annotation processing): 25 topics and 20 relations in all. Package `5f81b6a0`: 394 of 394 claims grounded
+(`analysis-approval-9.json`). `idea_links.py` rewrote `idea-groups.json` for 125 ideas (3,562 member and
+1,139 picture links; the links of the 95 earlier ideas are unchanged). Built in `b-832fc279`
+(script `local/analysis/build-live-3-11b1113.sh`, 78 new passages embedded, Ollama 0.40.21 as before), not live.
+
+**Checks**, batches 8-10 build `b-403aa5e9` against `b-832fc279` (results in
+`local/analysis/ideas/compare-3-11b1113-*.json` and `search-b1113-8775.json`; questions in
+`tools/idea-groups/batch1113-tasks.json`):
+
+- Specific questions for the 30 new ideas: all 30 in the first 10 hits, 24 of them first. Five are 2nd
+  (license server, .NET, GXY icons, Lucy translation, Lucy printing) and Lucy line of sight is 4th.
+- Broad questions: the Lucy customization topic ranks 1st and leads to all 8 ideas; the data access topic
+  ranks 4th and leads to all 4 database ideas; the GXY painting topic ranks 10th and leads to 3 of 4 GXY
+  ideas. The development setup question finds no topic in the first 10 (the deployment topic is 28th) and
+  reaches only licensing (4th); the license server and IDE setup ideas are 11th and 12th.
+- Earlier questions (batches 4-10 and 3.14, 96): every broad question still reaches the same ideas. GXY
+  snapping rose from 10th to 3rd, data models from 6th to 5th and the application basics question's direct
+  hit from 6th to 5th; GXY vector styling fell from 1st to 2nd and the styling direct hit from 8th to 9th.
+  Database performance fell from 10th to 11th behind the extended data access topic (6th), which leads to it.
+- Reference systems ("convert a lon lat point to UTM grid coordinates") fell from 5th to 36th, and no topic
+  in the first 10 leads to it. The claim and its record are unchanged. It lost the keyword topic boost
+  (`LuceneLexicalIndex.coveringExplanations`): it had 9.97 of the 9.96 weight needed; twelve new
+  explanations use "point", so the word weighs less and it now has 10.05 of 10.09. "lon" and "lat" carry a
+  quarter of the weight each because only two explanations use them; this idea says "longitude" and
+  "latitude". A hard cutoff at half the weight can drop an idea when unrelated explanations are added.
+- The 20 committed search tasks (4.3): hybrid is unchanged except T19 (2 to 3 relevant hits). Keyword only:
+  T04 1st to 3rd, T06 6th to 7th, T05 gained a relevant hit (6th) and T19 two more. All 130 exact symbol
+  names still rank first.
+
+119 of 159 groups now have ideas. The earlier 35 ideas have still not had the audit.
