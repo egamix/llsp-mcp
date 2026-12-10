@@ -2,7 +2,7 @@
 
 ## 2026-12-10 — Idea hierarchy (Work Item 3.14)
 
-The `CONTEXTUAL` family adds `IDEA_NARROWER`, from a topic to an idea or narrower topic directly under it, and `IDEA_RELATED`, from an idea or topic to another one; its evidence is the relation kind (`REQUIRES`, `USED_WITH` or `ALTERNATIVE_TO`) and the relation claim that states it. The relation claim's own record has `IDEA_RELATED` links to both ends. Topics and relations are approved explanation records like ideas, so search covers every level. `get_relationships` accepts up to eight contextual types. `idea-groups/1` gains optional `topics` (`claim`, `children`) and `relations` (`claim`, `from`, `to`, `kind`); a file without them keeps its bytes and digest. Every claim they name must be in the approved batch, and topics may not form a cycle.
+The `CONTEXTUAL` family adds `IDEA_NARROWER`, from a topic to an idea or narrower topic directly under it, and `IDEA_RELATED`, from an idea or topic to another one; its stored evidence is the relation kind (`REQUIRES`, `USED_WITH` or `ALTERNATIVE_TO`) and the relation claim that states it. The tools do not return edge evidence, so the relation claim's own record has `IDEA_RELATED` links to both ends: `IN` from an idea finds it. Topics and relations are approved explanation records like ideas, so search covers every level. `get_relationships` accepts up to eight contextual types. `idea-groups/1` gains optional `topics` (`claim`, `children`) and `relations` (`claim`, `from`, `to`, `kind`); a file without them keeps its bytes and digest. Every claim they name must be in the approved batch, and topics may not form a cycle.
 
 ## 2026-12-09 — Idea links (Work Item 3.10)
 

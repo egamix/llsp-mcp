@@ -263,8 +263,9 @@ Search hits list these links among their linked records.
 
 Ideas sit under broader topics. From a topic, `direction: "OUT"` with `types: ["IDEA_NARROWER"]`
 lists what is directly under it; from an idea, `direction: "IN"` finds its topic. `IDEA_RELATED`
-leads across to a related idea; its evidence gives the kind (`REQUIRES`, `USED_WITH`,
-`ALTERNATIVE_TO`) and the cited relation claim, which you can open with `get_record`.
+leads across to a related idea. The relation itself is an approved claim with its own citations,
+and it links to both ideas: from an idea, `direction: "IN"` with `types: ["IDEA_RELATED"]` lists
+the relation claims that name it, whose text says how the two are used together.
 
 To see which ideas a source change affects, add `--analysis <package>` and `--groups <idea-groups.json>`
 to `analysis-status`. Each idea, topic and relation is listed as `COVERED` or `STALE`: an idea when a
