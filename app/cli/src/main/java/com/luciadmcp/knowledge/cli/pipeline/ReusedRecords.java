@@ -99,7 +99,7 @@ final class ReusedRecords {
 
     static void copy(Path bundle, BuildContext.Inputs inputs, BuildContext context, IndexManifest target) {
         IndexManifest source;
-        try (var handle = BundleRepository.inspect(bundle)) { source = handle.manifest; }
+        try (var handle = BundleRepository.inspectRecords(bundle)) { source = handle.manifest; }
         catch (IllegalStateException e) { throw refused("INVALID_BUNDLE", bundle + ": " + e.getMessage()); }
         var model = Optional.ofNullable(source.embedding()).map(embedding -> embedding.model());
         if (!source.sdkVersion().equals(context.sdkVersion()))
