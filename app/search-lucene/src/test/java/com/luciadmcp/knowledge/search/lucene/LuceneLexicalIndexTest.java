@@ -190,6 +190,34 @@ class LuceneLexicalIndexTest {
         }
     }
 
+    @Test void topicCoverageIgnoresWordFormsAndFillerWordsButNotCommonWordsAlone() {
+        var source = new Source();
+        source.add("covering","","Layer tree nodes group child layers and keep their painting order above the grid.");
+        source.add("common","","Painting layers in a view.");
+        source.add("ordinary","","Painting layers in a view.");
+        source.add("guide","","Grouped layers keep their order when you add a node.");
+        for (String id : List.of("covering","common")) {
+            var record = source.records.get(id);
+            source.records.put(id,new KnowledgeRecord(id,"1",KnowledgeRecord.RecordType.EXPLANATION,
+                    KnowledgeRecord.KnowledgeKind.DERIVED_EXPLANATION,Optional.empty(),record.locator(),
+                    record.governance(),record.applicability()));
+            var section = source.content.get(id).getFirst();
+            source.content.put(id,List.of(new DocumentationPayload.Section("explanation",section.title(),section.locator(),section.blocks())));
+        }
+        var folder = temp.resolve("topic-forms");
+        LuceneLexicalIndex.build(folder,source);
+        try (var index = new LuceneLexicalIndex(folder,LexicalIndex.Binding.of(source))) {
+            // Exact words alone match 3 of 7 ("keep", "layers", "order"); stemmed and without filler words, 4 of 4.
+            var hits = index.search(new LexicalIndex.Query("how do I keep grouped layers in order")).hits();
+            assertEquals("covering",hits.getFirst().recordId());
+            // No explanation uses "zorder", so it cannot tell them apart and does not count against the match.
+            assertEquals("covering",index.search(new LexicalIndex.Query("keep grouped layers in zorder")).hits().getFirst().recordId());
+            // "layers" is in every explanation, so it does not cover the question on its own.
+            var painting = index.search(new LexicalIndex.Query("painting layers below the grid")).hits();
+            assertEquals(painting.stream().filter(hit -> hit.recordId().equals("ordinary")).findFirst().orElseThrow().score(),
+                    painting.stream().filter(hit -> hit.recordId().equals("common")).findFirst().orElseThrow().score());
+        }
+    }
     @Test void informalGuideNotesAreSearchableBelowEquivalentSlideTextAndKindFiltersAreStrict() {
         var source=new Source();
         for(String id:List.of("a-note","z-slide")) {

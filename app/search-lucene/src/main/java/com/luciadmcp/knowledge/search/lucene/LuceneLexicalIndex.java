@@ -1,6 +1,12 @@
 package com.luciadmcp.knowledge.search.lucene;
 
 import com.luciadmcp.knowledge.domain.*;
+import org.apache.lucene.analysis.Analyzer;
+import org.apache.lucene.analysis.CharArraySet;
+import org.apache.lucene.analysis.WordlistLoader;
+import org.apache.lucene.analysis.en.EnglishAnalyzer;
+import org.apache.lucene.analysis.miscellaneous.PerFieldAnalyzerWrapper;
+import org.apache.lucene.analysis.snowball.SnowballFilter;
 import org.apache.lucene.analysis.standard.StandardAnalyzer;
 import org.apache.lucene.analysis.tokenattributes.CharTermAttribute;
 import org.apache.lucene.document.*;
@@ -22,13 +28,24 @@ public final class LuceneLexicalIndex implements LexicalIndex {
     private final DirectoryReader reader;
     private final Binding binding;
     private final StandardAnalyzer analyzer = new StandardAnalyzer();
+    private final Analyzer topicAnalyzer = topicAnalyzer();
     private static final int SECTION_BATCH=16, ID_BATCH=128, EXCERPT_CHARS=512;
     private static final float EXPLANATION_TOPIC_BONUS = 12f;
+    /** Explanation text only, stemmed and without common English words, for the topic coverage check. */
+    private static final String TOPIC="topic";
+    private static final CharArraySet TOPIC_STOPWORDS;
+    static {
+        try(var words=SnowballFilter.class.getResourceAsStream("english_stop.txt")) {
+            TOPIC_STOPWORDS=CharArraySet.unmodifiableSet(WordlistLoader.getSnowballWordSet(
+                    new java.io.InputStreamReader(Objects.requireNonNull(words),java.nio.charset.StandardCharsets.UTF_8)));
+        } catch(IOException e) { throw new UncheckedIOException(e); }
+    }
+    private static Analyzer topicAnalyzer() { return new EnglishAnalyzer(TOPIC_STOPWORDS); }
 
     private static Map<String,String> metadata(Binding b) {
         return Map.of("sdk",b.source().sdkVersion(),"build",b.source().buildId(),
                 "capabilities",b.source().capabilityFingerprint(),"runtime",b.runtimeFingerprint(),
-                "recipe",b.recipe(),"lucene",Version.LATEST.toString(),"scoring","shared-prose-statistics/1");
+                "recipe",b.recipe(),"lucene",Version.LATEST.toString(),"scoring","shared-prose-statistics/1;explanation-topic/2");
     }
     public LuceneLexicalIndex(Path path, Binding expected) {
         Directory opened=null;DirectoryReader admitted=null;
@@ -47,7 +64,7 @@ public final class LuceneLexicalIndex implements LexicalIndex {
     /** CREATE commits atomically; rollback leaves any prior committed generation intact. */
     public static void build(Path path, DocumentationSource source) {
         Objects.requireNonNull(source);Binding binding=Binding.of(source);
-        try(var directory=FSDirectory.open(path);var analyzer=new StandardAnalyzer()) {
+        try(var directory=FSDirectory.open(path);var analyzer=new PerFieldAnalyzerWrapper(new StandardAnalyzer(),Map.of(TOPIC,topicAnalyzer()))) {
             var config=new IndexWriterConfig(analyzer).setOpenMode(IndexWriterConfig.OpenMode.CREATE).setCommitOnClose(false);
             config.setSimilarity(new BM25Similarity());
             var writer=new IndexWriter(directory,config);
@@ -92,6 +109,8 @@ public final class LuceneLexicalIndex implements LexicalIndex {
             for(var section:sections) {
                 if (r.recordType()==KnowledgeRecord.RecordType.EXPLANATION && !section.id().equals("explanation")) continue;
                 addSegment(d,section.id(),"title",section.title());
+                boolean topic=r.recordType()==KnowledgeRecord.RecordType.EXPLANATION;
+                if(topic)d.add(new TextField(TOPIC,section.title(),Field.Store.NO));
                 if(r.recordType()==KnowledgeRecord.RecordType.EXAMPLE)for(String token:camel(section.title()))exact(d,"camel",token);
                 for(var block:section.blocks()) {
                     // Canonical projection includes code, link labels, structured tables and nested lists.
@@ -105,6 +124,7 @@ public final class LuceneLexicalIndex implements LexicalIndex {
                     // excerpts (as the embedding text does); get_record still returns it.
                     if(!block.label().equals("since"))
                         addSegment(d,section.id(),block.label(),text, r.recordType()==KnowledgeRecord.RecordType.GUIDE && block.kind()==DocumentationPayload.BlockKind.NOTE && block.label().equals("notes"));
+                    if(topic)d.add(new TextField(TOPIC,text,Field.Store.NO));
                     deprecated|=RecordFields.deprecated(block);
                 }
             }
@@ -136,7 +156,59 @@ public final class LuceneLexicalIndex implements LexicalIndex {
         var content=result.stream().filter(t->!org.apache.lucene.analysis.en.EnglishAnalyzer.ENGLISH_STOP_WORDS_SET.contains(t)).toList();
         return content.isEmpty()?result:content;
     }
-    private org.apache.lucene.search.Query query(Query request,List<String> tokens) {
+    private List<String> topicTerms(String text) throws IOException {
+        var result=new LinkedHashSet<String>();
+        try(var stream=topicAnalyzer.tokenStream(TOPIC,text)) {
+            var term=stream.addAttribute(CharTermAttribute.class);stream.reset();
+            while(stream.incrementToken())result.add(term.toString());
+            stream.end();
+        }
+        return List.copyOf(result);
+    }
+    /**
+     * Explanations that cover the question's topic: they contain at least two of its words, and the words they
+     * contain carry at least half of the question's weight. A word weighs more when fewer explanations use it, so
+     * common words such as "layer" or "view" cannot carry the match alone. Words are compared stemmed and without
+     * common English words, so "keeps" matches "keep" and "my" or "does" do not count. Words no explanation uses
+     * are left out.
+     */
+    private Set<String> coveringExplanations(String text) throws IOException {
+        int explanations=reader.getDocCount(TOPIC);
+        if(explanations==0)return Set.of();
+        // A word no explanation uses cannot tell them apart, so it does not count.
+        var terms=new ArrayList<String>();var frequencies=new ArrayList<Integer>();
+        for(String term:topicTerms(text)) {
+            int df=reader.docFreq(new Term(TOPIC,term));
+            if(df>0) { terms.add(term);frequencies.add(df); }
+        }
+        if(terms.size()<2)return Set.of();
+        var weights=new double[terms.size()];double total=0;
+        for(int i=0;i<terms.size();i++) {
+            int df=frequencies.get(i);
+            weights[i]=Math.log(1+(explanations-df+0.5)/(df+0.5));total+=weights[i];
+        }
+        var found=new TreeSet<String>();
+        for(var leaf:reader.leaves()) {
+            var postings=leaf.reader().terms(TOPIC);if(postings==null)continue;
+            var covered=new HashMap<Integer,double[]>();var iterator=postings.iterator();
+            for(int i=0;i<terms.size();i++) {
+                if(!iterator.seekExact(new BytesRef(terms.get(i))))continue;
+                var docs=iterator.postings(null,PostingsEnum.NONE);
+                for(int doc=docs.nextDoc();doc!=DocIdSetIterator.NO_MORE_DOCS;doc=docs.nextDoc()) {
+                    var sum=covered.computeIfAbsent(doc,k->new double[2]);sum[0]+=weights[i];sum[1]++;
+                }
+            }
+            var ids=DocValues.getSorted(leaf.reader(),"idOrder");var live=leaf.reader().getLiveDocs();
+            for(var entry:new TreeMap<>(covered).entrySet()) {
+                int doc=entry.getKey();
+                if(entry.getValue()[1]<2 || entry.getValue()[0]<total/2 || live!=null && !live.get(doc))continue;
+                if(!ids.advanceExact(doc))throw new IllegalStateException("CORRUPT_INDEX_ID");
+                found.add(ids.lookupOrd(ids.ordValue()).utf8ToString());
+            }
+        }
+        return found;
+    }
+    private org.apache.lucene.search.Query query(Query request,List<String> tokens) throws IOException {
         var all=new BooleanQuery.Builder();
         if(request.text().isEmpty())all.add(new MatchAllDocsQuery(),BooleanClause.Occur.MUST);
         else {
@@ -152,16 +224,13 @@ public final class LuceneLexicalIndex implements LexicalIndex {
             request.priorityRecordIds().forEach(id->words.add(new TermQuery(new Term("id",id)),BooleanClause.Occur.SHOULD));
             words.setMinimumNumberShouldMatch(1);all.add(words.build(),BooleanClause.Occur.MUST);
             if (!request.filters().containsKey("knowledgeKind") && !request.filters().containsKey("recordType")) {
-                var distinct = new LinkedHashSet<>(tokens);
-                if (distinct.size() >= 2) {
+                var covering = coveringExplanations(request.text());
+                if (!covering.isEmpty()) {
                     // A summary must cover the topic before it gets a boost in mixed results.
-                    var topical = new BooleanQuery.Builder();
-                    distinct.forEach(token -> topical.add(new TermQuery(new Term("prose",token)),BooleanClause.Occur.SHOULD));
-                    topical.setMinimumNumberShouldMatch(Math.max(2,(distinct.size()+1)/2));
                     var explanation = new BooleanQuery.Builder()
                             .add(new TermQuery(new Term("knowledgeKind",KnowledgeRecord.KnowledgeKind.DERIVED_EXPLANATION.name())),BooleanClause.Occur.FILTER)
                             .add(new TermQuery(new Term("approval",KnowledgeRecord.Approval.APPROVED.name())),BooleanClause.Occur.FILTER)
-                            .add(topical.build(),BooleanClause.Occur.MUST);
+                            .add(new TermInSetQuery("id",covering.stream().map(BytesRef::new).toList()),BooleanClause.Occur.MUST);
                     all.add(new BoostQuery(new ConstantScoreQuery(explanation.build()),EXPLANATION_TOPIC_BONUS),BooleanClause.Occur.SHOULD);
                 }
             }
@@ -288,7 +357,7 @@ public final class LuceneLexicalIndex implements LexicalIndex {
         catch(IOException e) { throw new UncheckedIOException("CORRUPT_LEXICAL_INDEX",e); }
     }
     @Override public void close() {
-        analyzer.close();try { reader.close(); }catch(IOException e) { throw new UncheckedIOException(e); }
+        analyzer.close();topicAnalyzer.close();try { reader.close(); }catch(IOException e) { throw new UncheckedIOException(e); }
         finally { try { directory.close(); }catch(IOException e) { throw new UncheckedIOException(e); } }
     }
 }
