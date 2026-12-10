@@ -149,3 +149,27 @@ the SLD question, where the new SLD-or-styler relation claim took rank 1 and the
 **Limits.** Claude wrote both the topics and the broad questions, so their words overlap; questions from other
 people are the real test. Only 25 ideas exist; the grouping has to be redone as 3.11 adds ideas. The tools do not
 return edge evidence, so an agent finds how two ideas relate by following `IDEA_RELATED` IN to the relation claim.
+
+## Idea batch 4 (3.11), 2026-12-10
+
+Ten more ideas from 3.12 run-3 groups B77 (complex strokes), B78 (icon styles), B142 (Lightspeed labels), B76
+(distance over terrain), B22 (AIS styling), B125 (custom touch input), B55 (model change notification), B59
+(military symbol properties), B108 (layer trees and order) and B74 (graphical effects). Script
+`local/analysis/ideas/ideas4.py`. B55's only sample does not show change notification, so that idea cites the
+day-night sample. The ideas were placed under the existing topics, and two relations were added (an icon as a
+label; a balloon on a moving object). Package `1c18c134`, 278 of 278 claims grounded, approval
+`analysis-approval-5.json`; build `b-d8b04cf4` (`local/analysis/build-live-3-11b4.sh`, 28 new vectors). Not live.
+
+**Checks** (`tools/idea-groups/batch4-tasks.json`, results in `local/analysis/ideas/compare-3-11b4.json`):
+
+- On 10 specific questions, one per new idea, 8 ideas rank first to fourth. The model-change question ("my map
+  does not update after I change an object in the model") and the layer question ("group layers and keep raster
+  layers below vector layers") do not find their idea in the first 10 hits, but they do find the guide sections the
+  ideas are written from (rank 6 each). No search change was made for these two questions.
+- On 2 broad questions, the matching topic is at rank 1 or 2 and leads down to all 12 wanted ideas.
+- The 3.14 questions rerun on this build: broad questions still reach 25 of 25 ideas through a topic. The first
+  placement of the model-change idea, under the data topic, pushed that topic out of the first 10 hits for the data
+  question, so the idea was moved under real-time and changing data. On specific questions, the screen-to-world
+  idea moved from rank 1 to 2; the others kept their ranks.
+
+35 of 159 groups now have ideas.
