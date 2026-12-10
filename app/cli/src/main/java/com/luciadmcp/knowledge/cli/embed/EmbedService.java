@@ -32,7 +32,14 @@ public final class EmbedService {
                 PassageEmbedder embedder = ollama
                         ? new OllamaEmbedder(options.ollamaUrl(), options.ollamaModel(), folder.model().dimension(), options.workers() > 0 ? options.workers() : 4)
                         : new LocalEmbedder(local, options.workers() > 0 ? options.workers() : cores)) {
-            java.util.function.Function<java.util.List<String>, java.util.List<float[]>> reference = inputs -> inputs.stream().map(local::embedInput).toList();
+            // The text and picture probes check the same inputs: embed each once, in parallel. One thread per input
+            // keeps every vector identical to a sequential run.
+            var probed = new java.util.concurrent.ConcurrentHashMap<String, float[]>();
+            java.util.function.Function<java.util.List<String>, java.util.List<float[]>> reference = inputs -> {
+                inputs.parallelStream().filter(input -> !probed.containsKey(input)).distinct()
+                        .forEach(input -> probed.put(input, local.embedInput(input)));
+                return inputs.stream().map(probed::get).toList();
+            };
             var fingerprint = EmbeddingRun.execute(out, stagingDir, source, folder.model(), embedder, reference, options.newTextVectors(), log);
             if (options.pictureModel() == null) return fingerprint;
             var pictures = new OllamaEmbedder(options.ollamaUrl(), options.pictureModel(), folder.model().dimension(), 1);

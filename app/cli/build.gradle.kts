@@ -16,4 +16,9 @@ dependencies {
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
-application { mainClass.set("com.luciadmcp.knowledge.cli.CliMain") }
+application {
+    mainClass.set("com.luciadmcp.knowledge.cli.CliMain")
+    // Lucene uses SIMD for vector math only when this module is readable; without it building the vector
+    // index and scoring vector queries fall back to plain loops.
+    applicationDefaultJvmArgs = listOf("--add-modules", "jdk.incubator.vector")
+}
