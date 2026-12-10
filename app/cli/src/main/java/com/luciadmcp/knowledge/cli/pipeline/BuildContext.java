@@ -200,9 +200,9 @@ public record BuildContext(String buildId, String sealedInputDigest, Path stagin
             return;
         }
         Path base = root.toAbsolutePath().normalize();
-        for (Path file : com.luciadmcp.knowledge.domain.SourceAdmission.enumerate(base)) {
-            ordered.add("file:" + label + "/" + relativeKey(base, file) + "=" + hashes.hash(file));
-        }
+        // Files without a saved hash are read in parallel; the entries keep the sorted enumeration order.
+        ordered.addAll(com.luciadmcp.knowledge.domain.SourceAdmission.enumerate(base).parallelStream()
+                .map(file -> "file:" + label + "/" + relativeKey(base, file) + "=" + hashes.hash(file)).toList());
         hashes.finished(base);
     }
 
