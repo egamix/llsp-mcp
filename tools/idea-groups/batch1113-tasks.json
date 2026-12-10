@@ -1,0 +1,260 @@
+{
+ "specific": [
+  {
+   "id": "ais-gxy",
+   "query": "paint airports and airspaces with ICAO symbols in a GXY view",
+   "ideas": [
+    "idea-ais-styling-gxy"
+   ]
+  },
+  {
+   "id": "mbtiles",
+   "query": "load an MBTiles file with vector tiles and style it",
+   "ideas": [
+    "idea-mbtiles"
+   ]
+  },
+  {
+   "id": "s57-updates",
+   "query": "apply .001 .002 update files to S-57 ENC charts",
+   "ideas": [
+    "idea-s57-chart-updates"
+   ]
+  },
+  {
+   "id": "realtime-format",
+   "query": "write a model decoder for my own track format with timestamps so a time slider moves the tracks",
+   "ideas": [
+    "idea-custom-realtime-format"
+   ]
+  },
+  {
+   "id": "db-write",
+   "query": "create a PostGIS table and insert features from a GeoJSON file",
+   "ideas": [
+    "idea-database-write"
+   ]
+  },
+  {
+   "id": "wms-perf",
+   "query": "my WMS server is slow, how do I make GetMap faster",
+   "ideas": [
+    "idea-wms-wcs-performance"
+   ]
+  },
+  {
+   "id": "csw",
+   "query": "set up a catalog service (CSW) server for searching metadata records",
+   "ideas": [
+    "idea-csw-catalog-server"
+   ]
+  },
+  {
+   "id": "topology",
+   "query": "check a custom spatial relation between two shapes using the DE-9IM intersection matrix",
+   "ideas": [
+    "idea-custom-topology-relation"
+   ]
+  },
+  {
+   "id": "pooling",
+   "query": "use a JDBC connection pool like HikariCP with the database model decoders",
+   "ideas": [
+    "idea-database-connection-pooling"
+   ]
+  },
+  {
+   "id": "asdi",
+   "query": "decode FAA ASDI flight data from a live feed",
+   "ideas": [
+    "idea-asdi-flight-data"
+   ]
+  },
+  {
+   "id": "gxy-halo",
+   "query": "draw a halo around icons and use a hatched fill style in a GXY view",
+   "ideas": [
+    "idea-gxy-styles-halos-icons"
+   ]
+  },
+  {
+   "id": "first-gxy",
+   "query": "create my first 2D map application with TLcdMapJPanel and a layer tree",
+   "ideas": [
+    "idea-first-app-gxy"
+   ]
+  },
+  {
+   "id": "bing",
+   "query": "show Bing Maps aerial imagery on the map, where do I get a key",
+   "ideas": [
+    "idea-bing-maps"
+   ]
+  },
+  {
+   "id": "mgcp",
+   "query": "change the style of MGCP features with a specific f-code",
+   "ideas": [
+    "idea-mgcp-styling"
+   ]
+  },
+  {
+   "id": "ide-setup",
+   "query": "samples say the sample could not discover any layer factories when run from IntelliJ",
+   "ideas": [
+    "idea-ide-setup-service-registry"
+   ]
+  },
+  {
+   "id": "license-server",
+   "query": "set up the license server for floating licenses behind a firewall",
+   "ideas": [
+    "idea-license-server-hardware-key"
+   ]
+  },
+  {
+   "id": "logging",
+   "query": "route Luciad log messages to SLF4J and set log levels",
+   "ideas": [
+    "idea-logging"
+   ]
+  },
+  {
+   "id": "dotnet",
+   "query": "embed a Lightspeed map in a C# WPF application",
+   "ideas": [
+    "idea-lightspeed-in-dotnet"
+   ]
+  },
+  {
+   "id": "gxy-tooltip",
+   "query": "show a tooltip with object properties when hovering in a GXY view",
+   "ideas": [
+    "idea-gxy-tooltips"
+   ]
+  },
+  {
+   "id": "gxy-icons",
+   "query": "rotate airplane icons by heading and scale icons with the map in GXY",
+   "ideas": [
+    "idea-gxy-icon-anchor-rotate-scale"
+   ]
+  },
+  {
+   "id": "lucy-map-factory",
+   "query": "customize the Lightspeed map component in Lucy, for example its background color or layer control",
+   "ideas": [
+    "idea-lucy-lsp-map-component"
+   ]
+  },
+  {
+   "id": "branding",
+   "query": "remove the Powered by Hexagon logo from the map",
+   "ideas": [
+    "idea-remove-change-branding"
+   ]
+  },
+  {
+   "id": "lucy-i18n",
+   "query": "translate Lucy into another language",
+   "ideas": [
+    "idea-lucy-i18n"
+   ]
+  },
+  {
+   "id": "lucy-order-menu",
+   "query": "change the order of buttons in a Lucy toolbar group and add a tooltip",
+   "ideas": [
+    "idea-lucy-action-bar-config"
+   ]
+  },
+  {
+   "id": "lucy-los",
+   "query": "create a line-of-sight coverage in Lucy from code and change its radius",
+   "ideas": [
+    "idea-lucy-terrain-analysis"
+   ]
+  },
+  {
+   "id": "lucy-frontend",
+   "query": "which Lucy frontend should I use, or how to build my own main window",
+   "ideas": [
+    "idea-lucy-frontends"
+   ]
+  },
+  {
+   "id": "lucy-services",
+   "query": "share a layer factory between Lucy add-ons without a direct dependency",
+   "ideas": [
+    "idea-lucy-services"
+   ]
+  },
+  {
+   "id": "lucy-progress",
+   "query": "show progress in the Lucy status bar while decoding a large file",
+   "ideas": [
+    "idea-lucy-progress-undo-addon-events"
+   ]
+  },
+  {
+   "id": "lucy-print",
+   "query": "add a watermark and title page when printing in Lucy",
+   "ideas": [
+    "idea-lucy-printing"
+   ]
+  },
+  {
+   "id": "lucy-hide-props",
+   "query": "hide an ID column from the Lucy table view",
+   "ideas": [
+    "idea-lucy-table-properties"
+   ]
+  }
+ ],
+ "broad": [
+  {
+   "id": "gxy-app",
+   "query": "How do I build and style a 2D GXY map application with icons, halos and tooltips?",
+   "ideas": [
+    "idea-first-app-gxy",
+    "idea-gxy-styles-halos-icons",
+    "idea-gxy-icon-anchor-rotate-scale",
+    "idea-gxy-tooltips"
+   ]
+  },
+  {
+   "id": "lucy-customize",
+   "query": "How do I customize Lucy's standard user interface: frontend, maps, menus, branding, language and printing?",
+   "ideas": [
+    "idea-lucy-frontends",
+    "idea-lucy-lsp-map-component",
+    "idea-lucy-action-bar-config",
+    "idea-remove-change-branding",
+    "idea-lucy-i18n",
+    "idea-lucy-printing",
+    "idea-lucy-terrain-analysis",
+    "idea-lucy-table-properties"
+   ]
+  },
+  {
+   "id": "databases",
+   "query": "How do I read, write and connect to spatial databases efficiently?",
+   "ideas": [
+    "idea-database-write",
+    "idea-database-connection-pooling",
+    "idea-database-performance",
+    "idea-osm-postgis-lod"
+   ]
+  },
+  {
+   "id": "dev-setup",
+   "query": "How do I set up my development environment, logging and licensing for LuciadLightspeed?",
+   "ideas": [
+    "idea-ide-setup-service-registry",
+    "idea-logging",
+    "idea-license-server-hardware-key",
+    "idea-licensing"
+   ]
+  }
+ ]
+}
