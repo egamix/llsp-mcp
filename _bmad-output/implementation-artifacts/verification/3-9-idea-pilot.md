@@ -355,3 +355,22 @@ annotation processing): 25 topics and 20 relations in all. Package `5f81b6a0`: 3
   names still rank first.
 
 119 of 159 groups now have ideas. The earlier 35 ideas have still not had the audit.
+
+## Graded topic boost, 2026-12-11
+
+The keyword topic boost gave an explanation the full bonus at half of the question's word weight and none
+just below it (above). `LuceneLexicalIndex.topicBonusShare` now grades it: no bonus up to 40% of the weight,
+then rising to the full bonus at 50%. Explanations at or above half get the same bonus as before; the
+two-word minimum is unchanged. The rule runs at query time, so the same build `b-832fc279` was served with
+the old code and the new (results in `local/analysis/ideas/compare-graded-*.json` and `search-graded-8776.json`).
+
+- Idea questions (130, all batches): 117 unchanged, none lost an idea. Direct hits 126 to 133, ideas reached
+  with topics 198 to 203, first places 86 to 87. Reference systems is 5th again; the batch 4 AIS idea, out
+  of the first 10 since the topic match change, is 3rd; the development setup question now reaches all 4
+  ideas (1 before); serving and pre-processing, deployment and load-and-save questions gained
+  direct hits, and a raster styling idea rose 6th to 3rd. Small drops: one GXY application idea 7th to 10th (another is now 3rd), one overlay idea 2nd
+  to 3rd, the application basics idea 5th to 6th (another is now 5th).
+- The 20 committed search tasks (4.3): hybrid unchanged on all 20. Keyword only: T04 gained a relevant hit;
+  T06 ("load a GeoJSON file") lost its only one (7th). Three more explanations now get part of the bonus for
+  "load" and "file" without "geojson", which carries most of the weight; five such explanations already ranked
+  above it with the old rule. All 130 exact symbol names still rank first.

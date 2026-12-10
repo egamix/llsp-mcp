@@ -31,6 +31,14 @@ public final class LuceneLexicalIndex implements LexicalIndex {
     private final Analyzer topicAnalyzer = topicAnalyzer();
     private static final int SECTION_BATCH=16, ID_BATCH=128, EXCERPT_CHARS=512;
     private static final float EXPLANATION_TOPIC_BONUS = 12f;
+    /**
+     * Share of the question's word weight at which an explanation starts to get the topic bonus, and at which it
+     * gets all of it. The bonus grows in between, so a small change in word weights (other explanations added)
+     * moves an explanation a little, not past a cliff.
+     */
+    private static final double TOPIC_SHARE_START=0.4, TOPIC_SHARE_FULL=0.5;
+    /** Most explanations given a bonus in one query; the rest have the smallest shares. */
+    private static final int TOPIC_MAX_BOOSTED=256;
     /** Explanation text only, stemmed and without common English words, for the topic coverage check. */
     private static final String TOPIC="topic";
     private static final CharArraySet TOPIC_STOPWORDS;
@@ -166,28 +174,29 @@ public final class LuceneLexicalIndex implements LexicalIndex {
         return List.copyOf(result);
     }
     /**
-     * Explanations that cover the question's topic: they contain at least two of its words, and the words they
-     * contain carry at least half of the question's weight. A word weighs more when fewer explanations use it, so
-     * common words such as "layer" or "view" cannot carry the match alone. Words are compared stemmed and without
-     * common English words, so "keeps" matches "keep" and "my" or "does" do not count. Words no explanation uses
-     * are left out.
+     * Explanations that cover the question's topic, each with the share of the bonus it gets: they contain at
+     * least two of its words, and the words they contain carry enough of the question's weight (full bonus from
+     * half the weight, a smaller one from {@link #TOPIC_SHARE_START}). A word weighs more when fewer explanations
+     * use it, so common words such as "layer" or "view" cannot carry the match alone. Words are compared stemmed
+     * and without common English words, so "keeps" matches "keep" and "my" or "does" do not count. Words no
+     * explanation uses are left out.
      */
-    private Set<String> coveringExplanations(String text) throws IOException {
+    private Map<String,Double> coveringExplanations(String text) throws IOException {
         int explanations=reader.getDocCount(TOPIC);
-        if(explanations==0)return Set.of();
+        if(explanations==0)return Map.of();
         // A word no explanation uses cannot tell them apart, so it does not count.
         var terms=new ArrayList<String>();var frequencies=new ArrayList<Integer>();
         for(String term:topicTerms(text)) {
             int df=reader.docFreq(new Term(TOPIC,term));
             if(df>0) { terms.add(term);frequencies.add(df); }
         }
-        if(terms.size()<2)return Set.of();
+        if(terms.size()<2)return Map.of();
         var weights=new double[terms.size()];double total=0;
         for(int i=0;i<terms.size();i++) {
             int df=frequencies.get(i);
             weights[i]=Math.log(1+(explanations-df+0.5)/(df+0.5));total+=weights[i];
         }
-        var found=new TreeSet<String>();
+        var found=new TreeMap<String,Double>();
         for(var leaf:reader.leaves()) {
             var postings=leaf.reader().terms(TOPIC);if(postings==null)continue;
             var covered=new HashMap<Integer,double[]>();var iterator=postings.iterator();
@@ -201,12 +210,23 @@ public final class LuceneLexicalIndex implements LexicalIndex {
             var ids=DocValues.getSorted(leaf.reader(),"idOrder");var live=leaf.reader().getLiveDocs();
             for(var entry:new TreeMap<>(covered).entrySet()) {
                 int doc=entry.getKey();
-                if(entry.getValue()[1]<2 || entry.getValue()[0]<total/2 || live!=null && !live.get(doc))continue;
+                double bonus=topicBonusShare(entry.getValue()[0]/total);
+                if(entry.getValue()[1]<2 || bonus<=0 || live!=null && !live.get(doc))continue;
                 if(!ids.advanceExact(doc))throw new IllegalStateException("CORRUPT_INDEX_ID");
-                found.add(ids.lookupOrd(ids.ordValue()).utf8ToString());
+                found.put(ids.lookupOrd(ids.ordValue()).utf8ToString(),bonus);
             }
         }
-        return found;
+        if(found.size()<=TOPIC_MAX_BOOSTED)return found;
+        var kept=new TreeMap<String,Double>();
+        found.entrySet().stream().sorted(Map.Entry.<String,Double>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey()))
+                .limit(TOPIC_MAX_BOOSTED).forEach(e->kept.put(e.getKey(),e.getValue()));
+        return kept;
+    }
+    /** Part of the topic bonus for an explanation whose words carry this share of the question's weight. */
+    static double topicBonusShare(double weightShare) {
+        if(weightShare>=TOPIC_SHARE_FULL)return 1;
+        if(weightShare<=TOPIC_SHARE_START)return 0;
+        return (weightShare-TOPIC_SHARE_START)/(TOPIC_SHARE_FULL-TOPIC_SHARE_START);
     }
     private org.apache.lucene.search.Query query(Query request,List<String> tokens) throws IOException {
         var all=new BooleanQuery.Builder();
@@ -226,12 +246,16 @@ public final class LuceneLexicalIndex implements LexicalIndex {
             if (!request.filters().containsKey("knowledgeKind") && !request.filters().containsKey("recordType")) {
                 var covering = coveringExplanations(request.text());
                 if (!covering.isEmpty()) {
-                    // A summary must cover the topic before it gets a boost in mixed results.
+                    // A summary must cover the topic before it gets a boost in mixed results; the boost grows with
+                    // how much of the topic it covers.
+                    var bonuses = new BooleanQuery.Builder();
+                    covering.forEach((id,share) -> bonuses.add(new BoostQuery(new ConstantScoreQuery(new TermQuery(new Term("id",id))),
+                            (float)(EXPLANATION_TOPIC_BONUS*share)),BooleanClause.Occur.SHOULD));
                     var explanation = new BooleanQuery.Builder()
                             .add(new TermQuery(new Term("knowledgeKind",KnowledgeRecord.KnowledgeKind.DERIVED_EXPLANATION.name())),BooleanClause.Occur.FILTER)
                             .add(new TermQuery(new Term("approval",KnowledgeRecord.Approval.APPROVED.name())),BooleanClause.Occur.FILTER)
-                            .add(new TermInSetQuery("id",covering.stream().map(BytesRef::new).toList()),BooleanClause.Occur.MUST);
-                    all.add(new BoostQuery(new ConstantScoreQuery(explanation.build()),EXPLANATION_TOPIC_BONUS),BooleanClause.Occur.SHOULD);
+                            .add(bonuses.build(),BooleanClause.Occur.MUST);
+                    all.add(explanation.build(),BooleanClause.Occur.SHOULD);
                 }
             }
         }
