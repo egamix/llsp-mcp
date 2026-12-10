@@ -252,3 +252,57 @@ live. Against the pre-audit build: the 20 search tasks and 130 exact names are u
 rose (threading now a direct hit for the broad application question, custom styler 8th to 7th, screen
 to lon/lat 2nd to 1st), none fell. The earlier 35 ideas have not had this audit.
 
+
+## Idea batches 8-10 (3.11), 2026-12-10
+
+Thirty more ideas, written from 3.12 third-run groups with `local/analysis/ideas/ideas8.py`, `ideas9.py`
+and `ideas10.py` (groups and recipe in `local/analysis/ideas/recipe-3-14.txt`). Batch 8 covers the Lucy
+framework (add-ons, action bars, panels and preferences, map managers, formats, editable formats, layer
+styles, drawing, workspaces, GXY layer types); batch 9 OGC servers, S-57, S-63, BIM and mesh conversion
+to 3D Tiles, KML, ISO metadata, the Tiling Engine and panoramas; batch 10 label placement, GXY snapping,
+database performance, DAFIF, the AIS domain model, obfuscation, licensing, graphics driver problems,
+OpenStreetMap from PostGIS and text NOTAMs.
+
+This time the separate audit (Claude Sonnet, given each claim and its cited lines) ran before acceptance:
+24 OK, 5 small issues, 1 error, all corrected.
+
+- Error: the Lucy style loading sample was said to decode a `.sty` file. It decodes the file set in each
+  action's `styleFile` preference (the sample's own configuration names `.sld` files).
+- Small issues: the `late` add-on priority was outside the cited lines; Lucy saves with an encoder that
+  says it can, not "the first"; a catalogue decoder from `TLcdS57ProductConfiguration` starts with the
+  WEAK_REFERENCED policy, not STRONG_REFERENCED; the DAFIF ILS decoder's sub-models differ from the navaid
+  decoders'; the reason for overlay labels in the NOTAM sample comes from the labeling guide.
+- Citations were widened where a correct name sat just outside the cited lines.
+
+The grounding check then flagged the licensing, obfuscation and graphics driver ideas: a concept claim
+must name a class. Each now also cites real API use from its sources (`TLcdCopyright` and
+`TLcdLicenseError` from the license error FAQ, the `ILcdGXYPainter` and `ILcdGXYEditor` classes ProGuard
+must keep, and `TLspPlatformInfo` from the hardware report sample).
+
+Six topics were added (Lucy framework, servers and pre-processing, charts/KML/metadata, aviation data,
+deployment, and a top-level build-and-deploy topic over application basics), three were extended (label
+placement, snapping, databases), and three relations were added: 24 topics and 17 relations in all.
+Package `81fc8ec6`: 360 of 360 claims grounded (`analysis-approval-8.json`). Built in `b-403aa5e9`
+(90 new passages embedded, Ollama 0.40.21 as before), not live.
+
+**Checks**, batches 5-7 build `b-ed39913e` against `b-403aa5e9` (results in
+`local/analysis/ideas/compare-3-11b810-*.json` and `search-b810-8774.json`; questions in
+`tools/idea-groups/batch810-tasks.json`):
+
+- Specific questions for the 30 new ideas: all 30 in the first 10 hits, 24 of them first. Lowest: GXY
+  snapping and database performance at 10th, licensing at 3rd.
+- Broad questions: the Lucy topic ranks 1st and leads to all 10 Lucy ideas (3 also direct hits); the
+  servers topic ranks 1st and leads to all 6; the deployment question finds the build-and-deploy topic
+  5th, which leads to all 3. The special formats question finds the charts topic 1st but not the aviation
+  topic, so it reaches 4 of 7 ideas.
+- Earlier questions (batches 4-7 and 3.14, 60): every broad question still reaches the same ideas. Some
+  ranks fell by one or more places: data models 3rd to 6th, OGC GetMap 1st to 2nd, MGRS 3rd to 4th, screen
+  to lon/lat 1st to 2nd, custom styler 7th to 8th. Threading and Lucy data loading are no longer direct
+  hits for their broad questions, though their topics still lead to them.
+- The 20 committed search tasks (4.3): T08 keyword search puts the OpenStreetMap idea above the scale range
+  how-to (1st to 2nd; hybrid unchanged). T12 hybrid lost its only relevant hit
+  (`TLspAboveTerrainCameraConstraint3D`, 6th) to `TLcyUserInteractionBlocker`, with no idea in the list,
+  so the shift comes from changed keyword statistics. T18 hybrid gained a relevant hit (6 to 7). All 130
+  exact symbol names still rank first.
+
+95 of 159 groups now have ideas. The earlier 35 ideas have still not had the audit.
