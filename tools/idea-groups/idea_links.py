@@ -4,8 +4,9 @@ For each approved idea, lists the guide sections and sample files of the 3.12 gr
 outermost record of each file, not its methods), and for each picture of the group the record that shows it. Every record is checked against the target build's catalog; a member
 or picture that is not in it is left out and counted.
 
-Usage: python idea_links.py <groups.json> <units.json> <claim-groups.json> <catalog.sqlite> <sdk> <out.json>
+Usage: python idea_links.py <groups.json> <units.json> <claim-groups.json> <catalog.sqlite> <sdk> <out.json> [structure.json]
   claim-groups.json maps claim ID to group name, for example {"idea-gxy-labelling": "B118"}.
+  structure.json (Work Item 3.14) holds the "topics" and "relations" that are copied into the output unchanged.
 """
 import json
 import re
@@ -16,7 +17,7 @@ from collections import Counter
 HEX = re.compile(rb"[0-9a-f]{64}")
 
 
-def main(groups_file, units_file, claims_file, catalog, sdk, out):
+def main(groups_file, units_file, claims_file, catalog, sdk, out, structure_file=None):
     groups = {f"B{g['group']}": g for g in json.load(open(groups_file, encoding="utf8"))["list"]}
     units = json.load(open(units_file, encoding="utf8"))
     claims = json.load(open(claims_file, encoding="utf8"))
@@ -75,7 +76,12 @@ def main(groups_file, units_file, claims_file, catalog, sdk, out):
         ideas.append({"claim": claim, "group": name, "members": members, "pictures": pictures})
 
     with open(out, "w", encoding="utf8", newline="\n") as f:
-        json.dump({"version": "idea-groups/1", "ideas": ideas}, f, indent=1, ensure_ascii=False)
+        result = {"version": "idea-groups/1", "ideas": ideas}
+        if structure_file:
+            with open(structure_file, encoding="utf8") as g:
+                structure = json.load(g)
+            result.update({k: structure[k] for k in ("topics", "relations") if structure.get(k)})
+        json.dump(result, f, indent=1, ensure_ascii=False)
     print(f"ideas={len(ideas)} " + " ".join(f"{k.replace(' ', '-')}={v}" for k, v in sorted(counts.items())))
 
 

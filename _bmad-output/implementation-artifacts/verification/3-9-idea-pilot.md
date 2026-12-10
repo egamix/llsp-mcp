@@ -116,3 +116,36 @@ links that end at a guide section until commit `803f971`.
 Limits: the links show grouping, not a checked claim, and the groups were not formally reviewed by the owner.
 New ideas need an entry in `claim-groups.json` and a rerun of the tool.
 
+
+## Idea hierarchy (3.14), 2026-12-10
+
+**What was built.** The 25 ideas were grouped by the similarity of their Ollama EmbeddingGemma 2 vectors
+(average link). Claude chose eight topics from that grouping and put them under two broad topics: *work with a map
+view* and *work with data*. Claude also wrote seven relations between ideas (six `USED_WITH`, one
+`ALTERNATIVE_TO`). Topics and relations are claims in the approved batch (package `58701487`, 266 of 266
+claims grounded, approval `analysis-approval-4.json`). Each topic names one or two classes for each idea below it
+and cites that idea's lines for them. Ingest stores `IDEA_NARROWER` (topic to child) and `IDEA_RELATED` (idea to
+idea, and the relation claim to both ends). Relations between ideas and classes are the existing `EXPLAINS_API`
+links. Script: `local/analysis/ideas/topics.py`; build `b-c0eb6cae` (`local/analysis/build-live-3-14.sh`, 5½ min
+with 17 new vectors).
+
+**Staleness.** `analysis-status --analysis <package> --groups <idea-groups.json>` lists each idea, topic and
+relation as `COVERED` or `STALE`. A topic is stale when anything under it is stale, and a relation when either end
+is. This is tested with a changed shared sample file.
+
+**Comparison** (`tools/idea-groups/compare_hierarchy.py`, tasks `tools/idea-groups/hierarchy-tasks.json`, result
+`local/analysis/ideas/compare-3-14.json`). Hybrid search, first 10 hits. A = live build b-9ad17ae0 (ideas only),
+B = b-c0eb6cae (with topics). On B an idea counts when it is a hit or when a topic hit leads down to it.
+
+| Questions | Ideas wanted | A: found as hits | B: found as hits | B: found through a topic hit |
+|---|---|---|---|---|
+| 8 broad (for example "real-time data such as radar feeds and moving tracks") | 25 | 2 | 1 | 25 |
+| 8 specific (for example "decode an ASTERIX file") | 8 | 8 | 8 | 8 |
+
+For every broad question, the matching topic was in the first 10 hits: at rank 1 for four questions, rank 2 for
+one, rank 4 for two and rank 10 for one (painting and printing). On specific questions the idea kept its rank, except for
+the SLD question, where the new SLD-or-styler relation claim took rank 1 and the idea moved to rank 2.
+
+**Limits.** Claude wrote both the topics and the broad questions, so their words overlap; questions from other
+people are the real test. Only 25 ideas exist; the grouping has to be redone as 3.11 adds ideas. The tools do not
+return edge evidence, so an agent finds how two ideas relate by following `IDEA_RELATED` IN to the relation claim.

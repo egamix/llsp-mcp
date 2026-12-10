@@ -28,11 +28,74 @@ public final class AnalysisLedger {
         public Entry { reasons=List.copyOf(reasons);sourceIds=List.copyOf(sourceIds); }
     }
     public record Ledger(String version,String contextDigest,String recipeDigest,String provider,String model,
-            Map<String,Integer> counts,int unchecked,List<Entry> units) {
-        public Ledger { counts=Collections.unmodifiableMap(new LinkedHashMap<>(counts));units=List.copyOf(units); }
+            Map<String,Integer> counts,int unchecked,List<Entry> units,
+            @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY) List<ClaimEntry> claims) {
+        public Ledger { counts=Collections.unmodifiableMap(new LinkedHashMap<>(counts));units=List.copyOf(units);claims=claims==null?List.of():List.copyOf(claims); }
+        public Ledger(String version,String contextDigest,String recipeDigest,String provider,String model,Map<String,Integer> counts,int unchecked,List<Entry> units) {
+            this(version,contextDigest,recipeDigest,provider,model,counts,unchecked,units,List.of());
+        }
+        Ledger withClaims(List<ClaimEntry> entries) { return new Ledger(version,contextDigest,recipeDigest,provider,model,counts,unchecked,units,entries); }
+    }
+
+    /** Why an idea, topic or relation claim is stale (Story 3.14). */
+    public enum ClaimReason { SOURCES_CHANGED, SOURCES_GONE, BELOW_STALE, END_STALE }
+    /** {@code kind} is IDEA, TOPIC or RELATION; {@code status} COVERED or STALE. */
+    public record ClaimEntry(String claim,String kind,String status,List<String> reasons) {
+        public ClaimEntry { reasons=List.copyOf(reasons); }
+    }
+
+    /**
+     * Story 3.14: the status of every claim the idea groups name. A claim is stale when a source it cites is gone or
+     * has other bytes in this context; a topic when anything under it is stale; a relation when either end is.
+     */
+    static List<ClaimEntry> claims(PreparationContext context,AnalysisPackage analysis,IdeaGroups groups) {
+        var hashes=new HashMap<String,String>();context.units().forEach(u->hashes.put(u.id(),u.sourceHash()));
+        var byId=new HashMap<String,AnalysisPackage.Claim>();analysis.claims().forEach(c->byId.put(c.id(),c));
+        if(!byId.keySet().containsAll(groups.namedClaims()) || !groups.ideas().stream().allMatch(i->byId.containsKey(i.claim())))
+            throw new GroundingCheckService.Failure(GroundingCheckService.Code.INVALID_INPUT,"GROUPS_NOT_IN_ANALYSIS");
+        var own=new HashMap<String,EnumSet<ClaimReason>>();
+        for(var claim:analysis.claims()) {
+            var reasons=EnumSet.noneOf(ClaimReason.class);
+            var refs=new ArrayList<>(claim.evidence());claim.apiMentions().forEach(m->refs.addAll(m.evidence()));
+            for(var ref:refs) {
+                String now=hashes.get(ref.sourceId());
+                if(now==null)reasons.add(ClaimReason.SOURCES_GONE);else if(!now.equals(ref.sourceHash()))reasons.add(ClaimReason.SOURCES_CHANGED);
+            }
+            own.put(claim.id(),reasons);
+        }
+        var children=new HashMap<String,List<String>>();groups.topics().forEach(t->children.put(t.claim(),t.children()));
+        var memo=new HashMap<String,EnumSet<ClaimReason>>();
+        var entries=new ArrayList<ClaimEntry>();
+        var named=new LinkedHashMap<String,String>();
+        groups.ideas().forEach(i->named.put(i.claim(),"IDEA"));
+        groups.topics().forEach(t->{ named.put(t.claim(),"TOPIC");t.children().forEach(c->named.putIfAbsent(c,"IDEA")); });
+        groups.relations().forEach(r->{ named.put(r.claim(),"RELATION");named.putIfAbsent(r.from(),"IDEA");named.putIfAbsent(r.to(),"IDEA"); });
+        var ends=new HashMap<String,IdeaGroups.Relation>();groups.relations().forEach(r->ends.put(r.claim(),r));
+        for(var e:named.entrySet()) {
+            var reasons=EnumSet.copyOf(stale(e.getKey(),own,children,memo));
+            var relation=ends.get(e.getKey());
+            if(relation!=null && (!stale(relation.from(),own,children,memo).isEmpty() || !stale(relation.to(),own,children,memo).isEmpty()))reasons.add(ClaimReason.END_STALE);
+            entries.add(new ClaimEntry(e.getKey(),e.getValue(),reasons.isEmpty()?Status.COVERED.name():Status.STALE.name(),reasons.stream().map(Enum::name).toList()));
+        }
+        return entries;
+    }
+
+    /** A claim's own reasons, plus BELOW_STALE when a topic has a stale claim under it. Topics form no cycle. */
+    private static EnumSet<ClaimReason> stale(String claim,Map<String,EnumSet<ClaimReason>> own,Map<String,List<String>> children,Map<String,EnumSet<ClaimReason>> memo) {
+        var known=memo.get(claim);
+        if(known!=null)return known;
+        var reasons=EnumSet.copyOf(own.get(claim));
+        for(var child:children.getOrDefault(claim,List.of()))if(!stale(child,own,children,memo).isEmpty())reasons.add(ClaimReason.BELOW_STALE);
+        memo.put(claim,reasons);
+        return reasons;
     }
 
     public Ledger status(Path contextDirectory,Path candidates,Path recipeFile,String provider,String model) {
+        return status(contextDirectory,candidates,recipeFile,provider,model,null,null);
+    }
+
+    /** With an analysis package and its idea groups, the ledger also lists the status of every claim they name. */
+    public Ledger status(Path contextDirectory,Path candidates,Path recipeFile,String provider,String model,Path analysisFile,Path groupsFile) {
         try {
             PreparationContext.text(provider);PreparationContext.text(model);
             if(provider.isBlank() || model.isBlank())throw new GroundingCheckService.Failure(GroundingCheckService.Code.INVALID_INPUT,"INVALID_PROVIDER");
@@ -46,7 +109,14 @@ public final class AnalysisLedger {
                 recipe=in.readNBytes(AnalysisAcceptanceService.MAX_RECIPE_BYTES+1);
                 if(recipe.length>AnalysisAcceptanceService.MAX_RECIPE_BYTES)throw new GroundingCheckService.Failure(GroundingCheckService.Code.INVALID_INPUT,"RECIPE_TOO_LARGE");
             }
-            return status(store,dir,ContentHashes.sourceHash(recipe),provider,model);
+            var ledger=status(store,dir,ContentHashes.sourceHash(recipe),provider,model);
+            if(analysisFile==null)return ledger;
+            AnalysisPackage analysis;IdeaGroups groups;
+            try {
+                analysis=ContextSnapshotStore.read(AnalysisAcceptanceService.unlinked(analysisFile),AnalysisPackage.class,PreparationContext.MAX_BYTES);
+                groups=IdeaGroups.read(AnalysisAcceptanceService.unlinked(groupsFile));
+            } catch(IllegalArgumentException e) { throw new GroundingCheckService.Failure(GroundingCheckService.Code.INVALID_INPUT,"INVALID_GROUPS"); }
+            return ledger.withClaims(claims(store.context(),analysis,groups));
         } catch(GroundingCheckService.Failure failure) { throw failure; }
         catch(IOException|java.io.UncheckedIOException e) { throw new GroundingCheckService.Failure(GroundingCheckService.Code.IO_FAILURE,"STATUS_IO_FAILED"); }
     }

@@ -12,8 +12,15 @@ import java.util.Objects;
  * The 3.12 group each approved idea was written from: its guide sections and samples, and the records that show its
  * pictures ({@code idea-groups/1}). Grouping is machine-made, so these links carry the grouping reason, not a citation.
  * Compilation links each idea to them with {@code IDEA_MEMBER} and {@code IDEA_PICTURE}.
+ *
+ * <p>Story 3.14: {@code topics} put approved ideas, or narrower topics, under a broader topic claim, and
+ * {@code relations} connect two of them through a relation claim. Topics and relations are claims of the same
+ * approved batch, so the 3.9 check grounds their text; this file only says which claims they connect. Files without
+ * either keep their bytes and digest.
  */
-public record IdeaGroups(String version, List<Idea> ideas) {
+public record IdeaGroups(String version, List<Idea> ideas,
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY) List<Topic> topics,
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY) List<Relation> relations) {
     public static final String VERSION = "idea-groups/1";
     public static final String FILE = "idea-groups.json";
     private static final int MAX_EVIDENCE = 2048;
@@ -45,11 +52,65 @@ public record IdeaGroups(String version, List<Idea> ideas) {
         public String evidence(Picture picture) { return bounded(group + " picture " + picture.sha256() + ": " + picture.reason()); }
     }
 
+    /** A broader topic claim and the idea or topic claims directly under it. */
+    public record Topic(String claim, List<String> children) {
+        public Topic {
+            required(claim);
+            children = List.copyOf(Objects.requireNonNull(children, "children"));
+            if (children.isEmpty()) throw invalid("IDEA_TOPIC_EMPTY");
+            for (var child : children) required(child);
+            if (new HashSet<>(children).size() != children.size() || children.contains(claim)) throw invalid("IDEA_TOPIC_CHILD_TWICE");
+        }
+    }
+
+    /** How the {@code from} idea or topic relates to the {@code to} one. */
+    public enum Kind { REQUIRES, USED_WITH, ALTERNATIVE_TO }
+
+    /** A relation claim that states, with citations, how {@code from} relates to {@code to}. */
+    public record Relation(String claim, String from, String to, Kind kind) {
+        public Relation {
+            required(claim, from, to);
+            Objects.requireNonNull(kind, "kind");
+            if (from.equals(to) || claim.equals(from) || claim.equals(to)) throw invalid("IDEA_RELATION_TO_ITSELF");
+        }
+
+        /** Link evidence: the kind and the claim that states it. */
+        public String evidence() { return bounded(kind + ": " + claim); }
+    }
+
+    public IdeaGroups(String version, List<Idea> ideas) { this(version, ideas, List.of(), List.of()); }
+
     public IdeaGroups {
         if (!VERSION.equals(version)) throw invalid("UNSUPPORTED_IDEA_GROUPS_VERSION");
         ideas = List.copyOf(Objects.requireNonNull(ideas, "ideas"));
+        topics = topics == null ? List.of() : List.copyOf(topics);
+        relations = relations == null ? List.of() : List.copyOf(relations);
         var claims = new HashSet<String>();
         for (var idea : ideas) if (!claims.add(idea.claim())) throw invalid("IDEA_GROUP_CLAIM_TWICE");
+        var parents = new java.util.HashMap<String, List<String>>();
+        for (var topic : topics) if (parents.put(topic.claim(), topic.children()) != null) throw invalid("IDEA_TOPIC_TWICE");
+        for (var topic : topics) if (reaches(parents, topic.children(), topic.claim(), new HashSet<>())) throw invalid("IDEA_TOPIC_CYCLE");
+        var stated = new HashSet<String>();
+        for (var relation : relations) {
+            if (parents.containsKey(relation.claim())) throw invalid("IDEA_RELATION_IS_TOPIC");
+            if (!stated.add(relation.claim())) throw invalid("IDEA_RELATION_TWICE");
+        }
+    }
+
+    private static boolean reaches(java.util.Map<String, List<String>> parents, List<String> from, String target, java.util.Set<String> seen) {
+        for (var child : from) {
+            if (child.equals(target)) return true;
+            if (seen.add(child) && reaches(parents, parents.getOrDefault(child, List.of()), target, seen)) return true;
+        }
+        return false;
+    }
+
+    /** Every claim the topics and relations name, which the approved batch must contain. */
+    public java.util.Set<String> namedClaims() {
+        var named = new HashSet<String>();
+        for (var topic : topics) { named.add(topic.claim()); named.addAll(topic.children()); }
+        for (var relation : relations) { named.add(relation.claim()); named.add(relation.from()); named.add(relation.to()); }
+        return named;
     }
 
     public static IdeaGroups read(Path file) throws IOException {

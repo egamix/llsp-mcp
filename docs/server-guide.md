@@ -261,6 +261,17 @@ sections and sample files of its group and the records that show its pictures. F
 section or sample, `direction: "IN"` with `types: ["IDEA_MEMBER"]` finds the ideas it belongs to.
 Search hits list these links among their linked records.
 
+Ideas sit under broader topics. From a topic, `direction: "OUT"` with `types: ["IDEA_NARROWER"]`
+lists what is directly under it; from an idea, `direction: "IN"` finds its topic. `IDEA_RELATED`
+leads across to a related idea. The relation itself is an approved claim with its own citations,
+and it links to both ideas: from an idea, `direction: "IN"` with `types: ["IDEA_RELATED"]` lists
+the relation claims that name it, whose text says how the two are used together.
+
+To see which ideas a source change affects, add `--analysis <package>` and `--groups <idea-groups.json>`
+to `analysis-status`. Each idea, topic and relation is listed as `COVERED` or `STALE`: an idea when a
+source it cites changed or is gone, a topic when anything under it is stale (`BELOW_STALE`), and a
+relation when either end is stale (`END_STALE`).
+
 Existing agents can continue to use `read-tools/2` for source records and SDK links.
 Use `read-tools/3` or later for approved explanations and contextual links, and `read-tools/4` for
 hybrid search.

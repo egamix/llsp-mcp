@@ -779,6 +779,8 @@
             "EXPLAINS_API",
             "DESCRIBES_SAMPLE",
             "RELATED_EXPLANATION",
+            "IDEA_NARROWER",
+            "IDEA_RELATED",
             "IDEA_MEMBER",
             "CITES_SAMPLE",
             "IDEA_PICTURE",

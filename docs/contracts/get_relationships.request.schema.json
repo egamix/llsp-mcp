@@ -172,10 +172,12 @@
                   "DESCRIBES_SAMPLE",
                   "RELATED_EXPLANATION",
                   "IDEA_MEMBER",
-                  "IDEA_PICTURE"
+                  "IDEA_PICTURE",
+                  "IDEA_NARROWER",
+                  "IDEA_RELATED"
                 ]
               },
-              "maxItems": 6
+              "maxItems": 8
             }
           }
         },

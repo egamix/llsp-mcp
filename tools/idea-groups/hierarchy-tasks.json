@@ -1,0 +1,28 @@
+{"broad": [
+ {"id": "terrain", "query": "What can I compute or show from terrain elevation data in a view?",
+  "ideas": ["idea-los-coverage-lightspeed", "idea-shape-visibility", "idea-hypsometry-lightspeed"]},
+ {"id": "real-time", "query": "How do I work with real-time data such as radar feeds and moving tracks?",
+  "ideas": ["idea-simulator-tracks-gxy", "idea-radar-video-lightspeed", "idea-asterix-decode"]},
+ {"id": "interaction", "query": "How do users interact with the map: drawing shapes, selecting objects and undoing edits?",
+  "ideas": ["idea-create-controller-lightspeed", "idea-controller-chaining-lightspeed", "idea-selection-listen-and-set", "idea-undo-gxy"]},
+ {"id": "styling", "query": "What are the ways to style and label objects on a map?",
+  "ideas": ["idea-sld-styling-lightspeed", "idea-custom-styler-lightspeed", "idea-gxy-labelling"]},
+ {"id": "view-position", "query": "How do I control where the view looks and at what scale?",
+  "ideas": ["idea-position-view-lightspeed", "idea-map-scales-lightspeed", "idea-screen-to-lonlat-lightspeed", "idea-navigation-controls"]},
+ {"id": "data-access", "query": "How do I load data from web services or other formats and query it?",
+  "ideas": ["idea-wms-client-layer", "idea-service-registry-formats", "idea-ogc-filter-query"]},
+ {"id": "overlays", "query": "What extra information can I show on or next to a map, such as grids, popups or profiles?",
+  "ideas": ["idea-military-grid-lightspeed", "idea-balloons-lightspeed", "idea-vertical-view-gxy"]},
+ {"id": "painting", "query": "How do I print a view or keep a slow view responsive while it paints?",
+  "ideas": ["idea-print-view", "idea-async-painting-gxy"]}
+],
+"specific": [
+ {"id": "labels", "query": "declutter labels in a GXY layer", "ideas": ["idea-gxy-labelling"]},
+ {"id": "los", "query": "line-of-sight coverage in a Lightspeed view", "ideas": ["idea-los-coverage-lightspeed"]},
+ {"id": "mgrs", "query": "show an MGRS grid", "ideas": ["idea-military-grid-lightspeed"]},
+ {"id": "undo", "query": "undo and redo edits in a GXY view", "ideas": ["idea-undo-gxy"]},
+ {"id": "asterix", "query": "decode an ASTERIX file", "ideas": ["idea-asterix-decode"]},
+ {"id": "sld", "query": "style a Lightspeed layer with an SLD file", "ideas": ["idea-sld-styling-lightspeed"]},
+ {"id": "lonlat", "query": "lon lat position under the mouse cursor", "ideas": ["idea-screen-to-lonlat-lightspeed"]},
+ {"id": "balloon", "query": "show a balloon popup for the selected object", "ideas": ["idea-balloons-lightspeed"]}
+]}

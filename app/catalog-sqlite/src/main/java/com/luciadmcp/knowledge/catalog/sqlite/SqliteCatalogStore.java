@@ -364,7 +364,7 @@ public final class SqliteCatalogStore implements CatalogStore {
                                 : !type.contextual() && recordIds.contains(r.getString(3));
                         boolean target = switch (type) {
                             case CITES_SAMPLE, DESCRIBES_SAMPLE -> exampleIds.contains(r.getString(5));
-                            case RELATED_EXPLANATION -> explanationIds.contains(r.getString(5));
+                            case RELATED_EXPLANATION, IDEA_NARROWER, IDEA_RELATED -> explanationIds.contains(r.getString(5));
                             case IDEA_MEMBER -> exampleIds.contains(r.getString(5)) || guideIds.contains(r.getString(5));
                             case IDEA_PICTURE -> exampleIds.contains(r.getString(5)) || guideIds.contains(r.getString(5)) || recordIds.contains(r.getString(5));
                             default -> recordIds.contains(r.getString(5));
