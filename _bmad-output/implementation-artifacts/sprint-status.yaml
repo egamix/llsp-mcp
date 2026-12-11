@@ -147,8 +147,8 @@ development_status:
   epic-7-retrospective: optional
 
   # Epic 8: Air-Gap Packaging & Release
-  epic-8: backlog
-  8-1-single-serving-image-and-compose-layout: backlog
+  epic-8: in-progress
+  8-1-single-serving-image-and-compose-layout: in-progress  # Reactivated 2026-12-11 by the owner's switch to the GPU container (deploy/gpu): serving image + compose with non-root, read-only root, cap-drop ALL, no-new-privileges, read-only inputs, pull_policy never. Open: one-shot ingest service in the same image, team access on the internal network (allowed host names), egress blocked by the network.
   8-2-air-gap-transfer-bundle: backlog
   8-3-headless-cli-with-documented-exit-codes: backlog
   # Superseded 2026-10-29 by 9.3 (docling conversion worker).
@@ -262,7 +262,7 @@ deferred_scope:
     replacement_capability_owners: "none; see ../planning-artifacts/sprint-change-proposal-2026-12-09.md"
   8-1-single-serving-image-and-compose-layout:
     reason: "Packaging parked 2026-12-09: the owner limited the MVP to what an agent uses (MVP only)."
-    reactivation_gate: "Owner decision."
+    reactivation_gate: "Owner decision. Reactivated 2026-12-11: the live server is the GPU container."
     replacement_capability_owners: "none; see ../planning-artifacts/sprint-change-proposal-2026-12-09.md"
   8-2-air-gap-transfer-bundle:
     reason: "Packaging parked 2026-12-09: the owner limited the MVP to what an agent uses (MVP only)."

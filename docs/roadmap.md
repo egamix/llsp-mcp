@@ -273,6 +273,8 @@ activate on the host into `build/container-index`, then run `deploy/gpu/sync-ind
 index was 2.8 times slower per query (394 vs 143 ms median) and took 6 minutes to start instead of 30 s. The
 container uses Docker's default network for the published port; the server itself makes no network calls.
 Rollback: `docker compose -f deploy/gpu/compose.yaml down`, then `build/hybrid-runtime/serve.cmd` (b-9ad17ae0, old runtime).
+This reactivates Work Item 8.1 (serving image and compose layout), now in progress: still open are a one-shot
+ingest service from the same image, team access on the internal network, and egress blocked by the network.
 
 **MVP only (owner, 2026-12-09).** The MVP is the product an agent uses: the six tools over the
 ingested sources, pictures, idea groups and approved explanations, checked by one real development
