@@ -85,7 +85,7 @@ clustering or expression-styling evaluation cases. Claim better search means bet
 - [x] Tests in `app/retrieval`, `app/config`, `app/cli` -- fake reranker covering every matrix row, plus "off = identical"; `OnnxRerankerTest` with the real model behind `LUCIAD_RERANK_MODEL` -- coverage
 - [x] `tools/rerank-model/README.md` -- download command for the pinned files and checksums -- operator setup
 - [x] `tools/compare-search/rerank_trial.py` -- `servers` mode: same queries against two URLs (off, on), the 20 tasks, idea questions, 130 exact names, time per query, 4 concurrent clients -- the server check
-- [ ] Check run on port 8777 with build `b-9ad17ae0…` and the reranker, against 8766; write `verification/4-8-reranker.md` -- evidence
+- [x] Check run on port 8777 with build `b-9ad17ae0…` and the reranker, against 8766; write `verification/4-8-reranker.md` -- evidence
 - [ ] `docs/server-guide.md`, `docs/roadmap.md`, `epics.md` (Story 4.8), `sprint-status.yaml` -- record
 
 **Acceptance Criteria:**
@@ -96,16 +96,20 @@ clustering or expression-styling evaluation cases. Claim better search means bet
 
 ## Implementation Notes
 
-- 2026-12-11: code, tests, README, `servers` mode and the record docs are done; `OnnxRerankerTest` and the
-  server check wait for the pinned `onnx/model.onnx`, which is not on disk yet (only the trial's PyTorch files
-  are in `D:/tmp/rerankers/minilm-l6`). Downloading it needs the owner's go-ahead.
+- 2026-12-11: the owner approved the download; the pinned files are in `D:/tmp/rerankers/minilm-l6-onnx` and
+  `OnnxRerankerTest` passes with them. Check run: [4-8-reranker.md](verification/4-8-reranker.md) — 9 better,
+  0 worse, 130/130 exact, 1 idea lost (10 → 12), +1.36 s median / +1.60 s max per query; with 4 concurrent clients
+  98 of 144 requests stopped reranking early and returned the fused order. Two criteria are not met; owner decision.
+- The check ran on the live runtime's commit `402729c` plus the 4.8 code commits: the branch head cannot read build
+  `b-9ad17ae0…` (keyword index format changed in `d626184`) and also ranks differently.
 - Ranks in the rule are 1-based, as in `fuse`. The trial used 0-based ranks; the order can differ only on rare ties.
 - The passage is found by the first 80 characters of the hit's stripped excerpt, as in the trial, so an excerpt that
   crosses a passage boundary still matches. Explanation hits on a citation section get no passage from
   `EmbeddingText` and keep their place (the trial scored the citation section instead).
-- The reranker charges no work units; it checks the request deadline before each candidate and each batch of 16.
-  A deadline reached while reranking ends the search with `TIME_LIMIT`, as any other step does; any other error
-  keeps the fused order and is logged.
+- The reranker charges no work units and has no time limit of its own. It keeps the last fifth of the request's time
+  limit for page assembly: before each passage read and before each batch of 16 it checks that the next batch
+  (estimated by the longest so far) ends before that point; otherwise it stops, logs, and the fused order is served.
+  The reranker never fails a search (coordinator correction, 2026-12-11).
 - The model is loaded once, at startup, whenever `rerankModel` is set, also for builds without vectors, so a bad file
   fails `serve` at once. `RERANK_THREADS` is min(8, cores), the trial's 8 threads.
 - Smoke run of `servers` with 8766 on both sides (read-only): 20 SAME, 17/31/8 as the trial's current order, ideas

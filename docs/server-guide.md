@@ -222,9 +222,11 @@ model files as described in [tools/rerank-model](../tools/rerank-model/README.md
 - The model runs inside the server, with no network calls. Startup logs the model hash. A missing or
   unloadable model fails `serve` and names the file, unless `lexicalFallback: true`, which serves hybrid
   search without reranking. A scoring error is logged and the search returns the fused order.
-- Reranking runs within the request's time limit (5 s by default for `search_knowledge`). Continuation
-  tokens are bound to the model, so a token from a server with another reranker setting is refused with
-  `INVALID_CONTINUATION`.
+- Reranking has no time limit of its own. It stops before a batch that would end in the last fifth of the
+  request's time limit (5 s by default for `search_knowledge`), logs that, and the search returns the fused
+  order. About 1.4 s per query on 20 cores; with several queries at once some fall back this way.
+- Continuation tokens are bound to the model, so a token from a server with another reranker setting is refused
+  with `INVALID_CONTINUATION`.
 
 ### Reuse an earlier build's records
 
