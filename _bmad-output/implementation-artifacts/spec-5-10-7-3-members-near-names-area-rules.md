@@ -2,7 +2,7 @@
 title: 'Work Items 5.10 + 7.3: type members, near names, usage rules; check finished code and area rules'
 type: 'feature'
 created: '2026-12-12'
-status: 'in-progress'
+status: 'in-review'
 baseline_commit: '7cc6091c375d52d38a50a31e821e17bf419d1afc'
 route: 'dispatch'
 story_key: '5-10-type-members-and-near-names'
@@ -78,7 +78,8 @@ context:
 
 - Pure logic in new `MemberFacts.java` (member order, name parts, Levenshtein, rule sentences); catalog and Javadoc reads in `TypeFacts` (`members`, `nearNames`, `rulesOf`).
 - Rule sources: `description` blocks (paragraphs and list items) and `NOTE` blocks; implementer flag from the label (Implementation Requirements/Note) or the wording (implementations, subclasses, override, …). Parameter-value filter: any sentence naming `null`, or a range word together with a parameter name or "parameter/argument/value/index/given/specified".
-- Members are added after the record's sections are fitted, halved until they fit the response budget; the member read charges 1 work unit. Near names exclude constructors and the query name itself, one candidate per name, nearest declaration first.
+- Members are added after the record's sections are fitted, halved until they fit the response budget; the member read charges 1 work unit. Near names exclude constructors and the query name itself, one candidate per name, nearest declaration first. A candidate counts only if it shares a name part with the query or its case-insensitive edit distance is at most a third of the longer name; with none, no suggestions.
+- The member-list budget fallback (halved list; fields left out when even an empty list does not fit) is covered by `MvpConnectionTest.memberListFitsTheResponseBudget`.
 - `usageRules` runs after modifiers/toImplement as its own pass; on a budget limit it stays null and the reason gets "; usageRules not computed within the request budget".
 - Codex plugins load the same `hooks/hooks.json` (manually installed plugins in Codex desktop, after the user trusts the hook; `apply_patch` matches `Edit|Write`). The script reads `tool_input.file_path` (Claude Code) or the patch's `*** Update File:` lines (Codex).
 - New read-tools/4 examples are real responses from the live build; added to `tools/contracts/verify_contracts.py` (not run here: no `jsonschema` module on this host; the server validated every response against the same schemas).
@@ -87,6 +88,12 @@ context:
 ## Spec Change Log
 
 ## Review Triage Log
+
+| # | Finding | Verdict | Evidence | Route |
+|---|---|---|---|---|
+| 1 | `java-edit-reminder.sh:7`: the Codex patch pattern `[^"\\]*` stops at a JSON-escaped Windows path separator, so `*** Update File: D:\\ws\\Foo.java` gets no reminder | medium | Reviewer ran the script: the backslash path printed nothing, the same patch with `/` printed the reminder. Claude Code's `file_path` pattern is unaffected. | patch |
+| 2 | Near names have no relevance cutoff: an unknown member that shares nothing with real names (or a nested-type name split at `.`, e.g. `p.Mode.Builder`) gets 5 unrelated suggestions | medium | `MemberFacts.nearest` ranks every candidate and `MemberFactsTest` asserts 5 results for `"X"`. Unrelated "near names" invite the same plausible-but-wrong pick as the MVP check's altitude constant. | patch |
+| 3 | `ReadTools.withMembers` fallback (halving under a small `responseBytes`, dropping the fields, work-limit catch) has no test | medium | `membersNearNamesAndUsageRules` runs only at the default response size; nothing sets a small `limits.responseBytes` with members present. | patch |
 
 ## Verification
 

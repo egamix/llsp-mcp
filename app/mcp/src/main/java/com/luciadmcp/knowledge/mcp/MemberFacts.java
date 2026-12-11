@@ -92,7 +92,8 @@ final class MemberFacts {
     /**
      * The {@code limit} candidates whose names are closest to {@code query}: most shared name parts first, then the
      * smallest case-insensitive edit distance, then the name. One candidate per name (the first given wins), and
-     * never the query name itself.
+     * never the query name itself. A candidate counts only if it shares a name part with the query or its edit
+     * distance is at most a third of the longer name; with none, the result is empty.
      */
     static <T> List<T> nearest(String query, List<T> candidates, Function<T, String> nameOf, int limit) {
         String q = name(query);
@@ -105,7 +106,9 @@ final class MemberFacts {
             if (n.isEmpty() || n.equals(q) || byName.containsKey(n)) continue;
             int shared = 0;
             for (String p : new HashSet<>(nameParts(n))) if (parts.contains(p)) shared++;
-            byName.put(n, new Scored<>(c, n, shared, distance(lower, n.toLowerCase(Locale.ROOT))));
+            int distance = distance(lower, n.toLowerCase(Locale.ROOT));
+            if (shared == 0 && 3 * distance > Math.max(q.length(), n.length())) continue;
+            byName.put(n, new Scored<>(c, n, shared, distance));
         }
         return byName.values().stream()
                 .sorted(Comparator.comparingInt((Scored<T> s) -> -s.shared()).thenComparingInt(Scored::distance).thenComparing(Scored::name))

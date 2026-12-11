@@ -78,7 +78,7 @@
                     ]
                   },
                   "candidateRecordIds": {
-                    "description": "Candidates for a non-EXACT verdict: overloads, matches or sample records. read-tools/4: for an UNKNOWN_IN_SCOPE member of an exact type with no JDK, overload or sample advice, up to 5 members of the type and its supertypes with the closest names (most shared name parts, then edit distance); the reason lists them and the verdict stays UNKNOWN_IN_SCOPE.",
+                    "description": "Candidates for a non-EXACT verdict: overloads, matches or sample records. read-tools/4: for an UNKNOWN_IN_SCOPE member of an exact type with no JDK, overload or sample advice, up to 5 members of the type and its supertypes with the closest names (most shared name parts, then edit distance; a member needs a shared part or an edit distance of at most a third of the longer name); the reason lists them and the verdict stays UNKNOWN_IN_SCOPE.",
                     "type": "array",
                     "items": {
                       "type": "string",

@@ -35,9 +35,18 @@ class MemberFactsTest {
         var names = List.of("ABOVE_ELLIPSOID", "ABOVE_GROUND_LEVEL", "ABOVE_OBJECT", "BELOW", "getName()", "ABOVE_GROUND_LEVEL");
         assertEquals(List.of("ABOVE_GROUND_LEVEL", "ABOVE_OBJECT", "ABOVE_ELLIPSOID"), MemberFacts.nearest("ABOVE_GROUND", names, n -> n, 3));
         assertEquals("ABOVE_GROUND_LEVEL", MemberFacts.nearest("abovegroundlevel", names, n -> n, 1).getFirst(), "case-insensitive edit distance");
-        assertEquals(List.of("isDispatchThread()", "invokeLater(Runnable)"),
-                MemberFacts.nearest("isEventDispatchThread()", List.of("invokeLater(Runnable)", "isDispatchThread()"), n -> n, 5));
-        assertEquals(5, MemberFacts.nearest("X", List.of("a", "b", "c", "d", "e", "f", "g"), n -> n, 5).size());
+        assertEquals(List.of("isDispatchThread()", "dispatchEvent()"),
+                MemberFacts.nearest("isEventDispatchThread()", List.of("dispatchEvent()", "invokeLater(Runnable)", "isDispatchThread()"), n -> n, 5));
+        assertEquals(5, MemberFacts.nearest("ABOVE", List.of("ABOVE_A", "ABOVE_B", "ABOVE_C", "ABOVE_D", "ABOVE_E", "ABOVE_F"), n -> n, 5).size());
+    }
+
+    @Test void nearNamesNeedASharedPartOrASmallEditDistance() {
+        assertTrue(MemberFacts.nearest("X", List.of("a", "b", "toString()"), n -> n, 5).isEmpty(), "nothing related: no suggestions");
+        assertTrue(MemberFacts.nearest("Builder", List.of("ABOVE_GROUND_LEVEL", "isAbove()"), n -> n, 5).isEmpty());
+        // Shares no part, distance 2 of 18: kept. Shares no part, distance over a third: dropped.
+        assertEquals(List.of("ABOVE_GROUND_LEVEL"), MemberFacts.nearest("abovegroundlevel", List.of("ABOVE_GROUND_LEVEL", "toString()"), n -> n, 5));
+        assertEquals(List.of("colour"), MemberFacts.nearest("color", List.of("colour", "sizes"), n -> n, 5), "1 of 6 is within a third; 5 of 5 is not");
+        assertEquals(List.of("isAbove()"), MemberFacts.nearest("isBelow()", List.of("isAbove()", "toString()"), n -> n, 5), "a shared part is enough");
         assertTrue(MemberFacts.nearest("run", List.of("run()"), n -> n, 5).isEmpty(), "never the query name itself");
     }
 

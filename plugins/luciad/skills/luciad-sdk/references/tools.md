@@ -198,7 +198,7 @@ for non-guides. Available source kinds depend on the active build.
   are its example records.
 - `UNKNOWN_IN_SCOPE` with a reason "…; near names: Type#A, Type#B": the type exists but has no
   member with that name. The names (up to 5, from the type and its supertypes, most shared name
-  parts first) are suggestions, not matches; their records are in `candidateRecordIds`. Check the
+  parts first; unrelated names are left out, so there may be none) are suggestions, not matches; their records are in `candidateRecordIds`. Check the
   one you choose.
 - `usageRules` (read-tools/4, `EXACT` names with a record): rule sentences from the name's own
   Javadoc, then from its declaring type's class description, e.g. "When you do changes to the
