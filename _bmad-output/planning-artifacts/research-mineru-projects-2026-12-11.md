@@ -205,6 +205,37 @@ eval tests). The code was read, not run. Line numbers refer to that snapshot.
 - **Confirms our choices:** full content hashes as IDs, build validation before activation, per-claim
   citations with a grounding check, and the default zero-egress rule.
 
+## Reranker candidates and published scores (2026-12-11)
+
+For candidate 1. Numbers are copied from each model's HuggingFace card. **They are not comparable across
+models**: each card reranks results from a different first-stage search, and most cards give no setup.
+Use them to choose what to try, not to predict our result.
+
+| Model | Size | Licence | Max input | ONNX in repo | Scores on its card |
+|---|---|---|---|---|---|
+| cross-encoder/ms-marco-MiniLM-L6-v2 | 23M | Apache 2.0 | not stated (512 usual) | Yes | TREC DL19 nDCG@10 74.3; MS MARCO dev MRR@10 39.0; 1,800 docs/s on a V100 GPU. No BEIR or code scores. Trained on web search queries, English only. |
+| BAAI/bge-reranker-base | 0.3B | MIT | 512 in examples | Yes | Chinese reranking only (C-MTEB avg 65.4). No English or code scores. |
+| BAAI/bge-reranker-v2-m3 | 0.6B | Apache 2.0 | 512 in examples | No | BEIR results are images only. On Qwen's table: MTEB-Code 41.4. |
+| Alibaba-NLP/gte-reranker-modernbert-base | 149M | Apache 2.0 | 8,192 tokens | Yes | BEIR 56.2 (list) or 56.7 (table), both on the card; **CoIR 80.0** (its own embedding model alone: 79.3); LoCo 90.7. English. |
+| mixedbread-ai/mxbai-rerank-base-v2 / large-v2 | 0.5B / 2B | Apache 2.0 | "long context" | No | BEIR 55.6 / 57.5; "Code Search" 31.7 / 32.1 (dataset not named); 0.67 s / 0.89 s on an A100 GPU. |
+| Qwen/Qwen3-Reranker-0.6B | 0.6B | Apache 2.0 | 32k | No | MTEB-R 65.8; **MTEB-Code 73.4** (bge-reranker-v2-m3: 41.4; 4B model: 81.2), all reranking the same top 100. LLM-based; scores are read from yes/no output. |
+
+What this says:
+
+- **Code is where general rerankers are weakest.** On Qwen's shared setup, bge-reranker-v2-m3 scores 41 on
+  code against 73 for Qwen3-0.6B. The gte card shows its reranker adds only 0.7 points on CoIR over its own
+  embedding search. A 2026 code-retrieval benchmark (CORE-Bench, arXiv 2606.11864) reports that off-the-shelf
+  rerankers made code retrieval worse; that paper was seen only as a search summary, not read.
+- Our passages are mostly prose (Javadoc text, articles, deck sections) with class names in them, so web-text
+  rerankers may do better here than on pure code. Only our own tests can show this.
+- **First trial: gte-reranker-modernbert-base.** It is small, has an ONNX file in its repo (it runs on our
+  existing ONNX Runtime + tokenizer stack), takes our 2,000-character passages whole, has an Apache licence,
+  and is the only candidate with a published CoIR score. Keep **MiniLM-L6** as a fast comparison.
+  Qwen3-Reranker-0.6B scores best on code but needs its own ONNX conversion and LLM-style scoring, so try it
+  only if gte helps but not enough.
+- Run all of them through the same check: the 20 committed tasks, the idea own-question test and the control
+  queries, plus CPU time per query.
+
 ## Sources
 
 - https://github.com/opendatalab/MinerU, its releases page and docs (https://opendatalab.github.io/MinerU/reference/output_files/, https://opendatalab.github.io/MinerU/usage/tiers/)
@@ -213,3 +244,5 @@ eval tests). The code was read, not run. Line numbers refer to that snapshot.
 - https://github.com/opendatalab/MinerU-Ecosystem, https://github.com/opendatalab/MinerU-Diffusion, https://github.com/opendatalab/mineru-vl-utils, https://github.com/opendatalab/PDF-Extract-Kit, https://github.com/opendatalab/AgenticOCR, https://github.com/opendatalab/OmniDocBench
 - https://github.com/orgs/opendatalab/repositories
 - MinerU2.5 paper: https://arxiv.org/abs/2509.22186
+- Reranker model cards: https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2, https://huggingface.co/BAAI/bge-reranker-base, https://huggingface.co/BAAI/bge-reranker-v2-m3, https://huggingface.co/Alibaba-NLP/gte-reranker-modernbert-base, https://huggingface.co/mixedbread-ai/mxbai-rerank-base-v2, https://huggingface.co/mixedbread-ai/mxbai-rerank-large-v2, https://huggingface.co/Qwen/Qwen3-Reranker-0.6B
+- CoIR: https://arxiv.org/abs/2407.02883; CORE-Bench: https://arxiv.org/pdf/2606.11864
