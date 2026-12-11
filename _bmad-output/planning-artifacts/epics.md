@@ -355,13 +355,15 @@ Retain completed structure-aware examples and add contextual knowledge under 3.7
 
 Exactly search_knowledge, resolve_symbol, get_record, get_relationships, check_symbols, index_status. 5.7 precedes handlers; 5.6 depends on shared validator and minimum 6.1/6.2/6.5. No fixed-pointer bypass proof. 5.3b/d deferred, 5.3c retired; guidance starts in 5.8.
 
-#### Story 5.10: Type members and near names
+#### Story 5.10: Type members, near names and usage rules
 
 Added 2026-12-11 from the MVP check. [Causes and review](mvp-check-2026-12-11-fixes.md)
 
 An agent could not find `TLcdCoverageAltitudeMode.ABOVE_GROUND_LEVEL`: `get_record` on a type returns
 no members and no tool lists them, and `check_symbols` gives no near names for an unknown member. It
-guessed five names and settled for the wrong constant.
+guessed five names and settled for the wrong constant. It also broke the model locking rule, which
+is stated in the class description of `ILcdModel`, a page it never opened.
+[Usage rules measurement](../implementation-artifacts/verification/usage-rules-measurement-2026-12-11.md)
 
 **Acceptance criteria:**
 
@@ -372,13 +374,20 @@ guessed five names and settled for the wrong constant.
    hold up to 5 members of the type and its supertypes with the closest names: most shared name
    parts first (split at `_` and camel case), then edit distance. The verdict stays
    `UNKNOWN_IN_SCOPE`. Inputs that resolve today give the same verdicts as before.
-3. Both are built from member records and owner links the index already has. No rule names a
-   type, topic or query. No reingestion.
-4. Additive fields in `read-tools/4`, the same way earlier `check_symbols` fields were added; schemas,
-   CHANGELOG and the skill (one line each for the member list and near names) are updated.
-5. Tests on a constants class, an interface, a class with more than 200 members, and near names for
-   a constant, a method and a wrong case.
-6. Checked by re-running the 2026-12-11 MVP task and two coding tasks on other SDK areas (see the review).
+3. Usage rules: for an `EXACT` verdict, `check_symbols` adds the rule sentences of the member's own
+   Javadoc and of the class description of the type that declares it (must, must not, never, only
+   be called, have to, not thread-safe, event dispatch thread, lock). Parameter-value notes (null,
+   range) are left out; sentences about implementing or subclassing are marked as such. Each
+   sentence once per response, with the record it comes from; at most 8 per name. Linked
+   explanations are not used for this (too broad, see the measurement).
+4. All three are built from member records, owner links and Javadoc text the index already has.
+   No rule names a type, topic or query. No reingestion.
+5. Additive fields in `read-tools/4` (owner decision 2026-12-11); schemas, CHANGELOG and the skill
+   (one line each for the member list, near names and usage rules) are updated.
+6. Tests on a constants class, an interface, a class with more than 200 members, near names for a
+   constant, a method and a wrong case, and usage rules from a member, its declaring type and an
+   implementer-only sentence.
+7. Checked by re-running the 2026-12-11 MVP task and two coding tasks on other SDK areas (see the review).
 
 **Dependencies / gates:** none; independent of 5.9 (which shortens IDs and symbols).
 
@@ -1152,7 +1161,7 @@ bytes are reported on the same queries, and the 20 search tasks give the same hi
 
 **Coverage:** FR-25/47; AD-11/24/32/33/35 as applicable.
 
-### Story 5.10: Type members and near names
+### Story 5.10: Type members, near names and usage rules
 
 Added 2026-12-11 from the MVP check. [Causes and review](mvp-check-2026-12-11-fixes.md)
 
@@ -1169,13 +1178,20 @@ guessed five names and settled for the wrong constant.
    hold up to 5 members of the type and its supertypes with the closest names: most shared name
    parts first (split at `_` and camel case), then edit distance. The verdict stays
    `UNKNOWN_IN_SCOPE`. Inputs that resolve today give the same verdicts as before.
-3. Both are built from member records and owner links the index already has. No rule names a
-   type, topic or query. No reingestion.
-4. Additive fields in `read-tools/4`, the same way earlier `check_symbols` fields were added; schemas,
-   CHANGELOG and the skill (one line each for the member list and near names) are updated.
-5. Tests on a constants class, an interface, a class with more than 200 members, and near names for
-   a constant, a method and a wrong case.
-6. Checked by re-running the 2026-12-11 MVP task and two coding tasks on other SDK areas (see the review).
+3. Usage rules: for an `EXACT` verdict, `check_symbols` adds the rule sentences of the member's own
+   Javadoc and of the class description of the type that declares it (must, must not, never, only
+   be called, have to, not thread-safe, event dispatch thread, lock). Parameter-value notes (null,
+   range) are left out; sentences about implementing or subclassing are marked as such. Each
+   sentence once per response, with the record it comes from; at most 8 per name. Linked
+   explanations are not used for this (too broad, see the measurement).
+4. All three are built from member records, owner links and Javadoc text the index already has.
+   No rule names a type, topic or query. No reingestion.
+5. Additive fields in `read-tools/4` (owner decision 2026-12-11); schemas, CHANGELOG and the skill
+   (one line each for the member list, near names and usage rules) are updated.
+6. Tests on a constants class, an interface, a class with more than 200 members, near names for a
+   constant, a method and a wrong case, and usage rules from a member, its declaring type and an
+   implementer-only sentence.
+7. Checked by re-running the 2026-12-11 MVP task and two coding tasks on other SDK areas (see the review).
 
 **Dependencies / gates:** none; independent of 5.9 (which shortens IDs and symbols).
 

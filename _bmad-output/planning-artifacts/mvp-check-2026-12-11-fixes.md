@@ -25,7 +25,7 @@ Result: compiles after 2 attempts, 475 s, 29 MCP calls, all five points present 
 
 ## Planned fixes
 
-- **Work Item 5.10, type members and near names** (server). See epics.md.
+- **Work Item 5.10, type members, near names and usage rules** (server). See epics.md and the [usage rules measurement](../implementation-artifacts/verification/usage-rules-measurement-2026-12-11.md).
 - **Work Item 7.3, check the finished code and look up area rules** (skill). See epics.md.
 
 ## Review: do the fixes address the causes, without tuning to this case?
@@ -34,7 +34,8 @@ Result: compiles after 2 attempts, 475 s, 29 MCP calls, all five points present 
 |---|---|---|
 | 1 | 5.10 member list: the agent sees all constants of `TLcdCoverageAltitudeMode` in one `get_record`. 5.10 near names: `ABOVE_GROUND` returns `ABOVE_GROUND_LEVEL` among its suggestions. Either alone would have fixed it. | Works for every type and member in the index, built from data the index already holds (member records and their owner). No per-type, per-topic or per-query rule. Same pattern as the existing overload list for wrong parameter types. |
 | 2 | 7.3: check the names in the finished files, after the last edit, before compiling. | Applies to any task. No new tool. |
-| 3, 4, 7 | 7.3: for each SDK area the code changes (models, threads, layers and views, controllers, add-on lifecycle, workspaces), search how to do it correctly, not only which method to call. | The rule is phrased by area of the SDK, not by the locking case. The server already returns these rules; the step only makes the agent ask. |
+| 3, 4 | 5.10 usage rules: `check_symbols` returns the Javadoc rule sentences of each confirmed name and its declaring type, so "you must take a write lock" and "external locking must be used" arrive with the names the agent checked. Also 7.3. | The Javadoc's own wording for any API; measured at about 50 sentences for this 550-line task. |
+| 7 | 7.3 only (the Javadoc has no rule for it): for each SDK area the code changes (models, threads, layers and views, controllers, add-on lifecycle, workspaces), search how to do it correctly, not only which method to call. | The rule is phrased by area of the SDK, not by the locking case. The server already returns these rules; the step only makes the agent ask. |
 | 5, 6 | Not addressed | General programming judgment; the server is not the place for it. |
 
 Deliberately not planned (would be tuning to this run):
