@@ -127,6 +127,7 @@ development_status:
   # Three-tool Javadoc guidance shipped; six-tool/evaluation acceptance pending.
   5-8-draft-the-agent-retrieval-policy-skeleton: done
   5-9-compact-tool-responses-read-tools-5: backlog  # Added 2026-12-11: IDs, opaque symbols and repeated build IDs take about a third of a search response; a new contract version, planned.
+  5-10-type-members-and-near-names: backlog  # Added 2026-12-11 from the MVP check: get_record lists a type's members; check_symbols suggests near names. See mvp-check-2026-12-11-fixes.md.
   epic-5-retrospective: optional
 
   # Epic 6: Shared Validation and Index Lifecycle
@@ -144,6 +145,7 @@ development_status:
   # Luciad skill and MCP server shipped as one plugin for Claude Code and Codex (2026-10-28); broader acceptance pending.
   7-1-ship-the-agent-skill-md: done  # Checked against the code 2026-12-09; see sprint-change-proposal-2026-12-09.md.
   7-2-guarantee-complete-citations-on-every-primary-result: backlog
+  7-3-check-finished-code-and-look-up-area-rules: backlog  # Added 2026-12-11 from the MVP check: skill checks names in the finished files and looks up the rules of each SDK area the code changes.
   epic-7-retrospective: optional
 
   # Epic 8: Air-Gap Packaging & Release

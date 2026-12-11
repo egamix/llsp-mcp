@@ -321,6 +321,13 @@ guarantees (7.2), packaging (8.1–8.3, 9.3) and team workflows and practices (3
   governance fields about 6.5%. The owner wants it done as a proper schema change in a new contract version,
   `read-tools/5`, not as a quick fix. [Work Item 5.9](../_bmad-output/planning-artifacts/epics.md)
 
+- **MVP check 2026-12-11 (Lucy add-on, compile only).** The agent built all five parts and compiled
+  after 2 attempts, but used the wrong altitude constant, one unchecked name and broke the model
+  locking rule. Causes: no way to list a type's members or get near names (planned as 5.10), and
+  the skill checks a list made before writing and never asks for the rules of an area (planned as
+  7.3). Search tuning was ruled out as fitting to this case. Comparison against plain file reading
+  is still to run. [Causes and review](../_bmad-output/planning-artifacts/mvp-check-2026-12-11-fixes.md)
+
 ## Open decisions (the B items)
 
 - **B1** Which hardware and corpus performance is measured on.

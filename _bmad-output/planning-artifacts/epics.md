@@ -355,7 +355,36 @@ Retain completed structure-aware examples and add contextual knowledge under 3.7
 
 Exactly search_knowledge, resolve_symbol, get_record, get_relationships, check_symbols, index_status. 5.7 precedes handlers; 5.6 depends on shared validator and minimum 6.1/6.2/6.5. No fixed-pointer bypass proof. 5.3b/d deferred, 5.3c retired; guidance starts in 5.8.
 
-### Epic 6: Shared Validation and Index Lifecycle
+#### Story 5.10: Type members and near names
+
+Added 2026-12-11 from the MVP check. [Causes and review](mvp-check-2026-12-11-fixes.md)
+
+An agent could not find `TLcdCoverageAltitudeMode.ABOVE_GROUND_LEVEL`: `get_record` on a type returns
+no members and no tool lists them, and `check_symbols` gives no near names for an unknown member. It
+guessed five names and settled for the wrong constant.
+
+**Acceptance criteria:**
+
+1. `get_record` on a type's API record adds the members the type declares (fields and constants,
+   constructors, methods): name, signature and record ID, in source order, at most 200 with a
+   truncation flag. Inherited members are not listed (`check_symbols` already resolves them).
+2. When `check_symbols` finds the owner type but not the member, `candidateRecordIds` and the reason
+   hold up to 5 members of the type and its supertypes with the closest names: most shared name
+   parts first (split at `_` and camel case), then edit distance. The verdict stays
+   `UNKNOWN_IN_SCOPE`. Inputs that resolve today give the same verdicts as before.
+3. Both are built from member records and owner links the index already has. No rule names a
+   type, topic or query. No reingestion.
+4. Additive fields in `read-tools/4`, the same way earlier `check_symbols` fields were added; schemas,
+   CHANGELOG and the skill (one line each for the member list and near names) are updated.
+5. Tests on a constants class, an interface, a class with more than 200 members, and near names for
+   a constant, a method and a wrong case.
+6. Checked by re-running the 2026-12-11 MVP task and two earlier pilot tasks (see the review).
+
+**Dependencies / gates:** none; independent of 5.9 (which shortens IDs and symbols).
+
+**Coverage:** FR-25; AD-11/24 as applicable.
+
+## Epic 6: Shared Validation and Index Lifecycle
 
 Minimum validation/atomic activation/conformance precedes proof; rollback/backup completion remains release work. Shared BuildValidator on every load path.
 
@@ -363,7 +392,30 @@ Minimum validation/atomic activation/conformance precedes proof; rollback/backup
 
 Complete six-tool guidance and typed citations before outcome evaluation, including external compile/test/repair.
 
-### Epic 8: Air-Gap Packaging & Release
+#### Story 7.3: Check the finished code and look up area rules
+
+Added 2026-12-11 from the MVP check. [Causes and review](mvp-check-2026-12-11-fixes.md)
+
+The agent checked a list of names made before writing, so a name added while writing was never
+checked and broke the compile. It also searched only for how to call each API, never for how to work
+in an area correctly, and broke the model locking rule although the server returns it when asked.
+
+**Acceptance criteria:**
+
+1. Skill step 5 says to take the names to check from the finished files after the last edit
+   (imports and the Luciad members they use), not from a list made before writing.
+2. A new step before writing code: for each SDK area the code changes (models, threads, layers and
+   views, controllers, add-on lifecycle, workspaces and similar), search how to do it correctly, and
+   follow the rules returned. Phrased by area, with no rule for a single case.
+3. Text change only; the skill stays within its current length budget.
+4. Checked by re-running the 2026-12-11 MVP task and two earlier pilot tasks: count unchecked names,
+   guessed names and rule violations, not only compile success.
+
+**Dependencies / gates:** run the check after 5.10 so the skill also mentions the member list once.
+
+**Coverage:** FR-30/50; AD-35/36.
+
+## Epic 8: Air-Gap Packaging & Release
 
 Retain shared trusted internal host, zero egress and hygiene; manifest-complete lexical release assets. 8.4 superseded by 9.3. All NFR/legal/release sign-offs remain.
 
@@ -1100,6 +1152,35 @@ bytes are reported on the same queries, and the 20 search tasks give the same hi
 
 **Coverage:** FR-25/47; AD-11/24/32/33/35 as applicable.
 
+### Story 5.10: Type members and near names
+
+Added 2026-12-11 from the MVP check. [Causes and review](mvp-check-2026-12-11-fixes.md)
+
+An agent could not find `TLcdCoverageAltitudeMode.ABOVE_GROUND_LEVEL`: `get_record` on a type returns
+no members and no tool lists them, and `check_symbols` gives no near names for an unknown member. It
+guessed five names and settled for the wrong constant.
+
+**Acceptance criteria:**
+
+1. `get_record` on a type's API record adds the members the type declares (fields and constants,
+   constructors, methods): name, signature and record ID, in source order, at most 200 with a
+   truncation flag. Inherited members are not listed (`check_symbols` already resolves them).
+2. When `check_symbols` finds the owner type but not the member, `candidateRecordIds` and the reason
+   hold up to 5 members of the type and its supertypes with the closest names: most shared name
+   parts first (split at `_` and camel case), then edit distance. The verdict stays
+   `UNKNOWN_IN_SCOPE`. Inputs that resolve today give the same verdicts as before.
+3. Both are built from member records and owner links the index already has. No rule names a
+   type, topic or query. No reingestion.
+4. Additive fields in `read-tools/4`, the same way earlier `check_symbols` fields were added; schemas,
+   CHANGELOG and the skill (one line each for the member list and near names) are updated.
+5. Tests on a constants class, an interface, a class with more than 200 members, and near names for
+   a constant, a method and a wrong case.
+6. Checked by re-running the 2026-12-11 MVP task and two earlier pilot tasks (see the review).
+
+**Dependencies / gates:** none; independent of 5.9 (which shortens IDs and symbols).
+
+**Coverage:** FR-25; AD-11/24 as applicable.
+
 ## Epic 6: Shared Validation and Index Lifecycle
 
 ### Story 6.1: Immutable builds with shared validation and atomic activation
@@ -1199,6 +1280,29 @@ Validate SDK scope, record type, stable record ID and truthful typed source loca
 **Coverage:** FR-31/47; AD-15/24/35.
 
 **Approved contextual-ingestion amendment (2026-11-02):** Include bounded multi-source evidence for explanations and preserve source locators, scope and derived provenance.
+
+### Story 7.3: Check the finished code and look up area rules
+
+Added 2026-12-11 from the MVP check. [Causes and review](mvp-check-2026-12-11-fixes.md)
+
+The agent checked a list of names made before writing, so a name added while writing was never
+checked and broke the compile. It also searched only for how to call each API, never for how to work
+in an area correctly, and broke the model locking rule although the server returns it when asked.
+
+**Acceptance criteria:**
+
+1. Skill step 5 says to take the names to check from the finished files after the last edit
+   (imports and the Luciad members they use), not from a list made before writing.
+2. A new step before writing code: for each SDK area the code changes (models, threads, layers and
+   views, controllers, add-on lifecycle, workspaces and similar), search how to do it correctly, and
+   follow the rules returned. Phrased by area, with no rule for a single case.
+3. Text change only; the skill stays within its current length budget.
+4. Checked by re-running the 2026-12-11 MVP task and two earlier pilot tasks: count unchecked names,
+   guessed names and rule violations, not only compile success.
+
+**Dependencies / gates:** run the check after 5.10 so the skill also mentions the member list once.
+
+**Coverage:** FR-30/50; AD-35/36.
 
 ## Epic 8: Air-Gap Packaging & Release
 
