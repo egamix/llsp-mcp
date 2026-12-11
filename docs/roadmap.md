@@ -257,7 +257,7 @@ deployment is OpenShift, probably with a GPU.
 [Server check](../_bmad-output/implementation-artifacts/verification/4-8-reranker.md) · [Trial](../_bmad-output/implementation-artifacts/verification/reranker-trial.md) · [Spec](../_bmad-output/implementation-artifacts/spec-4-8-rerank-hybrid-hits.md)
 [Topic match check](../_bmad-output/implementation-artifacts/verification/3-9-idea-pilot.md#topic-match-for-explanations-2026-12-10) · [Results](../_bmad-output/implementation-artifacts/verification/4-3-search-comparison.md) · [Setup](server-guide.md#hybrid-search) [Spec](../_bmad-output/implementation-artifacts/spec-4-3-hybrid-search.md)
 
-**GPU reranking (branch `feature/gpu-rerank`, not merged).** `rerankDevice: gpu` runs the reranker on a CUDA GPU.
+**GPU reranking (merged 2026-12-11).** `rerankDevice: gpu` runs the reranker on a CUDA GPU.
 It needs the server built with `-PonnxGpu=true`; the CPU build stays the default. If CUDA cannot load, the server
 follows the missing-model rule and never falls back to the CPU on its own. In a container on the laptop's RTX 3080 Ti
 (fp32/256, build b-9ad17ae0) it gave the same top 10 as the CPU for all 36 queries. It added 0.09 s per query
