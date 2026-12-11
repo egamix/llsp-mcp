@@ -328,6 +328,11 @@ guarantees (7.2), packaging (8.1–8.3, 9.3) and team workflows and practices (3
   7.3). Search tuning was ruled out as fitting to this case. Comparison against plain file reading
   is still to run. [Causes and review](../_bmad-output/planning-artifacts/mvp-check-2026-12-11-fixes.md)
 
+- **Contract versions (owner, 2026-12-11).** New fields may be added inside the current contract
+  version (`read-tools/4`); clients ignore fields they do not know. Removing, renaming or changing
+  the meaning of a field needs a new version (`read-tools/5`, as planned for 5.9). 5.10 is additive
+  and stays in `/4`.
+
 ## Open decisions (the B items)
 
 - **B1** Which hardware and corpus performance is measured on.
