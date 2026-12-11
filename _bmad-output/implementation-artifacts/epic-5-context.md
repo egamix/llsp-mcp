@@ -4,53 +4,50 @@
 
 ## Goal
 
-Expose authoritative, cited Luciad SDK knowledge and honest symbol verdicts to coding agents through exactly six read-only MCP tools, served from validated immutable builds through shared retrieval services, so agents get useful context without guessing APIs. A Javadoc vertical slice (the Javadoc parts of 5.1/5.3/5.5/5.6/5.8 plus 5.7) is already built and accepted as the delivery method; the remaining work finishes the six-tool surface (5.2, 5.4, and the rest of 5.1/5.3/5.6/5.7) so every supported record kind is served, before Java examples (3.1/3.2) and the serving image (8.1).
+Give coding agents cited Luciad SDK knowledge and honest symbol verdicts through exactly six read-only MCP tools (`search_knowledge`, `resolve_symbol`, `get_record`, `get_relationships`, `check_symbols`, `index_status`), served from a validated immutable build through shared retrieval services, so agents stop guessing APIs. The six tools, transport, envelope, validated serving and agent guidance are done (5.1-5.8). Two Work Items remain open, both from measured problems on the live server: 5.9 makes responses smaller in a new contract version, and 5.10 closes the gaps behind the 2026-12-11 MVP check mistakes. In that check, an agent could not list a type's constants, got no near names for a wrong member name, and never saw the Javadoc locking rules of the APIs it used.
 
 ## Stories
 
-- Story 5.1: Knowledge search and symbol resolution
-- Story 5.2: Bounded typed relationship tool
-- Story 5.3: Bounded record fetch across supported content
+- Story 5.1: Knowledge search and symbol resolution (done)
+- Story 5.2: Bounded typed relationship tool (done)
+- Story 5.3: Bounded record fetch across supported content (done)
 - Story 5.3b: Guide tools (deferred)
 - Story 5.3c: Training tools (retired)
-- Story 5.3d: Concept/technique search tool (deferred)
-- Story 5.4: Symbol validation and index status
-- Story 5.5: Streamable HTTP transport
-- Story 5.6: Serve validated immutable build handles
-- Story 5.7: Shared six-tool result and error envelope
-- Story 5.8: Draft six-tool agent guidance
+- Story 5.3d: Concept/technique search tool (folded into 3.6)
+- Story 5.4: Symbol validation and index status (done)
+- Story 5.5: Streamable HTTP transport (done)
+- Story 5.6: Serve validated immutable build handles (done)
+- Story 5.7: Shared six-tool result and error envelope (done)
+- Story 5.8: Draft six-tool agent guidance (done)
+- Story 5.9: Compact tool responses (read-tools/5) (backlog)
+- Story 5.10: Type members, near names and usage rules (backlog, current)
 
 ## Requirements & Constraints
 
-- Expose only `search_knowledge`, `resolve_symbol`, `get_record`, `get_relationships`, `check_symbols`, `index_status`. No placeholder or alias tools: guide aliases and concept/technique search stay deferred; training tools are retired. Guides, examples, workflows and other symbol-less approved content are served through the common search/fetch/relationship tools.
-- Search: scoped filters, deterministic filter-only browse, stable IDs and available sections for follow-up fetch. Resolve and batch check return exact / ambiguous-with-candidates / unknown for the bound SDK/build; never report unknown or ambiguous as valid, never silently pick an overload.
-- Fetch: bounded ID batches and optional sections, per-ID not-found/oversize outcomes; a method-sized example hit can reach its full parent source via sections/continuation within the response cap. Only eligible records from the pinned active build. Stored content (code, notes, citations) stays servable after the original input files are removed; serving never reparses HTML.
-- Relationships: typed/family/direction/depth and implementation/subclass filters within finite cycle-safe budgets; typed evidence and citations; distinguish SDK links from curated dependencies; never claim exhaustiveness beyond evidence or budget.
-- Status: active SDK/build/schema/fingerprint versions, counts/coverage, skips/errors, ingestion time, retrieval mode, capabilities. No-model lexical operation reports healthy. Neither checking nor status compiles code.
-- Citations: every primary content result carries stable record ID, record type, source identity, actual SDK/build scope and a truthful typed locator (HTML page/anchor, source range, document/section, or page/slide range for converted documents). Canonical symbol only when resolved; missing anchors stay absent, never fabricated. Verdict/status results are never dropped for lacking content citations.
-- Converted PDF/PPTX content is stored as `Guide` records with a source kind (`guide`, `pdf`, `slide-deck`) that is shown in results and usable as a search filter.
-- Shared envelope on all six: stable error codes, IDs/kinds, proof/ambiguity, matchedBy, governance/applicability, SDK/build, exact/lower-bound/unknown count relation, empty reason, truncation, continuation. Default page 10, hard cap 50, serialized response ≤1 MiB; finite input/query/batch/candidate/traversal/trace/time budgets apply to intermediate work, not just output. Oversized content uses sections/continuation or an explicit size error.
-- Agent input schemas accept no credentials, host paths, endpoints, model/device settings or activation controls. Zero external egress; never compile or execute code.
-- Each increment must run end to end against a real import; no standalone verification-only stories.
-- Performance targets (not yet signed off; need reference hardware/corpus): exact lookup p95 ≤250 ms, warm lexical search p95 ≤2 s, ≥4 concurrent requests with bounded queues, startup ≤30 s, serving RSS ≤8 GiB.
+- Exactly six tools. No seventh tool, no alias tools. A technique-tag filter on `search_knowledge` replaces the parked concept tool; a server-side "check this source file" tool is deliberately not planned.
+- Content tools (`search_knowledge`, `get_record`, `get_relationships`) require typed citations: stable record ID, record type, source identity, actual SDK/build, a truthful locator. Never fabricate anchors. Verdict/status tools (`resolve_symbol`, `check_symbols`, `index_status`) return verdicts even without content citations.
+- Unknown or ambiguous names never become valid. A near-name suggestion keeps the verdict `UNKNOWN_IN_SCOPE`; names that resolve today keep the same verdicts.
+- Bounds on every tool: default page 10, cap 50, serialized response at most 1 MiB, finite work/time/batch budgets applied before building large intermediate sets. When a list is cut, say so with a truncation flag or reason.
+- Fixes must be general. Build new output only from data the index already holds (member records, owner links, Javadoc text); no rule may name a type, topic or query, and no reingestion. Search boosts, synonyms or ranking tweaks aimed at one failed task are ruled out.
+- Usage rules come from the API's own Javadoc and its declaring type's class description. Linked explanations are too broad for this (median 5 per name, up to 109). Measured cost: about 50 sentences for a 550-line task, about half real rules; dropping parameter-value notes and marking implementer-only sentences removes most of the noise.
+- Verify on real tasks: re-run the 2026-12-11 MVP task and two coding tasks on other SDK areas. Count unchecked names, guessed names and rule violations, not only compile success. A fix that only helps one task does not count.
+- Agent input schemas take no credentials, host paths, endpoints or model settings. No external network access; the server never compiles or runs code.
 
 ## Technical Decisions
 
-- Contracts identity/1, schema/3 and read-tools/2 are ratified; the dependent-story gate is open. Breaking schema/format changes need a version bump/changelog or a reviewed exemption.
-- Shared query/proof/validation services behind domain ports; CLI diagnostics and MCP produce equivalent logical results for the same build/query/scope. Embedded SQLite is the authoritative content store; Lucene BM25 is a projection. CLI/bootstrap wires adapters.
-- Transport: Streamable HTTP at `/mcp`, optional stdio, on a shared trusted internal host. Logs redact source bodies by default.
-- Source/build selection: pick one configured usable source deterministically within budget, respecting explicit source/build filters, and pin that immutable build for the whole request. Optional target SDK is guidance context only, never an implicit filter; a target/source mismatch alone never yields UNKNOWN_SDK, INAPPLICABLE, automatic UNVERIFIED warnings or negative existence claims. Only concrete cited target-relevant change evidence supports a specific notice.
-- Ordering: exact-proof tier first, then declared score, then stable record ID ascending; browse orders by stable ID; join/dedupe by stable record ID. Cursors bind build/source, query, target context, filters and budgets; stale cursors are rejected or explicitly restarted, never mixed.
-- Serving lifecycle: one shared BuildValidator on startup/reload; validate a new handle before publishing; invalid replacement keeps the current valid build serving, invalid cold start fails clearly. CLI alone mutates the active pointer.
+- Contract versions: new fields may be added inside the current `read-tools/4`; clients ignore unknown fields. Removing, renaming or changing a field's meaning needs a new version. 5.10 is additive and stays in `read-tools/4`. 5.9 is `read-tools/5`, and `read-tools/2` to `/4` must stay byte-for-byte unchanged. Every contract change updates the JSON schemas, `docs/contracts/CHANGELOG.md`, the `luciad-sdk` plugin skill and the schema tests.
+- `check_symbols` already follows Java lookup (superclass chain first, then interfaces, nearest first, up to 64 supertypes), resolves inherited and JDK members, lists overloads in `candidateRecordIds` and the reason for wrong parameter types, and computes extra fields (`modifiers`, `toImplement`) from the remaining request budget. Near names and usage rules follow the same pattern.
+- Shared query/proof services behind domain ports; CLI and MCP give equivalent results for the same build, query and scope. Embedded SQLite is the content store; Lucene is a projection. Search under `read-tools/4` is hybrid when the build has usable vectors, with exact symbol matches ranked first.
+- Each request pins one immutable build. An optional target SDK is context only, never a filter, and a mismatch never produces automatic warnings or absence claims.
+- Ordering: exact proof first, then score, then record ID ascending. Cursors bind build, query, filters and budgets; stale cursors are rejected or restarted, never mixed.
+- Serving: Streamable HTTP at `/mcp`, optional stdio.
 
 ## UX & Interaction Patterns
 
-Agent-facing only, no human UI. Progressive disclosure: search returns IDs/sections → bounded fetch and relationship context → batch symbol check. Guidance (5.8, completed by 7.1) uses only the six real tool names and the flow retrieve → resolve → fetch → generate → batch-check → external compile/test → repair, reporting unresolved/untested status honestly. The service proves source evidence and catalog membership, not compilation or runtime behavior.
+Agents only, no human UI. Flow: search returns IDs and sections, then bounded fetch and relationships, then batch `check_symbols`, then external compile/test and repair. The skill gets one line each for the member list, near names and usage rules. The matching skill change (check names in the finished code, look up the rules of each SDK area touched) is Work Item 7.3, not part of this epic.
 
 ## Cross-Story Dependencies
 
-- 5.7 envelope applies before individual handlers are accepted. 5.1 consumes exact/lexical retrieval (4.1/4.2/4.6); 5.2 consumes bounded traversal (2.7); 5.3 consumes canonical record ports and the stored Javadoc content/fidelity work (2.9–2.11); synthetic eligible records may precede each corpus producer.
-- 5.6 requires the shared validator and minimum 6.1/6.2/6.5; fixture handlers or a fixed-pointer bypass do not count as lifecycle proof.
-- Full supported-content acceptance needs later producers: examples (3.1/3.2), guides/recipes/practices (3.3–3.6), converted PDF/PPTX guides (Epic 9).
-- 5.8 feeds 7.1; citation enforcement continues in 7.2; controlled outcome evaluation is Epic 10 (10.1 precedes any further ranking/tuning work).
-- App-managed retention of source documentation with clickable original-page citations is deferred. Before refining 5.5/5.6/5.7, read the retained-source entry in `deferred-work.md` and assess ingestion/build dependencies; it needs its own story and adds no current acceptance criteria.
+- 5.10 has no gate and does not depend on 5.9. 5.9 later shortens the IDs and symbols that 5.10 returns, under `read-tools/5`.
+- 5.10 usage rules also list approved practices linked to the API once 3.6 (reactivated, folded with technique tags) produces them, within the same cap of 8 per name.
+- 7.3 (skill) is the other half of the MVP check fixes; both are verified by the same re-runs. Those re-runs also run plain file reading and a Grounded Docs arm over the same inputs.
