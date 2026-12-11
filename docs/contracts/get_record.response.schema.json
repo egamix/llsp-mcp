@@ -278,7 +278,53 @@
                       },
                       "status": {
                         "const": "FOUND"
+                      },
+                      "members": {
+                        "description": "read-tools/4: on the first page of a type's API record, its declared members (inherited ones are not listed), grouped by kind (fields and constants, constructors, methods) and alphabetical within each group, at most 200. signature is the member part of the canonical key, as check_symbols accepts it after Type#. Absent on other records and continuation pages.",
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "enum": [
+                                "FIELD",
+                                "ENUM_CONSTANT",
+                                "CONSTRUCTOR",
+                                "METHOD"
+                              ]
+                            },
+                            "signature": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2048
+                            },
+                            "recordId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2048
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "signature",
+                            "recordId"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "maxItems": 200
+                      },
+                      "membersTruncated": {
+                        "description": "read-tools/4: true when the type has more declared members than members lists, or the request work or response size budget cut the list.",
+                        "type": "boolean"
                       }
+                    },
+                    "dependentRequired": {
+                      "members": [
+                        "membersTruncated"
+                      ],
+                      "membersTruncated": [
+                        "members"
+                      ]
                     },
                     "required": [
                       "record",

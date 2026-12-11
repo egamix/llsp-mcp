@@ -1,5 +1,15 @@
 # Contract changes
 
+## 2026-12-12 — Type members, near names and usage rules (Work Item 5.10)
+
+Under `read-tools/4`, a `FOUND` entry of `get_record` for a type's API record, on its first page, adds `members` and `membersTruncated`. `members` lists the type's declared members (inherited ones are not listed), each `{kind, signature, recordId}` with `kind` one of `FIELD`, `ENUM_CONSTANT`, `CONSTRUCTOR`, `METHOD` and `signature` the member part of the canonical key; fields and constants come first, then constructors, then methods, alphabetical within each group, at most 200. `membersTruncated` is true when the type has more, or when the work or response budget cut the list. Other records and continuation pages omit both fields.
+
+`check_symbols` verdicts add `usageRules`: for an `EXACT` name with a selected record, the rule sentences (modal wording such as must, never, only be called, write lock) of its own Javadoc and then of its declaring type's class description, each `{text, recordId, forImplementers}`, at most 8 per name. Description prose and notes are read; parameter, return and throws tags and sentences about parameter values (null, ranges) are not. `forImplementers` marks sentences that apply only when implementing or overriding the API. A sentence already returned for an earlier name in the same response is not repeated. Rules are computed last, from the budget left; names it does not reach keep `usageRules: null` and their reason says so. `usageRules` is null for other verdicts.
+
+An `UNKNOWN_IN_SCOPE` member of a type that resolves exactly, with no JDK, overload or sample advice, now gets near names: up to 5 members of the type and its supertypes with the most shared name parts (split at `_` and camel case), then the smallest case-insensitive edit distance. Their records are in `candidateRecordIds` and the reason lists them. The verdict stays `UNKNOWN_IN_SCOPE`; an owner that does not resolve exactly gets none.
+
+All fields are built from the member records, supertype links and Javadoc text the build already holds. `read-tools/2` and `read-tools/3` results are unchanged; no reingestion is needed.
+
 ## 2026-12-10 — Idea hierarchy (Work Item 3.14)
 
 The `CONTEXTUAL` family adds `IDEA_NARROWER`, from a topic to an idea or narrower topic directly under it, and `IDEA_RELATED`, from an idea or topic to another one; its stored evidence is the relation kind (`REQUIRES`, `USED_WITH` or `ALTERNATIVE_TO`) and the relation claim that states it. The tools do not return edge evidence, so the relation claim's own record has `IDEA_RELATED` links to both ends: `IN` from an idea finds it. Topics and relations are approved explanation records like ideas, so search covers every level. `get_relationships` accepts up to eight contextual types. `idea-groups/1` gains optional `topics` (`claim`, `children`) and `relations` (`claim`, `from`, `to`, `kind`); a file without them keeps its bytes and digest. Every claim they name must be in the approved batch, and topics may not form a cycle.

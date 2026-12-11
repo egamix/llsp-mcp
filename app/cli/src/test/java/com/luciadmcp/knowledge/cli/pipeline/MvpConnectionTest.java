@@ -34,12 +34,40 @@ class MvpConnectionTest {
         +"<div class=\"type-signature\">public class Act extends <a href=\"https://docs.oracle.com/en/java/javase/21/docs/api/java.desktop/javax/swing/AbstractAction.html\" class=\"external-link\">AbstractAction</a></div>"
         +"<div class=\"block\"><p>An action.</p></div></section><section class=\"method-details\"><section class=\"detail\" id=\"actionPerformed(java.awt.event.ActionEvent)\"><h3>actionPerformed</h3>"
         +"<div class=\"member-signature\">public final void actionPerformed(ActionEvent e)</div><div class=\"block\"><p>Acts.</p></div></section></section></body></html>";
+    /** A class of constants, as the SDK writes them (static final fields, not an enum). */
+    static final String MODE="<html><body class=\"class-declaration-page\"><h1 class=\"title\">Class Mode</h1><section class=\"class-description\" id=\"type-doc\">"
+        +"<div class=\"type-signature\">public final class Mode</div><div class=\"block\"><p>Altitude modes.</p></div></section>"
+        +"<section class=\"field-details\" id=\"field-detail\">"+field("Mode","ABOVE_GROUND_LEVEL")+field("Mode","ABOVE_ELLIPSOID")+field("Mode","ABOVE_OBJECT")+"</section>"
+        +"<section class=\"method-details\"><section class=\"detail\" id=\"isAbove()\"><h3>isAbove</h3><div class=\"member-signature\">public boolean isAbove()</div>"
+        +"<div class=\"block\"><p>Whether above.</p></div></section></section></body></html>";
+    /** An interface whose class description, member text and implementer notes state rules. */
+    static final String STORE="<html><body class=\"class-declaration-page\"><h1 class=\"title\">Interface Store</h1><section class=\"class-description\" id=\"type-doc\">"
+        +"<div class=\"type-signature\">public interface Store</div><div class=\"block\"><p>A store of items. When you change a store, you must take a write lock. "
+        +"Implementations must keep insertion order.</p></div></section>"
+        +"<section class=\"method-details\"><section class=\"detail\" id=\"addItem(java.lang.Object,int)\"><h3>addItem</h3>"
+        +"<div class=\"member-signature\">void addItem(Object aItem, int aMode)</div><div class=\"block\"><p>Adds an item. This method must only be called from the event dispatch thread. "
+        +"aItem must not be null. aMode must be between 0 and 2.</p></div>"
+        +"<dl class=\"notes\"><dt>Implementation Requirements:</dt><dd>The default must copy the item.</dd><dt>Parameters:</dt><dd><code>aItem</code> - the item; it must be bounded</dd></dl></section></section></body></html>";
+    static String field(String owner,String name) {
+        return "<section class=\"detail\" id=\""+name+"\"><h3>"+name+"</h3><div class=\"member-signature\">public static final <a href=\""+owner+".html\">"+owner+"</a> "+name+"</div>"
+            +"<div class=\"block\"><p>Mode "+name+".</p></div></section>";
+    }
+    /** A type with more declared members than one get_record lists. */
+    static String big() {
+        var fields=new StringBuilder();for(int i=0;i<205;i++)fields.append(field("Big",String.format("F%03d",i)));
+        return "<html><body class=\"class-declaration-page\"><h1 class=\"title\">Class Big</h1><section class=\"class-description\" id=\"type-doc\">"
+            +"<div class=\"type-signature\">public class Big</div><div class=\"block\"><p>Many constants.</p></div></section>"
+            +"<section class=\"field-details\" id=\"field-detail\">"+fields+"</section></body></html>";
+    }
     PipelineResult ingest(Path root) throws Exception {
         var args=StructuredDocumentationRoundtripTest.args(root);
         StructuredDocumentationRoundtripTest.copy(StructuredDocumentationRoundtripTest.fixtures().resolve("modern"),args.javadoc());
         Files.writeString(args.javadoc().resolve("p/U.html"),SUBTYPE);
         Files.writeString(args.javadoc().resolve("p/Face.html"),FACE);
         Files.writeString(args.javadoc().resolve("p/Act.html"),ACT);
+        Files.writeString(args.javadoc().resolve("p/Mode.html"),MODE);
+        Files.writeString(args.javadoc().resolve("p/Store.html"),STORE);
+        Files.writeString(args.javadoc().resolve("p/Big.html"),big());
         Files.createDirectories(args.samples().resolve("demo"));
         Files.writeString(args.samples().resolve("demo/Spinner.java"),"package demo;\nimport p.T;\n/** Spins a widget. */\npublic class Spinner {\n  void spinWidget(T t) {\n    t.run();\n    t.run();\n  }\n}\n");
         // This clean protocol specimen has no empty link target; separate test covers the stored/wire gap.
@@ -246,6 +274,73 @@ class MvpConnectionTest {
             var older=request("symbols",List.of("p.U#make","p.U#hashCode()"));older.put("contractVersion","read-tools/3");
             var old=(List<Map<String,Object>>)((Map<?,?>)tools.call("check_symbols",older).get("data")).get("verdicts");
             assertEquals(List.of("INCOMPLETE_EVIDENCE","UNKNOWN_IN_SCOPE"),old.stream().map(x->x.get("proof")).toList());
+        }
+    }
+
+    /** Work Item 5.10: get_record lists a type's members; check_symbols suggests near names and returns usage rules. */
+    @Test void membersNearNamesAndUsageRules() throws Exception {
+        var result=ingest(temp.resolve("input"));var context=result.buildContext();byte[] key=new byte[32];
+        try(var source=new com.luciadmcp.knowledge.catalog.sqlite.SqliteSymbolSource(context.catalogDbPath());
+            var index=new com.luciadmcp.knowledge.search.lucene.LuceneLexicalIndex(context.lexicalIndexPath(),com.luciadmcp.knowledge.domain.LexicalIndex.Binding.of(source));
+            var graph=new com.luciadmcp.knowledge.catalog.sqlite.SqliteRelationshipStore(context.catalogDbPath(),result.manifest().buildId(),new com.luciadmcp.knowledge.domain.RelationshipScope("1"),key)) {
+            var tools=new ReadTools(source,source,index,graph,null,key,false,"Synthetic member specimen");
+            java.util.function.Function<String,String> id=symbol->source.canonical(symbol).orElseThrow(()->new AssertionError(symbol)).recordId();
+
+            // Member list: constants class, interface, a type with more than 200 members; not on member records or older versions.
+            var fetch=request("recordIds",List.of(id.apply("p.Mode"),id.apply("p.Store"),id.apply("p.Big"),id.apply("p.Store#addItem(Object,int)")));fetch.put("contractVersion","read-tools/4");
+            var fetched=tools.call("get_record",fetch);
+            assertNull(fetched.get("error"),fetched.toString());Wire.validate("get_record.response",fetched);
+            var records=(List<Map<String,Object>>)((Map<?,?>)fetched.get("data")).get("records");
+            var mode=(List<Map<String,Object>>)records.get(0).get("members");
+            assertEquals(List.of("ABOVE_ELLIPSOID","ABOVE_GROUND_LEVEL","ABOVE_OBJECT","isAbove()"),mode.stream().map(m->m.get("signature")).toList(),mode.toString());
+            assertEquals(List.of("FIELD","FIELD","FIELD","METHOD"),mode.stream().map(m->m.get("kind")).toList());
+            assertEquals(id.apply("p.Mode#ABOVE_GROUND_LEVEL"),mode.get(1).get("recordId"));assertEquals(false,records.get(0).get("membersTruncated"));
+            assertEquals(List.of("addItem(Object,int)"),((List<Map<String,Object>>)records.get(1).get("members")).stream().map(m->m.get("signature")).toList());
+            var big=(List<Map<String,Object>>)records.get(2).get("members");
+            assertEquals(200,big.size());assertEquals("F000",big.getFirst().get("signature"));assertEquals(true,records.get(2).get("membersTruncated"));
+            assertFalse(records.get(3).containsKey("members"),records.get(3).toString());
+            var older=request("recordIds",List.of(id.apply("p.Mode")));older.put("contractVersion","read-tools/3");
+            var old=tools.call("get_record",older);assertNull(old.get("error"),old.toString());
+            assertFalse(((List<Map<String,Object>>)((Map<?,?>)old.get("data")).get("records")).getFirst().containsKey("members"));
+
+            // Near names: the verdict stays unknown, candidates hold the closest members; an unknown owner gets none.
+            var check=request("symbols",List.of("p.Mode#ABOVE_GROUND","p.Mode#abovegroundlevel","p.Mode#isBelow()","q.Nope#ABOVE_GROUND","p.U#make(int)"));check.put("contractVersion","read-tools/4");
+            var checked=tools.call("check_symbols",check);
+            assertNull(checked.get("error"),checked.toString());Wire.validate("check_symbols.response",checked);
+            var v=(List<Map<String,Object>>)((Map<?,?>)checked.get("data")).get("verdicts");
+            for(var verdict:v)assertEquals("UNKNOWN_IN_SCOPE",verdict.get("proof"),verdict.toString());
+            assertEquals(id.apply("p.Mode#ABOVE_GROUND_LEVEL"),((List<?>)v.get(0).get("candidateRecordIds")).getFirst(),v.get(0).toString());
+            assertTrue(((String)v.get(0).get("reason")).contains("near names: Mode#ABOVE_GROUND_LEVEL"),v.get(0).toString());
+            assertTrue(((List<?>)v.get(0).get("candidateRecordIds")).size()<=5);
+            assertEquals(id.apply("p.Mode#ABOVE_GROUND_LEVEL"),((List<?>)v.get(1).get("candidateRecordIds")).getFirst(),v.get(1).toString());
+            assertEquals(id.apply("p.Mode#isAbove()"),((List<?>)v.get(2).get("candidateRecordIds")).getFirst(),v.get(2).toString());
+            assertEquals(List.of(),v.get(3).get("candidateRecordIds"));assertTrue(((String)v.get(3).get("reason")).startsWith("No symbol with this name"));
+            assertTrue(((String)v.get(4).get("reason")).contains("U#make()"),"overload advice keeps priority: "+v.get(4));
+            for(var verdict:v)assertNull(verdict.get("usageRules"));
+
+            // Usage rules: the member's own sentences, then its type's; parameter-value notes dropped; each sentence once per response.
+            var rules=request("symbols",List.of("p.Store#addItem(Object,int)","p.Store","p.Mode#ABOVE_GROUND_LEVEL"));rules.put("contractVersion","read-tools/4");
+            var ruled=tools.call("check_symbols",rules);
+            assertNull(ruled.get("error"),ruled.toString());Wire.validate("check_symbols.response",ruled);
+            var r=(List<Map<String,Object>>)((Map<?,?>)ruled.get("data")).get("verdicts");
+            var first=(List<Map<String,Object>>)r.get(0).get("usageRules");
+            assertEquals(List.of("This method must only be called from the event dispatch thread.","The default must copy the item.",
+                "When you change a store, you must take a write lock.","Implementations must keep insertion order."),first.stream().map(x->x.get("text")).toList(),first.toString());
+            assertEquals(List.of(false,true,false,true),first.stream().map(x->x.get("forImplementers")).toList());
+            assertEquals(id.apply("p.Store#addItem(Object,int)"),first.getFirst().get("recordId"));assertEquals(id.apply("p.Store"),first.get(2).get("recordId"));
+            assertEquals(List.of(),r.get(1).get("usageRules"),"the type's sentences were already returned");
+            assertEquals(List.of(),r.get(2).get("usageRules"));
+
+            // A budget that runs out before the rules leaves them out and says so; the verdict is unchanged.
+            var one=request("symbols",List.of("p.Store#addItem(Object,int)"));one.put("contractVersion","read-tools/4");
+            int work=(Integer)((Map<?,?>)tools.call("check_symbols",one).get("trace")).get("workCharged");
+            one.put("limits",map("work",work-1));
+            var starved=tools.call("check_symbols",one);
+            assertNull(starved.get("error"),starved.toString());Wire.validate("check_symbols.response",starved);
+            var s=((List<Map<String,Object>>)((Map<?,?>)starved.get("data")).get("verdicts")).getFirst();
+            assertEquals("EXACT",s.get("proof"));assertNull(s.get("usageRules"),s.toString());
+            assertTrue(((String)s.get("reason")).endsWith("; usageRules not computed within the request budget"),s.toString());
+            assertNotNull(s.get("modifiers"));
         }
     }
 }

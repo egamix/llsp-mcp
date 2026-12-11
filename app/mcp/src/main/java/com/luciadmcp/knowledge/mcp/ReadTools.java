@@ -219,7 +219,7 @@ public final class ReadTools {
                 if(record.governance().approval()!=KnowledgeRecord.Approval.APPROVED || record.knowledgeKind()==KnowledgeRecord.KnowledgeKind.CANDIDATE_LEARNING) {
                     records.add(verdict(id,"INAPPLICABLE","Governance excludes this record"));offsets.put(id,-1);continue;
                 }
-                var sections=new ArrayList<DocumentationPayload.Section>();var positions=new ArrayList<Integer>();String hash=null;int at=offsets.get(id);boolean done=at==-1,more=false;
+                var sections=new ArrayList<DocumentationPayload.Section>();var positions=new ArrayList<Integer>();String hash=null;int at=offsets.get(id);boolean done=at==-1,more=false,first=at==0;
                 if(done) { budget.charge();hash=content.sectionPage(id,0,1).orElseThrow().documentContentHash(); }
                 else {
                     // Estimate per section (each array element is additive in both serialized copies), then confirm exactly below.
@@ -247,6 +247,8 @@ public final class ReadTools {
                     records.add(verdict(id,"PAYLOAD_TOO_LARGE",oversized?"One section exceeds response budget":"Response budget taken by earlier records"));
                     offsets.put(id,-1);truncated=true;continue;
                 }
+                // read-tools/4: a type's first page lists its declared members, in the room the sections left.
+                if(first && currentVersion(q))withMembers(found,record,used,bytes,budget);
                 offsets.put(id,more?at:-1);
                 var specimen=envelope("get_record",q,"NOT_APPLICABLE",map("records",List.of(found)));
                 try { Wire.validate("get_record.response",specimen); }
@@ -268,6 +270,28 @@ public final class ReadTools {
         return map("inputRecordId",id,"status","FOUND","record",itemWithCitations(record,"NOT_APPLICABLE","NONE",null,citations),
             "documentContentHash",hash,"pageContentHash",ContentHashes.contentHash(DocumentationPayload.canonicalFields(sections)),
             "sections",sections.stream().map(ReadTools::section).toList(),"sectionContinuation",continuation);
+    }
+    /**
+     * Adds {@code members} and {@code membersTruncated} to a FOUND type record. Best effort: the list is halved until
+     * the record fits the response budget, marked truncated when the request budget runs out, and left out when even
+     * an empty list does not fit. Other records are unchanged.
+     */
+    private void withMembers(Map<String,Object> found,KnowledgeRecord record,long used,int bytes,Budget budget) {
+        if(record.recordType()!=KnowledgeRecord.RecordType.API)return;
+        var src=timed(budget);
+        var type=src.byRecordId(record.id());
+        if(type.isEmpty() || !type.get().record().kind().equals("TYPE"))return;
+        TypeFacts.Members listed;
+        try { listed=new TypeFacts(content,src,relationships,budget::charge).members(type.get()); }
+        catch(Limit e) { if(e.code.equals("CANCELLED"))throw e;listed=new TypeFacts.Members(List.of(),true); }
+        var members=listed.members();boolean truncated=listed.truncated();
+        while(true) {
+            found.put("members",members.stream().map(m->map("kind",m.kind(),"signature",m.signature(),"recordId",m.recordId())).toList());
+            found.put("membersTruncated",truncated);
+            if(used+elementBytes(found)<=bytes)return;
+            if(members.isEmpty()) { found.remove("members");found.remove("membersTruncated");return; }
+            members=members.subList(0,members.size()/2);truncated=true;
+        }
     }
     /** The response fetch sizes against before reading anything: every record as its largest verdict, every cursor at its longest. */
     private Map<String,Object> reservation(Map<String,Object> q,List<String> ids,int work,java.util.function.Function<String,Map<String,Object>> slot) {
@@ -427,18 +451,40 @@ public final class ReadTools {
     }
     /** JDK members the type named in {@code symbol} inherits; empty when it names no SDK type or member. */
     private List<TypeFacts.JdkMember> jdkMembers(TypeFacts facts,String symbol,boolean anyParameters,Budget budget) {
+        var type=memberOwner(symbol,budget);
+        if(type.isEmpty())return List.of();
+        String member=InheritedMembers.split(symbol)[1],name=MemberFacts.name(member);
+        var lineage=new InheritedMembers(timed(budget),relationships).lineage(type.get().recordId());
+        return TypeFacts.jdkMembers(facts.jdkSupertypes(lineage),anyParameters?name:member);
+    }
+    /**
+     * The SDK type that owns the member {@code symbol} names, when the owner resolves to exactly one type and the
+     * member is not a constructor; empty otherwise.
+     */
+    private Optional<StoredCatalogRecord> memberOwner(String symbol,Budget budget) {
         var parts=InheritedMembers.split(symbol);
-        if(parts==null)return List.of();
+        if(parts==null)return Optional.empty();
         var src=timed(budget);
         var owner=new ExactSymbolResolver(src).resolve(new ExactSymbolQuery(parts[0],true,10,100,Math.max(1,budget.max-budget.used),Optional.empty(),Optional.empty(),Optional.empty()));
         budget.used+=owner.workCharged();budget.check();
-        if(owner.proof()!=ExactSymbolResult.Proof.EXACT || owner.matches().size()!=1)return List.of();
+        if(owner.proof()!=ExactSymbolResult.Proof.EXACT || owner.matches().size()!=1)return Optional.empty();
         var type=src.byRecordId(owner.matches().getFirst().recordId());
-        if(type.isEmpty() || !type.get().record().kind().equals("TYPE"))return List.of();
-        String member=parts[1],name=member.contains("(")?member.substring(0,member.indexOf('(')):member;
-        if(name.equals("<init>") || name.equals(type.get().record().simpleName()))return List.of();
-        var lineage=new InheritedMembers(src,relationships).lineage(type.get().recordId());
-        return TypeFacts.jdkMembers(facts.jdkSupertypes(lineage),anyParameters?name:member);
+        if(type.isEmpty() || !type.get().record().kind().equals("TYPE"))return Optional.empty();
+        String name=MemberFacts.name(parts[1]);
+        if(name.equals("<init>") || name.equals(type.get().record().simpleName()))return Optional.empty();
+        return type;
+    }
+    /** read-tools/4: for an unknown member of a known type, the closest member names of it and its supertypes. */
+    private String nearNames(TypeFacts reader,String symbol,Budget budget,List<String> ids) {
+        var type=memberOwner(symbol,budget);
+        if(type.isEmpty())return null;
+        var near=reader.nearNames(type.get(),InheritedMembers.split(symbol)[1]);
+        if(near.isEmpty())return null;
+        ids.addAll(near.stream().map(StoredCatalogRecord::recordId).toList());
+        return "No symbol with this name in source "+symbols.binding().sdkVersion()+"; near names: "+String.join(", ",near.stream().map(r->{
+            String key=r.record().canonicalKey(),owner=key.substring(0,key.indexOf('#'));
+            return owner.substring(owner.lastIndexOf('.')+1)+"#"+MemberFacts.memberPart(key);
+        }).toList());
     }
     /** The symbol without its parameter list: {@code Owner#name}. */
     private static String byName(String symbol) {
@@ -528,6 +574,12 @@ public final class ReadTools {
                                 advice="Not in the SDK jars: "+lookup.strip()+" is sample code ("+reader.samplePath(samples.getFirst())+"). Copy it into your project or write your own";
                             }
                         }
+                        // Near names come last: JDK, overload and sample advice keep priority. The verdict stays unknown.
+                        if(advice==null && proof.equals("UNKNOWN_IN_SCOPE")) {
+                            var near=new ArrayList<String>();
+                            advice=nearNames(reader,lookup,budget,near);
+                            if(advice!=null)candidateIds=near;
+                        }
                     }
                 } catch(Limit e) { truncated=true; }
             }
@@ -550,6 +602,7 @@ public final class ReadTools {
                 verdict.put("inheritedFrom",proof.equals("EXACT")?declaring:null);
                 verdict.put("modifiers",proof.equals("EXACT")?modifiers:null);
                 verdict.put("toImplement",proof.equals("EXACT")?toImplement:null);
+                verdict.put("usageRules",null);
                 if(selected && relationships!=null)facts.add(Map.entry(verdict,ids.getFirst()));
             }
             verdicts.add(verdict);
@@ -574,11 +627,47 @@ public final class ReadTools {
                     break;
                 }
             }
+            usageRules(facts,reader);
         }
         String proof=proofs.equals(Set.of("EXACT"))?"EXACT":proofs.contains("INCOMPLETE_EVIDENCE")?"INCOMPLETE_EVIDENCE":proofs.contains("UNKNOWN_IN_SCOPE")?"UNKNOWN_IN_SCOPE":"AMBIGUOUS";
         var r=envelope("check_symbols",q,proof,map("verdicts",verdicts));
         finish(r,verdicts.size(),"EXACT",Math.min(50000,budget.used),verdicts.size(),truncated,"",null,List.of());
         return trace(r,String.join(", ",strings(q,"symbols")));
+    }
+    /**
+     * read-tools/4: the Javadoc rule sentences of each exact name, from its own documentation and then its declaring
+     * type's class description, at most {@link MemberFacts#MAX_RULES} per name; a sentence already returned for an
+     * earlier name is not repeated. Runs last, from the budget left; names it cannot reach keep null and say so.
+     */
+    private void usageRules(List<Map.Entry<Map<String,Object>,String>> facts,TypeFacts reader) {
+        var seen=new HashSet<String>();var typeRules=new HashMap<String,List<MemberFacts.Rule>>();
+        for(int i=0;i<facts.size();i++) {
+            var verdict=facts.get(i).getKey();
+            try {
+                var record=symbols.byRecordId(facts.get(i).getValue()).orElseThrow();
+                var rules=new ArrayList<Map<String,Object>>();
+                addRules(rules,record.recordId(),reader.rulesOf(record.recordId()),seen);
+                if(!record.record().kind().equals("TYPE")) {
+                    var owner=symbols.canonical(record.record().typeFqn());
+                    if(owner.isPresent()) {
+                        String ownerId=owner.get().recordId();
+                        var found=typeRules.get(ownerId);
+                        if(found==null) { found=reader.rulesOf(ownerId);typeRules.put(ownerId,found); }
+                        addRules(rules,ownerId,found,seen);
+                    }
+                }
+                verdict.put("usageRules",rules);
+            } catch(Limit e) {
+                for(int j=i;j<facts.size();j++)facts.get(j).getKey().put("reason",cap(facts.get(j).getKey().get("reason")+"; usageRules not computed within the request budget",2048));
+                break;
+            }
+        }
+    }
+    private static void addRules(List<Map<String,Object>> out,String recordId,List<MemberFacts.Rule> rules,Set<String> seen) {
+        for(var r:rules) {
+            if(out.size()==MemberFacts.MAX_RULES)return;
+            if(seen.add(r.text()))out.add(map("text",r.text(),"recordId",recordId,"forImplementers",r.forImplementers()));
+        }
     }
     private Map<String,Object> status(Map<String,Object> q) {
         var b=content.binding();
