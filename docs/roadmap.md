@@ -268,11 +268,11 @@ of the NVIDIA Deep Learning Container License, and a way to reach a server that 
 
 **Live server is the GPU container (owner, 2026-12-11).** The server on `127.0.0.1:8766` is the Docker container
 `luciad-mcp` (image `luciad-mcp-gpu`, master's code with `bindAddress`), with GPU reranking on (fp32/256) and build
-b-832fc279. It restarts with Docker Desktop. The index is in the Docker volume `luciad-mcp-index`: publish and
+b-832fc279. It is defined in `deploy/gpu/compose.yaml` and restarts with Docker Desktop. The index is in the Docker volume `luciad-mcp-index`: publish and
 activate on the host into `build/container-index`, then run `deploy/gpu/sync-index.sh`. A bind mount of the
 index was 2.8 times slower per query (394 vs 143 ms median) and took 6 minutes to start instead of 30 s. The
 container uses Docker's default network for the published port; the server itself makes no network calls.
-Rollback: `docker stop luciad-mcp`, then `build/hybrid-runtime/serve.cmd` (b-9ad17ae0, old runtime).
+Rollback: `docker compose -f deploy/gpu/compose.yaml down`, then `build/hybrid-runtime/serve.cmd` (b-9ad17ae0, old runtime).
 
 **MVP only (owner, 2026-12-09).** The MVP is the product an agent uses: the six tools over the
 ingested sources, pictures, idea groups and approved explanations, checked by one real development

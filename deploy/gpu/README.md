@@ -37,12 +37,16 @@ moves the reranker to the CPU on its own. The startup log names the device:
 
 ## Run (Docker)
 
+The live server uses [compose.yaml](compose.yaml):
+
 ```sh
-docker run -d --name luciad-mcp --restart unless-stopped --gpus all -p 127.0.0.1:8766:8766 \
-  --read-only --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp:rw,noexec,nosuid,size=64m \
-  -v <config>/application.yaml:/config/application.yaml:ro -v <index-root>:/index:ro \
-  -v <embedding-model>:/models/embed:ro -v <rerank-model>:/models/rerank:ro luciad-mcp-gpu
+docker compose -f deploy/gpu/compose.yaml up -d      # start; also after changing the image or config
+docker compose -f deploy/gpu/compose.yaml down       # stop and remove the container
+docker logs luciad-mcp                               # startup line names the build's model hash and device
 ```
+
+It runs `luciad-mcp-gpu:live` as container `luciad-mcp` on `127.0.0.1:8766`, restarts with Docker, runs read-only
+with no added capabilities and a noexec `/tmp`. The index comes from the external volume `luciad-mcp-index`, filled by `sync-index.sh`.
 
 - All native libraries are unpacked at build time, so nothing runs from `/tmp`. ONNX Runtime still creates an
   empty folder there, so `/tmp` must be writable.
