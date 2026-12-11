@@ -296,8 +296,21 @@ guarantees (7.2), packaging (8.1–8.3, 9.3) and team workflows and practices (3
   stored knowledge in a searchable list and expandable relationship graph.
 - **Automated analysis providers.** Paid-agent execution and local LiteLLM/Ollama adapters are
   deferred. The current agent writes drafts through the 3.8 handoff.
+- **Other Java libraries (multi-SDK).** Javadoc ingestion and search are generic, and symbol keys
+  already carry the SDK (FR-7). Three places assume Luciad (found 2026-12-12):
+  1. Sample-to-API links keep only `com.luciad.` imports
+     (`app/ingest-examples/.../JavaExampleExtractor.java:47-48`); other libraries get no links.
+  2. Guide-to-API links match only the `com.luciad` package, Luciad type prefixes (`TLcd`, `ILsp`,
+     `ALcy`…) and Javadoc under `reference/LuciadLightspeed/`
+     (`app/ingest-guides/.../NameMention.java:24-28`).
+  3. Sample grouping reads the Lucy launch format (`index.xml`, `TLcyMain`, `.cfg`)
+     (`app/ingest-examples/.../SampleJavaConfigurationReferences.java:17`); other libraries are
+     probably left ungrouped.
+  1 and 2 would become build-config settings. Check by ingesting one other library (for example
+  JTS) and confirming sample and guide links. Resume only on a diagnosed need and owner approval
+  ([deferred-work log](../_bmad-output/implementation-artifacts/deferred-work.md)).
 - **Other ideas.** Broader technique tags, specialized guide/concept tools, cross-version lookup
-  and migration, a multi-SDK plugin framework, conversation mining and automatic promotion of
+  and migration, conversation mining and automatic promotion of
   learnings remain deferred. Reviewed corrections from failed coding tasks belong to 10.4.
 - **Retired training design.** The separate `Training` record type, dedicated training tools
   (5.3c) and network-enabled ingest image (8.4) were replaced by conversion into guides.
