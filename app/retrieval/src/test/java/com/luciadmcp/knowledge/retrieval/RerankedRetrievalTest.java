@@ -33,11 +33,13 @@ class RerankedRetrievalTest {
         final List<String> seen = Collections.synchronizedList(new ArrayList<>());
         RuntimeException failure;
         boolean wrongLength;
+        long sleepMillis;
         Fake(String hash) { this.hash = hash; }
         public String modelHash() { return hash; }
         public float[] score(String query, List<String> passages) {
             assertTrue(passages.size() <= CitedRetrieval.RERANK_BATCH);
             seen.addAll(passages);
+            if (sleepMillis > 0) try { Thread.sleep(sleepMillis); } catch (InterruptedException e) { throw new IllegalStateException(e); }
             if (failure != null) throw failure;
             float[] scores = new float[passages.size() + (wrongLength ? 1 : 0)];
             for (int i = 0; i < passages.size(); i++) {
@@ -241,6 +243,26 @@ class RerankedRetrievalTest {
             assertEquals(off.items(), on.items());
             assertFalse(fake.seen.isEmpty());
         }
+    }
+
+    @Test void aSlowModelStopsBeforeTheDeadlineAndTheFusedOrderIsServed() {
+        open(corpus(), Set.of());
+        var limits = new CitedRetrieval.Limits(1000, 5000, 2000, 50, 1_048_576);
+        var request = new CitedRetrieval.Request("labelling", Map.of(), Optional.empty(), Optional.empty(), Optional.empty(), limits, "", Mode.HYBRID);
+        var off = service(Optional.empty()).search(request);
+        // 30 passages make two batches. The first takes 900 ms; a second as long would end after the 1,600 ms mark
+        // (the last fifth of 2,000 ms is kept for page assembly), so it is not started.
+        var slow = new Fake("m");
+        slow.sleepMillis = 900;
+        var on = service(Optional.of(slow)).search(request);
+        assertEquals(CitedRetrieval.RERANK_BATCH, slow.seen.size(), "only the first batch was scored");
+        assertEquals(off.items(), on.items());
+        assertEquals(off.reason(), on.reason());
+        // A first batch that runs into the reserve still leaves time to assemble the page; no second batch starts.
+        var slower = new Fake("m");
+        slower.sleepMillis = 1700;
+        assertEquals(off.items(), service(Optional.of(slower)).search(request).items());
+        assertEquals(CitedRetrieval.RERANK_BATCH, slower.seen.size());
     }
 
     @Test void concurrentSearchesMatchSerialOnes() throws Exception {
