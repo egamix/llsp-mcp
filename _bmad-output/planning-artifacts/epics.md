@@ -1078,6 +1078,28 @@ Draft guidance as six contracts stabilize, link 7.1 completion and include exter
 
 **Coverage:** FR-30; AD-11/24/32/33/35 as applicable.
 
+### Story 5.9: Compact tool responses (read-tools/5)
+
+Added 2026-12-11 (owner: a schema change, done properly as its own Work Item). Measured on the live server
+(build b-832fc279, 4 hybrid searches of 10 hits, 18.2 KB per response): `recordId` takes 14.5% of the bytes
+(64 hex characters, repeated in the hit, its citations and linked records), `symbol` 5.9% (an opaque
+177-character base64 form agents cannot read), `buildId` 4.8% (repeated in every citation although the response
+header has it) and default governance fields about 6.5%. The snippet itself is 8.1%.
+
+**Acceptance criteria:**
+
+A new contract version `read-tools/5` for all six tools; `read-tools/2` to `/4` stay byte-for-byte unchanged.
+Citations leave out `recordId`, `sdkVersion` and `buildId` when they equal the hit or the response header.
+`symbol` is returned in a readable form (for example `com.luciad...TLcyPreviewAddOn#stop()`) that
+`resolve_symbol`, `check_symbols` and `get_record` accept, and the opaque form stays accepted. Shorter record IDs
+only if collisions are ruled out for the corpus and every tool accepts both forms. Default governance values are
+left out. JSON schemas, contract CHANGELOG, the plugin skill and the schema tests are updated. Before and after
+bytes are reported on the same queries, and the 20 search tasks give the same hits.
+
+**Dependencies / gates:** 5.7 envelope; 2.8 contract rules for a new version.
+
+**Coverage:** FR-25/47; AD-11/24/32/33/35 as applicable.
+
 ## Epic 6: Shared Validation and Index Lifecycle
 
 ### Story 6.1: Immutable builds with shared validation and atomic activation

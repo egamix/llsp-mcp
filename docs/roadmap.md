@@ -314,6 +314,11 @@ guarantees (7.2), packaging (8.1–8.3, 9.3) and team workflows and practices (3
   the package, finds inherited members and accepts `Type#<init>(...)` constructors. Sonnet runs
   that follow the skill went from 2–3 compiles to 1. [Verification](../_bmad-output/implementation-artifacts/verification/CHECK-SYMBOLS-FIXES-VERIFICATION.md)
 
+- **Response size (planned as 5.9, 2026-12-11).** About a third of a search response is IDs and repeated
+  fields: `recordId` 14.5%, the opaque `symbol` 5.9%, `buildId` repeated in every citation 4.8%, default
+  governance fields about 6.5%. The owner wants it done as a proper schema change in a new contract version,
+  `read-tools/5`, not as a quick fix. [Work Item 5.9](../_bmad-output/planning-artifacts/epics.md)
+
 ## Open decisions (the B items)
 
 - **B1** Which hardware and corpus performance is measured on.
