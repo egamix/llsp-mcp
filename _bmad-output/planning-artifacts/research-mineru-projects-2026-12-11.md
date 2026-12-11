@@ -43,13 +43,13 @@ section of the [roadmap](../../docs/roadmap.md#idea-links) (RAPTOR / GraphRAG pr
 | Search | Exact symbol first, then keyword + vector fused by RRF (k=60, window 100), graded topic boost for explanations | BM25 + vector fused by RRF (k=60), LLM query expansion (lex/vec/hyde), **cross-encoder rerank of top 40**, weighted blend that protects the top fused ranks; skips expansion when the first keyword hit clearly wins |
 | Embeddings | EmbeddingGemma (Ollama for build, in-app at query time) | embeddinggemma-300M GGUF in-process |
 | Text pieces | One passage per record section, up to 2,000 chars | About 900 tokens, 15 % overlap, cuts at headings, never inside code fences |
-| Reading one document | `get_record` with bounded sections, continuation cursor | `doc_toc`, `doc_read` by line range or heading, `doc_grep`, `doc_query`, `doc_elements` |
+| Reading one document | `get_record` with bounded sections, continuation cursor | `doc_toc`, `doc_read` by address (`line:`, `page:`, `section:`, `slide:`), `doc_grep`, `doc_query`, `doc_elements` |
 | API correctness | `resolve_symbol`, `check_symbols` against the Javadoc catalogue (matches the jars) | None |
 | Links | Typed graph: USES_TYPE, CALLS, CONSTRUCTS, DESCRIBES_SAMPLE, IDEA_* and more | Markdown links forward and back |
 | Model-written knowledge | Ideas and explanations with cited claims, grounding check, approval state, topic hierarchy | Agent writes wiki pages with `doc_write`; `wiki_lint` finds orphan pages, broken links, stale pages |
-| Pictures | Kept, described, embedded, linked to their page | Tables/figures/equations listed per document; no descriptions |
+| Pictures | Kept, described, embedded, linked to their page | Not kept. `doc_elements` returns DOCX/PPTX tables only; figures and equations are not built |
 | Citations | Source file, line, section, page or slide | Path:line, heading, docid; no page regions |
-| Evidence of quality | 20-task search comparison, idea own-question tests, pilots | None published; 29 commits, v1 April 2026 |
+| Evidence of quality | 20-task search comparison, idea own-question tests, pilots | Unit tests are broad; the search test is 6 documents and 18 queries and never measures expansion or rerank. 29 commits, v1 April 2026 |
 
 ## Worth taking
 
@@ -61,7 +61,8 @@ own-question test and the control queries, on the same build.
    tasks where neither mode finds the expected source, pictures losing to text on the same subject by a
    small margin, and the hand-tuned topic boost for explanations. Use Document-Explorer's weighted blend
    (trust the fused rank more in the top 3, the reranker more further down) so good top hits cannot be
-   pushed out. The enriched-passages trial (2026-12-08) showed that re-ranking every query can break
+   pushed out, but do not copy its numbers: in their code the top fused hit can never be moved down
+   (see the code review below). The enriched-passages trial (2026-12-08) showed that re-ranking every query can break
    control queries. Run it in the server like the query embedder (ONNX), so serving stays offline. Measure
    CPU time per query. If it does not beat the topic boost on the tests, drop it.
 2. **A lint report for the model-written knowledge (from `wiki_lint`).** One command that lists groups
@@ -105,6 +106,104 @@ own-question test and the control queries, on the same build.
 - From the [LLMQuant list](research-llmquant-mcp-patterns-2026-08-31.md): section reads (`get_record` sections),
   browse (`search_knowledge` mode BROWSE) and batch reads (`get_record` takes several record IDs) are now built.
   Cross-version lookup stays parked.
+
+## Code review: MinerU-Document-Explorer (2026-12-11)
+
+High-level review of the `main` branch source (about 45 files: `src/`, the Python extractors, the
+eval tests). The code was read, not run. Line numbers refer to that snapshot.
+
+### Overall
+
+- It is a fork of QMD (tobi/qmd). Search, storage, chunking and the model handling are QMD's code and
+  are the solid part. MinerU added the PDF/DOCX/PPTX readers, the per-document tools and the wiki tools.
+  Those additions are thinner, mostly untested against real documents, and contain most of the bugs below.
+- TypeScript on Node or Bun, one SQLite file (FTS5 + sqlite-vec), local GGUF models through
+  node-llama-cpp, Python subprocesses for Office and PDF extraction.
+
+### Search (QMD code)
+
+- Pipeline in `hybrid-search.ts:332-476`:
+  1. BM25 top 20. If the squashed top score is at least 0.85 and leads the second by 0.15, skip expansion.
+  2. Otherwise a 1.7B fine-tuned model writes `lex:` / `vec:` / `hyde:` lines, forced by a grammar.
+     Lines sharing no word with the query are dropped. The result is cached.
+  3. BM25 for the query and each `lex` line. One vector search for the query and each `vec` / `hyde` line,
+     over chunks with k = 3 × limit, keeping the best chunk per document.
+  4. RRF, k = 60. Lists from the original query weigh 2, expansions 1. Bonus +0.05 for rank 1 in any
+     list, +0.02 for ranks 2–3. Keep 40.
+  5. Rerank with Qwen3-Reranker-0.6B, one chunk per document (about 3,600 chars), no timeout.
+  6. Blend `w·(1/rank) + (1−w)·rerank`, with w = 0.75 / 0.60 / 0.40 for ranks 1–3 / 4–10 / 11+.
+- **Bug: the reranker cannot move the top fused hit down.** Rank 1 scores at least 0.75. Rank 2 scores at
+  most 0.625 and rank 11+ at most about 0.64 (`hybrid-search.ts:196-205`). Checked by hand.
+- **Rerank uses the wrong chunk.** At query time each document is re-chunked, and the chunk with the most
+  query words is sent to the reranker. The chunk the vector search matched is dropped.
+- A rerank score of exactly 0 counts as "no rerank" and gets the full rank score (`:200`).
+- `query` returns a line number relative to the chunk, not the document (`mcp/tools/core.ts:171`), so
+  `get path:line` lands on the wrong line.
+- The query embedding always uses the EmbeddingGemma prompt format. If another embedding model is
+  configured, queries are formatted wrongly (`search.ts:258`).
+- The collection and active filters run after the vector KNN, so filtered queries return fewer hits.
+- The search eval is weak: 6 documents, 18 queries, Hit@k with loose limits. Its "hybrid" is BM25 +
+  vector only. Expansion and rerank are never measured, so their benefit is unproven.
+
+### Storage and indexing
+
+- Content-addressed: `content(hash, doc)` and `documents(collection, path, hash, active)`. Vectors are keyed
+  by content hash, so unchanged documents are never embedded again. A changed document is embedded again in full.
+- **Document IDs are the first 6 hex chars of the hash** (`store.ts:1511`), looked up with `LIKE 'x%' LIMIT 1`
+  (`store.ts:2085-2090`). Collisions become likely at a few thousand documents. The page, section and slide
+  caches use the same short ID, so two copies of one file in different collections share cache rows.
+- No modification-time check: every update reads and hashes every file, and binary files are extracted
+  again before the hash comparison (`backends/indexing.ts:57-63`). With MinerU cloud set, every update
+  sends every PDF again.
+- Partial embedding failures are not retried (only chunk 0 is checked). The model cache is pruned at
+  random to 1,000 rows. Schema migrations run without a transaction.
+
+### Document readers (MinerU additions)
+
+- PDF text: providers tried in order: MinerU cloud, local MinerU VLM, PyMuPDF. **If `MINERU_API_KEY` is
+  set, cloud is added first without asking** (`doc-reading-config.ts:160-165`). "Runs 100% locally" holds
+  only for the defaults. The key is passed on the command line, so it shows in the process list.
+- PDF outline: native bookmarks, or an LLM-built outline (vendored PageIndex). The LLM path reads a
+  different key variable than the config writes, and errors are swallowed, so it likely fails silently.
+- DOCX: sections only from styles named `Heading N` (misses localized style names); O(n²) element matching.
+  PPTX: title, body and speaker notes per slide. `.doc` and `.ppt` are routed to readers that cannot open them.
+- `doc_elements`: DOCX and PPTX tables only, extracted again on every call, cell text not HTML-escaped.
+  PDF returns `NOT_CONFIGURED`.
+- Citations: `doc_query` maps a chunk's character offset to a page, section or slide by binary search over
+  cumulative offsets. Only the chunk start is used, so a chunk spanning two pages cites the first.
+- Subprocess calls use `spawn` with an argument list, so no shell injection. There is a 100 MB output cap
+  but no timeout.
+- Errors are mostly `catch { continue }`, so extraction failures are invisible.
+
+### Wiki tools (MinerU additions)
+
+- `wiki_ingest` calls no model. It returns the source text (cut to 20k chars when over 50k), its outline,
+  related wiki pages found by the source title, the category layout and suggested file names. The agent
+  writes the pages.
+- **It marks the source as ingested before any page is written** (`mcp/tools/wiki.ts:233-249`), and the tool
+  claims to be read-only. If the agent stops, the next call says `already_ingested`.
+- `doc_write` stays inside the collection folder (`index.ts:452-456`). Provenance is one row
+  (wiki page, source file): no source hash, no page or line, nothing per claim.
+- `wiki_lint` reports orphan pages, broken links, missing pages (a broken target linked from 2+ pages),
+  hub pages, and stale pages. Staleness compares file modification times, not hashes, although the source
+  hash is stored. Once the generated index exists, it links every page, so no page is ever an orphan.
+
+### What this changes for us
+
+- **Reranker (candidate 1) stays the top candidate, but their results prove nothing for it.** Their rerank is
+  unmeasured and capped so it cannot change the top hit. If we try it: rerank the passage the search
+  matched, let the reranker move rank 1, and keep only the margin rule (do not reorder when the reranker's
+  lead is small).
+- **New, small: typed sub-queries from the agent.** Their `query` tool accepts up to 10
+  `{type: lex | vec | hyde, query}` items from the caller. The coding agent already rewrites queries, so
+  `search_knowledge` could accept a keyword form and a meaning form in one call and fuse them, with no local
+  LLM. Cheaper than server-side expansion. Test on the 20 tasks.
+- **New, small: per-hit ranks in the search trace.** Our trace already reports `matchedBy`. Their `explain`
+  mode also lists each hit's rank and score in each list and its RRF contribution. Useful for diagnosing failed queries, which AGENTS.md requires before changing retrieval.
+- **Lint (candidate 2): copy the categories, not the method.** Use content hashes for staleness, and exclude
+  generated index pages when counting links.
+- **Confirms our choices:** full content hashes as IDs, build validation before activation, per-claim
+  citations with a grounding check, and the default zero-egress rule.
 
 ## Sources
 
