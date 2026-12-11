@@ -54,10 +54,11 @@ final class RuntimeCommands {
                 if(args.length!=at)throw new IllegalArgumentException("Unexpected serving arguments");
                 try(var service=new BundleRepository.Serving(repo)) {
                     var executor=Executors.newSingleThreadScheduledExecutor(r->{ var t=new Thread(r,"build-reload");t.setDaemon(true);return t; });
-                    try(var endpoint=new McpEndpoint(config.port(),config.stdio(),(tool,input)-> { try(var lease=service.lease()) { return lease.tools().call(tool,input); } })) {
+                    try(var endpoint=new McpEndpoint(config.bindAddress(),config.port(),config.stdio(),(tool,input)-> { try(var lease=service.lease()) { return lease.tools().call(tool,input); } })) {
                         var shutdown=new Thread(endpoint::close,"mcp-shutdown");Runtime.getRuntime().addShutdownHook(shutdown);
                         executor.scheduleWithFixedDelay(()-> { if(!service.reloadIfChanged())System.err.println("Build reload rejected; current validated build retained"); },2,2,TimeUnit.SECONDS);
-                        endpoint.start();System.err.println("Luciad MCP listening at http://127.0.0.1:"+config.port()+"/mcp");endpoint.join();
+                        endpoint.start();System.err.println("Luciad MCP listening at http://127.0.0.1:"+config.port()+"/mcp"
+                                +(config.bindAddress().equals("127.0.0.1")?"":" (bound to "+config.bindAddress()+")"));endpoint.join();
                         try { Runtime.getRuntime().removeShutdownHook(shutdown); }catch(IllegalStateException ignored) { }
                     }finally { executor.shutdownNow(); }
                 }
