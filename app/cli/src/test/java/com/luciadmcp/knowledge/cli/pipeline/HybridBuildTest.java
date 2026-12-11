@@ -577,6 +577,15 @@ class HybridBuildTest {
             assertFalse(hits(call(service, "search_knowledge", "query", "spins a widget")).isEmpty());
         }
         assertEquals(256, limit.get());
+        // rerankDevice: gpu with the CPU build of ONNX Runtime follows the same rule as a model that cannot load.
+        Function<Boolean, ApplicationConfig> onGpu = fallback -> new ApplicationConfig(config.indexRoot(), "synthetic", 8770, false,
+                config.embeddingModel(), fallback, Optional.of(rerank), 256, "gpu");
+        String noCuda = assertThrows(IllegalStateException.class, () -> new BundleRepository.Serving(
+                new BundleRepository(onGpu.apply(false), HybridBuildTest::queryEmbedder))).getMessage();
+        assertTrue(noCuda.startsWith("BUILD_INVALID: RERANKER_UNAVAILABLE: RERANK_DEVICE_UNAVAILABLE: this ONNX Runtime build has no CUDA provider"), noCuda);
+        try (var service = new BundleRepository.Serving(new BundleRepository(onGpu.apply(true), HybridBuildTest::queryEmbedder))) {
+            assertEquals(plain, hits(call(service, "search_knowledge", "query", "spins a widget", "pageSize", 50)));
+        }
     }
 
     @Test void damagedVectorIndexIsRejectedEvenWithFallback() throws Exception {

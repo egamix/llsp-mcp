@@ -7,8 +7,12 @@ import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
 
-/** The sole serve-time operator configuration. Unknown keys fail closed. */
-public record ApplicationConfig(Path indexRoot,String sourceDefault,int port,boolean stdio,Optional<Path> embeddingModel,boolean lexicalFallback,Optional<Path> rerankModel,int rerankMaxTokens) {
+/**
+ * The sole serve-time operator configuration. Unknown keys fail closed. {@code rerankDevice} is {@code cpu} (default) or
+ * {@code gpu}: where the cross-encoder runs.
+ */
+public record ApplicationConfig(Path indexRoot,String sourceDefault,int port,boolean stdio,Optional<Path> embeddingModel,boolean lexicalFallback,Optional<Path> rerankModel,int rerankMaxTokens,String rerankDevice) {
+    public static final Set<String> RERANK_DEVICES=Set.of("cpu","gpu");
     public ApplicationConfig(Path indexRoot,String sourceDefault,int port,boolean stdio) { this(indexRoot,sourceDefault,port,stdio,Optional.empty(),false); }
     public ApplicationConfig(Path indexRoot,String sourceDefault,int port,boolean stdio,Optional<Path> embeddingModel,boolean lexicalFallback) {
         this(indexRoot,sourceDefault,port,stdio,embeddingModel,lexicalFallback,Optional.empty());
@@ -16,9 +20,13 @@ public record ApplicationConfig(Path indexRoot,String sourceDefault,int port,boo
     public ApplicationConfig(Path indexRoot,String sourceDefault,int port,boolean stdio,Optional<Path> embeddingModel,boolean lexicalFallback,Optional<Path> rerankModel) {
         this(indexRoot,sourceDefault,port,stdio,embeddingModel,lexicalFallback,rerankModel,512);
     }
+    public ApplicationConfig(Path indexRoot,String sourceDefault,int port,boolean stdio,Optional<Path> embeddingModel,boolean lexicalFallback,Optional<Path> rerankModel,int rerankMaxTokens) {
+        this(indexRoot,sourceDefault,port,stdio,embeddingModel,lexicalFallback,rerankModel,rerankMaxTokens,"cpu");
+    }
     public ApplicationConfig {
         Objects.requireNonNull(indexRoot);
-        if(sourceDefault==null || !sourceDefault.matches("[A-Za-z0-9][A-Za-z0-9._+-]{0,127}") || port<1 || port>65535 || rerankMaxTokens<128 || rerankMaxTokens>512)
+        if(sourceDefault==null || !sourceDefault.matches("[A-Za-z0-9][A-Za-z0-9._+-]{0,127}") || port<1 || port>65535 || rerankMaxTokens<128 || rerankMaxTokens>512
+            || !RERANK_DEVICES.contains(rerankDevice))
             throw new IllegalArgumentException("INVALID_CONFIGURATION");
         indexRoot=indexRoot.toAbsolutePath().normalize();
         embeddingModel=embeddingModel.map(p->p.toAbsolutePath().normalize());
@@ -30,18 +38,19 @@ public record ApplicationConfig(Path indexRoot,String sourceDefault,int port,boo
         try(var input=Files.newInputStream(path)) {
             byte[] bytes=input.readNBytes(65537);if(bytes.length>65536)throw new IllegalArgumentException();
             Object value=new Yaml(new SafeConstructor(options)).load(new ByteArrayInputStream(bytes));
-            if(!(value instanceof Map<?,?> m) || !Set.of("indexRoot","sourceDefault","port","stdio","embeddingModel","lexicalFallback","rerankModel","rerankMaxTokens").containsAll(m.keySet())
+            if(!(value instanceof Map<?,?> m) || !Set.of("indexRoot","sourceDefault","port","stdio","embeddingModel","lexicalFallback","rerankModel","rerankMaxTokens","rerankDevice").containsAll(m.keySet())
                 || !(m.get("indexRoot") instanceof String root) || !(m.get("sourceDefault") instanceof String source))throw new IllegalArgumentException();
             Object p=m.containsKey("port")?m.get("port"):8766;
             Object s=m.containsKey("stdio")?m.get("stdio"):false;
             Object f=m.containsKey("lexicalFallback")?m.get("lexicalFallback"):false;
             Object t=m.containsKey("rerankMaxTokens")?m.get("rerankMaxTokens"):256;
-            if(!(p instanceof Integer port) || !(s instanceof Boolean stdio) || !(f instanceof Boolean fallback) || !(t instanceof Integer tokens)
+            Object d=m.containsKey("rerankDevice")?m.get("rerankDevice"):"cpu";
+            if(!(p instanceof Integer port) || !(s instanceof Boolean stdio) || !(f instanceof Boolean fallback) || !(t instanceof Integer tokens) || !(d instanceof String device)
                 || m.containsKey("embeddingModel") && !(m.get("embeddingModel") instanceof String)
                 || m.containsKey("rerankModel") && !(m.get("rerankModel") instanceof String))throw new IllegalArgumentException();
             Path base=path.toAbsolutePath().getParent();
             return new ApplicationConfig(base.resolve(root),source,port,stdio,Optional.ofNullable((String)m.get("embeddingModel")).map(base::resolve),fallback,
-                    Optional.ofNullable((String)m.get("rerankModel")).map(base::resolve),tokens);
+                    Optional.ofNullable((String)m.get("rerankModel")).map(base::resolve),tokens,device);
         } catch(Exception e) { throw new IllegalArgumentException("INVALID_CONFIGURATION: application.yaml is invalid or unavailable"); }
     }
 }
