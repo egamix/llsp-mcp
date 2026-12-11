@@ -47,7 +47,7 @@ Deliberately not planned (would be tuning to this run):
 - Putting practices into every search hit automatically. Larger responses for all queries, and 5.9 is
   making responses smaller.
 
-How to tell the fixes work without overfitting: re-run this task **and** two earlier pilot tasks that
-did not involve these classes (the label-placement task and the clustering task), and count unchecked
+How to tell the fixes work without overfitting: re-run this task **and** two coding tasks on other SDK areas that
+do not involve these classes (for example the 2026-11-06 clustering comparison task), and count unchecked
 names, guessed names and rule violations, not only compile success. A fix that only helps this task
 does not count.

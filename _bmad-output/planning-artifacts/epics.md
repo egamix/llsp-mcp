@@ -378,7 +378,7 @@ guessed five names and settled for the wrong constant.
    CHANGELOG and the skill (one line each for the member list and near names) are updated.
 5. Tests on a constants class, an interface, a class with more than 200 members, and near names for
    a constant, a method and a wrong case.
-6. Checked by re-running the 2026-12-11 MVP task and two earlier pilot tasks (see the review).
+6. Checked by re-running the 2026-12-11 MVP task and two coding tasks on other SDK areas (see the review).
 
 **Dependencies / gates:** none; independent of 5.9 (which shortens IDs and symbols).
 
@@ -408,7 +408,7 @@ in an area correctly, and broke the model locking rule although the server retur
    views, controllers, add-on lifecycle, workspaces and similar), search how to do it correctly, and
    follow the rules returned. Phrased by area, with no rule for a single case.
 3. Text change only; the skill stays within its current length budget.
-4. Checked by re-running the 2026-12-11 MVP task and two earlier pilot tasks: count unchecked names,
+4. Checked by re-running the 2026-12-11 MVP task and two coding tasks on other SDK areas: count unchecked names,
    guessed names and rule violations, not only compile success.
 
 **Dependencies / gates:** run the check after 5.10 so the skill also mentions the member list once.
@@ -1175,7 +1175,7 @@ guessed five names and settled for the wrong constant.
    CHANGELOG and the skill (one line each for the member list and near names) are updated.
 5. Tests on a constants class, an interface, a class with more than 200 members, and near names for
    a constant, a method and a wrong case.
-6. Checked by re-running the 2026-12-11 MVP task and two earlier pilot tasks (see the review).
+6. Checked by re-running the 2026-12-11 MVP task and two coding tasks on other SDK areas (see the review).
 
 **Dependencies / gates:** none; independent of 5.9 (which shortens IDs and symbols).
 
@@ -1297,7 +1297,7 @@ in an area correctly, and broke the model locking rule although the server retur
    views, controllers, add-on lifecycle, workspaces and similar), search how to do it correctly, and
    follow the rules returned. Phrased by area, with no rule for a single case.
 3. Text change only; the skill stays within its current length budget.
-4. Checked by re-running the 2026-12-11 MVP task and two earlier pilot tasks: count unchecked names,
+4. Checked by re-running the 2026-12-11 MVP task and two coding tasks on other SDK areas: count unchecked names,
    guessed names and rule violations, not only compile success.
 
 **Dependencies / gates:** run the check after 5.10 so the skill also mentions the member list once.
