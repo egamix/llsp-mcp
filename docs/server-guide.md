@@ -404,7 +404,9 @@ Six read-only tools: `search_knowledge`, `resolve_symbol`, `get_record`, `get_re
 `check_symbols` and `index_status`. Every request field, response shape and limit is listed in the
 skill's [tool reference](../plugins/luciad/skills/luciad-sdk/references/tools.md). The server also
 sends agents usage instructions when they connect, so a client without the plugin's skill still gets
-basic guidance.
+basic guidance. Under `read-tools/4`, `get_record` lists a type's declared members, and `check_symbols` suggests
+near names for an unknown member and returns the Javadoc rule sentences of each exact name; both are
+built from the loaded Javadoc, so existing builds need no reingestion.
 
 HTTP and stdio share at most 4 executing tool calls and 2 FIFO waiters. Waiting is bounded to
 2 seconds and precedes execution timing. A full or expired queue returns `WORK_LIMIT`;

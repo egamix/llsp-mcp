@@ -59,7 +59,9 @@ and an exact class name such as `TLspLabelPainter` still comes first.
 
 **Checks names before the compiler does.** `check_symbols` takes the classes, methods and overloads
 the agent is about to write and answers `EXACT`, `AMBIGUOUS` or `UNKNOWN_IN_SCOPE`. It gives the
-package to import and finds inherited members. With it, Sonnet runs that followed the skill went from
+package to import and finds inherited members. For a wrong member name it suggests the closest real
+ones, and with each confirmed name it returns the Javadoc's rule sentences (such as taking the model
+write lock); `get_record` on a type lists its members. With it, Sonnet runs that followed the skill went from
 2–3 compile attempts to 1.
 
 **Follows the code, not just the text.** Ingestion records which classes each sample constructs and
@@ -172,6 +174,13 @@ Codex, `codex mcp list` should list `luciad`. Then ask:
 
 The plugin's skill, `luciad-sdk`, loads by itself for Luciad tasks. To call it explicitly in
 Claude Code, run `/luciad:luciad-sdk`; in Codex, type `$` and pick `luciad-sdk`.
+
+The plugin also has a hook (`hooks/hooks.json`, a bash script) that runs after each file edit: when
+the edited file is a `.java` file, it reminds the agent to `check_symbols` the Luciad names in the
+finished file before compiling. Claude Code runs it after `Edit`, `Write` and `MultiEdit`; other
+files get no reminder. Codex supports plugin hooks only for plugins installed manually in Codex
+desktop, and runs them only after you review and trust them; the reminder then fires after
+`apply_patch` edits. Elsewhere Codex gets the skill and server without the reminder.
 
 <details>
 <summary><strong>Update, uninstall, and moving from a manual setup</strong></summary>

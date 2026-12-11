@@ -13,9 +13,8 @@ class or method names from memory. Look them up with the `luciad` MCP tools, bas
 or code on what they return, and cite it.
 
 Use `"contractVersion": "read-tools/4"` for the requests below. If the server advertises only
-`read-tools/3`, use that version; if only `read-tools/2`, use it for SDK documentation, sample and
-guide lookups. Check
-`index_status` for the active build's `approved-explanations` capability.
+`read-tools/3` or `read-tools/2`, use that version. `index_status` shows whether the active
+build has the `approved-explanations` capability.
 
 ## Tools
 
@@ -36,29 +35,29 @@ The active build determines which samples, guides and approved explanations are 
 
 **Answer "how do I …" / write code**
 1. `search_knowledge` with the task in plain words. Results mix `API` records (Javadoc),
-   `EXAMPLE` records (shipped sample methods and classes) and `GUIDE` records (one section of a
-   selected SDK guide article or converted training deck), plus `EXPLANATION` records when the
-   active build includes a reviewed batch.
-   The first five results also carry `linked` records: samples that use the class, guide sections,
-   explanations, or the API types a sample uses.
-2. Batch `get_record` with `includeContent: true` on the 2–5 most relevant IDs, from results and their `linked` records. Sample records
-   contain real code in a `CODE` block; API records contain the signature and description;
-   guide records contain the section's prose, lists, tables, notes and code in source order.
-   Explanation records include the reviewed claim, mention status and cited source excerpts.
-3. Use `resolve_symbol` when you need signature discovery or disambiguation beyond the fetched
-   evidence. For overloaded methods pick the overload from the returned candidates; never guess.
-4. Optional: `get_relationships` from the main type to find what it extends, what
-   implements it, or what its methods take and return.
-5. Write the code from that evidence. Then run `check_symbols` on every Luciad type and
-   member the code uses (batch up to 50 names per call), before compiling. Write every `import`
-   from the verdict's `qualifiedName`, never from memory. Members a type inherits come back
-   `EXACT` with `inheritedFrom`. When a class extends an abstract class or implements an
-   interface, check that type first and write every method in its `toImplement`. Respect
-   `modifiers` (`final`, `protected`, `static`). Fix or flag anything not `EXACT`:
-   `UNKNOWN_IN_SCOPE` means the name does not exist on that type in this build; its reason says
-   when only the parameter types are wrong or the class is sample code.
+   `EXAMPLE` records (sample methods and classes), `GUIDE` records (a section of a guide article
+   or training deck) and, with a reviewed batch, `EXPLANATION` records. The first five results
+   also carry `linked` records: samples using the class, guide sections, explanations, API types.
+2. Batch `get_record` with `includeContent: true` on the 2–5 most relevant IDs, from results and
+   their `linked` records. Samples hold code in a `CODE` block; API records the signature and
+   description; guides their prose, lists, tables, notes and code in source order; explanations
+   the reviewed claim and cited excerpts. A type's record also lists its declared `members`.
+3. Before writing, for each SDK area the code changes (models, threads, layers and views,
+   controllers, add-on lifecycle, workspaces), `search_knowledge` how to work in it correctly,
+   not only which method to call, and follow the rules returned.
+4. Use `resolve_symbol` for signatures or disambiguation beyond the evidence; pick overloads from
+   the returned candidates, never guess. Optional: `get_relationships` from the main type for its
+   supertypes, subtypes, parameter and return types.
+5. Write the code. After the last edit, take every Luciad import and member from the finished
+   files (not a list made before writing) and `check_symbols` them, up to 50 per call, before
+   compiling. Write imports from `qualifiedName`. Inherited members come back `EXACT` with
+   `inheritedFrom`. For a class extending an abstract class or implementing an interface, check
+   that type and write every method in its `toImplement`. Respect `modifiers`. Follow each name's
+   `usageRules` (Javadoc rule sentences; `forImplementers` ones apply when you implement or override).
+   Fix or flag anything not `EXACT`: `UNKNOWN_IN_SCOPE` means the name is not on that type in this
+   build; its reason names the real overloads, the sample file, or near names (`candidateRecordIds`).
 6. Compile and run tests if the project allows it; on failure, look up the failing symbol
-   again rather than guessing.
+   again instead of guessing.
 
 **Find sample code for an API**
 1. `get_relationships` with `seed` = the type or member, `"direction":"IN"`,

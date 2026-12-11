@@ -10,6 +10,9 @@ final class AgentGuidance {
         Preserve returned citations: record IDs, actual source SDK/build, relative paths and existing anchors; never invent anchors or claim a path is an accessible URL. Honor ambiguity, unresolved symbols, missing records, partial coverage, truncation and errors. Missing evidence is not proof an API does not exist. If tools/service are unavailable, report that limitation rather than inventing Luciad-specific API details from memory; ordinary general programming knowledge remains usable.
 
         sourceSdkVersion and buildId are explicit restrictive source filters. targetSdkVersion is optional context: a target/source mismatch never blocks retrieval or creates an automatic warning. Use actual-source evidence normally; only concrete cited target-relevant change evidence supports a specific compatibility notice. Source proof is not compilation or runtime verification. These instructions guide agent behavior; they do not mechanically guarantee obedience.
+
+        Before writing code, search_knowledge how to work correctly in each SDK area the code changes (models, threads, layers and views, controllers, add-on lifecycle, workspaces) and follow the rules returned.
+        After the last edit, check_symbols every Luciad import and member taken from the finished files, not from a list made before writing, and follow the usageRules it returns.
         """;
 
     static String description(String name) {
