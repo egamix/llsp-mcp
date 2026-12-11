@@ -207,6 +207,9 @@ eval tests). The code was read, not run. Line numbers refer to that snapshot.
 
 ## Reranker candidates and published scores (2026-12-11)
 
+**Trial result:** MiniLM fused with the current order improved 10 of the 20 committed tasks and made none worse;
+gte was no better and 9 times slower. [Reranker trial](../implementation-artifacts/verification/reranker-trial.md).
+
 For candidate 1. Numbers are copied from each model's HuggingFace card. **They are not comparable across
 models**: each card reranks results from a different first-stage search, and most cards give no setup.
 Use them to choose what to try, not to predict our result.
