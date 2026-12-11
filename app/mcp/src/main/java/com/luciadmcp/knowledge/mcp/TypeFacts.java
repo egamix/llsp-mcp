@@ -314,6 +314,52 @@ final class TypeFacts {
         return false;
     }
 
+    // --- Members, near names and usage rules (Work Item 5.10) ------------------------------------------------
+
+    /** Most member records read per type; larger types report their list as truncated. */
+    static final int MAX_READ = 10000;
+    /** Most member records ranked for near names across a type and its supertypes. */
+    static final int MAX_NEAR_EXAMINED = 20000;
+
+    /** The declared members of a type, at most {@link MemberFacts#MAX_MEMBERS}; {@code truncated} when it has more. */
+    record Members(List<MemberFacts.Member> members, boolean truncated) {}
+
+    Members members(StoredCatalogRecord type) {
+        charge.run();
+        var rows = symbols.members(type.record().canonicalKey(), MAX_READ);
+        if (rows.isEmpty()) return new Members(List.of(), true);
+        var all = MemberFacts.declared(rows.get());
+        boolean truncated = all.size() > MemberFacts.MAX_MEMBERS || rows.get().size() == MAX_READ;
+        return new Members(List.copyOf(all.subList(0, Math.min(all.size(), MemberFacts.MAX_MEMBERS))), truncated);
+    }
+
+    /**
+     * Members of the type and its SDK supertypes whose names are closest to {@code member}, nearest declaration
+     * first for equal names, at most {@link MemberFacts#MAX_NEAR}. Constructors are not suggested.
+     */
+    List<StoredCatalogRecord> nearNames(StoredCatalogRecord type, String member) {
+        var lineage = new InheritedMembers(symbols, relations).lineage(type.recordId());
+        var candidates = new ArrayList<StoredCatalogRecord>();
+        for (String id : lineage) {
+            charge.run();
+            var owner = symbols.byRecordId(id);
+            if (owner.isEmpty()) continue;
+            var rows = symbols.members(owner.get().record().canonicalKey(), MAX_READ);
+            if (rows.isEmpty()) continue;
+            for (var r : rows.get()) {
+                String kind = r.record().kind();
+                if (kind.equals("METHOD") || kind.equals("FIELD") || kind.equals("ENUM_CONSTANT")) candidates.add(r);
+            }
+            if (candidates.size() >= MAX_NEAR_EXAMINED) break;
+        }
+        return MemberFacts.nearest(member, candidates, r -> MemberFacts.memberPart(r.record().canonicalKey()), MemberFacts.MAX_NEAR);
+    }
+
+    /** Rule sentences of one record's stored Javadoc. */
+    List<MemberFacts.Rule> rulesOf(String recordId) {
+        return MemberFacts.rules(blocks(recordId));
+    }
+
     // --- Samples ---------------------------------------------------------------------------------------------
 
     /** Example records of the sample file for a class name such as {@code ControllerFactory} or {@code samples.x.ControllerFactory}. */

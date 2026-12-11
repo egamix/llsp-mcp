@@ -1,0 +1,137 @@
+{
+  "request": {
+    "contractVersion": "read-tools/4",
+    "recordIds": [
+      "b91fed28eb5f5ca1aff411bb247fdb3ddf82e6b76d8108244a273eda88e4e635"
+    ]
+  },
+  "response": {
+    "contractVersion": "read-tools/4",
+    "tool": "get_record",
+    "sdkVersion": "2024.0",
+    "buildId": "b-832fc279712cb1f20086d9ecb155ef0c831d72d92d0bd059624979545b189d3c",
+    "targetSdkVersion": null,
+    "proof": "NOT_APPLICABLE",
+    "data": {
+      "records": [
+        {
+          "inputRecordId": "b91fed28eb5f5ca1aff411bb247fdb3ddf82e6b76d8108244a273eda88e4e635",
+          "status": "FOUND",
+          "record": {
+            "recordId": "b91fed28eb5f5ca1aff411bb247fdb3ddf82e6b76d8108244a273eda88e4e635",
+            "recordType": "API",
+            "sourceKind": null,
+            "knowledgeKind": "AUTHORITATIVE_FACT",
+            "symbol": "symbol:1:THVjaWFkTGlnaHRzcGVlZA.MjAyNC4w.amF2YQ.Y29tLmx1Y2lhZC50ZWE.Y29tLmx1Y2lhZC50ZWEuVExjZENvdmVyYWdlQWx0aXR1ZGVNb2Rl..VFlQRQ.MA",
+            "proof": "NOT_APPLICABLE",
+            "matchedBy": "NONE",
+            "applicability": {
+              "product": "LuciadLightspeed",
+              "sdkVersions": [
+                "2024.0"
+              ],
+              "conditions": [],
+              "scope": "VERSION_SCOPED"
+            },
+            "governance": {
+              "approval": "APPROVED",
+              "owner": "javadoc",
+              "provenance": "local Javadoc source",
+              "approvalEvidence": "source API documentation"
+            },
+            "citations": [
+              {
+                "recordId": "b91fed28eb5f5ca1aff411bb247fdb3ddf82e6b76d8108244a273eda88e4e635",
+                "sdkVersion": "2024.0",
+                "buildId": "b-832fc279712cb1f20086d9ecb155ef0c831d72d92d0bd059624979545b189d3c",
+                "locator": {
+                  "kind": "SOURCE",
+                  "relativePath": "com/luciad/tea/TLcdCoverageAltitudeMode.html",
+                  "anchor": "class-description",
+                  "reason": "",
+                  "lines": null,
+                  "section": null,
+                  "original": null
+                },
+                "sectionId": "api"
+              }
+            ],
+            "snippet": null
+          },
+          "documentContentHash": "bad830911b33c37244e1eb4be593901c9e9d882874ef4a7bb70d53e681923e8f",
+          "pageContentHash": "2c329e04151e93f809a9d55f51e3535c46917e90d3262560361baf982da3e2d8",
+          "sections": [
+            {
+              "id": "api",
+              "title": "API documentation",
+              "locator": {
+                "kind": "SOURCE",
+                "relativePath": "com/luciad/tea/TLcdCoverageAltitudeMode.html",
+                "anchor": "class-description",
+                "reason": "",
+                "lines": null,
+                "section": null,
+                "original": null
+              },
+              "blocks": []
+            }
+          ],
+          "sectionContinuation": null,
+          "members": [
+            {
+              "kind": "FIELD",
+              "signature": "ABOVE_ELLIPSOID",
+              "recordId": "0d7968581ef24528395110828a9064fe71869ca6e3563cff77b7eea2b2526a20"
+            },
+            {
+              "kind": "FIELD",
+              "signature": "ABOVE_GEOID",
+              "recordId": "a006f8f569d40beb778a75d0168d25d706a12094f234dbc3016a61b85c2babc8"
+            },
+            {
+              "kind": "FIELD",
+              "signature": "ABOVE_GROUND_LEVEL",
+              "recordId": "65849bd1ccd4f99a0a4f0da95b69cf857e3bb5e0b09216378dfc9b202954b68c"
+            },
+            {
+              "kind": "FIELD",
+              "signature": "ABOVE_OBJECT",
+              "recordId": "dabab608523ad356120efc39017020973387a14e45ccbc90be8c1bf1530b4338"
+            },
+            {
+              "kind": "FIELD",
+              "signature": "AMSL",
+              "recordId": "81c207febbc0c59fc33a4fe371b7379be107b9d3f75681a9a0be6fc2e6fc6348"
+            },
+            {
+              "kind": "METHOD",
+              "signature": "toString()",
+              "recordId": "ad858a9cba8cbbd2b02f5b2b46a28d24e1e7825b491db675c7bc2dd3e0f31308"
+            }
+          ],
+          "membersTruncated": false
+        }
+      ]
+    },
+    "error": null,
+    "counts": {
+      "value": 1,
+      "relation": "EXACT"
+    },
+    "coverage": {
+      "complete": false,
+      "reason": "Partial ingestion coverage; inspect ingestion report"
+    },
+    "emptyReason": null,
+    "truncated": false,
+    "continuation": null,
+    "trace": {
+      "normalizedQuery": "",
+      "matchedBy": [],
+      "candidatesExamined": 1,
+      "workCharged": 3,
+      "capabilityFingerprint": "b676baefd090f25f9246acd5c08669c66a1f390e7fb02eb94399ec5baee96a51"
+    },
+    "versionNotices": []
+  }
+}

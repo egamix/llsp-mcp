@@ -140,7 +140,8 @@ def main():
         request["sdkVersion"]="2023.1"
         assert list(validator(tool,"request").iter_errors(request));checked+=1
     for name in ("search_knowledge.target-mismatch.example.json", "search_knowledge.change-notice.example.json",
-                 "search_knowledge.general.example.json", "resolve_symbol.target-mismatch.example.json", "check_symbols.target-mismatch.example.json"):
+                 "search_knowledge.general.example.json", "resolve_symbol.target-mismatch.example.json", "check_symbols.target-mismatch.example.json",
+                 "check_symbols.near-names-and-rules.example.json", "get_record.members.example.json"):
         specimen=json.loads((DIRECTORY/name).read_text());tool=specimen["response"]["tool"]
         validator(tool,"request").validate(specimen["request"])
         validator(tool,"response").validate(specimen["response"]);semantic(specimen["response"]);checked+=2

@@ -78,6 +78,7 @@
                     ]
                   },
                   "candidateRecordIds": {
+                    "description": "Candidates for a non-EXACT verdict: overloads, matches or sample records. read-tools/4: for an UNKNOWN_IN_SCOPE member of an exact type with no JDK, overload or sample advice, up to 5 members of the type and its supertypes with the closest names (most shared name parts, then edit distance; a member needs a shared part or an edit distance of at most a third of the longer name); the reason lists them and the verdict stays UNKNOWN_IN_SCOPE.",
                     "type": "array",
                     "items": {
                       "type": "string",
@@ -145,6 +146,42 @@
                           "maxLength": 2048
                         },
                         "maxItems": 50
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "usageRules": {
+                    "description": "read-tools/4: for an EXACT name with a selected record, the rule sentences of its own Javadoc and then of its declaring type's class description (modal wording such as must, never, only be called, write lock), at most 8; a sentence already returned for an earlier name in the response is not repeated. Notes on parameter values (null, ranges) are left out. forImplementers marks sentences that apply only when implementing or overriding the API. Null otherwise, or when the request budget ran out (the reason says so).",
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "text": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 4096
+                            },
+                            "recordId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2048
+                            },
+                            "forImplementers": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "text",
+                            "recordId",
+                            "forImplementers"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "maxItems": 8
                       },
                       {
                         "type": "null"

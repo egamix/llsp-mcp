@@ -112,6 +112,11 @@ for non-guides. Available source kinds depend on the active build.
   `implementing-classes-2`), each title giving its range (`All known implementing classes (201–400 of 1,811)`).
   For a large type such as `ILcdDataObject`, fetch `"sectionIds":["api"]` alone; use
   `get_relationships` or the list sections only when you need the implementers.
+- `members` (read-tools/4, a type's API record, first page only): its declared members, each
+  `{kind, signature, recordId}`, fields and constants first, then constructors, then methods,
+  alphabetical within each group, at most 200. `signature` is what follows `Type#` in
+  `check_symbols`. `membersTruncated: true` means the type has more (or the budget cut the list).
+  Inherited members are not listed; `check_symbols` finds them.
 - Example records: optional `summary` (the sample's Javadoc), a `context` block naming the parent
   class record (for method records), `luciad imports` (class records), and `source` (the code, `CODE`).
 - Explanation records: `explanation` contains the reviewed claim and mention notes. Evidence
@@ -166,7 +171,7 @@ for non-guides. Available source kinds depend on the active build.
 {"contractVersion":"read-tools/4","symbols":["TLcdLonLatPoint","ILcdShape#contains2D(double,double)","TLspShapeLayerBuilder#newBuilder()"]}
 ```
 - Up to 50 names per call, in the same formats as `resolve_symbol`.
-- `data.verdicts[]`: `{input, proof, selectedRecordId, candidateRecordIds, reason, qualifiedName, inheritedFrom, modifiers, toImplement}`.
+- `data.verdicts[]`: `{input, proof, selectedRecordId, candidateRecordIds, reason, qualifiedName, inheritedFrom, modifiers, toImplement, usageRules}`.
 - `qualifiedName` (read-tools/4, `EXACT` only): the full name with its package, e.g.
   `com.luciad.gui.swing.TLcdSWAction` for `TLcdSWAction`. Use it for the `import` line.
 - A member the type inherits (`TLspCreateController#appendController(ILspController)`) is `EXACT`;
@@ -191,6 +196,17 @@ for non-guides. Available source kinds depend on the active build.
 - `UNKNOWN_IN_SCOPE` with a reason "… is sample code (samples/…)": the class is in the SDK
   samples, not in the jars. Copy it into the project or write your own; `candidateRecordIds`
   are its example records.
+- `UNKNOWN_IN_SCOPE` with a reason "…; near names: Type#A, Type#B": the type exists but has no
+  member with that name. The names (up to 5, from the type and its supertypes, most shared name
+  parts first; unrelated names are left out, so there may be none) are suggestions, not matches; their records are in `candidateRecordIds`. Check the
+  one you choose.
+- `usageRules` (read-tools/4, `EXACT` names with a record): rule sentences from the name's own
+  Javadoc, then from its declaring type's class description, e.g. "When you do changes to the
+  model or one of its elements, you must take a write lock". Each `{text, recordId,
+  forImplementers}`, at most 8 per name; a sentence already returned for an earlier name in the
+  same call is not repeated. `forImplementers: true` applies when you implement or override the
+  API. Notes on parameter values (null, ranges) are left out. Null when the request budget ran
+  out; the reason says so.
 - Envelope `proof`: `EXACT` only if every name is exact. Otherwise it is the worst verdict.
 
 ## index_status
