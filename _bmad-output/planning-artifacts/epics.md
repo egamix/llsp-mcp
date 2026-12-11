@@ -695,6 +695,21 @@ Consume an explicit allowlist of approved local guide pages/sections selected us
 
 **Parked 2026-12-09** (MVP only; not scheduled, owner may reactivate). [Proposal](sprint-change-proposal-2026-12-09.md)
 
+**Reactivated 2026-12-11 (owner), folded with technique tags and the concept search tool into one plan for
+coding rules.** The MVP check showed an agent breaking rules that no single API states, such as "whatever
+`plugInto` registers, `unplugFrom` removes". [Causes](mvp-check-2026-12-11-fixes.md) Scope as folded:
+
+1. Practices hold cross-cutting coding rules. Drafts are proposed from guides and samples by the existing
+   analysis process (as for explanations) and compiled only after approval; each cites its sources.
+2. Each practice links to the APIs it governs and carries one or more technique tags. The tag vocabulary
+   is the SDK's own subject areas (for example model changes, threading, add-on lifecycle, workspaces,
+   layers and views, controllers), fixed and curated, not inferred per task.
+3. `check_symbols` (5.10) lists approved practices linked to a confirmed API with its Javadoc rules,
+   within the same cap. The skill (7.3) searches practices by tag for each area the code changes.
+4. No seventh tool: search by tag is a filter on `search_knowledge` (see the concept search tool).
+
+Checked with the same re-run as 5.10 and 7.3: the MVP task and two coding tasks on other SDK areas.
+
 **Acceptance criteria:**
 
 Define versioned Markdown/YAML authoring with stable ID, kind, SDK applicability, source citations, governance owner/approval and dependency fields. Deterministically compile approved practices into existing canonical storage/index ports. Reject malformed/unapproved/candidate content from the active-build path; preserve candidate proposals separately for human review. Verify symbol-less approved content is searchable/fetchable with complete citations. No new runtime database.
@@ -1011,6 +1026,9 @@ So that I can retrieve cited training-deck content instead of inventing procedur
 
 ### Story 5.3d: Concept/technique search tool
 
+**Folded 2026-12-11 (owner) into practices (3.6):** no separate tool. `search_knowledge` gains an additive
+technique-tag filter in `read-tools/4`; the six-tool surface stays.
+
 **DEFERRED from first proof (2026-10-02):** Broad tags/concept tool deferred; symbol-less common search remains 4.2/4.6/5.1/5.3. Existing execution status remains backlog. Original intent/criteria below are retained for reactivation only and do not override current contracts. Scheduling excludes this story until a diagnosed gap, controlled benefit, preserved safety and owner approval clear the gate.
 
 As a coding agent,
@@ -1122,7 +1140,8 @@ guessed five names and settled for the wrong constant.
    be called, have to, not thread-safe, event dispatch thread, lock). Parameter-value notes (null,
    range) are left out; sentences about implementing or subclassing are marked as such. Each
    sentence once per response, with the record it comes from; at most 8 per name. Linked
-   explanations are not used for this (too broad, see the measurement).
+   explanations are not used for this (too broad, see the measurement). Once approved practices
+   exist (3.6), those linked to the API are listed too, within the same cap.
 4. All three are built from member records, owner links and Javadoc text the index already has.
    No rule names a type, topic or query. No reingestion.
 5. Additive fields in `read-tools/4` (owner decision 2026-12-11); schemas, CHANGELOG and the skill
@@ -1250,7 +1269,8 @@ in an area correctly, and broke the model locking rule although the server retur
    (imports and the Luciad members they use), not from a list made before writing.
 2. A new step before writing code: for each SDK area the code changes (models, threads, layers and
    views, controllers, add-on lifecycle, workspaces and similar), search how to do it correctly, and
-   follow the rules returned. Phrased by area, with no rule for a single case.
+   follow the rules returned. Phrased by area, with no rule for a single case. Once practices
+   exist (3.6), the search filters on the area's technique tag.
 3. Text change only; the skill stays within its current length budget.
 4. Checked by re-running the 2026-12-11 MVP task and two coding tasks on other SDK areas: count unchecked names,
    guessed names and rule violations, not only compile success.

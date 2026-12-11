@@ -81,7 +81,7 @@ development_status:
   3-4-ingest-and-link-workflow-documents: backlog
   # Rescoped: selected allowed local guide sections only.
   3-5-parse-and-link-guide-tutorial-articles: done
-  3-6-compile-approved-engineering-practices: backlog
+  3-6-compile-approved-engineering-practices: backlog  # Reactivated 2026-12-11 (owner), folded with technique tags and the concept search tool: approved cross-cutting coding rules, tagged by SDK area, linked to the APIs they govern; listed by check_symbols (5.10) and searched by the skill (7.3).
   3-7-preserve-application-context-and-freeze-contextual-contracts: done
   # 3.7 code review, Gradle-host verification and owner format ratification complete (2026-11-03).
   3-8-run-configurable-analysis-providers: done  # Implementation verified; parent acceptance and independent review passed; owner closed 2026-11-06. Owner rescope 2026-11-04: current-agent draft handoff; automated adapters deferred.
@@ -116,7 +116,7 @@ development_status:
   5-3b-guide-tools: backlog
   # Retired 2026-10-29: converted content is served as Guide records by the six tools.
   5-3c-training-tools: backlog
-  5-3d-concept-technique-search-tool: backlog
+  5-3d-concept-technique-search-tool: backlog  # Folded 2026-12-11 into 3.6: a technique-tag filter on search_knowledge, no seventh tool.
   5-4-validation-and-status-tools: done
   5-5-streamable-http-transport: done
   # Rescoped: validated immutable handles; requires minimum 6.1/6.2/6.5.
@@ -244,7 +244,7 @@ deferred_scope:
     replacement_capability_owners: "none; see ../planning-artifacts/sprint-change-proposal-2026-12-09.md"
   3-6-compile-approved-engineering-practices:
     reason: "Team practices parked 2026-12-09: the owner limited the MVP to what an agent uses (MVP only)."
-    reactivation_gate: "Owner decision."
+    reactivation_gate: "Owner decision. Reactivated 2026-12-11 after the MVP check diagnosed the gap."
     replacement_capability_owners: "none; see ../planning-artifacts/sprint-change-proposal-2026-12-09.md"
   6-3-rollback-via-pointer-swap-and-build-retention:
     reason: "Rollback parked 2026-12-09: the owner limited the MVP to what an agent uses (MVP only)."

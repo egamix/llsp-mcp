@@ -333,6 +333,12 @@ guarantees (7.2), packaging (8.1–8.3, 9.3) and team workflows and practices (3
   the meaning of a field needs a new version (`read-tools/5`, as planned for 5.9). 5.10 is additive
   and stays in `/4`.
 
+- **Coding rules, one plan (owner, 2026-12-11).** Rules an API's Javadoc states are returned with each
+  confirmed name (5.10). Cross-cutting rules that no single API states become approved practices,
+  tagged by SDK area and linked to the APIs they govern (3.6, reactivated). The August technique tags
+  and concept search tool are folded in: a tag filter on `search_knowledge`, no seventh tool. The
+  MVP check is the diagnosed gap their reactivation gate asked for.
+
 ## Open decisions (the B items)
 
 - **B1** Which hardware and corpus performance is measured on.
