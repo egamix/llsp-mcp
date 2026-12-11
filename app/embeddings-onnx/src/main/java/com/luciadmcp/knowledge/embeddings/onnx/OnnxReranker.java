@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Cross-encoder ({@code ms-marco-MiniLM-L6-v2}) in this process: scores (query, passage) pairs, one logit each.
+ * Cross-encoder ({@code ms-marco-MiniLM-L6-v2}, fp32 or int8) in this process: scores (query, passage) pairs, one logit each.
  * No file or network access after construction. Safe for concurrent use.
  */
 public final class OnnxReranker implements Reranker {
@@ -45,12 +45,12 @@ public final class OnnxReranker implements Reranker {
         OrtSession openedSession = null;
         try {
             openedTokenizer = HuggingFaceTokenizer.builder().optTokenizerPath(folder.root().resolve(RerankerFolder.TOKENIZER))
-                    .optTruncateSecondOnly().optMaxLength(RerankerFolder.MAX_TOKENS).optPadding(false).build();
+                    .optTruncateSecondOnly().optMaxLength(folder.maxTokens()).optPadding(false).build();
             environment = OrtEnvironment.getEnvironment();
             environment.setTelemetry(false);
             try (var options = new OrtSession.SessionOptions()) {
                 options.setIntraOpNumThreads(threads);
-                openedSession = environment.createSession(folder.root().resolve(RerankerFolder.GRAPH).toString(), options);
+                openedSession = environment.createSession(folder.root().resolve(folder.graph()).toString(), options);
             }
             if (!openedSession.getInputNames().containsAll(List.of("input_ids", "attention_mask")))
                 throw new IllegalStateException("unexpected model inputs " + openedSession.getInputNames());
@@ -82,7 +82,7 @@ public final class OnnxReranker implements Reranker {
         int width = 0;
         for (int i = 0; i < encodings.length; i++) {
             encodings[i] = tokenizer.encode(query, passages.get(i));
-            if (encodings[i].getIds().length > RerankerFolder.MAX_TOKENS)
+            if (encodings[i].getIds().length > folder.maxTokens())
                 throw new IllegalArgumentException("RERANK_INPUT_TOO_LONG: " + encodings[i].getIds().length + " tokens");
             width = Math.max(width, encodings[i].getIds().length);
         }

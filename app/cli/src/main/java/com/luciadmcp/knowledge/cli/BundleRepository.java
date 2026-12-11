@@ -43,13 +43,13 @@ public final class BundleRepository {
         if(config.rerankModel().isEmpty())return Optional.empty();
         if(reranker==null) {
             Path path=config.rerankModel().orElseThrow();
-            try { reranker=rerankers.apply(RerankerFolder.open(path)); }
+            try { reranker=rerankers.apply(RerankerFolder.open(path,config.rerankMaxTokens())); }
             catch(RuntimeException e) {
                 if(!config.lexicalFallback())throw invalid("RERANKER_UNAVAILABLE: "+e.getMessage());
                 System.err.println("Reranker unavailable; hybrid search runs without reranking: "+e.getMessage());
                 return Optional.empty();
             }
-            System.err.println("Reranking the top hybrid hits with model "+reranker.modelHash()+" from "+path);
+            System.err.println("Reranking the top hybrid hits with model "+reranker.modelHash()+" from "+path+" ("+config.rerankMaxTokens()+" tokens per pair)");
         }
         return Optional.of(reranker);
     }

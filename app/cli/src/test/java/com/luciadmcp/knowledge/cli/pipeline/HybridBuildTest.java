@@ -569,6 +569,14 @@ class HybridBuildTest {
             assertEquals("ACTIVE", vectorSearch(service).get("state"));
             assertEquals(plain, hits(call(service, "search_knowledge", "query", "spins a widget", "pageSize", 50)));
         }
+        // rerankMaxTokens reaches the model folder.
+        var limit = new AtomicInteger();
+        var shorter = new ApplicationConfig(config.indexRoot(), "synthetic", 8770, false, config.embeddingModel(), false, Optional.of(rerank), 256);
+        try (var service = new BundleRepository.Serving(new BundleRepository(shorter, HybridBuildTest::queryEmbedder,
+                folder -> { limit.set(folder.maxTokens()); return fake.apply(folder); }))) {
+            assertFalse(hits(call(service, "search_knowledge", "query", "spins a widget")).isEmpty());
+        }
+        assertEquals(256, limit.get());
     }
 
     @Test void damagedVectorIndexIsRejectedEvenWithFallback() throws Exception {
