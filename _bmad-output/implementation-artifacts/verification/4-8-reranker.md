@@ -70,3 +70,41 @@ the load.
   is not met at this setup.
 - The live config is unchanged. Whether to go live, and with what time and concurrency trade-off, is for the owner.
   This is search quality, not coding benefit.
+
+## Faster setups (owner, 2026-12-11)
+
+The owner found +1.4 s per search too slow and allowed the int8 file `onnx/model_quint8_avx2.onnx` and a
+`rerankMaxTokens` setting. Same method as above. The runtime is `402729c` plus the five 4.8 code commits, including
+`2ddca94` (int8 and token limit). Off is again 8778 on that runtime. Each setup ran on 8777, one after another, on
+the i9-12900H (AVX2, no AVX-512). Raw output is in `D:/tmp/rerank-check/servers-<setup>.json`.
+
+| Setup | Better / same / mixed / worse | Tasks: with hit / hits / first (off 17 / 31 / 8) | Ideas found / first (off 10 / 7) | Ideas lost | Exact first | Serial on: median / max | Added: median / max | 4 clients: p50 / max | Fell back (of 144) |
+|---|---|---|---|---|---|---|---|---|---|
+| fp32/512 (first run) | 9 / 11 / 0 / 0 | 18 / 36 / 12 | 9 / 6 | terrain (hypsometry, 10 → 12) | 130 / 130 | 1,478 / 1,691 ms | 1,362 / 1,595 ms | 2,440 / 3,930 ms | 98 |
+| fp32/256 | 10 / 10 / 0 / 0 | 18 / 37 / 12 | 10 / 7 | none | 130 / 130 | 748 / 789 ms | 617 / 679 ms | 1,847 / 2,188 ms | 0 |
+| int8/512 | 8 / 11 / 1 / 0 | 17 / 36 / 11 | 9 / 4 | terrain (hypsometry) | 130 / 130 | 1,380 / 1,493 ms | 1,263 / 1,381 ms | 3,336 / 4,019 ms | 37 |
+| int8/256 | 10 / 8 / 0 / 2 | 18 / 36 / 12 | 11 / 7 | none | 130 / 130 | 673 / 744 ms | 562 / 621 ms | 1,613 / 1,805 ms | 0 |
+
+Off took a median of 116 to 123 ms per query, with a maximum of 146 to 165 ms, across the runs.
+
+Per task, against off:
+
+- **fp32/256:** the nine gains of the first run hold, with small rank shifts (T03 7 → 3, T05 none → 8, T10 6 → 5,
+  T13 9 → 3). It adds T04 (relevant hits 3 → 4).
+- **int8/512:** T05 is no longer found, and T04 is mixed (first relevant 1 → 2).
+- **int8/256:** two tasks get worse. T06 "load a GeoJSON file" goes 2 → 3, and T19 "cpg file character encoding SHP"
+  drops a relevant hit, 3 → 2.
+
+Notes:
+
+- **Tokens matter more than the int8 file.** At 512 tokens the int8 file saves only about 0.1 s per query, and
+  under 4 clients it is slower than fp32 at 512 tokens per request (p50 3.3 s). Cutting pairs to 256 tokens halves
+  the time for both files.
+- **int8 scores depend on the batch.** The int8 file quantizes activations per batch, so a passage's score moves
+  with the other passages in its batch. The real-model test measured up to 0.23 at 512 tokens and 0.51 at 128
+  tokens. The same search still gives the same order: all rounds matched, and pages are scored in the same batches.
+- **Only fp32/256 meets every acceptance criterion:** 10 better, 0 worse, 130 / 130 exact names first, no idea
+  lost. It adds 0.62 s median and 0.68 s max per query. With 4 clients, no request fell back and all matched the
+  serial results.
+- The default stays `rerankMaxTokens: 512` and the live config is unchanged; the owner picks the setup.
+

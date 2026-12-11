@@ -250,7 +250,9 @@ cross-encoder `ms-marco-MiniLM-L6-v2` and fused that order with the current one:
 worse. The server code is built and tested (off unless `rerankModel` is set). Through the server on build b-9ad17ae0:
 9 of 20 tasks better, none worse, all 130 exact names first, but one of 10 found ideas drops from rank 10 to 12. It
 adds about 1.4 s per query; with 4 queries at once most requests run out of time and return the un-reranked order.
-The live config is unchanged until the owner decides.
+With pairs cut to 256 tokens (fp32) it meets every criterion: 10 better, none worse, no idea lost. It adds 0.62 s
+per query, and 4 clients at once still get the reranked order. The int8 file is not better. The live config is
+unchanged until the owner picks a setup.
 [Server check](../_bmad-output/implementation-artifacts/verification/4-8-reranker.md) · [Trial](../_bmad-output/implementation-artifacts/verification/reranker-trial.md) · [Spec](../_bmad-output/implementation-artifacts/spec-4-8-rerank-hybrid-hits.md)
 [Topic match check](../_bmad-output/implementation-artifacts/verification/3-9-idea-pilot.md#topic-match-for-explanations-2026-12-10) · [Results](../_bmad-output/implementation-artifacts/verification/4-3-search-comparison.md) · [Setup](server-guide.md#hybrid-search) [Spec](../_bmad-output/implementation-artifacts/spec-4-3-hybrid-search.md)
 
