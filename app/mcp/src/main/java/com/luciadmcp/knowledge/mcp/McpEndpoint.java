@@ -16,6 +16,13 @@ public final class McpEndpoint implements AutoCloseable {
     private final List<McpSyncServer> servers=new ArrayList<>();
     private final ToolAdmission admission=new ToolAdmission();
     public McpEndpoint(int port,boolean stdio,BiFunction<String,Map<String,Object>,Map<String,Object>> dispatcher) {
+        this("127.0.0.1",port,stdio,dispatcher);
+    }
+    /**
+     * @param host IP address to listen on. Whatever it is, requests must still name {@code 127.0.0.1:<port>} or
+     *     {@code localhost:<port>} as host, so a container publishes the same port on the machine's loopback.
+     */
+    public McpEndpoint(String host,int port,boolean stdio,BiFunction<String,Map<String,Object>,Map<String,Object>> dispatcher) {
         var mapper=new BoundedMcpMapper(new JacksonMcpJsonMapper(tools.jackson.databind.json.JsonMapper.builder()
             .enable(tools.jackson.core.StreamReadFeature.STRICT_DUPLICATE_DETECTION)
             .enable(tools.jackson.databind.DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build()));
@@ -41,7 +48,7 @@ public final class McpEndpoint implements AutoCloseable {
         servers.add(McpServer.sync(transport).jsonMapper(mapper).serverInfo("luciad-javadoc","0.1.0").instructions(AgentGuidance.INSTRUCTIONS)
             .capabilities(McpSchema.ServerCapabilities.builder().tools(false).build()).validateToolInputs(false)
             .requestTimeout(Duration.ofSeconds(10)).tools(specs).build());
-        http=new Server(new org.eclipse.jetty.util.thread.QueuedThreadPool(32,4,60000,new java.util.concurrent.ArrayBlockingQueue<>(64)));var connector=new ServerConnector(http);connector.setHost("127.0.0.1");connector.setPort(port);connector.setIdleTimeout(15000);http.addConnector(connector);
+        http=new Server(new org.eclipse.jetty.util.thread.QueuedThreadPool(32,4,60000,new java.util.concurrent.ArrayBlockingQueue<>(64)));var connector=new ServerConnector(http);connector.setHost(host);connector.setPort(port);connector.setIdleTimeout(15000);http.addConnector(connector);
         var context=new ServletContextHandler();context.setContextPath("/");var holder=new ServletHolder(transport);holder.setAsyncSupported(true);context.addServlet(holder,"/mcp");http.setHandler(context);
         if(stdio) {
             var standard=new StdioServerTransportProvider(mapper,System.in,System.out,8*1024*1024);

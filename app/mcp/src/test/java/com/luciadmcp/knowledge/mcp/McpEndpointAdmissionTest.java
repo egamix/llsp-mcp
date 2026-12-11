@@ -62,4 +62,17 @@ class McpEndpointAdmissionTest {
    }
   }
  }
+ /** Listening on every address still refuses a request that names another host. */
+ @Test void anyAddressKeepsTheHostCheck() throws Exception {
+  int port;try(var socket=new ServerSocket(0)) { port=socket.getLocalPort(); }
+  try(var endpoint=new McpEndpoint("0.0.0.0",port,false,(name,q)->ReadTools.error(name,q,"CANCELLED"))) {
+   endpoint.start();
+   var transport=HttpClientStreamableHttpTransport.builder("http://127.0.0.1:"+port).endpoint("/mcp").build();
+   try(var client=McpClient.sync(transport).requestTimeout(Duration.ofSeconds(10)).build()) { client.initialize(); }
+   try(var socket=new Socket("127.0.0.1",port)) {
+    socket.setSoTimeout(5000);socket.getOutputStream().write("GET /mcp HTTP/1.1\r\nHost: evil.invalid\r\nConnection: close\r\n\r\n".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+    assertTrue(new String(socket.getInputStream().readNBytes(256)).contains("421"));
+   }
+  }
+ }
 }

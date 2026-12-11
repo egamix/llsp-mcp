@@ -217,8 +217,8 @@ that coding workflow end to end.
    | 3.13, 9.4, 4.7 | Article, thumbnail and slide pictures kept and embedded |
    | 3.12, 3.9, 3.3 | Groups with pictures, then ideas named, cited, checked and approved |
    | 3.10 | Idea links published both ways, with stored relation types that 4.4 search results include. **Live 2026-12-10 in build b-9ad17ae0**: 25 ideas link to 707 group sections and sample files (`IDEA_MEMBER`) and to the records showing 224 group pictures (`IDEA_PICTURE`). [Check](../_bmad-output/implementation-artifacts/verification/3-9-idea-pilot.md#idea-links-310-2026-12-10) |
-   | 3.14 | Idea hierarchy and relations between ideas. **Built 2026-12-10 in build b-c0eb6cae (not live yet)**: 10 topics over the 25 ideas and 7 cited relations (`IDEA_NARROWER`, `IDEA_RELATED`); stale marking through `analysis-status --groups`. On 8 broad questions, search plus one topic hop reached 25 of 25 wanted ideas, against 2 with ideas alone; specific questions unchanged. [Check](../_bmad-output/implementation-artifacts/verification/3-9-idea-pilot.md#idea-hierarchy-314-2026-12-10) |
-   | 3.11 | The whole corpus, resumable. **119 of 159 groups have ideas** (batches 11-13 built 2026-12-11 in b-832fc279 with 25 topics, audited before acceptance, not live); all 30 new ideas are in the first 10 hits for their own question, 24 first. The keyword topic boost is now graded instead of cut off at half the word weight, which brought back the reference systems idea (36th to 5th). [Graded boost](../_bmad-output/implementation-artifacts/verification/3-9-idea-pilot.md#graded-topic-boost-2026-12-11) [Check](../_bmad-output/implementation-artifacts/verification/3-9-idea-pilot.md#idea-batches-11-13-311-2026-12-11) |
+   | 3.14 | Idea hierarchy and relations between ideas. **Built 2026-12-10 in build b-c0eb6cae; live 2026-12-11 through b-832fc279 (25 topics)**: 10 topics over the 25 ideas and 7 cited relations (`IDEA_NARROWER`, `IDEA_RELATED`); stale marking through `analysis-status --groups`. On 8 broad questions, search plus one topic hop reached 25 of 25 wanted ideas, against 2 with ideas alone; specific questions unchanged. [Check](../_bmad-output/implementation-artifacts/verification/3-9-idea-pilot.md#idea-hierarchy-314-2026-12-10) |
+   | 3.11 | The whole corpus, resumable. **119 of 159 groups have ideas** (batches 11-13 built 2026-12-11 in b-832fc279 with 25 topics; **live 2026-12-11** in the container server); all 30 new ideas are in the first 10 hits for their own question, 24 first. The keyword topic boost is now graded instead of cut off at half the word weight, which brought back the reference systems idea (36th to 5th). [Graded boost](../_bmad-output/implementation-artifacts/verification/3-9-idea-pilot.md#graded-topic-boost-2026-12-11) [Check](../_bmad-output/implementation-artifacts/verification/3-9-idea-pilot.md#idea-batches-11-13-311-2026-12-11) |
 
    New full ingestion or embedding runs need the owner's go-ahead.
 4. **Try a real development task through the configured MCP app.** Pick a task covered by the
@@ -252,7 +252,7 @@ worse. The server code is built and tested (off unless `rerankModel` is set). Th
 adds about 1.4 s per query; with 4 queries at once most requests run out of time and return the un-reranked order.
 With pairs cut to 256 tokens (fp32) it meets every criterion: 10 better, none worse, no idea lost. It adds 0.62 s
 per query, and 4 clients at once still get the reranked order. The int8 file is not better. The owner picked fp32 at 256 tokens
-(the default). Reranking is merged but switched off on the live server until the owner turns it on. Planned
+(the default). Since 2026-12-11 the live server reranks on the GPU (see below). Planned
 deployment is OpenShift, probably with a GPU.
 [Server check](../_bmad-output/implementation-artifacts/verification/4-8-reranker.md) · [Trial](../_bmad-output/implementation-artifacts/verification/reranker-trial.md) · [Spec](../_bmad-output/implementation-artifacts/spec-4-8-rerank-hybrid-hits.md)
 [Topic match check](../_bmad-output/implementation-artifacts/verification/3-9-idea-pilot.md#topic-match-for-explanations-2026-12-10) · [Results](../_bmad-output/implementation-artifacts/verification/4-3-search-comparison.md) · [Setup](server-guide.md#hybrid-search) [Spec](../_bmad-output/implementation-artifacts/spec-4-3-hybrid-search.md)
@@ -265,6 +265,14 @@ instead of 0.69 s, and with 4 clients p50 was 0.25 s instead of 1.8 s. TF32 is o
 The image is [deploy/gpu](../deploy/gpu/README.md). OpenShift needs the GPU Operator, `nvidia.com/gpu: 1`, a review
 of the NVIDIA Deep Learning Container License, and a way to reach a server that binds 127.0.0.1 only (open).
 [GPU check](../_bmad-output/implementation-artifacts/verification/gpu-reranker.md)
+
+**Live server is the GPU container (owner, 2026-12-11).** The server on `127.0.0.1:8766` is the Docker container
+`luciad-mcp` (image `luciad-mcp-gpu`, master's code with `bindAddress`), with GPU reranking on (fp32/256) and build
+b-832fc279. It restarts with Docker Desktop. The index is in the Docker volume `luciad-mcp-index`: publish and
+activate on the host into `build/container-index`, then run `deploy/gpu/sync-index.sh`. A bind mount of the
+index was 2.8 times slower per query (394 vs 143 ms median) and took 6 minutes to start instead of 30 s. The
+container uses Docker's default network for the published port; the server itself makes no network calls.
+Rollback: `docker stop luciad-mcp`, then `build/hybrid-runtime/serve.cmd` (b-9ad17ae0, old runtime).
 
 **MVP only (owner, 2026-12-09).** The MVP is the product an agent uses: the six tools over the
 ingested sources, pictures, idea groups and approved explanations, checked by one real development
