@@ -35,7 +35,7 @@ public record ApplicationConfig(Path indexRoot,String sourceDefault,int port,boo
             Object p=m.containsKey("port")?m.get("port"):8766;
             Object s=m.containsKey("stdio")?m.get("stdio"):false;
             Object f=m.containsKey("lexicalFallback")?m.get("lexicalFallback"):false;
-            Object t=m.containsKey("rerankMaxTokens")?m.get("rerankMaxTokens"):512;
+            Object t=m.containsKey("rerankMaxTokens")?m.get("rerankMaxTokens"):256;
             if(!(p instanceof Integer port) || !(s instanceof Boolean stdio) || !(f instanceof Boolean fallback) || !(t instanceof Integer tokens)
                 || m.containsKey("embeddingModel") && !(m.get("embeddingModel") instanceof String)
                 || m.containsKey("rerankModel") && !(m.get("rerankModel") instanceof String))throw new IllegalArgumentException();

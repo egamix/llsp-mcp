@@ -107,14 +107,15 @@ clustering or expression-styling evaluation cases. Claim better search means bet
   `b-9ad17ae0…` (keyword index format changed in `d626184`) and also ranks differently.
 - Faster setups (owner, 2026-12-11), from `2ddca94`. A reranker folder holds exactly one of `onnx/model.onnx` and
   `onnx/model_quint8_avx2.onnx`; both or neither stops startup and names the files. `rerankMaxTokens` is 128 to 512,
-  default 512. The model hash covers the file used, the tokenizer and the limit. The int8 file quantizes activations
+  default 256. The model hash covers the file used, the tokenizer and the limit. The int8 file quantizes activations
   per batch, so a score moves up to 0.5 with the rest of its batch; the same search still gives the same order.
   Check ([table](verification/4-8-reranker.md#faster-setups-owner-2026-12-11)):
   - fp32/256: 10 better, 0 worse, 130/130 exact, no idea lost, +0.62 s median / +0.68 s max, no fallback under 4
     clients. This is the only setup that meets every criterion.
   - int8/512: +1.26 s, 1 idea lost, 37 of 144 fall back under 4 clients.
   - int8/256: +0.56 s, but 2 tasks get worse.
-  - The default is unchanged; the owner picks.
+  - Owner picked fp32/256 (2026-12-11): `rerankMaxTokens` defaults to 256; the int8 file stays allowed but is not
+    recommended. GPU scoring is a separate Work Item.
 - Ranks in the rule are 1-based, as in `fuse`. The trial used 0-based ranks; the order can differ only on rare ties.
 - The passage is found by the first 80 characters of the hit's stripped excerpt, as in the trial, so an excerpt that
   crosses a passage boundary still matches. Explanation hits on a citation section get no passage from

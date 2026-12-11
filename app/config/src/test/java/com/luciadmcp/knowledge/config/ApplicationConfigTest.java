@@ -14,7 +14,7 @@ class ApplicationConfigTest {
   assertTrue(vectors.rerankModel().isEmpty());
   Files.writeString(yaml,"indexRoot: index\nsourceDefault: synthetic\nembeddingModel: model\nrerankModel: ../rerank\n");
   assertEquals(temp.getParent().resolve("rerank"),ApplicationConfig.load(yaml).rerankModel().orElseThrow());
-  assertEquals(512,ApplicationConfig.load(yaml).rerankMaxTokens());
+  assertEquals(256,ApplicationConfig.load(yaml).rerankMaxTokens());
   for(int tokens:new int[]{128,256,512}) {
    Files.writeString(yaml,"indexRoot: index\nsourceDefault: synthetic\nrerankModel: r\nrerankMaxTokens: "+tokens+"\n");
    assertEquals(tokens,ApplicationConfig.load(yaml).rerankMaxTokens());

@@ -33,7 +33,7 @@ stdio: false                     # also serve MCP on stdin/stdout
 # embeddingModel: ./embedding-model   # only for builds with vectors; relative to this file
 # lexicalFallback: false             # true: serve keyword-only when vector search is unusable
 # rerankModel: ./rerank-model         # optional cross-encoder for the top hybrid hits; relative to this file
-# rerankMaxTokens: 512                # tokens per query-passage pair for the reranker, 128 to 512
+# rerankMaxTokens: 256                # tokens per query-passage pair for the reranker, 128 to 512
 ```
 
 Quote values that look like numbers (`"2024.0"`): unquoted, YAML reads them as numbers and the file

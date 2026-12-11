@@ -25,13 +25,14 @@ curl -fL -o "$MODEL/tokenizer.json" "$BASE/tokenizer.json"
 sha256sum "$MODEL"/onnx/*.onnx "$MODEL/tokenizer.json"
 ```
 
-Compare both checksums with the table before use.
+Compare both checksums with the table before use. Use the fp32 file: it is the checked setup (fp32, 256 tokens; see
+`_bmad-output/implementation-artifacts/verification/4-8-reranker.md`). The int8 file made two tasks worse at 256 tokens.
 
 ## Configure
 
 ```yaml
 rerankModel: D:/models/ms-marco-MiniLM-L6-v2
-rerankMaxTokens: 512    # tokens per (query, passage) pair, 128 to 512; the passage is cut to fit. Default 512.
+rerankMaxTokens: 256    # tokens per (query, passage) pair, 128 to 512; the passage is cut to fit. Default 256.
 ```
 
 A relative path is resolved from the folder of `application.yaml`. At startup the server logs
