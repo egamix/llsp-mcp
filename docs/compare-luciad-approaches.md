@@ -23,6 +23,31 @@ Start the MCP chat with:
 > browse online. Complete the coding task below and compile/test using the project's
 > existing setup. Report elapsed time and verification performed.
 
+### Third arm: Grounded Docs (added 2026-12-12)
+
+[Grounded Docs](https://github.com/arabold/docs-mcp-server) (`@arabold/docs-mcp-server`) is the
+closest generic product: a local documentation MCP server with keyword plus vector search
+(RRF) and versions, but no API parsing, name checks or sample-to-API links. It tests whether
+those luciad-mcp parts pay off over generic text chunks.
+
+Setup, before the timed run:
+- Install a pinned version and record it. Turn off its usage telemetry as its docs describe.
+- Index the same inputs the served luciad-mcp build used, as local `file://` folders: the
+  Javadoc tree, the samples, and the converted guide markdown (not the original PDF/PPTX), under
+  library `luciad` and version `2024.0`. Record any input it cannot read.
+- Use the same Ollama embedding model as luciad-mcp, so the embeddings do not decide the result.
+- Register it as the only documentation MCP in that chat. Record indexing time separately.
+
+Start the Grounded Docs chat with:
+
+> Use the Grounded Docs MCP, library `luciad` version 2024.0, for Luciad evidence. Do not use
+> the luciad MCP or skill, search the installed SDK documentation or samples directly, or browse
+> online. Complete the coding task below and compile/test using the project's existing setup.
+> Report elapsed time and verification performed.
+
+Allow the same sources in the luciad-mcp arm for this comparison (do not restrict it to API
+records), so both servers see the same inputs.
+
 Append the identical actual coding task to each prompt. Access to project code and SDK
 libraries for compilation is allowed in both runs. The instructions restrict retrieval,
 not ordinary coding patterns.

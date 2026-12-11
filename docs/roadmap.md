@@ -339,7 +339,9 @@ guarantees (7.2), packaging (8.1–8.3, 9.3) and team workflows and practices (3
   locking rule. Causes: no way to list a type's members or get near names (planned as 5.10), and
   the skill checks a list made before writing and never asks for the rules of an area (planned as
   7.3). Search tuning was ruled out as fitting to this case. Comparison against plain file reading
-  is still to run. [Causes and review](../_bmad-output/planning-artifacts/mvp-check-2026-12-11-fixes.md)
+  is still to run. The next pilot also runs a Grounded Docs arm (owner, 2026-12-12): a generic
+  local docs MCP over the same inputs, to test whether API parsing, name checks and sample links
+  pay off. [Setup](compare-luciad-approaches.md#third-arm-grounded-docs-added-2026-12-12) [Causes and review](../_bmad-output/planning-artifacts/mvp-check-2026-12-11-fixes.md)
 
 - **Contract versions (owner, 2026-12-11).** New fields may be added inside the current contract
   version (`read-tools/4`); clients ignore fields they do not know. Removing, renaming or changing

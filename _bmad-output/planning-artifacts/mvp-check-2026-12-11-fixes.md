@@ -53,3 +53,6 @@ How to tell the fixes work without overfitting: re-run this task **and** two cod
 do not involve these classes (for example the 2026-11-06 clustering comparison task), and count unchecked
 names, guessed names and rule violations, not only compile success. A fix that only helps this task
 does not count.
+
+Run each task also with plain file reading and with Grounded Docs over the same inputs (owner,
+2026-12-12). [Setup](../../docs/compare-luciad-approaches.md#third-arm-grounded-docs-added-2026-12-12)
