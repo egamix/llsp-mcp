@@ -34,6 +34,7 @@ stdio: false                     # also serve MCP on stdin/stdout
 # lexicalFallback: false             # true: serve keyword-only when vector search is unusable
 # rerankModel: ./rerank-model         # optional cross-encoder for the top hybrid hits; relative to this file
 # rerankMaxTokens: 256                # tokens per query-passage pair for the reranker, 128 to 512
+# rerankDevice: cpu                   # cpu (default) or gpu; gpu needs the GPU build, see deploy/gpu
 ```
 
 Quote values that look like numbers (`"2024.0"`): unquoted, YAML reads them as numbers and the file
@@ -225,9 +226,15 @@ model files as described in [tools/rerank-model](../tools/rerank-model/README.md
   search without reranking. A scoring error is logged and the search returns the fused order.
 - Reranking has no time limit of its own. It stops before a batch that would end in the last fifth of the
   request's time limit (5 s by default for `search_knowledge`), logs that, and the search returns the fused
-  order. About 1.4 s per query on 20 cores; with several queries at once some fall back this way.
+  order. At fp32 and 256 tokens it adds about 0.6 s per query on 20 CPU cores, or 0.09 s on a GPU.
 - Continuation tokens are bound to the model, so a token from a server with another reranker setting is refused
   with `INVALID_CONTINUATION`.
+- `rerankDevice: gpu` runs the model on the first CUDA GPU. It needs the server built with
+  `-PonnxGpu=true` (the GPU build of ONNX Runtime), CUDA 12 and cuDNN 9; the image in
+  [deploy/gpu](../deploy/gpu/README.md) has them. If CUDA cannot load, startup fails with
+  `RERANK_DEVICE_UNAVAILABLE`, or with `lexicalFallback: true` logs it and serves without reranking. It never
+  falls back to the CPU on its own. On the GPU the model hash includes the device, and the startup log names
+  the device (`... tokens per pair, on gpu`). The query embedder stays on the CPU.
 
 ### Reuse an earlier build's records
 
