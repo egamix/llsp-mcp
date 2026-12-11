@@ -2,7 +2,8 @@
 title: 'Work Items 5.10 + 7.3: type members, near names, usage rules; check finished code and area rules'
 type: 'feature'
 created: '2026-12-12'
-status: 'ready-for-dev'
+status: 'in-progress'
+baseline_commit: '7cc6091c375d52d38a50a31e821e17bf419d1afc'
 route: 'dispatch'
 story_key: '5-10-type-members-and-near-names'
 story_keys: ['5-10-type-members-and-near-names', '7-3-check-finished-code-and-look-up-area-rules']
@@ -59,14 +60,14 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `TypeFacts.java` (or new `MemberFacts.java`) + unit tests -- declared member list (order: by kind, then alphabetical), near-name ranking (name parts split at `_`/camel case, lowercase; then Levenshtein), rule-sentence extraction (measurement patterns, parameter-value filter, implementer flag) -- pure logic, testable alone.
-- [ ] `ReadTools.java` -- wire `members`/`membersTruncated` into `get_record`; near names into `check_symbols` UNKNOWN branch (`candidateRecordIds` ≤5, reason); `usageRules` in post-pass with per-response sentence dedup -- one place per tool.
-- [ ] `docs/contracts/*` -- schemas, examples, CHANGELOG entry -- contract.
-- [ ] `MvpConnectionTest.java` fixtures -- constants class, interface, >200-member type, rule sentences in member, type and implementer-only text; tests per I/O matrix -- end-to-end over the client with schema validation.
-- [ ] `SKILL.md`, `references/tools.md` -- step 5 names from finished files; new step before writing: search each SDK area changed (models, threads, layers and views, controllers, add-on lifecycle, workspaces) and follow returned rules; one line each for member list, near names, usage rules; stay within budget.
-- [ ] `AgentGuidance.java` -- two one-line reminders (check names in finished files; look up area rules).
-- [ ] `plugins/luciad/hooks/hooks.json` + `hooks/java-edit-reminder.sh`, `plugin.json` versions 0.2.0 -- PostToolUse `Edit|Write|MultiEdit` on `*.java` adds a reminder; check Codex plugin hook support in Codex docs; README plugin section says what Codex gets.
-- [ ] `README.md`, `docs/server-guide.md` -- one line each.
+- [x] `TypeFacts.java` (or new `MemberFacts.java`) + unit tests -- declared member list (order: by kind, then alphabetical), near-name ranking (name parts split at `_`/camel case, lowercase; then Levenshtein), rule-sentence extraction (measurement patterns, parameter-value filter, implementer flag) -- pure logic, testable alone.
+- [x] `ReadTools.java` -- wire `members`/`membersTruncated` into `get_record`; near names into `check_symbols` UNKNOWN branch (`candidateRecordIds` ≤5, reason); `usageRules` in post-pass with per-response sentence dedup -- one place per tool.
+- [x] `docs/contracts/*` -- schemas, examples, CHANGELOG entry -- contract.
+- [x] `MvpConnectionTest.java` fixtures -- constants class, interface, >200-member type, rule sentences in member, type and implementer-only text; tests per I/O matrix -- end-to-end over the client with schema validation.
+- [x] `SKILL.md`, `references/tools.md` -- step 5 names from finished files; new step before writing: search each SDK area changed (models, threads, layers and views, controllers, add-on lifecycle, workspaces) and follow returned rules; one line each for member list, near names, usage rules; stay within budget.
+- [x] `AgentGuidance.java` -- two one-line reminders (check names in finished files; look up area rules).
+- [x] `plugins/luciad/hooks/hooks.json` + `hooks/java-edit-reminder.sh`, `plugin.json` versions 0.2.0 -- PostToolUse `Edit|Write|MultiEdit` on `*.java` adds a reminder; check Codex plugin hook support in Codex docs; README plugin section says what Codex gets.
+- [x] `README.md`, `docs/server-guide.md` -- one line each.
 
 **Acceptance Criteria:**
 - Given the existing test suite, when run, then all current check_symbols/get_record tests pass unchanged.
@@ -74,6 +75,14 @@ context:
 - Given Claude Code with the plugin, when a `.java` file is edited, then the agent gets the reminder; editing other files gives nothing.
 
 ## Implementation Notes
+
+- Pure logic in new `MemberFacts.java` (member order, name parts, Levenshtein, rule sentences); catalog and Javadoc reads in `TypeFacts` (`members`, `nearNames`, `rulesOf`).
+- Rule sources: `description` blocks (paragraphs and list items) and `NOTE` blocks; implementer flag from the label (Implementation Requirements/Note) or the wording (implementations, subclasses, override, …). Parameter-value filter: any sentence naming `null`, or a range word together with a parameter name or "parameter/argument/value/index/given/specified".
+- Members are added after the record's sections are fitted, halved until they fit the response budget; the member read charges 1 work unit. Near names exclude constructors and the query name itself, one candidate per name, nearest declaration first.
+- `usageRules` runs after modifiers/toImplement as its own pass; on a budget limit it stays null and the reason gets "; usageRules not computed within the request budget".
+- Codex plugins load the same `hooks/hooks.json` (manually installed plugins in Codex desktop, after the user trusts the hook; `apply_patch` matches `Edit|Write`). The script reads `tool_input.file_path` (Claude Code) or the patch's `*** Update File:` lines (Codex).
+- New read-tools/4 examples are real responses from the live build; added to `tools/contracts/verify_contracts.py` (not run here: no `jsonschema` module on this host; the server validated every response against the same schemas).
+- Live check: [verification/5-10-7-3.md](verification/5-10-7-3.md).
 
 ## Spec Change Log
 

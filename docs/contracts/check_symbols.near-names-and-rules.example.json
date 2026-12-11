@@ -1,0 +1,100 @@
+{
+  "request": {
+    "contractVersion": "read-tools/4",
+    "symbols": [
+      "TLcdCoverageAltitudeMode#ABOVE_GROUND",
+      "ILcdModel#addElement(Object,int)"
+    ]
+  },
+  "response": {
+    "contractVersion": "read-tools/4",
+    "tool": "check_symbols",
+    "sdkVersion": "2024.0",
+    "buildId": "b-832fc279712cb1f20086d9ecb155ef0c831d72d92d0bd059624979545b189d3c",
+    "targetSdkVersion": null,
+    "proof": "UNKNOWN_IN_SCOPE",
+    "data": {
+      "verdicts": [
+        {
+          "input": "TLcdCoverageAltitudeMode#ABOVE_GROUND",
+          "proof": "UNKNOWN_IN_SCOPE",
+          "selectedRecordId": null,
+          "candidateRecordIds": [
+            "65849bd1ccd4f99a0a4f0da95b69cf857e3bb5e0b09216378dfc9b202954b68c",
+            "a006f8f569d40beb778a75d0168d25d706a12094f234dbc3016a61b85c2babc8",
+            "dabab608523ad356120efc39017020973387a14e45ccbc90be8c1bf1530b4338",
+            "0d7968581ef24528395110828a9064fe71869ca6e3563cff77b7eea2b2526a20",
+            "ad858a9cba8cbbd2b02f5b2b46a28d24e1e7825b491db675c7bc2dd3e0f31308"
+          ],
+          "reason": "No symbol with this name in source 2024.0; near names: TLcdCoverageAltitudeMode#ABOVE_GROUND_LEVEL, TLcdCoverageAltitudeMode#ABOVE_GEOID, TLcdCoverageAltitudeMode#ABOVE_OBJECT, TLcdCoverageAltitudeMode#ABOVE_ELLIPSOID, TLcdCoverageAltitudeMode#toString()",
+          "qualifiedName": null,
+          "inheritedFrom": null,
+          "modifiers": null,
+          "toImplement": null,
+          "usageRules": null
+        },
+        {
+          "input": "ILcdModel#addElement(Object,int)",
+          "proof": "EXACT",
+          "selectedRecordId": "7596f744f543cd6768800c6212059e74e5594cce0666a8a864ac2f92eefe371a",
+          "candidateRecordIds": [],
+          "reason": "Exact match in source 2024.0: com.luciad.model.ILcdModel#addElement(Object,int)",
+          "qualifiedName": "com.luciad.model.ILcdModel#addElement(Object,int)",
+          "inheritedFrom": null,
+          "modifiers": [
+            "public",
+            "abstract"
+          ],
+          "toImplement": null,
+          "usageRules": [
+            {
+              "text": "You can typically access data in a model on any thread, but you must take a read lock:",
+              "recordId": "7413ea195489fe1ca24d7e49238583f57b826e081f754081d64598ba62fd9a12",
+              "forImplementers": false
+            },
+            {
+              "text": "External changes to the elements of the model (for example, the bounds of an element) have to be reported to the model through elementChanged, so it can update its internal structures and send out events to its listeners.",
+              "recordId": "7413ea195489fe1ca24d7e49238583f57b826e081f754081d64598ba62fd9a12",
+              "forImplementers": false
+            },
+            {
+              "text": "When you do changes to the model or one of its elements, you must take a write lock:",
+              "recordId": "7413ea195489fe1ca24d7e49238583f57b826e081f754081d64598ba62fd9a12",
+              "forImplementers": false
+            },
+            {
+              "text": "By default, you have to do this on the view's painting thread, but if this is a performance problem you can use another thread.",
+              "recordId": "7413ea195489fe1ca24d7e49238583f57b826e081f754081d64598ba62fd9a12",
+              "forImplementers": false
+            },
+            {
+              "text": "You have to flush the events through fireCollectedModelChanges() outside the write lock.",
+              "recordId": "7413ea195489fe1ca24d7e49238583f57b826e081f754081d64598ba62fd9a12",
+              "forImplementers": false
+            }
+          ]
+        }
+      ]
+    },
+    "error": null,
+    "counts": {
+      "value": 2,
+      "relation": "EXACT"
+    },
+    "coverage": {
+      "complete": false,
+      "reason": "Partial ingestion coverage; inspect ingestion report"
+    },
+    "emptyReason": null,
+    "truncated": false,
+    "continuation": null,
+    "trace": {
+      "normalizedQuery": "TLcdCoverageAltitudeMode#ABOVE_GROUND, ILcdModel#addElement(Object,int)",
+      "matchedBy": [],
+      "candidatesExamined": 2,
+      "workCharged": 54,
+      "capabilityFingerprint": "b676baefd090f25f9246acd5c08669c66a1f390e7fb02eb94399ec5baee96a51"
+    },
+    "versionNotices": []
+  }
+}
