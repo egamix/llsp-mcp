@@ -34,6 +34,9 @@ A missing or broken model fails `serve` at startup unless `lexicalFallback: true
 reranking (same rule as the embedding model). A scoring error returns the un-reranked order and is logged; a search
 never fails because of the reranker. Time (owner, 2026-12-11, option A): keep the trial setup, top 30 candidates and
 up to 512 tokens per pair, limited only by the request's existing time limit; the check reports the added time.
+Speed (owner, 2026-12-11, after the first check added 1.4 s, about 12 times the search time): also allow the
+same commit's `onnx/model_quint8_avx2.onnx` (int8, 23,200,716 bytes) and a `rerankMaxTokens` setting (128 to 512,
+default 512). Check fp32/256, int8/512 and int8/256 the same way as the first check; the owner picks the setup.
 
 **Never:** Change the live server on 8766, its `active.json`, config or builds. Re-ingest or re-embed. Change the MCP
 response contract (`docs/contracts` schemas pin `trace` and `vectorSearch` with no extra fields). Tune on the
@@ -116,6 +119,10 @@ clustering or expression-styling evaluation cases. Claim better search means bet
   10 found, 130 of 130 exact names first, 0 of 144 concurrent requests differ from serial.
 
 ## Spec Change Log
+
+- 2026-12-11, after the first server check: added time +1.4 s per search (0.12 → 1.5 s) and 98 of 144 concurrent
+  requests fell back to the fused order. Owner allowed the int8 model file and a token limit setting to try a faster
+  setup. KEEP: rank fusion, exact pinning, deadline fallback, no contract change.
 
 ## Review Triage Log
 
