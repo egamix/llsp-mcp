@@ -6,6 +6,10 @@
            Scores (query, passage) pairs with the model on CPU and records the time per query.
   report   python rerank_trial.py report --cand cand.json --scores scores-A.json [scores-B.json ...] --out report.json
            Compares the current order with reranked orders on the 20 committed tasks and the idea questions.
+  servers  python rerank_trial.py servers --off URL --on URL --tasks T.json --ideas I.json --package DIGEST
+               --exact exact-symbols.json --out servers.json [--rounds 3] [--concurrent 4]
+           The same queries in the default mode against two servers on the same build, reranker off and on: the
+           20 tasks, the idea questions, the exact names (on only), time per query and concurrent clients (on only).
 
 Passages follow the server's embedding text (EmbeddingText): one section, navigation blocks left out, at most
 2,000 characters, "title: X | text: Y". When the hit's snippet is found in one passage, that passage is scored;
@@ -20,7 +24,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "idea-groups"))
-from compare_search import Client, relevant, verdict  # noqa: E402
+from compare_search import Client, judge, percentile, relevant, run_exact, verdict  # noqa: E402
 
 PASSAGE_CHARS = 2000
 OMITTED = {"specified by", "overrides", "see also", "context"}
@@ -200,6 +204,115 @@ def report(args):
     Path(args.out).write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
 
 
+def query_list(args):
+    tasks = json.loads(Path(args.tasks).read_text(encoding="utf-8"))["tasks"]
+    ideas = json.loads(Path(args.ideas).read_text(encoding="utf-8"))
+    queries = [{"kind": "task", "id": t["id"], "query": t["query"], "expected": t["expected"]} for t in tasks]
+    from compare_hierarchy import explanation_id
+    for kind in ("specific", "broad"):
+        for t in ideas[kind]:
+            queries.append({"kind": "idea-" + kind, "id": t["id"], "query": t["query"],
+                            "ideas": {explanation_id(args.package, i): i for i in t["ideas"]}})
+    return queries
+
+
+def idea_ranks(response, ideas):
+    ranks = {}
+    for r, hit in enumerate(response["data"]["hits"][:10]):
+        name = ideas.get(hit["recordId"])
+        if name:
+            ranks.setdefault(name, r + 1)
+    return ranks
+
+
+def servers(args):
+    """Reranker off against on, through MCP. Both servers must serve the same build."""
+    clients = {"off": Client(args.off), "on": Client(args.on)}
+    status = {name: c.call("index_status")[0]["data"] for name, c in clients.items()}
+    if status["off"]["buildId"] != status["on"]["buildId"]:
+        raise SystemExit("the two servers serve different builds")
+    for name, c in clients.items():
+        if status[name]["vectorSearch"]["state"] != "ACTIVE":
+            raise SystemExit(f"{name}: vector search is not active")
+        c.call("search_knowledge", query="warm up")
+    rows = []
+    for q in query_list(args):
+        results, latency = {}, {"off": [], "on": []}
+        for number in range(args.rounds):
+            for name in ("off", "on") if number % 2 == 0 else ("on", "off"):
+                # The default mode, as agents call it: HYBRID on this contract.
+                response, millis = clients[name].call("search_knowledge", query=q["query"], pageSize=10)
+                if response["error"]:
+                    raise SystemExit(f"{q['id']} {name}: {response['error']}")
+                latency[name].append(millis)
+                ids = [h["recordId"] for h in response["data"]["hits"]]
+                if number == 0:
+                    results[name] = (response, ids)
+                elif ids != results[name][1]:
+                    raise SystemExit(f"{q['id']} {name}: results changed between rounds")
+        row = {"kind": q["kind"], "id": q["id"], "query": q["query"],
+               "millis": {n: round(percentile(v, .5)) for n, v in latency.items()}}
+        row["addedMillis"] = row["millis"]["on"] - row["millis"]["off"]
+        if q["kind"] == "task":
+            for name in ("off", "on"):
+                judged = judge(results[name][0], q["expected"])
+                row[name] = {k: judged[k] for k in ("firstRelevantRank", "relevantInTop10")}
+            row["verdict"] = verdict(row["off"], row["on"]).replace("HYBRID", "RERANK")
+        else:
+            for name in ("off", "on"):
+                ranks = idea_ranks(results[name][0], q["ideas"])
+                row[name] = {"found": len(ranks), "wanted": len(q["ideas"]), "first": sum(1 for v in ranks.values() if v == 1),
+                             "ranks": ranks}
+            row["lost"] = sorted(set(row["off"]["ranks"]) - set(row["on"]["ranks"]))
+        row["onIds"] = results["on"][1]
+        rows.append(row)
+        print(q["kind"], q["id"], row["verdict"] if q["kind"] == "task" else f"ideas {row['off']['found']} -> {row['on']['found']}",
+              f"off {row['millis']['off']} ms, on {row['millis']['on']} ms", flush=True)
+    tasks = [r for r in rows if r["kind"] == "task"]
+    ideas = [r for r in rows if r["kind"] != "task"]
+    verdicts = {}
+    for r in tasks:
+        verdicts[r["verdict"]] = verdicts.get(r["verdict"], 0) + 1
+    added = [r["addedMillis"] for r in rows]
+    summary = {
+        "build": status["on"]["buildId"],
+        "taskVerdicts": verdicts,
+        "tasks": {n: {"withRelevantInTop10": sum(1 for r in tasks if r[n]["firstRelevantRank"]),
+                      "relevantInTop10": sum(r[n]["relevantInTop10"] for r in tasks),
+                      "firstRelevantAt1": sum(1 for r in tasks if r[n]["firstRelevantRank"] == 1)} for n in ("off", "on")},
+        "ideas": {n: {k: sum(r[n][k] for r in ideas) for k in ("found", "wanted", "first")} for n in ("off", "on")},
+        "ideasLost": {r["id"]: r["lost"] for r in ideas if r["lost"]},
+        "addedMillisPerQuery": {"median": percentile(added, .5), "max": max(added)},
+        "millisPerQuery": {n: {"median": percentile([r["millis"][n] for r in rows], .5), "max": max(r["millis"][n] for r in rows)}
+                           for n in ("off", "on")},
+    }
+    exact = json.loads(Path(args.exact).read_text(encoding="utf-8"))["names"]
+    summary["exactSymbols"] = run_exact(clients["on"], exact)
+    summary["concurrent"] = concurrent_check(args.on, rows, args.concurrent)
+    print(json.dumps(summary, indent=1))
+    Path(args.out).write_text(json.dumps({"summary": summary, "rows": rows}, indent=1) + "\n", encoding="utf-8")
+
+
+def concurrent_check(url, rows, threads):
+    """Every query from several clients at once; each must return what the serial run returned."""
+    import concurrent.futures
+    import threading
+    local = threading.local()
+
+    def one(row):
+        if not hasattr(local, "client"):
+            local.client = Client(url)
+        response, millis = local.client.call("search_knowledge", query=row["query"], pageSize=10)
+        ids = [h["recordId"] for h in response["data"]["hits"]] if not response["error"] else None
+        return ids == row["onIds"], millis
+
+    with concurrent.futures.ThreadPoolExecutor(threads) as pool:
+        done = list(pool.map(one, rows * threads))
+    millis = [m for _, m in done]
+    return {"clients": threads, "requests": len(done), "differentFromSerial": sum(1 for same, _ in done if not same),
+            "p50Millis": round(percentile(millis, .5)), "maxMillis": round(max(millis))}
+
+
 def main():
     parser = argparse.ArgumentParser()
     sub = parser.add_subparsers(dest="command", required=True)
@@ -223,8 +336,18 @@ def main():
     r.add_argument("--scores", nargs="+", required=True)
     r.add_argument("--window", type=int, default=30)
     r.add_argument("--out", required=True)
+    v = sub.add_parser("servers")
+    v.add_argument("--off", default="http://127.0.0.1:8766/mcp")
+    v.add_argument("--on", default="http://127.0.0.1:8777/mcp")
+    v.add_argument("--tasks", required=True)
+    v.add_argument("--ideas", required=True)
+    v.add_argument("--package", required=True)
+    v.add_argument("--exact", required=True)
+    v.add_argument("--rounds", type=int, default=3)
+    v.add_argument("--concurrent", type=int, default=4)
+    v.add_argument("--out", required=True)
     args = parser.parse_args()
-    {"collect": collect, "score": score, "report": report}[args.command](args)
+    {"collect": collect, "score": score, "report": report, "servers": servers}[args.command](args)
 
 
 if __name__ == "__main__":

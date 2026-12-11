@@ -244,7 +244,18 @@ tasks neither found an expected source. This is search quality, not coding benef
 separately is still undecided. On 2026-12-10 the keyword test for an approved explanation that covers the
 query's topic was changed to weigh rare words more, compare stemmed words and ignore filler words; on the same build,
 17 of 18 ideas rank in the first 10 for their own question against 16; of the 20 tasks one improved, two moved slightly
-and the rest are unchanged. Older keyword indexes must be rebuilt. [Topic match check](../_bmad-output/implementation-artifacts/verification/3-9-idea-pilot.md#topic-match-for-explanations-2026-12-10) · [Results](../_bmad-output/implementation-artifacts/verification/4-3-search-comparison.md) · [Setup](server-guide.md#hybrid-search) [Spec](../_bmad-output/implementation-artifacts/spec-4-3-hybrid-search.md)
+and the rest are unchanged. Older keyword indexes must be rebuilt.
+**Reranking (4.8, done 2026-12-11).** An offline trial on 2026-12-11 rescored the top 30 hybrid hits with the
+cross-encoder `ms-marco-MiniLM-L6-v2` and fused that order with the current one: 10 of the 20 tasks better, none
+worse. The server code is built and tested (off unless `rerankModel` is set). Through the server on build b-9ad17ae0:
+9 of 20 tasks better, none worse, all 130 exact names first, but one of 10 found ideas drops from rank 10 to 12. It
+adds about 1.4 s per query; with 4 queries at once most requests run out of time and return the un-reranked order.
+With pairs cut to 256 tokens (fp32) it meets every criterion: 10 better, none worse, no idea lost. It adds 0.62 s
+per query, and 4 clients at once still get the reranked order. The int8 file is not better. The owner picked fp32 at 256 tokens
+(the default). Reranking is merged but switched off on the live server until the owner turns it on. Planned
+deployment is OpenShift, probably with a GPU; GPU scoring is a separate follow-up.
+[Server check](../_bmad-output/implementation-artifacts/verification/4-8-reranker.md) · [Trial](../_bmad-output/implementation-artifacts/verification/reranker-trial.md) · [Spec](../_bmad-output/implementation-artifacts/spec-4-8-rerank-hybrid-hits.md)
+[Topic match check](../_bmad-output/implementation-artifacts/verification/3-9-idea-pilot.md#topic-match-for-explanations-2026-12-10) · [Results](../_bmad-output/implementation-artifacts/verification/4-3-search-comparison.md) · [Setup](server-guide.md#hybrid-search) [Spec](../_bmad-output/implementation-artifacts/spec-4-3-hybrid-search.md)
 
 **MVP only (owner, 2026-12-09).** The MVP is the product an agent uses: the six tools over the
 ingested sources, pictures, idea groups and approved explanations, checked by one real development

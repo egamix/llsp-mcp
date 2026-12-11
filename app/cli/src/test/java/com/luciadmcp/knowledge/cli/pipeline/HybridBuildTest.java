@@ -18,6 +18,7 @@ import com.luciadmcp.knowledge.embeddings.onnx.EmbeddingProbe;
 import com.luciadmcp.knowledge.embeddings.onnx.EmbeddingText;
 import com.luciadmcp.knowledge.embeddings.onnx.ModelFolder;
 import com.luciadmcp.knowledge.embeddings.onnx.OnnxEmbedder;
+import com.luciadmcp.knowledge.embeddings.onnx.RerankerFolder;
 import com.luciadmcp.knowledge.mcp.Wire;
 import java.io.ByteArrayOutputStream;
 import java.io.OutputStream;
@@ -503,6 +504,79 @@ class HybridBuildTest {
         // Placeholder files are not a loadable model: the real loader reports corruption.
         assertTrue(assertThrows(IllegalStateException.class, () -> new BundleRepository.Serving(new BundleRepository(config))).getMessage()
                 .startsWith("BUILD_INVALID: VECTOR_SEARCH_UNAVAILABLE: MODEL_UNAVAILABLE"));
+    }
+
+    @Test void rerankerReordersOnlyHybridHitsAndABadModelFailsStartupUnlessFallbackIsConfigured() throws Exception {
+        var args = args("input");
+        var config = published(build(args), args.model());
+        Path rerank = temp.resolve("rerank");
+        Files.createDirectories(rerank.resolve("onnx"));
+        Files.writeString(rerank.resolve("tokenizer.json"), "placeholder");
+        Files.writeString(rerank.resolve("onnx/model.onnx"), "placeholder");
+        var scored = new AtomicInteger();
+        // The fake prefers short passages, which reverses much of the fused order.
+        Function<RerankerFolder, Reranker> fake = folder -> new Reranker() {
+            public String modelHash() { return folder.modelHash(); }
+            public float[] score(String query, List<String> passages) {
+                scored.addAndGet(passages.size());
+                float[] scores = new float[passages.size()];
+                for (int i = 0; i < scores.length; i++) scores[i] = -passages.get(i).length();
+                return scores;
+            }
+            public void close() { }
+        };
+        Function<Boolean, ApplicationConfig> withReranker = fallback -> new ApplicationConfig(config.indexRoot(), "synthetic", 8770, false,
+                config.embeddingModel(), fallback, Optional.of(rerank));
+        Map<String, Object> plainStatus;
+        List<Map<String, Object>> plain, plainKeyword, plainExact;
+        try (var service = new BundleRepository.Serving(new BundleRepository(config, HybridBuildTest::queryEmbedder, fake))) {
+            plainStatus = (Map<String, Object>) call(service, "index_status").get("data");
+            plain = hits(call(service, "search_knowledge", "query", "spins a widget", "pageSize", 50));
+            plainKeyword = hits(call(service, "search_knowledge", "query", "spins", "mode", "LEXICAL"));
+            plainExact = hits(call(service, "search_knowledge", "query", "p.T#run()"));
+        }
+        assertEquals(0, scored.get(), "no rerankModel, no reranking");
+        try (var service = new BundleRepository.Serving(new BundleRepository(withReranker.apply(false), HybridBuildTest::queryEmbedder, fake))) {
+            assertEquals(plainStatus, call(service, "index_status").get("data"));
+            var reranked = hits(call(service, "search_knowledge", "query", "spins a widget", "pageSize", 50));
+            assertTrue(scored.get() > 0);
+            // Same hits, found by the same lists, possibly in another order (linked records follow the first five).
+            Function<List<Map<String, Object>>, Map<Object, Object>> found = list -> {
+                var m = new HashMap<Object, Object>();
+                list.forEach(h -> m.put(h.get("recordId"), h.get("matchedBy")));
+                return m;
+            };
+            assertEquals(found.apply(plain), found.apply(reranked));
+            assertEquals(plain.size(), reranked.size());
+            int before = scored.get();
+            assertEquals(plainKeyword, hits(call(service, "search_knowledge", "query", "spins", "mode", "LEXICAL")));
+            assertFalse(hits(call(service, "search_knowledge", "query", "", "mode", "BROWSE")).isEmpty());
+            assertEquals(before, scored.get(), "keyword and browse searches are never scored");
+            var exact = hits(call(service, "search_knowledge", "query", "p.T#run()"));
+            assertEquals(plainExact.getFirst(), exact.getFirst());
+            assertEquals("COORDINATE", exact.getFirst().get("matchedBy"));
+        }
+        // Missing or unloadable model files stop startup and name the problem, unless fallback is configured.
+        Files.delete(rerank.resolve("onnx/model.onnx"));
+        String missing = assertThrows(IllegalStateException.class, () -> new BundleRepository.Serving(
+                new BundleRepository(withReranker.apply(false), HybridBuildTest::queryEmbedder, fake))).getMessage();
+        assertTrue(missing.startsWith("BUILD_INVALID: RERANKER_UNAVAILABLE: RERANK_MODEL_UNAVAILABLE: missing onnx/model.onnx"), missing);
+        Files.writeString(rerank.resolve("onnx/model.onnx"), "placeholder");
+        String corrupt = assertThrows(IllegalStateException.class, () -> new BundleRepository.Serving(
+                new BundleRepository(withReranker.apply(false), HybridBuildTest::queryEmbedder))).getMessage();
+        assertTrue(corrupt.startsWith("BUILD_INVALID: RERANKER_UNAVAILABLE: RERANK_MODEL_UNAVAILABLE: " + rerank), corrupt);
+        try (var service = new BundleRepository.Serving(new BundleRepository(withReranker.apply(true), HybridBuildTest::queryEmbedder))) {
+            assertEquals("ACTIVE", vectorSearch(service).get("state"));
+            assertEquals(plain, hits(call(service, "search_knowledge", "query", "spins a widget", "pageSize", 50)));
+        }
+        // rerankMaxTokens reaches the model folder.
+        var limit = new AtomicInteger();
+        var shorter = new ApplicationConfig(config.indexRoot(), "synthetic", 8770, false, config.embeddingModel(), false, Optional.of(rerank), 256);
+        try (var service = new BundleRepository.Serving(new BundleRepository(shorter, HybridBuildTest::queryEmbedder,
+                folder -> { limit.set(folder.maxTokens()); return fake.apply(folder); }))) {
+            assertFalse(hits(call(service, "search_knowledge", "query", "spins a widget")).isEmpty());
+        }
+        assertEquals(256, limit.get());
     }
 
     @Test void damagedVectorIndexIsRejectedEvenWithFallback() throws Exception {

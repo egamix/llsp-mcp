@@ -21,12 +21,37 @@ public final class BundleRepository {
     private final ApplicationConfig config;
     private final byte[] key=new byte[32];
     private final java.util.function.Function<ModelFolder,Embedder> embedders;
+    private final java.util.function.Function<RerankerFolder,Reranker> rerankers;
     private Embedder embedder;
-    private static final int QUERY_THREADS=4;
+    private Reranker reranker;
+    private static final int QUERY_THREADS=4, RERANK_THREADS=Math.max(1,Math.min(8,Runtime.getRuntime().availableProcessors()));
     public BundleRepository(ApplicationConfig config) { this(config,folder->new OnnxEmbedder(folder,QUERY_THREADS)); }
     /** @param embedders loads the in-process query model */
     public BundleRepository(ApplicationConfig config,java.util.function.Function<ModelFolder,Embedder> embedders) {
-        this.config=config;this.embedders=embedders;new SecureRandom().nextBytes(key);
+        this(config,embedders,folder->new OnnxReranker(folder,RERANK_THREADS));
+    }
+    /** @param rerankers loads the in-process cross-encoder named by {@code rerankModel} */
+    public BundleRepository(ApplicationConfig config,java.util.function.Function<ModelFolder,Embedder> embedders,
+            java.util.function.Function<RerankerFolder,Reranker> rerankers) {
+        this.config=config;this.embedders=embedders;this.rerankers=rerankers;new SecureRandom().nextBytes(key);
+    }
+    /**
+     * The configured cross-encoder, loaded once for every build. Empty when none is configured, or when it cannot load
+     * and {@code lexicalFallback} lets hybrid search run without reranking; otherwise a load failure stops admission.
+     */
+    private synchronized Optional<Reranker> reranker() {
+        if(config.rerankModel().isEmpty())return Optional.empty();
+        if(reranker==null) {
+            Path path=config.rerankModel().orElseThrow();
+            try { reranker=rerankers.apply(RerankerFolder.open(path,config.rerankMaxTokens())); }
+            catch(RuntimeException e) {
+                if(!config.lexicalFallback())throw invalid("RERANKER_UNAVAILABLE: "+e.getMessage());
+                System.err.println("Reranker unavailable; hybrid search runs without reranking: "+e.getMessage());
+                return Optional.empty();
+            }
+            System.err.println("Reranking the top hybrid hits with model "+reranker.modelHash()+" from "+path+" ("+config.rerankMaxTokens()+" tokens per pair)");
+        }
+        return Optional.of(reranker);
     }
     /** Why vector search cannot run; the code is safe to show agents, the message is for the operator. */
     private static final class VectorsUnavailable extends RuntimeException {
@@ -160,7 +185,7 @@ public final class BundleRepository {
             }
             source=new SqliteSymbolSource(directory.resolve("catalog.sqlite"),operation);source.verifyManifest(manifest);
             if(keywordIndex) { index=new LuceneLexicalIndex(directory.resolve("lexical-index"),LexicalIndex.Binding.of(source));index.verifyIntegrity(); }
-            Optional<CitedRetrieval.Vectors> search=Optional.empty();String fallback=null;
+            Optional<CitedRetrieval.Vectors> search=Optional.empty();String fallback=null;Optional<Reranker> rerank=Optional.empty();
             if(vectors) {
                 if(!report.path("embeddings").path("fingerprint").asText().equals(manifest.embedding().digest()))throw invalid("REPORT_BINDING");
                 vectorIndex=new LuceneVectorIndex(directory.resolve("vector-index"),VectorIndex.Binding.of(source,manifest.embedding()));vectorIndex.verifyIntegrity();
@@ -168,6 +193,7 @@ public final class BundleRepository {
                     try { search=Optional.of(new CitedRetrieval.Vectors(embedder(manifest.embedding()),vectorIndex,manifest.embedding())); }
                     catch(VectorsUnavailable e) { if(!config.lexicalFallback())throw invalid("VECTOR_SEARCH_UNAVAILABLE: "+e.getMessage());fallback=e.code; }
             }
+            if(operation==BuildValidator.Operation.STARTUP || operation==BuildValidator.Operation.RELOAD)rerank=reranker();
             graph=new SqliteRelationshipStore(directory.resolve("catalog.sqlite"),manifest.buildId(),new RelationshipScope(manifest.sdkVersion()),key);
             com.luciadmcp.knowledge.cli.preparation.ExplanationCompiler.verify(
                     directory.resolve(com.luciadmcp.knowledge.cli.preparation.ApprovedAnalysis.DIRECTORY),
@@ -175,7 +201,7 @@ public final class BundleRepository {
             boolean complete=report.path("completion").asText().equals("COMPLETE_FOR_PROFILE");
             if(!keywordIndex)return new Handle(directory,manifest,source,null,vectorIndex,graph,null);
             var status=new ReadTools.Status(operation==BuildValidator.Operation.CLI?"VALIDATED":"ACTIVE",manifest,report,fallback);
-            return new Handle(directory,manifest,source,index,vectorIndex,graph,new ReadTools(source,source,index,graph,status,search,key,complete,
+            return new Handle(directory,manifest,source,index,vectorIndex,graph,new ReadTools(source,source,index,graph,status,search,rerank,key,complete,
                 complete?"Complete for implemented ingestion profile; independent expectations may be unavailable":"Partial ingestion coverage; inspect ingestion report"));
         }catch(Exception e) {
             if(graph!=null)graph.close();if(index!=null)index.close();if(vectorIndex!=null)vectorIndex.close();if(source!=null)source.close();
