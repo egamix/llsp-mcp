@@ -2,7 +2,7 @@
 title: 'Rerank the top hybrid hits with a cross-encoder (Work Item 4.8)'
 type: 'feature'
 created: '2026-12-11'
-status: in-review
+status: done
 baseline_commit: '38e0c4bed7ddee2364f5c08868bbc77b92b143ea'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -122,8 +122,9 @@ clustering or expression-styling evaluation cases. Claim better search means bet
   `EmbeddingText` and keep their place (the trial scored the citation section instead).
 - The reranker charges no work units and has no time limit of its own. It keeps the last fifth of the request's time
   limit for page assembly: before each passage read and before each batch of 16 it checks that the next batch ends
-  before that point. The estimate is the longest batch seen so far, in this request or an earlier one (kept per
-  retrieval service), so a first batch that would overrun is not started. If the last batch still ends inside the
+  before that point. The estimate is the longest batch so far in this request, seeded with the latest batch of an
+  earlier one (kept per retrieval service), so a first batch that would overrun is not started; a request that starts
+  no batch halves the kept value, so one slow spell cannot switch reranking off for good. If the last batch still ends inside the
   reserve, the scores are dropped. On a stop or a scoring error it logs, serves the fused order and treats the page
   like a timed-out keyword scan: no continuation token (and `TIME_LIMIT` as the reason where that scan would get it),
   because another page could be ordered differently. The reranker never fails a search (coordinator corrections and

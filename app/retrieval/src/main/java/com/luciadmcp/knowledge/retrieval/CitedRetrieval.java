@@ -242,9 +242,13 @@ public final class CitedRetrieval {
             }
             var best=new HashMap<Integer,Float>();long longest=slowestBatch.get();
             for(int from=0;from<texts.size();from+=RERANK_BATCH) {
-                // The longest batch so far, here or in an earlier request, estimates the next one.
+                // The longest batch so far, or the latest batch of an earlier request, estimates the next one.
                 long started=System.nanoTime();
-                if(started+longest>=stopAt)return stopped(fused,"before batch "+(from/RERANK_BATCH+1)+" of "+((texts.size()+RERANK_BATCH-1)/RERANK_BATCH));
+                if(started+longest>=stopAt) {
+                    // Halve the shared estimate so one slow spell cannot switch reranking off for good.
+                    if(from==0)slowestBatch.updateAndGet(v->v/2);
+                    return stopped(fused,"before batch "+(from/RERANK_BATCH+1)+" of "+((texts.size()+RERANK_BATCH-1)/RERANK_BATCH));
+                }
                 var batch=texts.subList(from,Math.min(texts.size(),from+RERANK_BATCH));
                 float[] scores=reranker.orElseThrow().score(query,batch);
                 if(scores==null || scores.length!=batch.size())throw new IllegalStateException("reranker returned "+(scores==null?"no":scores.length)+" scores for "+batch.size()+" passages");
@@ -253,7 +257,7 @@ public final class CitedRetrieval {
                     best.merge(owners.get(from+j),scores[j],Math::max);
                 }
                 long took=System.nanoTime()-started;
-                longest=Math.max(longest,took);slowestBatch.accumulateAndGet(took,Math::max);
+                longest=Math.max(longest,took);slowestBatch.set(took);
             }
             // A batch that ran into the reserve leaves page assembly too little time for anything but the fused order.
             if(System.nanoTime()>=stopAt)return stopped(fused,"after the last batch");

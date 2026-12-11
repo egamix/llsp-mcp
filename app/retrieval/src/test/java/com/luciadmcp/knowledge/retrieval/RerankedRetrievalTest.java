@@ -312,6 +312,10 @@ class RerankedRetrievalTest {
         var next = service.search(timed(1000, 50, ""));
         assertEquals(CitedRetrieval.RERANK_BATCH, slow.seen.size(), "no batch was started");
         assertEquals(service(Optional.empty()).search(timed(1000, 50, "")).items(), next.items());
+        // The skip halved the estimate (1.3 s to 0.65 s), so once the model is fast again reranking resumes.
+        slow.sleepMillis = 0;
+        service.search(timed(1000, 50, ""));
+        assertTrue(slow.seen.size() > CitedRetrieval.RERANK_BATCH, "reranking resumed");
     }
 
     @Test void concurrentSearchesMatchSerialOnes() throws Exception {
