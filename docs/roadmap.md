@@ -253,9 +253,18 @@ adds about 1.4 s per query; with 4 queries at once most requests run out of time
 With pairs cut to 256 tokens (fp32) it meets every criterion: 10 better, none worse, no idea lost. It adds 0.62 s
 per query, and 4 clients at once still get the reranked order. The int8 file is not better. The owner picked fp32 at 256 tokens
 (the default). Reranking is merged but switched off on the live server until the owner turns it on. Planned
-deployment is OpenShift, probably with a GPU; GPU scoring is a separate follow-up.
+deployment is OpenShift, probably with a GPU.
 [Server check](../_bmad-output/implementation-artifacts/verification/4-8-reranker.md) · [Trial](../_bmad-output/implementation-artifacts/verification/reranker-trial.md) · [Spec](../_bmad-output/implementation-artifacts/spec-4-8-rerank-hybrid-hits.md)
 [Topic match check](../_bmad-output/implementation-artifacts/verification/3-9-idea-pilot.md#topic-match-for-explanations-2026-12-10) · [Results](../_bmad-output/implementation-artifacts/verification/4-3-search-comparison.md) · [Setup](server-guide.md#hybrid-search) [Spec](../_bmad-output/implementation-artifacts/spec-4-3-hybrid-search.md)
+
+**GPU reranking (merged 2026-12-11).** `rerankDevice: gpu` runs the reranker on a CUDA GPU.
+It needs the server built with `-PonnxGpu=true`; the CPU build stays the default. If CUDA cannot load, the server
+follows the missing-model rule and never falls back to the CPU on its own. In a container on the laptop's RTX 3080 Ti
+(fp32/256, build b-9ad17ae0) it gave the same top 10 as the CPU for all 36 queries. It added 0.09 s per query
+instead of 0.69 s, and with 4 clients p50 was 0.25 s instead of 1.8 s. TF32 is off, so GPU scores match the CPU.
+The image is [deploy/gpu](../deploy/gpu/README.md). OpenShift needs the GPU Operator, `nvidia.com/gpu: 1`, a review
+of the NVIDIA Deep Learning Container License, and a way to reach a server that binds 127.0.0.1 only (open).
+[GPU check](../_bmad-output/implementation-artifacts/verification/gpu-reranker.md)
 
 **MVP only (owner, 2026-12-09).** The MVP is the product an agent uses: the six tools over the
 ingested sources, pictures, idea groups and approved explanations, checked by one real development

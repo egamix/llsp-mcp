@@ -14,15 +14,20 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Real-model checks, made as described in tools/rerank-model. LUCIAD_RERANK_MODEL names the fp32 folder,
- * LUCIAD_RERANK_MODEL_INT8 the int8 one; each test runs when its variable is set.
+ * LUCIAD_RERANK_MODEL_INT8 the int8 one; each test runs when its variable is set. LUCIAD_RERANK_GPU=true also runs the
+ * fp32 checks on the GPU; that needs the GPU build ({@code -PonnxGpu=true}), CUDA 12 and cuDNN 9.
  */
 class OnnxRerankerTest {
     /** @param batchTolerance how far a score in a batch may be from the same pair scored alone */
     private static void check(Path folder, int maxTokens, double batchTolerance) throws Exception {
+        check(folder, maxTokens, batchTolerance, OnnxReranker.Device.CPU);
+    }
+
+    private static void check(Path folder, int maxTokens, double batchTolerance, OnnxReranker.Device device) throws Exception {
         assertTrue(Files.isDirectory(folder));
         var opened = RerankerFolder.open(folder, maxTokens);
         assertEquals(opened, RerankerFolder.open(folder, maxTokens), "the model identity is stable");
-        try (var reranker = new OnnxReranker(opened, 4)) {
+        try (var reranker = new OnnxReranker(opened, 4, device)) {
             String related = EmbeddingText.document("Labeling", "Adding labels to domain objects on the map, with label placement and styling.");
             String unrelated = EmbeddingText.document("TLcdDataModel", "Returns the data model of this layer.");
             String longText = EmbeddingText.document("Long", "Labels for data. " + "word ".repeat(3000));
@@ -57,6 +62,37 @@ class OnnxRerankerTest {
     @Test void fp32ScoresRelatedTextAboveUnrelatedTextInAnyBatch() throws Exception {
         check(Path.of(System.getenv("LUCIAD_RERANK_MODEL")), 512, 1e-3);
         check(Path.of(System.getenv("LUCIAD_RERANK_MODEL")), 256, 1e-3);
+    }
+
+    @EnabledIfEnvironmentVariable(named = "LUCIAD_RERANK_MODEL", matches = ".+")
+    @EnabledIfEnvironmentVariable(named = "LUCIAD_RERANK_GPU", matches = "true")
+    @Test void gpuGivesTheCpuScoresUnderItsOwnHash() throws Exception {
+        Path folder = Path.of(System.getenv("LUCIAD_RERANK_MODEL"));
+        check(folder, 256, 1e-3, OnnxReranker.Device.GPU);
+        var opened = RerankerFolder.open(folder, 256);
+        var passages = List.of(EmbeddingText.document("Labeling", "Adding labels to domain objects on the map."),
+                EmbeddingText.document("TLcdDataModel", "Returns the data model of this layer."),
+                EmbeddingText.document("Long", "Labels for data. " + "word ".repeat(3000)));
+        try (var cpu = new OnnxReranker(opened, 4); var gpu = new OnnxReranker(opened, 4, OnnxReranker.Device.GPU)) {
+            assertEquals(opened.modelHash(), cpu.modelHash());
+            assertNotEquals(cpu.modelHash(), gpu.modelHash(), "the device is part of the hash");
+            float[] onCpu = cpu.score("labelling data", passages), onGpu = gpu.score("labelling data", passages);
+            double worst = 0;
+            for (int i = 0; i < onCpu.length; i++) worst = Math.max(worst, Math.abs(onCpu[i] - onGpu[i]));
+            System.out.println("largest cpu-vs-gpu difference " + worst);
+            assertTrue(worst <= 1e-2, "cpu-vs-gpu difference " + worst);
+        }
+    }
+
+    /** With the CPU build there is no CUDA provider: the GPU setting fails instead of running on the CPU. */
+    @Test void gpuWithoutCudaIsRefused(@TempDir Path temp) throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeFalse(OnnxReranker.cudaBuild());
+        Files.createDirectories(temp.resolve("onnx"));
+        Files.writeString(temp.resolve("tokenizer.json"), "{}");
+        Files.writeString(temp.resolve("onnx/model.onnx"), "not a model");
+        var failure = assertThrows(IllegalStateException.class,
+                () -> new OnnxReranker(RerankerFolder.open(temp), 1, OnnxReranker.Device.GPU));
+        assertTrue(failure.getMessage().startsWith("RERANK_DEVICE_UNAVAILABLE: this ONNX Runtime build has no CUDA provider"), failure.getMessage());
     }
 
     @EnabledIfEnvironmentVariable(named = "LUCIAD_RERANK_MODEL_INT8", matches = ".+")

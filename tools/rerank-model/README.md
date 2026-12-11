@@ -33,13 +33,15 @@ Compare both checksums with the table before use. Use the fp32 file: it is the c
 ```yaml
 rerankModel: D:/models/ms-marco-MiniLM-L6-v2
 rerankMaxTokens: 256    # tokens per (query, passage) pair, 128 to 512; the passage is cut to fit. Default 256.
+rerankDevice: cpu       # cpu (default) or gpu; gpu needs the GPU build, see deploy/gpu/README.md
 ```
 
 A relative path is resolved from the folder of `application.yaml`. At startup the server logs
-`Reranking the top hybrid hits with model <hash> from <folder> (<n> tokens per pair)`. The hash covers the model
-file, the tokenizer and the token limit, so continuation tokens never cross setups. A missing or unloadable model stops `serve` and names
+`Reranking the top hybrid hits with model <hash> from <folder> (<n> tokens per pair, on <device>)`. The hash covers the
+model file, the tokenizer, the token limit and, on the GPU, the device, so continuation tokens never cross setups. A missing or unloadable model stops `serve` and names
 the file, unless `lexicalFallback: true`; then the server logs the problem and serves hybrid search without
 reranking. The server runs the model in-process with ONNX Runtime and makes no network calls.
 
 To run the real-model tests: `LUCIAD_RERANK_MODEL=<fp32 folder> LUCIAD_RERANK_MODEL_INT8=<int8 folder>
-app/gradlew -p app :embeddings-onnx:test` (each variable is optional).
+app/gradlew -p app :embeddings-onnx:test` (each variable is optional). Add `LUCIAD_RERANK_GPU=true` and
+`-PonnxGpu=true` to also check the GPU against the CPU; that needs CUDA 12 and cuDNN 9 on the machine.

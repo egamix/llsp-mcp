@@ -1,0 +1,79 @@
+# Server image with GPU reranking
+
+This image runs the server with the cross-encoder reranker on an NVIDIA GPU (`rerankDevice: gpu`). At fp32 and 256
+tokens, the GPU adds about 0.09 s per search instead of 0.69 s on the CPU, with the same ranking. See the
+[check](../../_bmad-output/implementation-artifacts/verification/gpu-reranker.md).
+
+## Build
+
+```sh
+app/gradlew -p app -PonnxGpu=true :cli:installDist        # GPU build of ONNX Runtime (onnxruntime_gpu 1.29.0)
+docker build -f deploy/gpu/Dockerfile -t luciad-mcp-gpu app/cli/build/install
+```
+
+Without `-PonnxGpu=true`, the server has the CPU build of ONNX Runtime and `rerankDevice: gpu` fails at startup.
+The base image `nvidia/cuda:12.8.1-cudnn-runtime-ubuntu24.04` has CUDA 12.8, cuBLAS and cuDNN 9, which the
+ONNX Runtime 1.29 CUDA provider needs. The build stops if cuBLAS or cuDNN is not on the loader path. The image is
+about 10 GB.
+
+## Configure
+
+`/config/application.yaml` in the container:
+
+```yaml
+indexRoot: /index
+sourceDefault: "2024.0"
+embeddingModel: /models/embed
+rerankModel: /models/rerank        # fp32 files, see tools/rerank-model
+rerankMaxTokens: 256
+rerankDevice: gpu
+```
+
+The query embedder stays on the CPU. If CUDA cannot load (no GPU visible, driver too old), `serve` stops with
+`RERANK_DEVICE_UNAVAILABLE`. With `lexicalFallback: true` it logs the reason and serves without reranking. It never
+moves the reranker to the CPU on its own. The startup log names the device:
+`Reranking the top hybrid hits with model <hash> from /models/rerank (256 tokens per pair, on gpu)`.
+
+## Run (Docker)
+
+```sh
+docker run --gpus all --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+  --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+  -v <config>/application.yaml:/config/application.yaml:ro -v <index-root>:/index:ro \
+  -v <embedding-model>:/models/embed:ro -v <rerank-model>:/models/rerank:ro luciad-mcp-gpu
+```
+
+- All native libraries are unpacked at build time, so nothing runs from `/tmp`. ONNX Runtime still creates an
+  empty folder there, so `/tmp` must be writable.
+- The server listens on `127.0.0.1` only and accepts only `127.0.0.1` and `localhost` host headers. A client must
+  share the container's network namespace (`--network container:<name>`). The check ran that way, with no network
+  at all.
+
+## OpenShift
+
+- **GPU Operator.** A cluster admin installs the Node Feature Discovery Operator and the NVIDIA GPU Operator. These
+  provide the driver, the container toolkit and the device plugin on GPU nodes. The driver must support CUDA 12.8
+  (R570 or newer). The image's `NVIDIA_REQUIRE_CUDA` lists the older branches it also accepts through the CUDA
+  compatibility package.
+- **GPU request.** The pod asks for one GPU, and the scheduler places it on a GPU node:
+
+  ```yaml
+  resources:
+    limits:
+      nvidia.com/gpu: 1
+      memory: 3Gi        # heap 2 GB (-Xmx2g in JAVA_OPTS) plus native memory; 1.7 GB was used in the check
+  ```
+
+  Add a toleration if the GPU nodes are tainted. The reranker used about 1.3 GB of GPU memory, so a time-sliced or
+  MIG share of a larger GPU is enough.
+- **Restricted SCC.** The image runs as a non-root user, and its files belong to group 0 and are group-readable. This
+  works with the arbitrary UID that `restricted-v2` assigns. Set `readOnlyRootFilesystem: true` and mount an
+  `emptyDir` at `/tmp`. Mount the index and models read-only, for example from a PVC.
+- **No egress.** Add a NetworkPolicy that denies egress from the pod. The server makes no network calls.
+- **Listening address (open).** The server binds `127.0.0.1`, so an OpenShift Service cannot reach it. Before this
+  runs on OpenShift, it needs either a setting for the bind address and allowed host names, or a sidecar proxy in
+  the pod. Authentication and TLS are still deferred.
+- **Licence.** The base image, and so this image, is under the NVIDIA Deep Learning Container License. The image
+  has a copy at `/NGC-DL-CONTAINER-LICENSE`. Review it before you push the image to an internal registry or
+  give it to others. ONNX Runtime is MIT-licensed. The model `cross-encoder/ms-marco-MiniLM-L6-v2` is
+  Apache-2.0 and is mounted, not built in.

@@ -28,7 +28,7 @@ public final class BundleRepository {
     public BundleRepository(ApplicationConfig config) { this(config,folder->new OnnxEmbedder(folder,QUERY_THREADS)); }
     /** @param embedders loads the in-process query model */
     public BundleRepository(ApplicationConfig config,java.util.function.Function<ModelFolder,Embedder> embedders) {
-        this(config,embedders,folder->new OnnxReranker(folder,RERANK_THREADS));
+        this(config,embedders,folder->new OnnxReranker(folder,RERANK_THREADS,OnnxReranker.Device.of(config.rerankDevice())));
     }
     /** @param rerankers loads the in-process cross-encoder named by {@code rerankModel} */
     public BundleRepository(ApplicationConfig config,java.util.function.Function<ModelFolder,Embedder> embedders,
@@ -49,7 +49,7 @@ public final class BundleRepository {
                 System.err.println("Reranker unavailable; hybrid search runs without reranking: "+e.getMessage());
                 return Optional.empty();
             }
-            System.err.println("Reranking the top hybrid hits with model "+reranker.modelHash()+" from "+path+" ("+config.rerankMaxTokens()+" tokens per pair)");
+            System.err.println("Reranking the top hybrid hits with model "+reranker.modelHash()+" from "+path+" ("+config.rerankMaxTokens()+" tokens per pair, on "+config.rerankDevice()+")");
         }
         return Optional.of(reranker);
     }
