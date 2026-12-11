@@ -35,6 +35,7 @@ stdio: false                     # also serve MCP on stdin/stdout
 # rerankModel: ./rerank-model         # optional cross-encoder for the top hybrid hits; relative to this file
 # rerankMaxTokens: 256                # tokens per query-passage pair for the reranker, 128 to 512
 # rerankDevice: cpu                   # cpu (default) or gpu; gpu needs the GPU build, see deploy/gpu
+# bindAddress: "127.0.0.1"            # IP address to listen on; "0.0.0.0" inside a container
 ```
 
 Quote values that look like numbers (`"2024.0"`): unquoted, YAML reads them as numbers and the file
@@ -147,8 +148,9 @@ notices within two seconds, validates the new build (about a minute for a full S
 switches to it. Requests already running finish on the old build, and a build that fails
 validation is not switched to. Old bundles stay on disk until you delete them.
 
-The server accepts connections from the same machine only (it binds to `127.0.0.1` and rejects
-other `Host`/`Origin` headers). Run one server per port.
+The server binds to `127.0.0.1` and rejects requests whose `Host` or `Origin` header is not
+`127.0.0.1:<port>` or `localhost:<port>`. In a container, set `bindAddress: "0.0.0.0"` and publish the same port
+on the machine's loopback (`-p 127.0.0.1:8766:8766`); the header check stays. Run one server per port.
 
 ## Hybrid search
 

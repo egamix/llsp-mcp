@@ -27,6 +27,7 @@ embeddingModel: /models/embed
 rerankModel: /models/rerank        # fp32 files, see tools/rerank-model
 rerankMaxTokens: 256
 rerankDevice: gpu
+bindAddress: "0.0.0.0"             # so the published port reaches the server
 ```
 
 The query embedder stays on the CPU. If CUDA cannot load (no GPU visible, driver too old), `serve` stops with
@@ -37,17 +38,21 @@ moves the reranker to the CPU on its own. The startup log names the device:
 ## Run (Docker)
 
 ```sh
-docker run --gpus all --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
-  --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+docker run -d --name luciad-mcp --restart unless-stopped --gpus all -p 127.0.0.1:8766:8766 \
+  --read-only --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp:rw,noexec,nosuid,size=64m \
   -v <config>/application.yaml:/config/application.yaml:ro -v <index-root>:/index:ro \
   -v <embedding-model>:/models/embed:ro -v <rerank-model>:/models/rerank:ro luciad-mcp-gpu
 ```
 
 - All native libraries are unpacked at build time, so nothing runs from `/tmp`. ONNX Runtime still creates an
   empty folder there, so `/tmp` must be writable.
-- The server listens on `127.0.0.1` only and accepts only `127.0.0.1` and `localhost` host headers. A client must
-  share the container's network namespace (`--network container:<name>`). The check ran that way, with no network
-  at all.
+- Publish the container port on the same port number: requests must name `127.0.0.1:<port>` or
+  `localhost:<port>` as host, whatever `bindAddress` is.
+- A published port needs a Docker network, so the container could reach the network. The server makes no network
+  calls. For a check with no network at all, use `--network none` and run the client in the same network namespace
+  (`--network container:<name>`), as in the verification note.
+- Publish and activate builds from the host with the CLI on the mounted index root; the container picks up a new
+  `active.json` within two seconds.
 
 ## OpenShift
 
@@ -70,9 +75,10 @@ docker run --gpus all --network none --read-only --cap-drop ALL --security-opt n
   works with the arbitrary UID that `restricted-v2` assigns. Set `readOnlyRootFilesystem: true` and mount an
   `emptyDir` at `/tmp`. Mount the index and models read-only, for example from a PVC.
 - **No egress.** Add a NetworkPolicy that denies egress from the pod. The server makes no network calls.
-- **Listening address (open).** The server binds `127.0.0.1`, so an OpenShift Service cannot reach it. Before this
-  runs on OpenShift, it needs either a setting for the bind address and allowed host names, or a sidecar proxy in
-  the pod. Authentication and TLS are still deferred.
+- **Listening address (open).** `bindAddress: "0.0.0.0"` lets a Service reach the pod. The server still accepts only
+  the host names `127.0.0.1:<port>` and `localhost:<port>`, so requests through a Service or Route are refused
+  until allowed host names become a setting, or a sidecar proxy in the pod rewrites them. Authentication and TLS are
+  still deferred.
 - **Licence.** The base image, and so this image, is under the NVIDIA Deep Learning Container License. The image
   has a copy at `/NGC-DL-CONTAINER-LICENSE`. Review it before you push the image to an internal registry or
   give it to others. ONNX Runtime is MIT-licensed. The model `cross-encoder/ms-marco-MiniLM-L6-v2` is
