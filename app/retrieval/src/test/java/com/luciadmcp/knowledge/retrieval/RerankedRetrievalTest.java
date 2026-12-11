@@ -265,6 +265,55 @@ class RerankedRetrievalTest {
         assertEquals(CitedRetrieval.RERANK_BATCH, slower.seen.size());
     }
 
+    private static CitedRetrieval.Request timed(int millis, int page, String cursor) {
+        return new CitedRetrieval.Request("labelling", Map.of(), Optional.empty(), Optional.empty(), Optional.empty(),
+                new CitedRetrieval.Limits(1000, 5000, millis, page, 1_048_576), cursor, Mode.HYBRID);
+    }
+
+    @Test void aStoppedOrFailedRerankIssuesNoContinuation() {
+        open(corpus(), Set.of());
+        var off = service(Optional.empty()).search(timed(2000, 7, ""));
+        assertFalse(off.continuation().isEmpty());
+        var slow = new Fake("m");
+        slow.sleepMillis = 900;
+        var stopped = service(Optional.of(slow)).search(timed(2000, 7, ""));
+        assertEquals(CitedRetrieval.RERANK_BATCH, slow.seen.size(), "stopped after the first batch");
+        assertEquals(off.items(), stopped.items());
+        assertEquals("", stopped.continuation(), "another page could be ordered differently");
+        var broken = new Fake("m");
+        broken.failure = new IllegalStateException("RERANK_FAILED: broken");
+        var failed = service(Optional.of(broken)).search(timed(2000, 7, ""));
+        assertEquals(off.items(), failed.items());
+        assertEquals("", failed.continuation());
+    }
+
+    @Test void pageTwoContinuesTheRerankedOrderOfPageOne() {
+        open(corpus(), Set.of());
+        var reranked = service(Optional.of(new Fake("m")));
+        var all = names(reranked.search(request("labelling", 50, "", Mode.HYBRID)));
+        assertNotEquals(names(service(Optional.empty()).search(request("labelling", 50, "", Mode.HYBRID))).subList(0, 14), all.subList(0, 14));
+        var first = reranked.search(request("labelling", 7, "", Mode.HYBRID));
+        assertFalse(first.continuation().isEmpty());
+        var second = reranked.search(request("labelling", 7, first.continuation(), Mode.HYBRID));
+        var both = new ArrayList<>(names(first));
+        both.addAll(names(second));
+        assertEquals(all.subList(0, 14), both);
+    }
+
+    @Test void anEarlierSlowRequestMakesTheNextSkipRerankingInsteadOfFailing() {
+        open(corpus(), Set.of());
+        var slow = new Fake("m");
+        slow.sleepMillis = 1300;
+        var service = service(Optional.of(slow));
+        // 3 s limit: the first batch takes 1.3 s; a second would end after the 2.4 s mark, so it is not started.
+        service.search(timed(3000, 50, ""));
+        assertEquals(CitedRetrieval.RERANK_BATCH, slow.seen.size());
+        // 1 s limit: without the earlier estimate the first batch would start and run past the deadline.
+        var next = service.search(timed(1000, 50, ""));
+        assertEquals(CitedRetrieval.RERANK_BATCH, slow.seen.size(), "no batch was started");
+        assertEquals(service(Optional.empty()).search(timed(1000, 50, "")).items(), next.items());
+    }
+
     @Test void concurrentSearchesMatchSerialOnes() throws Exception {
         open(corpus(), Set.of());
         var service = service(Optional.of(new Fake("m")));

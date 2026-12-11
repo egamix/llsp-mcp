@@ -2,7 +2,7 @@
 title: 'Rerank the top hybrid hits with a cross-encoder (Work Item 4.8)'
 type: 'feature'
 created: '2026-12-11'
-status: 'in-progress'
+status: in-review
 baseline_commit: '38e0c4bed7ddee2364f5c08868bbc77b92b143ea'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -121,9 +121,13 @@ clustering or expression-styling evaluation cases. Claim better search means bet
   crosses a passage boundary still matches. Explanation hits on a citation section get no passage from
   `EmbeddingText` and keep their place (the trial scored the citation section instead).
 - The reranker charges no work units and has no time limit of its own. It keeps the last fifth of the request's time
-  limit for page assembly: before each passage read and before each batch of 16 it checks that the next batch
-  (estimated by the longest so far) ends before that point; otherwise it stops, logs, and the fused order is served.
-  The reranker never fails a search (coordinator correction, 2026-12-11).
+  limit for page assembly: before each passage read and before each batch of 16 it checks that the next batch ends
+  before that point. The estimate is the longest batch seen so far, in this request or an earlier one (kept per
+  retrieval service), so a first batch that would overrun is not started. If the last batch still ends inside the
+  reserve, the scores are dropped. On a stop or a scoring error it logs, serves the fused order and treats the page
+  like a timed-out keyword scan: no continuation token (and `TIME_LIMIT` as the reason where that scan would get it),
+  because another page could be ordered differently. The reranker never fails a search (coordinator corrections and
+  review, 2026-12-11).
 - The model is loaded once, at startup, whenever `rerankModel` is set, also for builds without vectors, so a bad file
   fails `serve` at once. `RERANK_THREADS` is min(8, cores), the trial's 8 threads.
 - Smoke run of `servers` with 8766 on both sides (read-only): 20 SAME, 17/31/8 as the trial's current order, ideas
@@ -136,6 +140,11 @@ clustering or expression-styling evaluation cases. Claim better search means bet
   setup. KEEP: rank fusion, exact pinning, deadline fallback, no contract change.
 
 ## Review Triage Log
+
+| # | Finding | Verdict | Route | Evidence |
+|---|---|---|---|---|
+| 1 | Stopped or failed rerank still issues a continuation; pages can repeat or skip hits | medium | patch | `search` sets `repeatable` only from the lexical reason (CitedRetrieval:163); `rerank` returns the fused order silently on stop or error, and every page re-runs it, so page 1 and page 2 can use different orders. |
+| 2 | First batch has no time estimate; a slow first batch fails the search | medium | patch | `longest` starts at 0 (CitedRetrieval:241); the model call cannot be interrupted; after `rerank` the page loop charges and `check()` throws TIME_LIMIT, rethrown when no item exists (:177). Breaks the frozen "never fails" rule under load. |
 
 ## Design Notes
 

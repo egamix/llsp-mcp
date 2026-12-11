@@ -65,6 +65,8 @@ public final class CitedRetrieval {
     private final byte[] key;
     private final Optional<Vectors> vectors;
     private final Optional<Reranker> reranker;
+    /** Longest scoring batch seen by any request; estimates the first batch of the next one. */
+    private final java.util.concurrent.atomic.AtomicLong slowestBatch=new java.util.concurrent.atomic.AtomicLong();
     /** Reciprocal rank fusion constants: standard defaults, not tuned on any evaluation. */
     static final int FUSION_WINDOW=100, FUSION_OFFSET=60;
     /** Reranking: candidates scored after fusion, pairs per scoring call, and snippet characters that locate a passage. */
@@ -156,11 +158,13 @@ public final class CitedRetrieval {
                 || lexical.hits().size()>lexicalPage)throw error(Failure.INVALID_CONTENT,"invalid lexical response");
         budget.refund(lexicalWork-lexical.workCharged());
         var fused=hybrid?fuse(lexical.hits(),near,priority):lexical.hits().stream().map(h->new Candidate(h,Matched.LEXICAL)).toList();
-        if(hybrid && reranker.isPresent())fused=rerank(request.text(),fused,priority,budget);
+        boolean reranked=true;
+        if(hybrid && reranker.isPresent()) { var r=rerank(request.text(),fused,priority,budget);fused=r.order();reranked=r.complete(); }
         int known=fused.size();boolean cut=hybrid && known>windowLimit;
         if(cut)fused=fused.subList(0,windowLimit);
-        // Only a timed-out scan is unrepeatable; a work-limited one is ranked over the whole match set.
-        boolean repeatable=!lexical.reason().equals("TIME_LIMIT");
+        // Only a timed-out scan is unrepeatable; a work-limited one is ranked over the whole match set. A stopped or failed
+        // rerank is unrepeatable too: another page may be ordered differently.
+        boolean repeatable=!lexical.reason().equals("TIME_LIMIT") && reranked;
         var page=hybrid?fused.subList(Math.min(offset,fused.size()),Math.min(offset+request.limits().pageSize(),fused.size())):fused;
         var items=new ArrayList<Item>();var seen=new HashSet<String>();int consumed=0,filtered=0;String reason=hybrid?"COMPLETE":lexical.reason();
         for(var candidate:page) {
@@ -220,10 +224,12 @@ public final class CitedRetrieval {
      * Fuses the fused order of the first {@link #RERANK_WINDOW} non-exact candidates with the reranker's order by the
      * same reciprocal-rank rule, ties by fused rank. Exact hits stay first; candidates without a passage and later
      * candidates keep their places. The reranker has no time limit of its own: it stops before a batch that would end
-     * within the last {@link #RERANK_RESERVE} of the request's time limit, which is left for page assembly. Stopping early
-     * and any scoring failure keep the fused order; the reranker never fails a search.
+     * within the last {@link #RERANK_RESERVE} of the request's time limit, which is left for page assembly; the first batch
+     * is estimated by the slowest batch of earlier requests. Stopping early and any scoring failure keep the fused order
+     * and report the rerank incomplete; the reranker never fails a search.
      */
-    private List<Candidate> rerank(String query,List<Candidate> fused,Set<String> priority,Budget budget) {
+    private record Reranked(List<Candidate> order,boolean complete) { }
+    private Reranked rerank(String query,List<Candidate> fused,Set<String> priority,Budget budget) {
         int start=0;
         while(start<fused.size() && priority.contains(fused.get(start).hit().recordId()))start++;
         var window=fused.subList(start,Math.min(fused.size(),start+RERANK_WINDOW));
@@ -234,9 +240,9 @@ public final class CitedRetrieval {
                 if(System.nanoTime()>=stopAt)return stopped(fused,"while reading passages");
                 for(String text:passages(window.get(i).hit())) { texts.add(text);owners.add(i); }
             }
-            var best=new HashMap<Integer,Float>();long longest=0;
+            var best=new HashMap<Integer,Float>();long longest=slowestBatch.get();
             for(int from=0;from<texts.size();from+=RERANK_BATCH) {
-                // The longest batch so far estimates the next one.
+                // The longest batch so far, here or in an earlier request, estimates the next one.
                 long started=System.nanoTime();
                 if(started+longest>=stopAt)return stopped(fused,"before batch "+(from/RERANK_BATCH+1)+" of "+((texts.size()+RERANK_BATCH-1)/RERANK_BATCH));
                 var batch=texts.subList(from,Math.min(texts.size(),from+RERANK_BATCH));
@@ -246,9 +252,12 @@ public final class CitedRetrieval {
                     if(!Float.isFinite(scores[j]))throw new IllegalStateException("reranker returned a non-finite score");
                     best.merge(owners.get(from+j),scores[j],Math::max);
                 }
-                longest=Math.max(longest,System.nanoTime()-started);
+                long took=System.nanoTime()-started;
+                longest=Math.max(longest,took);slowestBatch.accumulateAndGet(took,Math::max);
             }
-            if(best.isEmpty())return fused;
+            // A batch that ran into the reserve leaves page assembly too little time for anything but the fused order.
+            if(System.nanoTime()>=stopAt)return stopped(fused,"after the last batch");
+            if(best.isEmpty())return new Reranked(fused,true);
             var scored=new ArrayList<>(new TreeSet<>(best.keySet()));
             var byModel=new ArrayList<>(scored);byModel.sort(Comparator.comparing((Integer i)->-best.get(i)).thenComparing(i->i));
             var fusion=new HashMap<Integer,Double>();
@@ -257,15 +266,15 @@ public final class CitedRetrieval {
             var order=new ArrayList<Candidate>(fused.subList(0,start));var next=scored.iterator();
             for(int i=0;i<window.size();i++)order.add(window.get(best.containsKey(i)?next.next():i));
             order.addAll(fused.subList(start+window.size(),fused.size()));
-            return order;
+            return new Reranked(order,true);
         } catch(RuntimeException e) {
             LOG.log(System.Logger.Level.WARNING,"Reranking failed; the fused order was kept: "+e);
-            return fused;
+            return new Reranked(fused,false);
         }
     }
-    private static List<Candidate> stopped(List<Candidate> fused,String where) {
+    private static Reranked stopped(List<Candidate> fused,String where) {
         LOG.log(System.Logger.Level.WARNING,"Reranking stopped "+where+" to keep the request's time limit; the fused order was kept");
-        return fused;
+        return new Reranked(fused,false);
     }
     /**
      * The text the reranker scores for a hit: the passage of the hit's section, prepared as for the vectors, that holds
