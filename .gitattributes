@@ -2,3 +2,5 @@
 /docs/contracts/fixtures/contextual/*/sources/* -text
 /docs/contracts/fixtures/contextual/agent-analysis-recipe.txt -text
 /_bmad-output/implementation-artifacts/analysis/**/recipe.txt -text whitespace=cr-at-eol
+# Shell scripts run in bash, which fails on CRLF.
+*.sh text eol=lf
