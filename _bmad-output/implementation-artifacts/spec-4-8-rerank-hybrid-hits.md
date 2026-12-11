@@ -3,113 +3,119 @@ title: 'Rerank the top hybrid hits with a cross-encoder (Work Item 4.8)'
 type: 'feature'
 created: '2026-12-11'
 status: 'draft'
-baseline_commit: '38e0c4b'
+baseline_commit: '38e0c4bed7ddee2364f5c08868bbc77b92b143ea'
 route: 'dispatch'
 review_loop_iteration: 0
-context: ['{project-root}/_bmad-output/implementation-artifacts/verification/reranker-trial.md', '{project-root}/_bmad-output/implementation-artifacts/spec-4-3-hybrid-search.md']
+context: ['{project-root}/_bmad-output/implementation-artifacts/verification/reranker-trial.md']
 ---
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
 
 ## Intent
 
-**Problem:** Hybrid search often has the right source in its top 30 but not in its first places. On the 20
-committed tasks, the right source is first on only 8. On 3 it is not in the top 10 at all, and on 4 more it first
-appears at rank 6 to 9.
+**Problem:** Hybrid search often has the right source in its top 30 but not first. On the 20 committed tasks the
+right source is first on only 8; on 3 it is not in the top 10, and on 4 more it first appears at rank 6 to 9.
 
 **Approach:** After keyword and vector results are fused, score the top 30 candidates with the
-`ms-marco-MiniLM-L6-v2` cross-encoder (query and passage read together), then fuse that ranking with the current
-one by the same reciprocal-rank rule. The offline trial on 2026-12-11 improved 10 of 20 tasks and made none worse
-([trial](verification/reranker-trial.md)). This Work Item moves it into the Java server and repeats the check there.
+`ms-marco-MiniLM-L6-v2` cross-encoder, then fuse that ranking with the current one by the same reciprocal-rank rule.
+The offline trial improved 10 of 20 tasks and made none worse ([trial](verification/reranker-trial.md)). This Work
+Item moves it into the Java server and repeats the check there.
 
 ## Boundaries & Constraints
 
-**Always:** Off unless `rerankModel` is set in `application.yaml`. Runs in the server process on ONNX Runtime with
-the DJL tokenizer, like query embedding: no Ollama, no network. Exact-symbol hits stay first and are not scored.
-Only `HYBRID` mode with query text is reranked; `LEXICAL`, `BROWSE` and exact lookups are unchanged. The final order
-is `1/(60 + fused rank) + 1/(60 + model rank)` over the top 30, ties broken by fused rank; hits after 30 keep their
-order. The scored text is the hit's matched passage, built by the same `EmbeddingText` preparation the vectors use.
-Retrieval stays general: no query- or topic-specific rules.
+**Always:** Off unless `rerankModel` is set in `application.yaml`. In-process ONNX Runtime with the DJL tokenizer, as
+for query embedding: no Ollama, no network. Exact-symbol hits stay first, unscored. Only `HYBRID` mode with query text
+is reranked; `LEXICAL`, `BROWSE` and exact lookups are unchanged. New order over the top 30 non-exact candidates:
+`1/(60 + fused rank) + 1/(60 + model rank)`, ties by fused rank; later hits keep their order. The scored text is the
+hit's matched passage from the same `EmbeddingText` preparation the vectors use. Retrieval stays general: no query-
+or topic-specific rules. Model: `cross-encoder/ms-marco-MiniLM-L6-v2` at commit
+`233902d25c440f23af6f7d6e94d2946bac0bee0a`, `onnx/model.onnx` (fp32, 91,011,230 bytes) and `tokenizer.json`.
+A missing or broken model fails `serve` at startup unless `lexicalFallback: true`, which serves hybrid search without
+reranking (same rule as the embedding model). A scoring error returns the un-reranked order and is logged; a search
+never fails because of the reranker.
 
-**Proposed decisions (owner to confirm):**
-- Model files: `cross-encoder/ms-marco-MiniLM-L6-v2`, `onnx/model.onnx` (fp32) and `tokenizer.json`, pinned to one
-  HuggingFace commit. The int8 file is tried only if fp32 is too slow, and kept only if the check results match.
-- A missing or broken reranker model fails `serve` at startup, as the embedding model does. With
-  `lexicalFallback: true`, the server starts without reranking and `index_status` says so.
-- A reranker error or timeout during a query returns the un-reranked order, and the trace says so. The search
-  never fails because of the reranker.
-- Time budget: the reranker gets at most 1,000 ms per query, then gives up as above.
-
-**Never:** Change the live server on 8766, its `active.json`, its config or its builds. Re-embed or re-ingest
-anything: the reranker needs no new build. Tune weights, window or model on the clustering and expression-styling
-evaluation cases. Claim that better search means better coding results.
+**Never:** Change the live server on 8766, its `active.json`, config or builds. Re-ingest or re-embed. Change the MCP
+response contract (`docs/contracts` schemas pin `trace` and `vectorSearch` with no extra fields). Tune on the
+clustering or expression-styling evaluation cases. Claim better search means better coding results.
 
 ## I/O & Edge-Case Matrix
 
 | Scenario | Input / State | Expected Output / Behavior | Error Handling |
 |----------|--------------|---------------------------|----------------|
-| Hybrid query, reranker on | `rerankModel` set, default mode | Top 30 reordered by the fused rule; `matchedBy` unchanged; trace `reranked: true` | N/A |
+| Hybrid query, reranker on | `rerankModel` set, default mode | Top 30 reordered by the rule; `matchedBy` unchanged | N/A |
 | Exact symbol | `TLspLayer` | Exact record first and unscored, then reranked hits | N/A |
-| Reranker off | No `rerankModel` | Same hits and order as before this change | N/A |
-| Keyword only or browse | `mode: LEXICAL` or `BROWSE` | Same as before; no scoring | N/A |
-| Fewer than 30 candidates | Small result set | All candidates scored | N/A |
-| Hit with no passage | Record whose sections give no passage (signature-only) | Kept at its fused rank, unscored | N/A |
-| Next page | Continuation token | Same order as page 1; token bound to the reranker's model hash | Token from a different reranker → `INVALID_CONTINUATION` |
-| Model missing or corrupt | `serve` | Startup fails naming the file | `lexicalFallback: true` → serve without reranking, `index_status` reports it |
-| Slow or failing scoring | Over 1,000 ms or ONNX error | Un-reranked order | Trace `reranked: false` with the reason |
-| Concurrent queries | 4 parallel clients | Same results as serial | One ONNX session, thread-safe use |
+| Reranker off | no `rerankModel` | Hits and order identical to before | N/A |
+| Keyword only / browse | `mode: LEXICAL` or `BROWSE` | Unchanged, nothing scored | N/A |
+| Hit with no passage | signature-only record | Kept at its fused rank, unscored | N/A |
+| Next page | continuation token | Same order as page 1; token bound to the reranker model hash | other reranker → `INVALID_CONTINUATION` |
+| Model missing or corrupt | `serve` | Startup fails naming the file | `lexicalFallback: true` → no reranking, logged |
+| Scoring fails | ONNX error | Un-reranked order | logged, search succeeds |
+| Concurrent queries | 4 clients | Same results as serial | shared thread-safe session |
 
 </frozen-after-approval>
 
+## Open Questions
+
+- **How much extra time per search is acceptable?** The trial measured about 1.5 s per query (Python, CPU, 30 passages
+  of up to 512 tokens). Options: (A) keep the trial setup (top 30, 512 tokens) and only cap it by the request's existing
+  time limit; most likely to repeat the trial's 10 of 20, may add 1–1.5 s per search. (B) Top 30 but passages cut to
+  256 tokens; about half the time, gain unknown, measured in the check. (C) Top 20, 512 tokens; the trial gave 8 of 20
+  better, about two thirds of the time.
+
 ## Code Map
 
-- `app/retrieval/src/main/java/com/luciadmcp/knowledge/retrieval/CitedRetrieval.java:91-186` -- `search`: rerank
-  after `fuse(...)` (about line 139), before the page cut; exact hits are in `priority`. Budget and continuation digest
-  live here.
-- `app/embeddings-onnx/.../OnnxEmbedder.java`, `ModelFolder.java` -- existing ONNX session and model-folder checks to
-  mirror for the reranker.
-- `app/embeddings-onnx/.../EmbeddingText.java` -- passage preparation; the reranker must use the same passages.
-- `app/domain/.../LexicalIndex.java:44`, `VectorIndex.java:35` -- hits carry `sectionId` and `excerpt`, which select
-  the matched passage.
-- `app/config/.../ApplicationConfig.java:11-36` -- add optional `rerankModel` (strict key list).
-- `app/cli/.../BundleRepository.java:37-49` -- where the embedder is loaded for serving; load the reranker beside it.
-- `app/mcp/.../ReadTools.java` -- `trace` map (about line 416) and `index_status` (about line 578).
-- `tools/compare-search/rerank_trial.py`, `compare_search.py` -- reuse for the check through the server.
+- `app/retrieval/.../CitedRetrieval.java` -- `search` (:91-186): rerank right after `fuse(...)` (:145), before the
+  window cut; exact hits are in `priority`. `Vectors` record (:71-73) and constructor (:77); `digest` (:288-294) must
+  add the reranker hash when active. `verify` (:227-245) shows how a hit's `sectionId`/`label`/`excerpt` locate text.
+- `app/domain/.../DocumentationSource.java` -- `sections(id, offset, limit)` loads a record's sections.
+- `app/embeddings-onnx/.../EmbeddingText.java` -- `new EmbeddingText().prepare(record, sections)` gives passages with
+  `sectionId`, `excerpt`, `input`; choose the passage in the hit's section whose `excerpt`/`input` contains the hit
+  excerpt, else best score of that section's first three.
+- `app/embeddings-onnx/.../OnnxEmbedder.java`, `ModelFolder.java` -- mirror: DJL offline guard (:22-41), shared
+  `OrtEnvironment`, `setIntraOpNumThreads`, input check and warm-up, SHA-256 file identity. Tokenizer there has
+  truncation off; the reranker needs pair encoding (`encode(query, passage)`) with truncation of the passage to 512.
+- `app/config/.../ApplicationConfig.java:11-36` -- add optional `rerankModel` to the record and the strict key set.
+- `app/cli/.../BundleRepository.java` -- injectable constructor (:28) gains a reranker factory; cached loader next to
+  `embedder()` (:37-49); load in `admit` (:167-169) with the `lexicalFallback` rule; pass to `ReadTools` → retrieval.
+- `app/mcp/.../ReadTools.java:34-38` -- constructor passes the reranker to `CitedRetrieval`; no response change.
+- `app/embeddings-onnx/src/test/.../OnnxEmbedderTest.java` -- real-model test pattern
+  (`@EnabledIfEnvironmentVariable`).
+- `tools/compare-search/compare_search.py`, `rerank_trial.py` -- reuse for the server check.
 
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `app/domain/.../Reranker.java` -- interface: score a query against a list of passages; model hash for
-  fingerprints -- keeps retrieval free of ONNX types
-- [ ] `app/embeddings-onnx/.../OnnxReranker.java` + `RerankerFolder.java` -- load `model.onnx` and `tokenizer.json`,
-  encode (query, passage) pairs truncated to 512 tokens with the passage cut first, batch of 16, read the single
-  logit; check files and hash at load -- the model runtime
-- [ ] `app/retrieval/.../CitedRetrieval.java` -- after fusion: take the top 30 non-exact candidates, prepare each
-  record's passages, pick the passage that matches the hit's excerpt (else best of the section's first three), score,
-  fuse ranks, keep exact hits first; time limit and fallback; reranker hash in the continuation digest -- the feature
-- [ ] `app/config/.../ApplicationConfig.java`, `app/cli/.../BundleRepository.java` and the serve wiring --
-  `rerankModel` option, load at startup, `lexicalFallback` behaviour -- configuration
-- [ ] `app/mcp/.../ReadTools.java` -- `trace.reranked` (true / false + reason) and reranker state in `index_status`
-  -- so agents and checks can see it
-- [ ] Tests -- unit tests with a fake reranker for ordering, exact pinning, tail order, ties, fallback, paging and
-  "off = identical to before"; one test that loads the real ONNX model only when it is present, like the embedding
-  model test -- covers the matrix
-- [ ] `tools/compare-search/rerank_trial.py` -- add a mode that compares two servers (off vs on) on the 20 tasks,
-  the idea questions and the 130 exact names, with time per query and 4 concurrent clients -- the server check
-- [ ] Check run: second server on port 8777, same live build `b-9ad17ae0…`, reranker on; compare with 8766 --
-  verification
-- [ ] `docs/server-guide.md` (setup and download), `docs/roadmap.md`, `epics.md` (Story 4.8),
-  `sprint-status.yaml` -- record the result
+- [ ] `app/domain/.../Reranker.java` -- interface `float[] score(String query, List<String> passages)` plus model hash -- keeps retrieval free of ONNX types
+- [ ] `app/embeddings-onnx/.../RerankerFolder.java`, `OnnxReranker.java` -- open and hash the two files; pair encoding, passage truncated to 512 tokens, batches of 16, single logit; thread-safe -- the model runtime
+- [ ] `app/retrieval/.../CitedRetrieval.java` -- optional reranker; passage choice; rank fusion; exact pinning; error fallback with log; cursor digest -- the feature
+- [ ] `app/config/.../ApplicationConfig.java`, `app/cli/.../BundleRepository.java`, `app/mcp/.../ReadTools.java` -- `rerankModel` option, startup load, fallback rule, startup log line naming the model hash -- wiring
+- [ ] Tests in `app/retrieval`, `app/config`, `app/cli` -- fake reranker covering every matrix row, plus "off = identical"; `OnnxRerankerTest` with the real model behind `LUCIAD_RERANK_MODEL` -- coverage
+- [ ] `tools/rerank-model/README.md` -- download command for the pinned files and checksums -- operator setup
+- [ ] `tools/compare-search/rerank_trial.py` -- `servers` mode: same queries against two URLs (off, on), the 20 tasks, idea questions, 130 exact names, time per query, 4 concurrent clients -- the server check
+- [ ] Check run on port 8777 with build `b-9ad17ae0…` and the reranker, against 8766; write `verification/4-8-reranker.md` -- evidence
+- [ ] `docs/server-guide.md`, `docs/roadmap.md`, `epics.md` (Story 4.8), `sprint-status.yaml` -- record
 
 **Acceptance Criteria:**
-- Given the reranker on, when the 20 committed tasks run through the server, then no task is worse than with it off,
-  and at least 8 are better (the trial had 10).
-- Given the reranker on, when the 130 exact names are searched, then all 130 still rank first.
-- Given the reranker on, when the idea questions run, then no idea found without it is lost.
-- Given the reranker on, then the median added time per query on this machine is stated, and the owner decides
-  whether it is acceptable before the live config changes.
-- Given no `rerankModel`, when any query runs, then hits and order are identical to `master` before this change.
+- Given the reranker on, when the 20 committed tasks run through the server, then none is worse than with it off and at least 8 are better.
+- Given the reranker on, when the 130 exact names are searched, then all rank first.
+- Given the reranker on, when the 16 idea questions run, then no idea found with it off is lost.
+- Given the check run, then the median and maximum added time per query are reported, and the live config changes only after the owner accepts them.
 
 ## Implementation Notes
 
-(empty until implementation)
+## Spec Change Log
+
+## Review Triage Log
+
+## Design Notes
+
+Why fuse ranks instead of sorting by model score: pure reranking lost two tasks in the trial ("load a GeoJSON file",
+"show live moving tracks"); rank fusion kept them and still gained 10. Why no contract change: the schemas forbid extra
+`trace` fields, and agents need no reranker detail; the startup log and the check run show whether it is active.
+
+## Verification
+
+**Commands:**
+- `app/gradlew -p app test` (with `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=D:/tmp/jdk`) -- expected: all tests pass
+- `python tools/contracts/verify_contracts.py` -- expected: unchanged contracts still verify
+- `python tools/compare-search/rerank_trial.py servers ...` -- expected: acceptance numbers above
