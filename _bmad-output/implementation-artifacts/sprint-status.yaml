@@ -102,6 +102,7 @@ development_status:
   4-5-enforce-a-consistent-embedding-fingerprint: done
   4-6-assemble-bounded-cited-lexical-results: done
   4-7-embed-pictures-with-embeddinggemma-2: done  # Picture vectors and 1,506 picture descriptions in the configured build b-65e0e2254119 since 2026-12-09.
+  4-8-rerank-hybrid-hits: in-progress  # Server code and tests done 2026-12-11 (off unless rerankModel is set). Server check pending: needs the pinned model file and the owner's acceptance of the added time.
   epic-4-retrospective: optional
 
   # Epic 5: Six-Tool MCP Surface

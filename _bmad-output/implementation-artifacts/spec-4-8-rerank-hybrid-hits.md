@@ -78,13 +78,13 @@ clustering or expression-styling evaluation cases. Claim better search means bet
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `app/domain/.../Reranker.java` -- interface `float[] score(String query, List<String> passages)` plus model hash -- keeps retrieval free of ONNX types
-- [ ] `app/embeddings-onnx/.../RerankerFolder.java`, `OnnxReranker.java` -- open and hash the two files; pair encoding, passage truncated to 512 tokens, batches of 16, single logit; thread-safe -- the model runtime
-- [ ] `app/retrieval/.../CitedRetrieval.java` -- optional reranker; passage choice; rank fusion; exact pinning; error fallback with log; cursor digest -- the feature
-- [ ] `app/config/.../ApplicationConfig.java`, `app/cli/.../BundleRepository.java`, `app/mcp/.../ReadTools.java` -- `rerankModel` option, startup load, fallback rule, startup log line naming the model hash -- wiring
-- [ ] Tests in `app/retrieval`, `app/config`, `app/cli` -- fake reranker covering every matrix row, plus "off = identical"; `OnnxRerankerTest` with the real model behind `LUCIAD_RERANK_MODEL` -- coverage
-- [ ] `tools/rerank-model/README.md` -- download command for the pinned files and checksums -- operator setup
-- [ ] `tools/compare-search/rerank_trial.py` -- `servers` mode: same queries against two URLs (off, on), the 20 tasks, idea questions, 130 exact names, time per query, 4 concurrent clients -- the server check
+- [x] `app/domain/.../Reranker.java` -- interface `float[] score(String query, List<String> passages)` plus model hash -- keeps retrieval free of ONNX types
+- [x] `app/embeddings-onnx/.../RerankerFolder.java`, `OnnxReranker.java` -- open and hash the two files; pair encoding, passage truncated to 512 tokens, batches of 16, single logit; thread-safe -- the model runtime
+- [x] `app/retrieval/.../CitedRetrieval.java` -- optional reranker; passage choice; rank fusion; exact pinning; error fallback with log; cursor digest -- the feature
+- [x] `app/config/.../ApplicationConfig.java`, `app/cli/.../BundleRepository.java`, `app/mcp/.../ReadTools.java` -- `rerankModel` option, startup load, fallback rule, startup log line naming the model hash -- wiring
+- [x] Tests in `app/retrieval`, `app/config`, `app/cli` -- fake reranker covering every matrix row, plus "off = identical"; `OnnxRerankerTest` with the real model behind `LUCIAD_RERANK_MODEL` -- coverage
+- [x] `tools/rerank-model/README.md` -- download command for the pinned files and checksums -- operator setup
+- [x] `tools/compare-search/rerank_trial.py` -- `servers` mode: same queries against two URLs (off, on), the 20 tasks, idea questions, 130 exact names, time per query, 4 concurrent clients -- the server check
 - [ ] Check run on port 8777 with build `b-9ad17ae0…` and the reranker, against 8766; write `verification/4-8-reranker.md` -- evidence
 - [ ] `docs/server-guide.md`, `docs/roadmap.md`, `epics.md` (Story 4.8), `sprint-status.yaml` -- record
 
@@ -95,6 +95,21 @@ clustering or expression-styling evaluation cases. Claim better search means bet
 - Given the check run, then the median and maximum added time per query are reported, and the live config changes only after the owner accepts them.
 
 ## Implementation Notes
+
+- 2026-12-11: code, tests, README, `servers` mode and the record docs are done; `OnnxRerankerTest` and the
+  server check wait for the pinned `onnx/model.onnx`, which is not on disk yet (only the trial's PyTorch files
+  are in `D:/tmp/rerankers/minilm-l6`). Downloading it needs the owner's go-ahead.
+- Ranks in the rule are 1-based, as in `fuse`. The trial used 0-based ranks; the order can differ only on rare ties.
+- The passage is found by the first 80 characters of the hit's stripped excerpt, as in the trial, so an excerpt that
+  crosses a passage boundary still matches. Explanation hits on a citation section get no passage from
+  `EmbeddingText` and keep their place (the trial scored the citation section instead).
+- The reranker charges no work units; it checks the request deadline before each candidate and each batch of 16.
+  A deadline reached while reranking ends the search with `TIME_LIMIT`, as any other step does; any other error
+  keeps the fused order and is logged.
+- The model is loaded once, at startup, whenever `rerankModel` is set, also for builds without vectors, so a bad file
+  fails `serve` at once. `RERANK_THREADS` is min(8, cores), the trial's 8 threads.
+- Smoke run of `servers` with 8766 on both sides (read-only): 20 SAME, 17/31/8 as the trial's current order, ideas
+  10 found, 130 of 130 exact names first, 0 of 144 concurrent requests differ from serial.
 
 ## Spec Change Log
 

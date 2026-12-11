@@ -922,6 +922,19 @@ Given exact and lexical candidates, enforce trust/applicability/citation rules, 
 
 **Picture descriptions (owner, 2026-12-08, corrected 2026-12-09):** 1,506 Sonnet-written descriptions, kept in `local/picture-descriptions/` (not in git). `cli ingest --picture-descriptions` adds each to the picture block of the page that shows it (`e5c5a45`); pictures are not records or a source of their own. Not yet in the configured build.
 
+### Story 4.8: Rerank the top hybrid hits with a cross-encoder
+
+*(Added 2026-12-11 after the [offline trial](../implementation-artifacts/verification/reranker-trial.md). [Spec](../implementation-artifacts/spec-4-8-rerank-hybrid-hits.md).)*
+
+**Acceptance:**
+
+1. Off unless `rerankModel` is set. In-process ONNX Runtime, no network. Exact-symbol hits stay first; only `HYBRID` searches with query text are reranked.
+2. The top 30 non-exact hits are ordered by `1/(60 + fused rank) + 1/(60 + model rank)`, ties by fused rank; no MCP response change.
+3. Through the server, on the 20 committed tasks none is worse and at least 8 are better; the 130 exact names all rank first; no idea found without reranking is lost.
+4. The median and maximum added time per query are reported; the live config changes only after the owner accepts them.
+
+**Dependencies:** 4.3–4.5. **Coverage:** FR-18; AD-21.
+
 ## Epic 5: Six-Tool MCP Surface
 
 **Future feature to consider during Epic 5 refinement (2026-10-22):** App-managed retention and HTTP serving of imported source documentation, with clickable agent citations to the original pages and genuine section anchors. The product owner explicitly deferred implementation. Before refining transport (5.5), build serving (5.6), or citation envelopes (5.7), read [the retained-source feature entry](../implementation-artifacts/deferred-work.md#future-feature-retained-source-documentation-and-clickable-citations-2026-10-22) and assess ingestion/build-lifecycle dependencies. This is a discovery pointer for future planning, not an added acceptance criterion, ready story, contract approval, or current-sprint commitment. Refine and schedule a separate story before implementation.
