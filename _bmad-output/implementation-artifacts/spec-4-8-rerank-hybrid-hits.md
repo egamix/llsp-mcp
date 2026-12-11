@@ -32,7 +32,8 @@ or topic-specific rules. Model: `cross-encoder/ms-marco-MiniLM-L6-v2` at commit
 `233902d25c440f23af6f7d6e94d2946bac0bee0a`, `onnx/model.onnx` (fp32, 91,011,230 bytes) and `tokenizer.json`.
 A missing or broken model fails `serve` at startup unless `lexicalFallback: true`, which serves hybrid search without
 reranking (same rule as the embedding model). A scoring error returns the un-reranked order and is logged; a search
-never fails because of the reranker.
+never fails because of the reranker. Time (owner, 2026-12-11, option A): keep the trial setup, top 30 candidates and
+up to 512 tokens per pair, limited only by the request's existing time limit; the check reports the added time.
 
 **Never:** Change the live server on 8766, its `active.json`, config or builds. Re-ingest or re-embed. Change the MCP
 response contract (`docs/contracts` schemas pin `trace` and `vectorSearch` with no extra fields). Tune on the
@@ -53,14 +54,6 @@ clustering or expression-styling evaluation cases. Claim better search means bet
 | Concurrent queries | 4 clients | Same results as serial | shared thread-safe session |
 
 </frozen-after-approval>
-
-## Open Questions
-
-- **How much extra time per search is acceptable?** The trial measured about 1.5 s per query (Python, CPU, 30 passages
-  of up to 512 tokens). Options: (A) keep the trial setup (top 30, 512 tokens) and only cap it by the request's existing
-  time limit; most likely to repeat the trial's 10 of 20, may add 1–1.5 s per search. (B) Top 30 but passages cut to
-  256 tokens; about half the time, gain unknown, measured in the check. (C) Top 20, 512 tokens; the trial gave 8 of 20
-  better, about two thirds of the time.
 
 ## Code Map
 
