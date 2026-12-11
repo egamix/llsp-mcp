@@ -2,7 +2,7 @@
 title: 'Rerank the top hybrid hits with a cross-encoder (Work Item 4.8)'
 type: 'feature'
 created: '2026-12-11'
-status: 'draft'
+status: 'ready-for-dev'
 baseline_commit: '38e0c4bed7ddee2364f5c08868bbc77b92b143ea'
 route: 'dispatch'
 review_loop_iteration: 0
