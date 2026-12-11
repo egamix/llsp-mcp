@@ -32,6 +32,7 @@ port: 8766                       # HTTP port; agents connect to http://127.0.0.1
 stdio: false                     # also serve MCP on stdin/stdout
 # embeddingModel: ./embedding-model   # only for builds with vectors; relative to this file
 # lexicalFallback: false             # true: serve keyword-only when vector search is unusable
+# rerankModel: ./rerank-model         # optional cross-encoder for the top hybrid hits; relative to this file
 ```
 
 Quote values that look like numbers (`"2024.0"`): unquoted, YAML reads them as numbers and the file
@@ -207,6 +208,23 @@ Damaged vector index files always fail validation.
 Clients using `read-tools/4` get hybrid search by default, and can send `"mode": "LEXICAL"` for
 keyword-only. `read-tools/2` and `read-tools/3` stay keyword-only. With `read-tools/4`, the first five
 results also list up to six linked records each; see the [contract notes](contracts/CHANGELOG.md).
+
+### Reranking (optional)
+
+With `rerankModel` set, the server scores the first 30 hybrid hits after fusion with the cross-encoder
+`ms-marco-MiniLM-L6-v2` and fuses that order with the fused one by the same reciprocal-rank rule. Get the
+model files as described in [tools/rerank-model](../tools/rerank-model/README.md). Details:
+
+- Only `HYBRID` searches with query text are reranked. `LEXICAL`, `BROWSE` and an exact-symbol hit (always
+  first) are unchanged. Responses keep the same fields; only the order of hits changes.
+- Each hit is scored on the passage of its matched section that the vector index embeds. A hit with no such
+  passage keeps its place. Hits after the first 30 keep their order.
+- The model runs inside the server, with no network calls. Startup logs the model hash. A missing or
+  unloadable model fails `serve` and names the file, unless `lexicalFallback: true`, which serves hybrid
+  search without reranking. A scoring error is logged and the search returns the fused order.
+- Reranking runs within the request's time limit (5 s by default for `search_knowledge`). Continuation
+  tokens are bound to the model, so a token from a server with another reranker setting is refused with
+  `INVALID_CONTINUATION`.
 
 ### Reuse an earlier build's records
 

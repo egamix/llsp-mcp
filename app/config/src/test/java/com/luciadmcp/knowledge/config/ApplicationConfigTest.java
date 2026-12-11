@@ -11,7 +11,10 @@ class ApplicationConfigTest {
   assertTrue(config.embeddingModel().isEmpty());assertFalse(config.lexicalFallback());
   Files.writeString(yaml,"indexRoot: index\nsourceDefault: synthetic\nembeddingModel: model\nlexicalFallback: true\n");
   var vectors=ApplicationConfig.load(yaml);assertEquals(temp.resolve("model"),vectors.embeddingModel().orElseThrow());assertTrue(vectors.lexicalFallback());
-  for(String invalid:new String[]{"!!java.lang.ProcessBuilder {}","indexRoot: x\nindexRoot: y\nsourceDefault: a","indexRoot: x\nsourceDefault: a\nport: bad","indexRoot: x\nsourceDefault: a\nembeddingModel: 1","indexRoot: x\nsourceDefault: a\nlexicalFallback: maybe","indexRoot: x\nsourceDefault: a\nunknown: x","[bad]"}) {
+  assertTrue(vectors.rerankModel().isEmpty());
+  Files.writeString(yaml,"indexRoot: index\nsourceDefault: synthetic\nembeddingModel: model\nrerankModel: ../rerank\n");
+  assertEquals(temp.getParent().resolve("rerank"),ApplicationConfig.load(yaml).rerankModel().orElseThrow());
+  for(String invalid:new String[]{"!!java.lang.ProcessBuilder {}","indexRoot: x\nindexRoot: y\nsourceDefault: a","indexRoot: x\nsourceDefault: a\nport: bad","indexRoot: x\nsourceDefault: a\nembeddingModel: 1","indexRoot: x\nsourceDefault: a\nrerankModel: 1","indexRoot: x\nsourceDefault: a\nrerankModel: [a]","indexRoot: x\nsourceDefault: a\nlexicalFallback: maybe","indexRoot: x\nsourceDefault: a\nunknown: x","[bad]"}) {
    Files.writeString(yaml,invalid);assertThrows(IllegalArgumentException.class,()->ApplicationConfig.load(yaml));
   }
  }

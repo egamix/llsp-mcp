@@ -33,9 +33,14 @@ public final class ReadTools {
     }
     public ReadTools(DocumentationSource content,SymbolSource symbols,LexicalIndex index,RelationshipStore relationships,Status status,
             Optional<CitedRetrieval.Vectors> vectors,byte[] key,boolean complete,String coverageReason) {
+        this(content,symbols,index,relationships,status,vectors,Optional.empty(),key,complete,coverageReason);
+    }
+    /** @param reranker rescores the top hybrid hits; it changes their order only, never the response shape */
+    public ReadTools(DocumentationSource content,SymbolSource symbols,LexicalIndex index,RelationshipStore relationships,Status status,
+            Optional<CitedRetrieval.Vectors> vectors,Optional<Reranker> reranker,byte[] key,boolean complete,String coverageReason) {
         this.content=content;this.symbols=symbols;this.key=key.clone();this.complete=complete;this.coverageReason=coverageReason;
         this.relationships=relationships;this.status=status;
-        this.search=new CitedRetrieval(content,symbols,index,vectors,key);
+        this.search=new CitedRetrieval(content,symbols,index,vectors,reranker,key);
     }
     public Map<String,Object> call(String name,Map<String,Object> input) {
         Map<String,Object> result;boolean bound=false;
