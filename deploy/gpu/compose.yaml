@@ -1,0 +1,31 @@
+# Live server: docker compose -f deploy/gpu/compose.yaml up -d
+# Paths default to the local layout; set LUCIAD_ROOT to another build folder. The index is the external volume
+# luciad-mcp-index, filled by deploy/gpu/sync-index.sh.
+name: luciad-mcp
+services:
+  server:
+    image: luciad-mcp-gpu:live
+    container_name: luciad-mcp
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8766:8766"     # same port inside and out: requests must name 127.0.0.1:8766 or localhost:8766
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    volumes:
+      - ${LUCIAD_ROOT:-D:/workspace/luciad-mcp/build}/container/application.yaml:/config/application.yaml:ro
+      - luciad-mcp-index:/index:ro
+      - ${LUCIAD_ROOT:-D:/workspace/luciad-mcp/build}/embeddinggemma-2-q8:/models/embed:ro
+      - ${LUCIAD_ROOT:-D:/workspace/luciad-mcp/build}/rerank-minilm-l6:/models/rerank:ro
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+volumes:
+  luciad-mcp-index:
+    external: true
