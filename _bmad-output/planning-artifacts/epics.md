@@ -1206,6 +1206,8 @@ Validate SDK scope, record type, stable record ID and truthful typed source loca
 
 **Parked 2026-12-09** (MVP only; not scheduled, owner may reactivate). [Proposal](sprint-change-proposal-2026-12-09.md)
 
+**Reactivated 2026-12-11** (in progress): the live server became the GPU container in `deploy/gpu` (Dockerfile, `compose.yaml`). Met: serving image and compose file, non-root, read-only root filesystem, cap-drop ALL, `no-new-privileges`, inputs mounted read-only, `pull_policy: never`. Open: `ingest`/`validate` as a one-shot compose service from the same image; reachable by the team on the internal network (needs allowed host names as a setting; today it is loopback only); egress blocked by the network rather than only by the app.
+
 As a release operator,
 I want one image that runs `ingest`/`validate-index`/`serve`, with Compose separating one-shot ingestion from read-only serving, `pull_policy: never`, non-root, read-only root FS where practical, cap-drop ALL, `no-new-privileges`, proprietary inputs mounted read-only, and MCP bound to the internal host interface reachable by the trusted team,
 So that the deployed image can't be pulled from a registry, escalate privileges, or be exposed to the public internet.

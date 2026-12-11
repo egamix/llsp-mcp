@@ -5,6 +5,7 @@ name: luciad-mcp
 services:
   server:
     image: luciad-mcp-gpu:live
+    pull_policy: never            # built locally; never fetched from a registry
     container_name: luciad-mcp
     restart: unless-stopped
     ports:
