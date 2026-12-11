@@ -63,6 +63,24 @@ Off was 77 to 91 ms median, 99 to 115 ms max, across the runs. No idea was lost 
 - Docker Desktop's WSL 2 VM is not the target host. The CPU times here are a little slower than native Windows
   (added 692 vs 617 ms median).
 
+## Query embedding on the GPU (not built)
+
+Question: is it worth moving the query embedding (EmbeddingGemma, the 8-bit `model_quantized.onnx`) to the GPU too?
+A test harness timed `OnnxEmbedder.embed` on the 36 check queries (4 threads, as in the server; median of 7 rounds
+per query after a warm-up). For the GPU it swapped in a CUDA session on the same file (TF32 off). No product code
+changed. Harness and queries are in `D:/tmp/gpu-check/embed-timing`.
+
+| Where | Per query: median / p90 / max | 4 clients: p50 / max |
+|---|---|---|
+| Windows, CPU | 25.2 / 33.3 / 39.7 ms | 46.8 / 77.9 ms |
+| Container, CPU | 19.2 / 24.9 / 29.1 ms | 42.3 / 77.8 ms |
+| Container, GPU | 11.6 / 12.7 / 13.5 ms | 32.5 / 96.8 ms |
+
+- Embedding is about 20 to 25 ms of the 77 to 91 ms a search takes without reranking.
+- The GPU saves about 8 ms per query. With 4 clients the p50 drops by 10 ms, but the worst case is slower.
+- GPU vectors differ slightly from the CPU vectors (cosine 0.99994). The index was embedded on the CPU.
+- Not worth doing now: the saving is small next to the reranker's 600 ms.
+
 ## Conclusion
 
 GPU scoring gives the CPU's ranking at about 0.09 s instead of 0.69 s per query, and handles 4 clients at once
