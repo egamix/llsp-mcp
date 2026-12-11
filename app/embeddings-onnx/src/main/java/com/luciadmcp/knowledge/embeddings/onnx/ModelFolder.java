@@ -35,14 +35,17 @@ public record ModelFolder(Path root, EmbeddingFingerprint.Model model) {
                 EmbeddingText.RECIPE + ";pooling=mean;normalize=l2;max-tokens=" + MAX_TOKENS, DIMENSION));
     }
 
-    private static String hash(Path file) {
+    private static String hash(Path file) { return sha256(file, "EMBEDDING_MODEL_UNAVAILABLE"); }
+
+    /** SHA-256 of a model file; {@code failure} names the error code when it cannot be read. */
+    static String sha256(Path file, String failure) {
         try (var in = Files.newInputStream(file)) {
             var digest = MessageDigest.getInstance("SHA-256");
             byte[] buffer = new byte[1 << 20];
             for (int n; (n = in.read(buffer)) != -1; ) digest.update(buffer, 0, n);
             return HexFormat.of().formatHex(digest.digest());
         } catch (IOException e) {
-            throw new IllegalStateException("EMBEDDING_MODEL_UNAVAILABLE: cannot read " + file.getFileName(), e);
+            throw new IllegalStateException(failure + ": cannot read " + file.getFileName(), e);
         } catch (NoSuchAlgorithmException e) { throw new AssertionError(e); }
     }
 }
