@@ -64,7 +64,7 @@ Current PRD definitions and dispositions govern; completed story acceptance rema
 - **FR-35 — Selected local guide sections:** Story 3.5 consumes an explicit allowlist of approved local guide pages/sections selected using development tasks. Preserve title, ordered selected prose/snippets, original source/section locator and content hash. Report selection/skips and coverage without claiming full-corpus ingestion. Malformed content follows the classified failure policy. The [roadmap](../../docs/roadmap.md#what-can-be-ingested) records the current corpus scope.
 - **FR-36 — Guide evidence and governance:** Resolve selected guide references against the version-bound catalog; retain exact/ambiguous/unresolved evidence and never guess. Vendor facts can be cited without invented quality labels; guide-derived engineering practices require separate human approval. Serve fully cited symbol-less sections through common tools.
 - **FR-37 — (reserved — intentionally unassigned):** No requirement carries this number. The gap is intentional; FR numbering jumps FR-36 → FR-38 across the PRD, architecture spine, and epics, with no lost requirement.
-- **FR-42 — Cross-cutting technique tags [DEFERRED]:** **Disposition (2026-10-02):** Historical intent below is retained for reactivation only, not first-proof acceptance. No placeholder capability is exposed. Reactivation requires a diagnosed task gap, controlled benefit, preserved safety metrics and owner approval; training also requires provenance/governance/version decisions.
+- **FR-42 — Cross-cutting technique tags [REACTIVATED 2026-12-11, folded into Story 3.6: tags are SDK subject areas on approved practices; search by tag is a `search_knowledge` filter, no separate tool]:** **Disposition (2026-10-02):** Historical intent below is retained for reactivation only, not first-proof acceptance. No placeholder capability is exposed. Reactivation requires a diagnosed task gap, controlled benefit, preserved safety metrics and owner approval; training also requires provenance/governance/version decisions.
 *(Added 2026-08-21, Sprint Change Proposal.)* A curated, fixed vocabulary of coding-technique/best-practice labels (e.g. `resource-lifecycle`, `builder-pattern`, `listener-chaining`) is supplied only via the same governance sidecar mechanism as FR-14, attachable to `Example`, `Workflow`, `Guide`, and `Training` records — never `ApiElement`/Javadoc records — independent of whether the record has a resolved canonical-symbol link. Filename/code-shape/prose inference never assigns a technique tag; a tag value outside the published vocabulary is rejected at ingest, not silently accepted or coerced.
 **Consequences (testable):**
 - A record with no sidecar-supplied technique tags is retrievable with an empty tag set, never a guessed one.
@@ -1271,8 +1271,12 @@ in an area correctly, and broke the model locking rule although the server retur
    views, controllers, add-on lifecycle, workspaces and similar), search how to do it correctly, and
    follow the rules returned. Phrased by area, with no rule for a single case. Once practices
    exist (3.6), the search filters on the area's technique tag.
-3. Text change only; the skill stays within its current length budget.
-4. Checked by re-running the 2026-12-11 MVP task and two coding tasks on other SDK areas: count unchecked names,
+3. The skill stays within its current length budget.
+4. Reminders where the agent reads them mid-task, since a skill is read once at the start: one line each
+   in the MCP server's instructions (always in context); and in the Claude Code plugin, a hook that,
+   after an edit to a `.java` file, reminds the agent to check the Luciad names in that file before
+   compiling. Check whether Codex plugins support the same hook; if not, say so in the plugin README.
+5. Checked by re-running the 2026-12-11 MVP task and two coding tasks on other SDK areas: count unchecked names,
    guessed names and rule violations, not only compile success.
 
 **Dependencies / gates:** run the check after 5.10 so the skill also mentions the member list once.
@@ -1285,7 +1289,7 @@ in an area correctly, and broke the model locking rule although the server retur
 
 **Parked 2026-12-09** (MVP only; not scheduled, owner may reactivate). [Proposal](sprint-change-proposal-2026-12-09.md)
 
-**Reactivated 2026-12-11** (in progress): the live server became the GPU container in `deploy/gpu` (Dockerfile, `compose.yaml`). Met: serving image and compose file, non-root, read-only root filesystem, cap-drop ALL, `no-new-privileges`, inputs mounted read-only, `pull_policy: never`. Open: `ingest`/`validate` as a one-shot compose service from the same image; reachable by the team on the internal network (needs allowed host names as a setting; today it is loopback only); egress blocked by the network rather than only by the app.
+**Reactivated 2026-12-11** (in progress): the live server became the GPU container in `deploy/gpu` (Dockerfile, `compose.yaml`). Met: serving image and compose file, non-root, read-only root filesystem, cap-drop ALL, `no-new-privileges`, inputs mounted read-only, `pull_policy: never`. Open: `ingest`/`validate` as a one-shot compose service from the same image; building the server inside Docker (a multi-stage Dockerfile) so OpenShift can build the image without a local Gradle build; reachable by the team on the internal network (needs allowed host names as a setting; today it is loopback only); egress blocked by the network rather than only by the app.
 
 As a release operator,
 I want one image that runs `ingest`/`validate-index`/`serve`, with Compose separating one-shot ingestion from read-only serving, `pull_policy: never`, non-root, read-only root FS where practical, cap-drop ALL, `no-new-privileges`, proprietary inputs mounted read-only, and MCP bound to the internal host interface reachable by the trusted team,

@@ -145,12 +145,12 @@ development_status:
   # Luciad skill and MCP server shipped as one plugin for Claude Code and Codex (2026-10-28); broader acceptance pending.
   7-1-ship-the-agent-skill-md: done  # Checked against the code 2026-12-09; see sprint-change-proposal-2026-12-09.md.
   7-2-guarantee-complete-citations-on-every-primary-result: backlog
-  7-3-check-finished-code-and-look-up-area-rules: backlog  # Added 2026-12-11 from the MVP check: skill checks names in the finished files and looks up the rules of each SDK area the code changes.
+  7-3-check-finished-code-and-look-up-area-rules: backlog  # Added 2026-12-11 from the MVP check: skill checks names in the finished files and looks up the rules of each SDK area the code changes; reminders in the MCP server instructions and a plugin hook after .java edits.
   epic-7-retrospective: optional
 
   # Epic 8: Air-Gap Packaging & Release
   epic-8: in-progress
-  8-1-single-serving-image-and-compose-layout: in-progress  # Reactivated 2026-12-11 by the owner's switch to the GPU container (deploy/gpu): serving image + compose with non-root, read-only root, cap-drop ALL, no-new-privileges, read-only inputs, pull_policy never. Open: one-shot ingest service in the same image, team access on the internal network (allowed host names), egress blocked by the network.
+  8-1-single-serving-image-and-compose-layout: in-progress  # Reactivated 2026-12-11 by the owner's switch to the GPU container (deploy/gpu): serving image + compose with non-root, read-only root, cap-drop ALL, no-new-privileges, read-only inputs, pull_policy never. Open: one-shot ingest service in the same image, multi-stage Docker build for OpenShift, team access on the internal network (allowed host names), egress blocked by the network.
   8-2-air-gap-transfer-bundle: backlog
   8-3-headless-cli-with-documented-exit-codes: backlog
   # Superseded 2026-10-29 by 9.3 (docling conversion worker).

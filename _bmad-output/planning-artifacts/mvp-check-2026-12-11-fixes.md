@@ -5,8 +5,9 @@
 Task: add an "Observer sites" add-on to Luciad's map-centric Lucy sample base (action-bar entry, point
 layer, line-of-sight coverage through Lucy's terrain analysis, dockable list panel, workspace save).
 One Sonnet agent, the `luciad-sdk` skill and the live server (build b-832fc279) only; compile-only
-because the bundled license expired. Workspace, task and result: `D:/tmp/mvp-check/` (outside the repo;
-the run's commit is `553d8c6` in `run-mcp`).
+because the bundled license expired. Task text, the MCP run's report and how to rebuild the workspace:
+[mvp-check-2026-12-11/](../implementation-artifacts/verification/mvp-check-2026-12-11/). The workspace itself is in
+`D:/tmp/mvp-check/` (outside the repo; the run's commit is `553d8c6` in `run-mcp`).
 
 Result: compiles after 2 attempts, 475 s, 29 MCP calls, all five points present in the code, not run.
 
