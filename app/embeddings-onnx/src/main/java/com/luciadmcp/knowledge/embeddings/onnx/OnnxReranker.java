@@ -91,8 +91,11 @@ public final class OnnxReranker implements Reranker {
         if (!cudaBuild())
             throw new IllegalStateException("RERANK_DEVICE_UNAVAILABLE: this ONNX Runtime build has no CUDA provider; "
                     + "build the server with -PonnxGpu=true");
-        try {
-            options.addCUDA(0);
+        // TF32 matrix products (on by default on Ampere and newer) move scores by about 0.002 with the batch;
+        // keep the fp32 model in fp32.
+        try (var cuda = new ai.onnxruntime.providers.OrtCUDAProviderOptions(0)) {
+            cuda.add("use_tf32", "0");
+            options.addCUDA(cuda);
         } catch (OrtException | RuntimeException | LinkageError e) {
             throw new IllegalStateException("RERANK_DEVICE_UNAVAILABLE: CUDA did not load: " + e.getMessage(), e);
         }
@@ -113,7 +116,7 @@ public final class OnnxReranker implements Reranker {
      */
     @Override public String modelHash() {
         return device == Device.CPU ? folder.modelHash()
-                : ContentHashes.digest("rerank-device/1", List.of(folder.modelHash(), "device=gpu;provider=cuda;device-id=0"));
+                : ContentHashes.digest("rerank-device/1", List.of(folder.modelHash(), "device=gpu;provider=cuda;device-id=0;tf32=off"));
     }
 
     public Device device() { return device; }
