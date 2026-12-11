@@ -2,7 +2,7 @@
 title: 'Work Items 5.10 + 7.3: type members, near names, usage rules; check finished code and area rules'
 type: 'feature'
 created: '2026-12-12'
-status: 'in-review'
+status: 'done'
 baseline_commit: '7cc6091c375d52d38a50a31e821e17bf419d1afc'
 route: 'dispatch'
 story_key: '5-10-type-members-and-near-names'
