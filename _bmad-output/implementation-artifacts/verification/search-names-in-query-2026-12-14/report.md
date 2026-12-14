@@ -46,4 +46,8 @@ b-032ba5ca, same index copy. Hybrid, 10 hits. Data: [results.json](results.json)
 The 7 queries that pin nothing name a type that does not exist (`TLcyAddOn`, `TLcyApplicationPaneTool`), a
 sample class, or no SDK name (`GeoTIFF`, `LuciadFusion`, `WCSCommandDispatcherFactory`).
 
-Not checked: an agent run with the change. Not live: the live server still runs image `eb9717b`.
+Live 2026-12-14: image `luciad-mcp-gpu:41438fe` (tagged `live`). On the live server all 42 queries return the same
+hits as the check server, and all 130 exact names are first. Image rollback: retag `luciad-mcp-gpu:eb9717b` as
+`live` and `docker compose -f deploy/gpu/compose.yaml up -d`.
+
+Not checked: an agent run with the change.

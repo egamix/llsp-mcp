@@ -63,7 +63,7 @@ Later the same day (owner, 2026-12-14):
   when it equals the input; `usageRulesTruncated` and a rule's `forImplementers` when false; a rule's `recordId`
   when it is the verdict's own record. Applied to the 13 recorded check_symbols responses of the
   [Observer sites re-run](rerun-2026-12-14b/report.md) (`trace` already removed): 229,771 to 160,925 bytes, 30% smaller
-  (average 17.7 to 12.4 KB). Unit test and the `/4`-vs-`/5` test pass. Plugin 0.2.6. Not yet on the live server.
+  (average 17.7 to 12.4 KB). Unit test and the `/4`-vs-`/5` test pass. Plugin 0.2.6. Live 2026-12-14 in image `41438fe`.
 
 Agent run: the Observer sites [re-run with `/5`](rerun-2026-12-14b/report.md) (image `14f0a54`) compacted its
 context twice instead of three times, held 39% less MCP text and finished in 909 s instead of 1052 s.
