@@ -15,5 +15,4 @@ The workspace is Luciad's map-centric Lucy sample base, copied unchanged from Lu
 
 The 2026-12-11 copy is at `D:/tmp/mvp-check/workspace` (base) and `D:/tmp/mvp-check/run-mcp` (MCP run,
 commit 553d8c6), outside the repo. `TASK.md` here is the task text; `result-mcp.md` is the MCP run's report and `run-mcp.diff` its diff
-(`git diff 2bbd520 553d8c6`). `task-clustering.md` and `task-expression-styling.md` are the two other re-run
-tasks, copied from `D:/tmp/clustering-compare/`.
+(`git diff 2bbd520 553d8c6`).

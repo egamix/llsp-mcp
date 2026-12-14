@@ -104,11 +104,9 @@ written through the shell do not trigger the hook; wildcard and static imports a
 
 Proposed 2026-12-14; the owner can change the pass rules.
 
-**Tasks** (text frozen, copied into the repo):
-[Observer sites](../implementation-artifacts/verification/mvp-check-2026-12-11/TASK.md),
-[clustering](../implementation-artifacts/verification/mvp-check-2026-12-11/task-clustering.md) and
-[expression styling](../implementation-artifacts/verification/mvp-check-2026-12-11/task-expression-styling.md).
-The last two use other SDK areas and stay held out: no fix is designed from their results.
+**Task** (text frozen, copied into the repo): [Observer sites](../implementation-artifacts/verification/mvp-check-2026-12-11/TASK.md),
+the 2026-12-11 task and workspace. Only this task (owner, 2026-12-14). An agent had added the clustering and
+expression-styling tasks on 2026-12-14 without the owner's approval; they were removed.
 
 **Counts,** taken from the final diff and the agent's session transcript (every tool call and reply):
 
@@ -128,5 +126,6 @@ fails is run once more before it counts as failed.
 **Keep** for every run: the report, the final diff and the session transcript, under
 `verification/mvp-check-2026-12-11/` (or a dated folder for later runs).
 
-Each task runs three ways: the luciad-mcp server, plain file reading, and Grounded Docs (owner, 2026-12-12).
+The task runs three ways: the luciad-mcp server, plain file reading, and Grounded Docs (owner, 2026-12-12).
+Grounded Docs is not set up yet, so the 2026-12-14 run uses the first two (owner, 2026-12-14).
 The file-reading and Grounded Docs arms are the comparison; there are no extra runs on the old server. [Setup](../../docs/compare-luciad-approaches.md#third-arm-grounded-docs-added-2026-12-12)

@@ -3,7 +3,7 @@
 The owner judges each run's final diff against this list. Sources are the 2024.0 Javadoc records
 returned by `check_symbols` on build b-832fc279 (record IDs abbreviated). The runs do not see this file.
 
-## All three tasks
+## General
 
 | # | Rule | Source |
 |---|---|---|
@@ -13,7 +13,7 @@ returned by `check_symbols` on build b-832fc279 (record IDs abbreviated). The ru
 | R4 | Report external changes to an element through `elementChanged`, so listeners get events. | `ILcdModel` (7413ea19) |
 | R5 | Model changes happen on the view's painting thread by default (Swing: the event dispatch thread); Swing components are built and changed on the event dispatch thread. | `ILcdModel` (7413ea19); Swing threading rule |
 
-## Observer sites only
+## Add-on
 
 | # | Rule | Source |
 |---|---|---|

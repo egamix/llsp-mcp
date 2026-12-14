@@ -231,8 +231,7 @@ that coding workflow end to end.
    styling as held-out cases and verify the shipped solutions are inaccessible. Record correctness,
    actual behavior, effort and time. The November 6 comparison
    found a missing HTML tutorial and some exposed held-out snippets. Its results are saved in
-   `D:/tmp/clustering-compare`. The 5.10/7.3 re-run also uses these two tasks as checks; no fix may be
-   designed from their results. The next comparison test adds a Grounded Docs arm (owner, 2026-12-12), a
+   `D:/tmp/clustering-compare`. The next comparison test adds a Grounded Docs arm (owner, 2026-12-12), a
    generic local docs MCP server. [Comparison setup and earlier pilots](compare-luciad-approaches.md)
 
 **Hybrid keyword and vector search (4.3–4.5) is active.** The owner reactivated it on 2026-12-03 as
@@ -357,8 +356,8 @@ practices) is open. [Fixes plan](../_bmad-output/planning-artifacts/mvp-check-20
   with checked names (5.10), and a skill that checks a list made before writing and never asks for the
   rules of an area (7.3). Both were built on 2026-12-12 and stay in review. A plan review on 2026-12-14
   found work to finish first: redeploy the live container, widen the rule filter, take rules from
-  supertypes, narrow the null filter, see the hook fire. All were done on 2026-12-14. The re-run then uses three named
-  tasks with defined counts and pass rules. Search tuning was ruled out because it would only fit this
+  supertypes, narrow the null filter, see the hook fire. All were done on 2026-12-14. The re-run then repeats the Observer
+  sites task only (owner, 2026-12-14), with defined counts and pass rules. Search tuning was ruled out because it would only fit this
   case. [Fixes plan](../_bmad-output/planning-artifacts/mvp-check-2026-12-11-fixes.md) · [Verification](../_bmad-output/implementation-artifacts/verification/5-10-7-3.md)
 
 ## Open decisions (the B items)
