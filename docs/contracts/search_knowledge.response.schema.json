@@ -53,6 +53,18 @@
                 "$ref": "common.schema.json#/$defs/item"
               },
               "maxItems": 50
+            },
+            "linkedRecords": {
+              "type": "object",
+              "description": "read-tools/5 only: the linked records of all hits, once each, keyed by record ID. Hits that are linked from another hit have no entry.",
+              "maxProperties": 500,
+              "propertyNames": {
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "additionalProperties": {
+                "$ref": "common.schema.json#/$defs/linkedRecord"
+              }
             }
           },
           "required": [

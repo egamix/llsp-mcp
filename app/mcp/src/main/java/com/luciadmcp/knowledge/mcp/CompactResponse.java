@@ -30,6 +30,8 @@ import java.util.regex.Pattern;
  * which {@code resolve_symbol} and {@code check_symbols} accept.</li>
  * <li>In the graph, a node summary leaves out {@code key} when it equals {@code recordId}, and an edge leaves
  * out {@code originalToken} when it equals {@code targetId}.</li>
+ * <li>Search: linked records' type and title are given once (no citation), in {@code data.linkedRecords} keyed by record ID
+ * (not for records that are hits themselves); each link keeps its record ID, relation and direction.</li>
  * </ul>
  */
 final class CompactResponse {
@@ -49,7 +51,37 @@ final class CompactResponse {
     /** @param shortId gives the short form of a full record ID, or the full ID when the short one is not unique */
     static Map<String, Object> of(Map<String, Object> response, UnaryOperator<String> shortId) {
         var compact = new CompactResponse((String) response.get("sdkVersion"), (String) response.get("buildId"), shortId);
-        return compact.map(response, null, null);
+        var out = compact.map(response, null, null);
+        if ("search_knowledge".equals(out.get("tool")) && out.get("data") instanceof Map<?, ?> data) linkedRecords((Map<String, Object>) data);
+        return out;
+    }
+
+    private static final Set<String> LINK_FIELDS = Set.of("recordId", "relation", "direction");
+
+    /**
+     * Search: each linked record's type and title go once into {@code data.linkedRecords}, keyed by record ID,
+     * as graph results list nodes once and edges by ID. A link keeps {@code recordId}, {@code relation} and
+     * {@code direction}. A record that is itself a hit of the response has no entry. The citation is left out: get_record
+     * returns it when the record is opened.
+     */
+    @SuppressWarnings("unchecked")
+    private static void linkedRecords(Map<String, Object> data) {
+        if (!(data.get("hits") instanceof List<?> hits)) return;
+        var hitIds = new java.util.HashSet<Object>();
+        for (Object hit : hits) if (hit instanceof Map<?, ?> h) hitIds.add(h.get("recordId"));
+        var records = new LinkedHashMap<String, Object>();
+        for (Object hit : hits) {
+            if (!(hit instanceof Map<?, ?> h) || !(h.get("linked") instanceof List<?> linked)) continue;
+            for (Object entry : linked) {
+                var link = (Map<String, Object>) entry;
+                var details = new LinkedHashMap<String, Object>();
+                link.forEach((field, value) -> { if (!LINK_FIELDS.contains(field) && !field.equals("citation")) details.put(field, value); });
+                link.keySet().retainAll(LINK_FIELDS);
+                Object id = link.get("recordId");
+                if (!hitIds.contains(id)) records.putIfAbsent((String) id, details);
+            }
+        }
+        if (!records.isEmpty()) data.put("linkedRecords", records);
     }
 
     private Map<String, Object> map(Map<?, ?> in, String key, Map<?, ?> record) {

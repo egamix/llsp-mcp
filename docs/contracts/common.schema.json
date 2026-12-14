@@ -892,6 +892,48 @@
         "citation"
       ],
       "additionalProperties": false
+    },
+    "linkedRecord": {
+      "type": "object",
+      "description": "read-tools/5 search only: type and title of a linked record, given once per response in data.linkedRecords; get_record returns its citation.",
+      "properties": {
+        "recordType": {
+          "enum": [
+            "API",
+            "NARRATIVE",
+            "RECIPE",
+            "PRACTICE",
+            "EXAMPLE",
+            "GUIDE",
+            "EXPLANATION"
+          ]
+        },
+        "sourceKind": {
+          "enum": [
+            "guide",
+            "pdf",
+            "slide-deck",
+            null
+          ]
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 320
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "recordType",
+        "title"
+      ],
+      "additionalProperties": false
     }
   }
 }
