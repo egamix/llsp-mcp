@@ -31,7 +31,7 @@ schema, then leaves out null, empty and repeated values; record IDs are cut to 1
 
   | Tool | `/4` bytes | `/5` bytes | Smaller by |
   |---|---|---|---|
-  | search_knowledge (average of 20) | 18,327 | 10,979 | 40% (34–49%) |
+  | search_knowledge (average of 20) | 18,327 | 10,979 (10,754 without source evidence hashes) | 40% (34–49%); 41% |
   | get_record ILspView | 8,550 | 5,105 | 40% |
   | get_record TLcdVectorModel | 4,955 | 2,817 | 43% |
   | check_symbols (6 names) | 9,458 | 8,059 | 15% |
@@ -42,7 +42,7 @@ schema, then leaves out null, empty and repeated values; record IDs are cut to 1
   `toImplement` and usage rule text.
 - The 20 search tasks return the same hits in the same order under `/4` and `/5`.
 - Live container redeployed 2026-12-14 with image `luciad-mcp-gpu:7477ebd` (also tagged `live`); a `/5` search
-  and a `get_record` on a short ID from it work. Image rollback: retag `luciad-mcp-gpu:c5c6750` as `live`, then
+  and a `get_record` on a short ID from it work. Later the same day image `793924e` (source evidence hashes left out). Image rollback: retag `luciad-mcp-gpu:c5c6750` as `live`, then
   `compose up -d` (and revert the plugin to `read-tools/4`).
 
 Not checked: an agent run with `/5` (whether fewer compactions follow). `tools/contracts/verify_contracts.py`
