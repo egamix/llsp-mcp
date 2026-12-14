@@ -357,7 +357,10 @@ practices) is open. [Fixes plan](../_bmad-output/planning-artifacts/mvp-check-20
   rules of an area (7.3). Both were built on 2026-12-12 and stay in review. A plan review on 2026-12-14
   found work to finish first: redeploy the live container, widen the rule filter, take rules from
   supertypes, narrow the null filter, see the hook fire. All were done on 2026-12-14. The re-run then repeats the Observer
-  sites task only (owner, 2026-12-14), with defined counts and pass rules. Search tuning was ruled out because it would only fit this
+  sites task only (owner, 2026-12-14), with defined counts and pass rules. Re-run 2026-12-14 with two arms
+  (Grounded Docs not set up): the luciad-mcp arm met the pass rule (0 unchecked names, none of mistakes 1–4), but
+  plain file reading was 17% faster and chose the more reliable design, because the index lacks the Lucy
+  configuration files; search responses forced 3 context compactions (5.9). [Re-run report](../_bmad-output/implementation-artifacts/verification/rerun-2026-12-14/report.md) Search tuning was ruled out because it would only fit this
   case. [Fixes plan](../_bmad-output/planning-artifacts/mvp-check-2026-12-11-fixes.md) · [Verification](../_bmad-output/implementation-artifacts/verification/5-10-7-3.md)
 
 ## Open decisions (the B items)
