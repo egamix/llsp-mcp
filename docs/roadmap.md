@@ -45,7 +45,8 @@ Stated by the owner on 2026-12-03.
 ### Still to build
 
 - **Team workflow recipes and engineering practices.** Their text can already go in as Markdown
-  guides. Import as approved recipes or practices is still pending (3.3, 3.4, 3.6).
+  guides. Import as approved recipes or practices is still pending (3.3, 3.4). Practices (3.6) were
+  reactivated 2026-12-11 and are blocked; see Agreed order.
 - **Images** (added by the owner, 2026-12-03). Article pictures and sample thumbnails (3.13) are
   merged to `master` on 2026-12-08, not yet ingested: on the 2024.0.07 install they give 767 pictures
   in 347 article sections and 195 sample thumbnails, all named after their sample. The general rule
@@ -230,7 +231,9 @@ that coding workflow end to end.
    styling as held-out cases and verify the shipped solutions are inaccessible. Record correctness,
    actual behavior, effort and time. The November 6 comparison
    found a missing HTML tutorial and some exposed held-out snippets. Its results are saved in
-   `D:/tmp/clustering-compare`. [Comparison setup and earlier pilots](compare-luciad-approaches.md)
+   `D:/tmp/clustering-compare`. The 5.10/7.3 re-run also uses these two tasks as checks; no fix may be
+   designed from their results. The next comparison test adds a Grounded Docs arm (owner, 2026-12-12), a
+   generic local docs MCP server. [Comparison setup and earlier pilots](compare-luciad-approaches.md)
 
 **Hybrid keyword and vector search (4.3–4.5) is active.** The owner reactivated it on 2026-12-03 as
 one task, after keyword search missed guidance such as `labelling data`. It is built and was
@@ -273,15 +276,31 @@ activate on the host into `build/container-index`, then run `deploy/gpu/sync-ind
 index was 2.8 times slower per query (394 vs 143 ms median) and took 6 minutes to start instead of 30 s. The
 container uses Docker's default network for the published port; the server itself makes no network calls.
 Rollback: `docker compose -f deploy/gpu/compose.yaml down`, then `build/hybrid-runtime/serve.cmd` (b-9ad17ae0, old runtime).
-This reactivates Work Item 8.1 (serving image and compose layout), now in progress: still open are a one-shot
-ingest service from the same image, team access on the internal network, and egress blocked by the network.
+Moving the server into the container reactivated Work Item 8.1 (serving image and compose layout), now in
+progress. Still open: a one-shot ingest service from the same image, building the image inside Docker
+(multi-stage) for OpenShift, team access on the internal network, and egress blocked by the network.
 
 **MVP only (owner, 2026-12-09).** The MVP is the product an agent uses: the six tools over the
 ingested sources, pictures, idea groups and approved explanations, checked by one real development
 task through the app. Build validation, activation and reload are done (5.6, 6.1, 6.2). Formal
 evaluation (10.1–10.4), rollback and backups (6.3, 6.4), the conformance test matrix (6.5), citation
-guarantees (7.2), packaging (8.1–8.3, 9.3) and team workflows and practices (3.4, 3.6) are parked.
+guarantees (7.2), packaging (8.2, 8.3, 9.3) and team workflows (3.4) are parked. 8.1 and 3.6 were
+reactivated on 2026-12-11 (see below and above).
 [Change proposal](../_bmad-output/planning-artifacts/sprint-change-proposal-2026-12-09.md)
+
+**Contract versions (owner, 2026-12-11).** New fields may be added inside the current contract
+version (`read-tools/4`); clients ignore fields they do not know. Removing, renaming or changing
+the meaning of a field needs a new version (`read-tools/5`, as planned for 5.9). 5.10 is additive
+and stays in `/4`. The `/4` response schemas set `additionalProperties: false` and are updated with
+the server, so a client must not validate responses against an older copy of them.
+
+**Coding rules, one plan (owner, 2026-12-11).** The server returns the rules an API's Javadoc states
+with each confirmed name (5.10). Rules that no single API states would become approved practices,
+tagged by SDK area and linked to the APIs they govern (3.6). The August technique tags and concept
+search tool are merged into 3.6: a tag filter on `search_knowledge`, no seventh tool. **3.6 is blocked
+(plan review, 2026-12-14):** the case it was reactivated for (`unplugFrom` must undo `plugInto`) is stated
+in the Javadoc, so no run has yet shown a rule only a practice can supply; and B4 (who approves
+practices) is open. [Fixes plan](../_bmad-output/planning-artifacts/mvp-check-2026-12-11-fixes.md)
 
 ## Parked on purpose
 
@@ -296,20 +315,14 @@ guarantees (7.2), packaging (8.1–8.3, 9.3) and team workflows and practices (3
   stored knowledge in a searchable list and expandable relationship graph.
 - **Automated analysis providers.** Paid-agent execution and local LiteLLM/Ollama adapters are
   deferred. The current agent writes drafts through the 3.8 handoff.
-- **Other Java libraries (multi-SDK).** Javadoc ingestion and search are generic, and symbol keys
-  already carry the SDK (FR-7). Three places assume Luciad (found 2026-12-12):
-  1. Sample-to-API links keep only `com.luciad.` imports
-     (`app/ingest-examples/.../JavaExampleExtractor.java:47-48`); other libraries get no links.
-  2. Guide-to-API links match only the `com.luciad` package, Luciad type prefixes (`TLcd`, `ILsp`,
-     `ALcy`…) and Javadoc under `reference/LuciadLightspeed/`
-     (`app/ingest-guides/.../NameMention.java:24-28`).
-  3. Sample grouping reads the Lucy launch format (`index.xml`, `TLcyMain`, `.cfg`)
-     (`app/ingest-examples/.../SampleJavaConfigurationReferences.java:17`); other libraries are
-     probably left ungrouped.
-  1 and 2 would become build-config settings. Check by ingesting one other library (for example
-  JTS) and confirming sample and guide links. Resume only on a diagnosed need and owner approval
-  ([deferred-work log](../_bmad-output/implementation-artifacts/deferred-work.md)).
-- **Other ideas.** Broader technique tags, specialized guide/concept tools, cross-version lookup
+- **Other Java libraries (multi-SDK).** Javadoc parsing and search are generic, but the product name
+  `LuciadLightspeed` is hard-coded in symbol keys, record ID digests, build validation (any other product
+  is `INVALID_SCOPE`), the catalog store and the record applicability set by every importer (corrected
+  2026-12-14; the 2026-12-12 note listed three places). Sample-to-API links, guide-to-API links and sample
+  grouping also assume Luciad names and the Lucy launch format. The product would become a build setting.
+  Check by ingesting one other library (for example JTS). Resume only on a diagnosed need and owner
+  approval. File locations are in the [deferred-work log](../_bmad-output/implementation-artifacts/deferred-work.md).
+- **Other ideas.** Tags on records other than practices, a separate concept tool, cross-version lookup
   and migration, conversation mining and automatic promotion of
   learnings remain deferred. Reviewed corrections from failed coding tasks belong to 10.4.
 - **Retired training design.** The separate `Training` record type, dedicated training tools
@@ -330,31 +343,17 @@ guarantees (7.2), packaging (8.1–8.3, 9.3) and team workflows and practices (3
   that follow the skill went from 2–3 compiles to 1. [Verification](../_bmad-output/implementation-artifacts/verification/CHECK-SYMBOLS-FIXES-VERIFICATION.md)
 
 - **Response size (planned as 5.9, 2026-12-11).** About a third of a search response is IDs and repeated
-  fields: `recordId` 14.5%, the opaque `symbol` 5.9%, `buildId` repeated in every citation 4.8%, default
-  governance fields about 6.5%. The owner wants it done as a proper schema change in a new contract version,
-  `read-tools/5`, not as a quick fix. [Work Item 5.9](../_bmad-output/planning-artifacts/epics.md)
+  fields. Planned as a new contract version, `read-tools/5`. [Work Item 5.9](../_bmad-output/planning-artifacts/epics.md)
 
 - **MVP check 2026-12-11 (Lucy add-on, compile only).** The agent built all five parts and compiled
-  after 2 attempts, but used the wrong altitude constant, one unchecked name and broke the model
-  locking rule. Causes: no way to list a type's members or get near names (planned as 5.10), and
-  the skill checks a list made before writing and never asks for the rules of an area (planned as
-  7.3). Both were built together on one branch on 2026-12-12 and stay in review until the re-run of
-  this task plus two tasks on other SDK areas decides them. [Verification](../_bmad-output/implementation-artifacts/verification/5-10-7-3.md)
-  Search tuning was ruled out as fitting to this case. Comparison against plain file reading
-  is still to run. The next comparison test also runs a Grounded Docs arm (owner, 2026-12-12): a generic
-  local docs MCP over the same inputs, to test whether API parsing, name checks and sample links
-  pay off. [Setup](compare-luciad-approaches.md#third-arm-grounded-docs-added-2026-12-12) [Causes and review](../_bmad-output/planning-artifacts/mvp-check-2026-12-11-fixes.md)
-
-- **Contract versions (owner, 2026-12-11).** New fields may be added inside the current contract
-  version (`read-tools/4`); clients ignore fields they do not know. Removing, renaming or changing
-  the meaning of a field needs a new version (`read-tools/5`, as planned for 5.9). 5.10 is additive
-  and stays in `/4`.
-
-- **Coding rules, one plan (owner, 2026-12-11).** Rules an API's Javadoc states are returned with each
-  confirmed name (5.10). Cross-cutting rules that no single API states become approved practices,
-  tagged by SDK area and linked to the APIs they govern (3.6, reactivated). The August technique tags
-  and concept search tool are folded in: a tag filter on `search_knowledge`, no seventh tool. The
-  MVP check is the diagnosed gap their reactivation gate asked for.
+  after 2 attempts, but used the wrong altitude constant and one unchecked name, and broke the model
+  locking rule. Causes: no way to list a type's members or get near names (5.10), rule text not returned
+  with checked names (5.10), and a skill that checks a list made before writing and never asks for the
+  rules of an area (7.3). Both were built on 2026-12-12 and stay in review. A plan review on 2026-12-14
+  found work to finish first: redeploy the live container (it predates the merge), widen the rule filter,
+  take rules from supertypes, narrow the null filter, see the hook fire. The re-run then uses three named
+  tasks with defined counts and pass rules. Search tuning was ruled out because it would only fit this
+  case. [Fixes plan](../_bmad-output/planning-artifacts/mvp-check-2026-12-11-fixes.md) · [Verification](../_bmad-output/implementation-artifacts/verification/5-10-7-3.md)
 
 ## Open decisions (the B items)
 
