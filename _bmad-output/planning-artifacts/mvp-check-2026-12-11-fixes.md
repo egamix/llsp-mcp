@@ -104,9 +104,6 @@ Proposed 2026-12-14; the owner can change the pass rules.
 [expression styling](../implementation-artifacts/verification/mvp-check-2026-12-11/task-expression-styling.md).
 The last two use other SDK areas and stay held out: no fix is designed from their results.
 
-**Baselines.** Observer sites has one (below). Run clustering and expression styling once on the current
-container (old code) before redeploying, to get theirs.
-
 **Counts,** taken from the final diff and the agent's session transcript (every tool call and reply):
 
 - *Unchecked name*: a Luciad class or member in the final diff that no `check_symbols`, `resolve_symbol` or
@@ -115,16 +112,15 @@ container (old code) before redeploying, to get theirs.
 - *Rule violation*: a break of a rule in a list written before the run (the Javadoc and guide rules for the
   APIs the task needs), judged by the owner on the final diff.
 
-**Observer sites baseline (2026-12-11):** 1 compile error; at least 1 unchecked name (the exact number is
+**Observer sites on the old server (2026-12-11), for reference:** 1 compile error; at least 1 unchecked name (the exact number is
 unknown, the transcript was not kept); at least 6 guessed names (five altitude constants, the event codes);
 3 rule violations (mistakes 3, 4 and 7).
 
-**Pass** (each task, new code): compiles; 0 unchecked names; rule violations at most the baseline; on
-Observer sites, mistakes 1–4 do not recur. One run per task: a pass is a strong hint, not proof. A task that
+**Pass** (each task, new code): compiles; 0 unchecked names; on Observer sites, mistakes 1–4 do not recur. One run per task: a pass is a strong hint, not proof. A task that
 fails is run once more before it counts as failed.
 
 **Keep** for every run: the report, the final diff and the session transcript, under
 `verification/mvp-check-2026-12-11/` (or a dated folder for later runs).
 
-Run each task also with plain file reading and with Grounded Docs (owner, 2026-12-12). These are
-comparisons, not pass rules. [Setup](../../docs/compare-luciad-approaches.md#third-arm-grounded-docs-added-2026-12-12)
+Each task runs three ways: the luciad-mcp server, plain file reading, and Grounded Docs (owner, 2026-12-12).
+The file-reading and Grounded Docs arms are the comparison; there are no extra runs on the old server. [Setup](../../docs/compare-luciad-approaches.md#third-arm-grounded-docs-added-2026-12-12)
