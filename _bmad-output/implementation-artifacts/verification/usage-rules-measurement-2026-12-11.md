@@ -77,3 +77,40 @@ The scripts ran against a copy of the catalog in a scratch folder. Neither the s
 
 These are planned in [the fixes plan](../../planning-artifacts/mvp-check-2026-12-11-fixes.md#before-the-re-run),
 items 2–4. Commit the scripts with the next measurement.
+
+## Re-measured after the review fixes (2026-12-14)
+
+Code: branch `feature/5-10-usage-rules-review-fixes`, served on port 8767 against a copy of the live index (build
+b-832fc279). Changes: an imperative "do not" / "don't" (start of a sentence or clause), lock method names such as
+`writeLock`, null notes dropped only with a parameter name or value word, class rules also from the named type and
+up to 10 nearest SDK supertypes, rules for callers before rules for implementers. Script:
+[`tools/usage-rules/check_rules.py`](../../../tools/usage-rules/check_rules.py), one name per call.
+
+**Cap.** 1,200 random API names (seeds 20261214 and 7): 346 have at least one rule; per name median 0, 90th
+percentile 2, max 8. The cap of 8 cut 31 names (2.6% of all, 9% of those with rules). The cap stays at 8.
+
+**Noise.** 200 distinct sentences drawn at random from those runs, classified by hand
+([labels](usage-rules-sample-2026-12-14.jsonl)): **caller** = something calling or configuring code must do,
+avoid or provide (including input constraints and threading); **implementer** = applies only to code that
+implements, overrides or extends the API; **noise** = describes behavior, or uses the wording without asking
+anything of the caller.
+
+| | 2026-12-11 (40) | 2026-12-14 (200) |
+|---|---|---|
+| Caller rules | 17 (42%) | 109 (55%) |
+| Implementer rules | 6 (15%) | 26 (13%) |
+| Noise | 17 (42%) | 65 (33%) |
+
+`forImplementers` marks 7 of the 26 implementer rules and 4 sentences that are not implementer rules, so most
+implementer rules arrive unmarked. Noise is still a third: mostly "needs to be" and "must" in descriptions of
+behavior ("the area that needs to be printed"). No further filter is added now; the re-run shows whether the
+noise matters to an agent.
+
+**MVP names.** `ILcdModel#FIRE_NOW` now returns "Don't use this event mode always use FIRE_LATER or NO_EVENT."
+`TLcdVectorModel#addElement(Object,int)`, declared in the concrete class, now returns the `ILcdModel` rules,
+including "You have to flush the events through fireCollectedModelChanges() outside the write lock." (with the
+`ALcdModel` implementer sentence moved after them). `ALcyAddOn#unplugFrom` still returns no rule of its own: "It
+removes the functionality previously added" has no rule wording.
+
+**Cost.** Two calls of 50 random names: 419 and 405 work units (default limit 5000), 0.9 s each, against 150
+work units and 0.2 s on the live server, which returns no rules (its container predates 5.10).

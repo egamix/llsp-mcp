@@ -1166,11 +1166,11 @@ guessed five names and settled for the wrong constant.
    write/read lock). Parameter-value notes (null, range) are left out; sentences about implementing or
    subclassing are marked as such. Each sentence appears once per response, with the record it comes
    from; at most 8 appear per name. Linked explanations are not used for this (too broad, see the
-   measurement). **Open after the 2026-12-14 review**, to finish before the re-run
-   ([items 2–4](mvp-check-2026-12-11-fixes.md#before-the-re-run)): also match "do not / don't" and
-   `writeLock`/`readLock`; also take the class rules of the declaring type's interfaces and superclasses;
-   flag a cut by the cap (`usageRulesTruncated`); count "null" as a parameter note only next to a
-   parameter name or value word.
+   measurement). **Review fixes (2026-12-14, done):** an imperative "do not / don't" and
+   `writeLock`/`readLock` also count; class rules also come from the named type and up to 10 of the
+   declaring type's nearest SDK supertypes; rules for callers come before rules for implementers;
+   `usageRulesTruncated` flags a cut by the cap; "null" is a parameter note only next to a parameter
+   name or value word. [Check](../implementation-artifacts/verification/5-10-7-3.md#review-fixes-2026-12-14)
 4. All three are built from member records, owner links and Javadoc text the index already has.
    No code is written for one type, topic or query. No reingestion.
 5. Additive fields in `read-tools/4` (owner decision 2026-12-11); schemas, CHANGELOG and the skill
