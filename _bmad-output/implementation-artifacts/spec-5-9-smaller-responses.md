@@ -1,5 +1,5 @@
 ---
-title: 'read-tools/5: search hit summaries, smaller get_record and check_symbols responses, parent text for thin subclass docs'
+title: 'read-tools/5: search hit summaries, smaller responses, parent text for thin subclass docs, Haiku test fixes'
 type: 'feature'
 created: '2026-12-14'
 status: draft
@@ -13,7 +13,7 @@ context: ['{project-root}/_bmad-output/implementation-artifacts/verification/5-9
 
 ## Intent
 
-Three parts. A and B are built together because both change the `read-tools/5` response pass (`CompactResponse`,
+Four parts. A, B and D are built together because both change the `read-tools/5` response pass (`CompactResponse`,
 `ReadTools`) and the same `/4`-vs-`/5` check (`MvpConnectionTest`). C changes search text and ranking; it is built
 after A and B are checked, so their identical-hit-list check stays clean (owner, 2026-12-14: one spec).
 
@@ -63,6 +63,22 @@ Lightspeed classes open with a sentence defined by the parent ("An implementatio
 supertype's first sentence to the type's search text (keyword and vector). Only matching changes; responses, snippets
 and summaries still come from the record's own text. Prior art: Javadoc `{@inheritDoc}`, and document expansion in
 retrieval. The rule uses only Java structure (supertype edges and the doc's first sentence), no names or packages.
+
+**Part D, problem: four server gaps found in the Haiku small-task test** ([report](verification/haiku-small-2026-12-14/report.md)):
+1. A `get_record` result of 61.9 KB was spilled to a file by the client; the agent's script to read it failed and it
+   went on without the five records (the action bar tutorial and explanation among them). The server already pages
+   `get_record` by `limits.responseBytes`, but the default is 1 MiB, far above the client's spill limit (between
+   36.5 KB and 50.5 KB, measured in re-run (c)).
+2. `javac` failed on an uncaught `TLcdOutOfBoundsException`. `check_symbols` had said `worldPoint2modelSFCT` is
+   `EXACT`; the declared `throws` clause is in the stored signature and as a `THROWS_TYPE` edge, but the verdict does
+   not carry it.
+3. Two of 60 citations were wrong. Verdicts carry `selectedRecordId` but no path, so the agent rebuilt an ID-to-path
+   table by grepping its own transcript (12 calls), mixed up a class and a member, and built one nested-class path
+   from the class name.
+4. The first `index_status` call had no `contractVersion`; a missing version means `read-tools/2`, and the call failed.
+
+**Part D, approach:** fix each at the server, generally: a `/5` default response budget below the spill limit, the
+declared `throws` clause and the record path on `EXACT` verdicts, and a missing `contractVersion` read as the newest.
 
 **Part B, approach:** more `read-tools/5` compaction rules, in the same style as the existing ones (short record
 IDs, left-out defaults). Nothing is lost: each value left out can be rebuilt from the rest of the response.
@@ -137,6 +153,21 @@ IDs, left-out defaults). Nothing is lost: each value left out can be rebuilt fro
   passages keep their saved vectors. Before any embed run, compare with the last manifest as usual.
 - Ingest report: the number of types that got parent text.
 
+**Always, part D:**
+- `get_record` under `/5`: when the request gives no `limits.responseBytes`, the default is 32,768 bytes (was
+  1,048,576). The existing paging applies unchanged: records that do not fit come back with `sectionContinuation` or
+  `PAYLOAD_TOO_LARGE`, as today. A request that sets `limits.responseBytes` keeps its value. Other tools and `/4` keep
+  today's default.
+- `check_symbols`, `EXACT` verdict on a method or constructor: new `throws`, the types of the declared `throws`
+  clause of the stored signature, in order, as qualified names where a `THROWS_TYPE` edge resolves them, else as
+  written. Left out when the clause is empty. Javadoc `@throws` tags that are not in the clause are not listed.
+- `check_symbols`, `EXACT` verdict: new `path`, the selected record's `locator.relativePath`, always given (one
+  string; it is what a citation needs).
+- A request without `contractVersion` is served as the newest version (`read-tools/5`). Requests that name a version
+  are unchanged. Tests that relied on the old default name `read-tools/2` explicitly.
+- `tools.md` (skill reference): `get_record` pages at 32 KB under `/5` and how to read the rest with
+  `sectionContinuation`; cite `path` from verdicts; `throws` must be caught or declared.
+
 **Never:** Model-written text. Query- or topic-specific rules. A summary that is not a substring (after whitespace
 collapse and tag removal) of the record's stored text. In parts A and B: change stored records, the index, ingestion or the build, or
 change search ranking or the projection check
@@ -209,6 +240,10 @@ rebuilt from the same response. Change the live server before the owner accepts 
 - `docs/contracts/CHANGELOG.md` (new entry; read-tools/5 section), `plugins/luciad/skills/luciad-sdk/references/tools.md`
   (search `summary` instead of `snippet`, get_record `sectionIds`, check_symbols `toImplement` shape).
 - `tools/response-size/measure.py`, `tools/compare-search/compare_search.py` -- the checks.
+- Part D: `ReadTools.java` -- default `responseBytes` (:84) by contract version; `check_symbols` verdict building
+  (:627) gains `throws` and `path` (the stored signature and `THROWS_TYPE` edges; `facts` already reads edges for the
+  selected record); contract version default (:132, `LEGACY_INTERFACE`). `CompactResponse` keeps `path` and `throws`.
+  `common.schema.json` / `check_symbols` output schema -- the two fields.
 - Part C: `app/search-lucene/.../LuceneLexicalIndex.java` -- `project` (:100) adds the parent text as unstored
   `prose`; `app/embeddings-onnx/.../EmbeddingText.java` -- `prepare` (:39) appends it to the description passage,
   `RECIPE` (:22) changes. The shared function needs the type's supertype edges and their first sentences at build
@@ -234,6 +269,9 @@ Parts A and B first, then part C:
   `LuceneLexicalIndex.project` and `EmbeddingText.prepare`; recipe and ingest report updated
 - [ ] Part C check: rebuild the index copy for port 8767 (keyword index and changed vectors only); run the queries
   below; write the results into the same note
+- [ ] Part D: `/5` `get_record` default budget; `throws` and `path` on `EXACT` verdicts (schemas, `/4`-vs-`/5`
+  rules, unit tests: method with one checked exception, none, a constructor, a type, an unresolved exception
+  type); missing `contractVersion` → newest; `tools.md`
 - [ ] `docs/roadmap.md`, `5-9-compact-responses.md` note, `sprint-status.yaml` -- record
 
 **Acceptance Criteria:**
@@ -256,7 +294,15 @@ Parts A and B first, then part C:
   every word of the `/4` excerpt's visible text, in order.
 - Given a short section ID returned under `/5`, when passed back in `sectionIds`, then `get_record` returns that
   section.
-- Given the A+B build, before part C, the identical-hit-list check above passes.
+- Part D: given the 22 `get_record` requests of re-run (c) and the 10 of the Haiku run replayed under `/5` without
+  `limits`, then no response is over 32,768 bytes, and every record and section of the 1 MiB answer is reachable by
+  following `sectionContinuation` (the note counts the extra calls).
+- Part D: given `TLcdDefaultModelXYZWorldTransformation#worldPoint2modelSFCT(ILcdPoint,ILcd3DEditablePoint)`, then the
+  verdict has `throws: ["com.luciad.util.TLcdOutOfBoundsException"]`; given the 10 `check_symbols` requests of re-run
+  (c), then every `EXACT` verdict has a `path` equal to its record's `locator.relativePath`, and the note gives the
+  size change.
+- Part D: given `index_status` with no `contractVersion`, then it answers as `read-tools/5`.
+- Given the A+B+D build, before part C, the identical-hit-list check above passes.
 - Part C: given the 5 create phrasings of the Haiku report, then `ALcyLspCreateControllerModel` or
   `TLcyLspCreateControllerActiveSettable` reaches the top 10 on at least 3 of them (today: none in the top 100).
 - Part C: given 10 types drawn at random (fixed seed) from those that got parent text, each with one plain query
