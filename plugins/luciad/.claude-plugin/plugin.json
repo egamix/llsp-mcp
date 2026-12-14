@@ -1,7 +1,7 @@
 {
   "name": "luciad",
   "displayName": "Luciad SDK",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Look up Luciad SDK APIs and sample code, and verify generated Luciad code, through the luciad MCP server",
   "author": {
     "name": "eric"

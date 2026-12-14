@@ -35,7 +35,8 @@ The active build determines which samples, guides and approved explanations are 
 
 **Answer "how do I …" / write code**
 1. `search_knowledge` with the task in plain words. Results mix `API` records (Javadoc),
-   `EXAMPLE` records (sample methods and classes), `GUIDE` records (a section of a guide article
+   `EXAMPLE` records (sample methods and classes, and SDK configuration files titled with
+   their install path: Lucy add-on lists, `.cfg` files, SLD styles, build scripts), `GUIDE` records (a section of a guide article
    or training deck) and, with a reviewed batch, `EXPLANATION` records. The first five results
    also carry `linked` records: samples using the class, guide sections, explanations, API types.
 2. Batch `get_record` with `includeContent: true` on the 2–5 most relevant IDs, from results and

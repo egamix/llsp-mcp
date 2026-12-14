@@ -73,6 +73,14 @@ cli ingest --javadoc "<install>/docs/reference/LuciadLightspeed" --samples "<ins
   are left out and counted under `pictures` in the report.
   Javadoc pictures need no copy: the `doc-files` pictures are read from the Javadoc folder by the
   same rule and counted under `javadocPictures` in the report.
+- `--config` (optional): a folder of SDK configuration files under their paths in the install. Make it with
+  `python -I tools/config-files/collect.py "<install>" <config-dir>`: it copies the Lucy add-on lists and `.cfg`
+  files under `config/`, the sample configuration under `samples/resources/samples/`, SLD styles, files
+  attached to the documentation articles, build scripts, `samples/index.xml` and the launch scripts in the
+  install root (540 files for 2024.0.07); data sets are left out. Each file becomes one searchable example
+  record titled with its install path, with its text verbatim and a `USES_TYPE` link to every `com.luciad`
+  class it names, so `get_relationships` on an add-on class (direction `IN`) finds the add-on files and
+  configuration that load it. A build without `--config` keeps its build ID.
 - `--out`: a staging folder outside every input folder.
 - `--sdk-version`: the version label stored with every record and shown in citations. Use the same
   label for preparation, ingestion, publication, and activation.

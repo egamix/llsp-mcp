@@ -34,8 +34,13 @@ Stated by the owner on 2026-12-03.
   Java entry points and approved explanations that cite them.
 - **Approved AI-written explanations** go in with their frozen sources and approval record.
   Coding agents can search them and follow citations and two-way links to the exact APIs.
-- **Sample configuration files** (`.cfg`, `.xml`, `.properties`) are retained during preparation as
-  sample-analysis context only.
+- **SDK configuration files** (owner, 2026-12-14) go in with `--config` as example records, one per file,
+  linked to the classes they name: Lucy add-on lists and `.cfg` files (`config/`), sample configuration,
+  properties, schemas, SLD styles, build and launch scripts (540 files for 2024.0.07). The Observer sites
+  re-run showed the gap: without `addons_data.xml` and `TLcyLOSAddOn.cfg` the agent could not confirm which
+  add-ons load or replace one. Sample preparation also still reads the sample configuration to group samples.
+  **Live 2026-12-14 in b-032ba5ca** (519 records, 679 class links); search tasks, exact names and idea
+  questions unchanged. [Check](../_bmad-output/implementation-artifacts/verification/config-files-2026-12-14.md)
 
 ### Convert first
 
@@ -270,7 +275,7 @@ of the NVIDIA Deep Learning Container License, and a way to reach a server that 
 
 **Live server is the GPU container (owner, 2026-12-11).** The server on `127.0.0.1:8766` is the Docker container
 `luciad-mcp` (image `luciad-mcp-gpu`, master's code with `bindAddress`), with GPU reranking on (fp32/256) and build
-b-832fc279. It is defined in `deploy/gpu/compose.yaml` and restarts with Docker Desktop. The index is in the Docker volume `luciad-mcp-index`: publish and
+b-032ba5ca (b-832fc279 plus SDK configuration files, 2026-12-14; rollback: activate b-832fc279 and sync). It is defined in `deploy/gpu/compose.yaml` and restarts with Docker Desktop. The index is in the Docker volume `luciad-mcp-index`: publish and
 activate on the host into `build/container-index`, then run `deploy/gpu/sync-index.sh`. A bind mount of the
 index was 2.8 times slower per query (394 vs 143 ms median) and took 6 minutes to start instead of 30 s. The
 container uses Docker's default network for the published port; the server itself makes no network calls.
