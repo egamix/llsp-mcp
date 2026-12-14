@@ -31,7 +31,7 @@ schema, then leaves out null, empty and repeated values; record IDs are cut to 1
 
   | Tool | `/4` bytes | `/5` bytes | Smaller by |
   |---|---|---|---|
-  | search_knowledge (average of 20) | 18,327 | 10,979 (10,754 without source evidence hashes) | 40% (34–49%); 41% |
+  | search_knowledge (average of 20) | 18,327 | 10,979; 10,754 without source evidence hashes; 9,195 with linked records listed once without citations | 40%; 41%; 50% |
   | get_record ILspView | 8,550 | 5,105 | 40% |
   | get_record TLcdVectorModel | 4,955 | 2,817 | 43% |
   | check_symbols (6 names) | 9,458 | 8,059 | 15% |
@@ -44,6 +44,16 @@ schema, then leaves out null, empty and repeated values; record IDs are cut to 1
 - Live container redeployed 2026-12-14 with image `luciad-mcp-gpu:7477ebd` (also tagged `live`); a `/5` search
   and a `get_record` on a short ID from it work. Later the same day image `793924e` (source evidence hashes left out). Image rollback: retag `luciad-mcp-gpu:c5c6750` as `live`, then
   `compose up -d` (and revert the plugin to `read-tools/4`).
+
+Later the same day (owner, 2026-12-14):
+
+- Source evidence hashes (`sourceId`, `sourceHash`) left out: search 10,979 to 10,754 bytes (image `793924e`).
+- Linked records: `linked` was 34% of a search response, about 12 per search; 23% were repeats. In the
+  Observer sites re-run the agent fetched 10 of its 77 records from `linked` only, all API classes or guides chosen
+  by title. Listing each linked record's type and title once in `data.linkedRecords` (as graph results list nodes
+  once) saved only 4% on its own (3 of 20 responses grew up to 3%, because the ID is written twice). Leaving out
+  linked citations as well (`get_record` returns them) brings search to 9,195 bytes: 14% below the earlier `/5`
+  (3–27%), 50% below `/4`, same hits on all 20 tasks. Image `14f0a54`, plugin 0.2.4.
 
 Not checked: an agent run with `/5` (whether fewer compactions follow). `tools/contracts/verify_contracts.py`
 needs the Python `jsonschema` package, which is not installed here; it was not run.
