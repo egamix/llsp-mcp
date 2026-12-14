@@ -133,6 +133,54 @@ Causes:
   subclass mechanism of part C. No general fix is identified; a rule that maps "layer" to "format" would be
   topic-specific.
 
+**The general gap (everyday words against the SDK's own term), measured (2026-12-14).** 10 topics, each with one
+query in the SDK's own terms (control) and two in everyday words, against the live index. Rank of the first record
+that answers it, in keyword search alone, in hybrid without the reranker (a check server on port 8767 with the same
+index and no rerank model), and in the live hybrid search with the reranker:
+
+| Keyword | Fused, no rerank | Live | Query (everyday words) |
+|---|---|---|---|
+| 12 | 29 | 30 | Lucy let the user click on the map to create a point |
+| 3 | 10 | 8 | in Lucy the user clicks the map and a new object appears there |
+| 1 | 2 | 1 | Lucy add a layer for my own data to the map |
+| 10 | 33 | 33 | Lucy add-on add a layer to the Lightspeed map component |
+| 1 | 1 | 1 | Lucy save my add-on's state when the user saves their session and restore it later |
+| 3 | 1 | 1 | remember what the user set up in my add-on next time Lucy starts from a saved file |
+| 1 | 1 | 1 | Lucy let the user change settings of my layer in a panel |
+| 4 | 10 | 10 | Lucy show a properties dialog for a selected layer |
+| none | 22 | 19 | make map labels not overlap each other |
+| none | 5 | 4 | hide labels that collide with other labels |
+| 3 | 1 | 2 | let the user measure the distance between two points on the map |
+| none | 17 | 8 | show how far apart two clicked locations are |
+| 3 | 1 | 2 | show a popup next to an object on the map with its details |
+| none | 25 | 9 | open a small window attached to a map feature |
+| none | 59 | 59 | change how an object looks when the mouse is over it |
+| none | 12 | 4 | make a feature stand out on hover |
+| none | 6 | 3 | show which area of the terrain can be seen from a point |
+| 5 | 1 | 1 | compute what an observer on a hill can see |
+| 1 | 7 | 13 | draw lines of latitude and longitude over the map |
+| 1 | 2 | 3 | show a coordinate graticule on the map |
+
+All 10 controls rank 1 live except decluttering (4). Findings:
+- **Fusion buries good keyword hits.** In 5 of 20 queries keyword search alone ranks the answer 1-12 and fusion
+  drops it to 7-33 (12→29, 3→10, 10→33, 4→10, 1→7). In three of them the vector list does not hold the answer at
+  all (the hit is `LEXICAL` only). Reciprocal rank fusion with offset 60 (`CitedRetrieval`, `FUSION_OFFSET`) gives
+  a record found by both lists at middling ranks more than a record ranked first by one list alone
+  (2/(60+40) = 0.020 against 1/(60+1) = 0.016).
+- **The reranker helps, and only sees the top 30.** It lifts the answer on 8 queries (17→8, 25→9, 12→4, 6→3), and
+  lowers it on 3 (7→13 the worst). Answers that fusion pushed past rank 30 (29, 33, 59) are never shown to it.
+- **Vector search does bridge everyday words** for 8 queries where keyword search finds nothing (labels, hover,
+  terrain, popups), but not for the Lucy create-controller and format queries.
+
+Candidate general fixes (untested; neither is about a topic or a query):
+1. Send each list's own top hits to the reranker, not only the fused top 30: the union of the fused top 30 and the
+   keyword and vector top 10. The model then judges a keyword-only top hit that fusion buried. Prior art: rerank
+   the union of each retriever's top-k.
+2. Change the fusion so one list's top hit is not outranked by middling hits found by both: a smaller offset or
+   score-based fusion. Larger effect on every query, so it needs the 20 tasks and the idea questions as a check.
+Part C (parent text for thin subclass docs) is a separate, narrower cause: it puts the task words into records that
+have none, which neither fix can do.
+
 Not a cause: the reranker stopped early on its first four parallel searches, but re-running them one by one with
 reranking gives the same top 10.
 
