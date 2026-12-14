@@ -58,7 +58,8 @@ Its governance (full under `read-tools/4`; under `/5` only when not `APPROVED`) 
 owner and binds the frozen package, context and evidence.
 The explanation section contains prose and API mention notes. Links in those blocks point
 to evidence section IDs or exact API record IDs. Evidence sections contain the cited source
-excerpts and include `sourceEvidence` with source ID, SHA-256 and notes coverage.
+excerpts; under `read-tools/4` they include `sourceEvidence` with source ID, SHA-256 and notes coverage
+(`read-tools/5` keeps only notes coverage, when it applies).
 
 Records and relationship summaries expose `sourceKind`: `guide`, `pdf`, `slide-deck`, or null
 for non-guides. Available source kinds depend on the active build.

@@ -7,6 +7,7 @@
 - Fields whose value is null, an empty string or an empty list are left out. Lists directly under `data` stay, so an empty search still returns `"hits":[]`.
 - A citation leaves out `recordId`, `sdkVersion` and `buildId` when they equal its record's ID and the response's `sdkVersion` and `buildId`.
 - `applicability` is left out when it is the default (product `LuciadLightspeed`, only the response's SDK version, no conditions, `VERSION_SCOPED`); `governance` is left out when the record is `APPROVED`. Records that are not approved keep it.
+- `sourceEvidence` leaves out `sourceId` and `sourceHash`, and `notes` when it is `not-applicable`; it is left out when nothing remains (2026-12-14, same day as the version). `read-tools/4` still returns them.
 - In `get_record`, a section's `locator` is left out when it equals the record's first citation locator.
 - Record IDs (`recordId`, `inputRecordId`, `selectedRecordId`, `candidateRecordIds`, graph `nodes`, `key`, `sourceId`, `targetId`) are given by their first 16 characters when no other record of the build starts with them, otherwise in full. Every tool that takes record IDs (`get_record` `recordIds`, `get_relationships` `seed`) accepts both forms under `read-tools/5`; an unknown or shared prefix is not found. `edgeId` is cut to 16 characters.
 - `symbol` is the readable name, such as `com.luciad.model.TLcdVectorModel#addElement(Object,int)` (fields and types without parentheses), which `resolve_symbol` and `check_symbols` accept. The opaque `symbol:1:` form is still accepted as input.

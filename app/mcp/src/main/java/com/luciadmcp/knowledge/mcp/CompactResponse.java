@@ -21,6 +21,8 @@ import java.util.regex.Pattern;
  * record's ID and the response's {@code sdkVersion} and {@code buildId}.</li>
  * <li>{@code applicability} is left out when it is the default: product LuciadLightspeed, the response's SDK
  * version only, no conditions, version scoped. {@code governance} is left out when the record is APPROVED.</li>
+ * <li>{@code sourceEvidence} leaves out its {@code sourceId} and {@code sourceHash}, and {@code notes} when it is
+ * "not-applicable"; an object left empty this way is left out.</li>
  * <li>A section's {@code locator} is left out when it equals its record's first citation locator.</li>
  * <li>Record IDs are given by their first 16 characters when no other record of the build starts with them;
  * every tool accepts both forms. {@code edgeId} is cut to 16 characters (it is not an input).</li>
@@ -63,11 +65,14 @@ final class CompactResponse {
                     || field.equals("sdkVersion") && value.equals(sdkVersion) || field.equals("buildId") && value.equals(buildId))) continue;
             if (field.equals("applicability") && defaultApplicability(value)) continue;
             if (field.equals("governance") && value instanceof Map<?, ?> g && "APPROVED".equals(g.get("approval"))) continue;
+            if ("sourceEvidence".equals(key) && (field.equals("sourceId") || field.equals("sourceHash")
+                    || field.equals("notes") && "not-applicable".equals(value))) continue;
             if (field.equals("key") && value.equals(in.get("recordId"))) continue;
             if (field.equals("originalToken") && value.equals(in.get("targetId"))) continue;
             if (field.equals("locator") && key != null && key.equals("sections") && record != null && value.equals(firstLocator(record))) continue;
             Object compacted = value(value, field, record);
             if (compacted instanceof List<?> list && list.isEmpty() && !"data".equals(key)) continue;
+            if (compacted instanceof Map<?, ?> m && m.isEmpty() && value instanceof Map<?, ?> was && !was.isEmpty()) continue;
             out.put(field, compacted);
         }
         return out;
