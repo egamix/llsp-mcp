@@ -1,0 +1,111 @@
+package com.luciadmcp.knowledge.mcp;
+
+import com.luciadmcp.knowledge.domain.SymbolCoordinate;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.UnaryOperator;
+import java.util.regex.Pattern;
+
+/**
+ * read-tools/5: the read-tools/4 response with repeated and default values left out (Work Item 5.9).
+ * The response is built and checked against the full schema first, then compacted, so the two versions
+ * carry the same information:
+ * <ul>
+ * <li>Fields whose value is null, an empty string or an empty list are left out. Lists directly under
+ * {@code data} stay, so an empty result still says {@code "hits":[]}.</li>
+ * <li>A citation leaves out {@code recordId}, {@code sdkVersion} and {@code buildId} when they equal its
+ * record's ID and the response's {@code sdkVersion} and {@code buildId}.</li>
+ * <li>{@code applicability} is left out when it is the default: product LuciadLightspeed, the response's SDK
+ * version only, no conditions, version scoped. {@code governance} is left out when the record is APPROVED.</li>
+ * <li>A section's {@code locator} is left out when it equals its record's first citation locator.</li>
+ * <li>Record IDs are given by their first 16 characters when no other record of the build starts with them;
+ * every tool accepts both forms. {@code edgeId} is cut to 16 characters (it is not an input).</li>
+ * <li>{@code symbol} is the readable name, for example {@code com.luciad.model.TLcdVectorModel#addElement(Object,int)},
+ * which {@code resolve_symbol} and {@code check_symbols} accept.</li>
+ * <li>In the graph, a node summary leaves out {@code key} when it equals {@code recordId}, and an edge leaves
+ * out {@code originalToken} when it equals {@code targetId}.</li>
+ * </ul>
+ */
+final class CompactResponse {
+    static final int SHORT_ID = 16;
+    private static final Pattern FULL_ID = Pattern.compile("[0-9a-f]{64}");
+    private static final Set<String> ID_FIELDS = Set.of("recordId", "inputRecordId", "selectedRecordId", "sourceId", "targetId", "key");
+    private static final Set<String> ID_LISTS = Set.of("candidateRecordIds", "nodes");
+    private static final String PRODUCT = "LuciadLightspeed";
+
+    private final String sdkVersion, buildId;
+    private final UnaryOperator<String> shortId;
+
+    private CompactResponse(String sdkVersion, String buildId, UnaryOperator<String> shortId) {
+        this.sdkVersion = sdkVersion; this.buildId = buildId; this.shortId = shortId;
+    }
+
+    /** @param shortId gives the short form of a full record ID, or the full ID when the short one is not unique */
+    static Map<String, Object> of(Map<String, Object> response, UnaryOperator<String> shortId) {
+        var compact = new CompactResponse((String) response.get("sdkVersion"), (String) response.get("buildId"), shortId);
+        return compact.map(response, null, null);
+    }
+
+    private Map<String, Object> map(Map<?, ?> in, String key, Map<?, ?> record) {
+        if (in.containsKey("recordId") && in.containsKey("citations")) record = in;
+        else if (in.get("record") instanceof Map<?, ?> fetched && fetched.containsKey("citations")) record = fetched; // get_record: sections sit beside it
+        var out = new LinkedHashMap<String, Object>();
+        boolean citation = in.containsKey("locator") && in.containsKey("buildId") && in.containsKey("sdkVersion") && key != null;
+        for (var entry : in.entrySet()) {
+            String field = (String) entry.getKey();
+            Object value = entry.getValue();
+            if (value == null || "".equals(value)) continue;
+            if (citation && (field.equals("recordId") && record != null && value.equals(record.get("recordId"))
+                    || field.equals("sdkVersion") && value.equals(sdkVersion) || field.equals("buildId") && value.equals(buildId))) continue;
+            if (field.equals("applicability") && defaultApplicability(value)) continue;
+            if (field.equals("governance") && value instanceof Map<?, ?> g && "APPROVED".equals(g.get("approval"))) continue;
+            if (field.equals("key") && value.equals(in.get("recordId"))) continue;
+            if (field.equals("originalToken") && value.equals(in.get("targetId"))) continue;
+            if (field.equals("locator") && key != null && key.equals("sections") && record != null && value.equals(firstLocator(record))) continue;
+            Object compacted = value(value, field, record);
+            if (compacted instanceof List<?> list && list.isEmpty() && !"data".equals(key)) continue;
+            out.put(field, compacted);
+        }
+        return out;
+    }
+
+    private Object value(Object value, String field, Map<?, ?> record) {
+        if (value instanceof Map<?, ?> m) return map(m, field, record);
+        if (value instanceof List<?> list) {
+            var out = new ArrayList<Object>(list.size());
+            for (Object v : list) out.add(ID_LISTS.contains(field) && v instanceof String s ? id(s) : value(v, field, record));
+            return out;
+        }
+        if (value instanceof String s) {
+            if (ID_FIELDS.contains(field)) return id(s);
+            if (field.equals("edgeId") && FULL_ID.matcher(s).matches()) return s.substring(0, SHORT_ID);
+            if (field.equals("symbol") && s.startsWith("symbol:1:")) return readable(s);
+        }
+        return value;
+    }
+
+    private String id(String value) { return FULL_ID.matcher(value).matches() ? shortId.apply(value) : value; }
+
+    private boolean defaultApplicability(Object value) {
+        return value instanceof Map<?, ?> a && PRODUCT.equals(a.get("product")) && List.of(Objects.requireNonNullElse(sdkVersion, "")).equals(a.get("sdkVersions"))
+                && (a.get("conditions") == null || a.get("conditions") instanceof List<?> c && c.isEmpty()) && "VERSION_SCOPED".equals(a.get("scope"));
+    }
+
+    private static Object firstLocator(Map<?, ?> record) {
+        return record.get("citations") instanceof List<?> c && !c.isEmpty() && c.getFirst() instanceof Map<?, ?> first ? first.get("locator") : null;
+    }
+
+    /** The name resolve_symbol and check_symbols accept; the coordinate itself when it cannot be read. */
+    static String readable(String coordinate) {
+        try {
+            var s = SymbolCoordinate.parse(coordinate);
+            if (s.member().isEmpty()) return s.owner();
+            boolean callable = s.elementKind().equals("METHOD") || s.elementKind().equals("CONSTRUCTOR");
+            return s.owner() + "#" + s.member() + (callable ? "(" + String.join(",", s.parameterTypes()) + ")" : "");
+        } catch (IllegalArgumentException e) { return coordinate; }
+    }
+}

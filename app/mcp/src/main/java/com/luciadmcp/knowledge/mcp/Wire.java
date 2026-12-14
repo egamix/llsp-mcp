@@ -49,6 +49,27 @@ public final class Wire {
         } else if(node.isArray())node.elements().forEachRemaining(Wire::rewrite);
     }
     public static Map<String,Object> schemaMap(String name) { return JSON.convertValue(schema(name),Map.class); }
+    /**
+     * The response schema a client is given: the full schema without its required and dependentRequired lists, because read-tools/5 leaves
+     * out fields with repeated or default values. Lists inside an "if" stay, so each condition keeps its meaning.
+     * The server still checks every response against the full schema before compacting it.
+     */
+    public static Map<String,Object> advertisedSchemaMap(String name) {
+        var node=schema(name);optional(node);return JSON.convertValue(node,Map.class);
+    }
+    private static void optional(JsonNode node) {
+        if(node.isObject()) {
+            var o=(ObjectNode)node;o.remove("required");o.remove("dependentRequired");
+            o.properties().forEach(e->{ if(!e.getKey().equals("if"))optional(e.getValue()); });
+        } else if(node.isArray())node.elements().forEachRemaining(Wire::optional);
+    }
+    /** Checks a response against the schema clients are given ({@link #advertisedSchemaMap}). */
+    public static void validateAdvertised(String name,Object value) {
+        var validator=VALIDATORS.computeIfAbsent(name+"#advertised",n->SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12)
+            .getSchema(JSON.valueToTree(advertisedSchemaMap(name)).toString(),InputFormat.JSON));
+        var errors=validator.validate(new String(bytes(value),java.nio.charset.StandardCharsets.UTF_8),InputFormat.JSON);
+        if(!errors.isEmpty())throw new IllegalArgumentException("INVALID_RESPONSE: "+errors.stream().limit(5).toList());
+    }
     public static void validate(String name,Object value) {
         var validator=VALIDATORS.computeIfAbsent(name,n->SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12).getSchema(schema(n).toString(),InputFormat.JSON));
         if(!validator.validate(new String(bytes(value),java.nio.charset.StandardCharsets.UTF_8),InputFormat.JSON).isEmpty())throw new IllegalArgumentException("INVALID_REQUEST");
