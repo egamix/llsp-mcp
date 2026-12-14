@@ -180,7 +180,8 @@ the edited file is a `.java` file, it reminds the agent to `check_symbols` the L
 finished file before compiling. Claude Code runs it after `Edit`, `Write` and `MultiEdit`; other
 files get no reminder. Codex supports plugin hooks only for plugins installed manually in Codex
 desktop, and runs them only after you review and trust them; the reminder then fires after
-`apply_patch` edits. Elsewhere Codex gets the skill and server without the reminder.
+`apply_patch` edits (untested: not yet seen in a live Codex session). Elsewhere Codex gets the skill and
+server without the reminder.
 
 <details>
 <summary><strong>Update, uninstall, and moving from a manual setup</strong></summary>
