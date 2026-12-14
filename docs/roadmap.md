@@ -294,7 +294,7 @@ reactivated on 2026-12-11 (see below and above).
 
 **Contract versions (owner, 2026-12-11).** New fields may be added inside the current contract
 version (`read-tools/4`); clients ignore fields they do not know. Removing, renaming or changing
-the meaning of a field needs a new version (`read-tools/5`, as planned for 5.9). 5.10 is additive
+the meaning of a field needs a new version (`read-tools/5`, built for 5.9 on 2026-12-14). 5.10 is additive
 and stays in `/4`. The `/4` response schemas set `additionalProperties: false` and are updated with
 the server, so a client must not validate responses against an older copy of them.
 
@@ -352,8 +352,11 @@ practices) is open. [Fixes plan](../_bmad-output/planning-artifacts/mvp-check-20
   the package, finds inherited members and accepts `Type#<init>(...)` constructors. Sonnet runs
   that follow the skill went from 2–3 compiles to 1. [Verification](../_bmad-output/implementation-artifacts/verification/CHECK-SYMBOLS-FIXES-VERIFICATION.md)
 
-- **Response size (planned as 5.9, 2026-12-11).** About a third of a search response is IDs and repeated
-  fields. Planned as a new contract version, `read-tools/5`. [Work Item 5.9](../_bmad-output/planning-artifacts/epics.md)
+- **Response size (5.9, built and live 2026-12-14; owner review pending).** `read-tools/5` answers as `/4`
+  without null, empty and repeated fields, with 16-character record IDs where unique and readable symbol
+  names. Search responses 40% smaller (18.3 to 11.0 KB on the 20 search tasks, same hits); get_record 40-43%,
+  graph 37%, check_symbols 15%. The plugin (0.2.3) uses `/5`. Not yet measured: whether agents compact less.
+  [Check](../_bmad-output/implementation-artifacts/verification/5-9-compact-responses.md)
 
 - **MVP check 2026-12-11 (Lucy add-on, compile only).** The agent built all five parts and compiled
   after 2 attempts, but used the wrong altitude constant and one unchecked name, and broke the model

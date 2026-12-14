@@ -1,0 +1,49 @@
+# Work Item 5.9: compact responses, `read-tools/5` (2026-12-14)
+
+Why: in the Observer sites re-run ([report](rerun-2026-12-14/report.md)) the MCP arm compacted its context
+3 times; each search response was 19.6–27 KB of JSON.
+
+## What changed
+
+`read-tools/5` answers exactly as `read-tools/4`. The server builds the `/4` response, checks it against the full
+schema, then leaves out null, empty and repeated values; record IDs are cut to 16 characters when unique and
+`symbol` is the readable name. Rules: [contract CHANGELOG](../../../docs/contracts/CHANGELOG.md). Code:
+`app/mcp/src/main/java/com/luciadmcp/knowledge/mcp/CompactResponse.java`, `ReadTools.call`.
+
+- Short IDs are checked per ID against the catalog when the response is made (one indexed range query): the
+  16-character form is used only when no other record of the build starts with it, otherwise the full ID. The
+  acceptance criteria asked for a build-validation check; the per-response check covers every build without
+  reingestion and cannot go stale. `get_record` and `get_relationships` accept both forms.
+- MCP clients are given the response schemas without `required` / `dependentRequired` lists (fields may be left
+  out); the schema files keep them and describe the `/4` shape.
+- `read-tools/2` to `/4` are unchanged. The plugin (0.2.3), skill, tool reference, `.java` edit hook and the
+  server instructions now use `read-tools/5`.
+
+## Checks
+
+- `MvpConnectionTest.compactResponsesKeepEveryValueOfTheFullOnes`: for search, resolve, get_record,
+  get_relationships and check_symbols, every value of the `/5` response equals the `/4` one (short IDs as
+  prefixes, readable symbols), every value left out is one of the documented omissions, both pass the advertised
+  schema, and `/5` is smaller. A short ID fetches its record and seeds the graph; a readable symbol resolves
+  `EXACT`. Full test suite passes.
+- Live build b-032ba5ca, same server, `tools/response-size/measure.py` (20 committed search tasks, hybrid, 10 hits;
+  get_record on ILspView and TLcdVectorModel; check_symbols on 6 names; get_relationships IN on TLcyLOSAddOn):
+
+  | Tool | `/4` bytes | `/5` bytes | Smaller by |
+  |---|---|---|---|
+  | search_knowledge (average of 20) | 18,327 | 10,979 | 40% (34–49%) |
+  | get_record ILspView | 8,550 | 5,105 | 40% |
+  | get_record TLcdVectorModel | 4,955 | 2,817 | 43% |
+  | check_symbols (6 names) | 9,458 | 8,059 | 15% |
+  | get_relationships | 6,764 | 4,230 | 37% |
+
+  In `/4` search responses, record IDs were 14.4% of the bytes, `buildId` 5.0%, `symbol` 4.9%, governance
+  about 6%; in `/5` the snippet is the largest field (24%). check_symbols shrinks least because most of it is
+  `toImplement` and usage rule text.
+- The 20 search tasks return the same hits in the same order under `/4` and `/5`.
+- Live container redeployed 2026-12-14 with image `luciad-mcp-gpu:7477ebd` (also tagged `live`); a `/5` search
+  and a `get_record` on a short ID from it work. Image rollback: retag `luciad-mcp-gpu:c5c6750` as `live`, then
+  `compose up -d` (and revert the plugin to `read-tools/4`).
+
+Not checked: an agent run with `/5` (whether fewer compactions follow). `tools/contracts/verify_contracts.py`
+needs the Python `jsonschema` package, which is not installed here; it was not run.

@@ -126,7 +126,7 @@ development_status:
   # Six-tool guidance begins as contracts stabilize; external compile/test/repair.
   # Three-tool Javadoc guidance shipped; six-tool/evaluation acceptance pending.
   5-8-draft-the-agent-retrieval-policy-skeleton: done
-  5-9-compact-tool-responses-read-tools-5: backlog  # Added 2026-12-11: IDs, opaque symbols and repeated build IDs take about a third of a search response; a new contract version, planned.
+  5-9-compact-tool-responses-read-tools-5: review  # Built and live 2026-12-14 (image 7477ebd): read-tools/5 leaves out null, empty and repeated fields, short record IDs, readable symbols; search responses 40% smaller with the same hits; plugin 0.2.3 uses /5. Owner review pending: verification/5-9-compact-responses.md. Added 2026-12-11: IDs, opaque symbols and repeated build IDs take about a third of a search response.
   5-10-type-members-and-near-names: review  # Built together with 7.3 on feature/5-10-7-3-members-near-names-area-rules (2026-12-12); done after the re-run in mvp-check-2026-12-11-fixes.md; rule-filter, supertype-rule and null-filter fixes done 2026-12-14; live container redeployed 2026-12-14 (image 1d6a927f0667, commit c5c6750); re-run 2026-12-14 meets the pass rule (0 unchecked names, mistakes 1-4 gone), but file reading was faster and chose the better design; owner review pending: verification/rerun-2026-12-14/report.md. Added 2026-12-11 from the MVP check: get_record lists a type's members; check_symbols suggests near names and returns the Javadoc usage rules of each confirmed name. See mvp-check-2026-12-11-fixes.md.
   epic-5-retrospective: optional
 
