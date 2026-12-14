@@ -64,7 +64,7 @@ Current PRD definitions and dispositions govern; completed story acceptance rema
 - **FR-35 — Selected local guide sections:** Story 3.5 consumes an explicit allowlist of approved local guide pages/sections selected using development tasks. Preserve title, ordered selected prose/snippets, original source/section locator and content hash. Report selection/skips and coverage without claiming full-corpus ingestion. Malformed content follows the classified failure policy. The [roadmap](../../docs/roadmap.md#what-can-be-ingested) records the current corpus scope.
 - **FR-36 — Guide evidence and governance:** Resolve selected guide references against the version-bound catalog; retain exact/ambiguous/unresolved evidence and never guess. Vendor facts can be cited without invented quality labels; guide-derived engineering practices require separate human approval. Serve fully cited symbol-less sections through common tools.
 - **FR-37 — (reserved — intentionally unassigned):** No requirement carries this number. The gap is intentional; FR numbering jumps FR-36 → FR-38 across the PRD, architecture spine, and epics, with no lost requirement.
-- **FR-42 — Cross-cutting technique tags [REACTIVATED 2026-12-11, folded into Story 3.6: tags are SDK subject areas on approved practices; search by tag is a `search_knowledge` filter, no separate tool]:** **Disposition (2026-10-02):** Historical intent below is retained for reactivation only, not first-proof acceptance. No placeholder capability is exposed. Reactivation requires a diagnosed task gap, controlled benefit, preserved safety metrics and owner approval; training also requires provenance/governance/version decisions.
+- **FR-42 — Cross-cutting technique tags [REACTIVATED 2026-12-11, see Story 3.6; the text below is superseded where 3.6 differs: tags go on approved practices only, the vocabulary is the SDK's subject areas, Training is retired]:** **Disposition (2026-10-02, superseded):** Historical intent below is retained for reactivation only, not first-proof acceptance. No placeholder capability is exposed. Reactivation requires a diagnosed task gap, controlled benefit, preserved safety metrics and owner approval; training also requires provenance/governance/version decisions.
 *(Added 2026-08-21, Sprint Change Proposal.)* A curated, fixed vocabulary of coding-technique/best-practice labels (e.g. `resource-lifecycle`, `builder-pattern`, `listener-chaining`) is supplied only via the same governance sidecar mechanism as FR-14, attachable to `Example`, `Workflow`, `Guide`, and `Training` records — never `ApiElement`/Javadoc records — independent of whether the record has a resolved canonical-symbol link. Filename/code-shape/prose inference never assigns a technique tag; a tag value outside the published vocabulary is rejected at ingest, not silently accepted or coerced.
 **Consequences (testable):**
 - A record with no sidecar-supplied technique tags is retrievable with an empty tag set, never a guessed one.
@@ -234,7 +234,7 @@ None. The PRD (§2.2, §9 assumptions) confirms the only consumer interface is t
 | FR-38 | Guide capability in common tools; dedicated aliases 5.3b deferred. |
 | FR-39–40 | PDF/PPTX conversion into Guide records: 9.1–9.3, with 3.5. |
 | FR-41 | Retired; 5.3c not scheduled. |
-| FR-42–43 | Broad tags/concept tools deferred; retain symbol-less discovery via common tools. |
+| FR-42–43 | FR-42 reactivated 2026-12-11 as tags on approved practices (Story 3.6, blocked); FR-43 and a separate concept tool stay deferred; symbol-less discovery uses the common tools. |
 | FR-44–50 | New contracts/governance/validation/evaluation/engineering/services; exact coverage in P06. |
 | FR-51–55 | Contextual application/document knowledge, providers, derived lifecycle and common-tool retrieval; 3.7–3.12, 3.14. |
 | FR-57 | Pictures; 3.13, 4.7, 9.4. |
@@ -696,8 +696,13 @@ Consume an explicit allowlist of approved local guide pages/sections selected us
 **Parked 2026-12-09** (MVP only; not scheduled, owner may reactivate). [Proposal](sprint-change-proposal-2026-12-09.md)
 
 **Reactivated 2026-12-11 (owner), folded with technique tags and the concept search tool into one plan for
-coding rules.** The MVP check showed an agent breaking rules that no single API states, such as "whatever
-`plugInto` registers, `unplugFrom` removes". [Causes](mvp-check-2026-12-11-fixes.md) Scope as folded:
+coding rules.** It was reactivated for rules that no single API states, citing "whatever `plugInto` registers,
+`unplugFrom` removes". The 2026-12-14 plan review found that `ALcyAddOn#unplugFrom` states this rule itself
+("It removes the functionality previously added to the Lucy backend"), so the MVP check has no case yet that
+only a practice can fix. **Blocked until** (a) a task run shows a rule that no Javadoc or guide states, and
+(b) open decision B4 (who approves practices) is settled. [Causes](mvp-check-2026-12-11-fixes.md)
+
+Merged scope:
 
 1. Practices hold cross-cutting coding rules. Drafts are proposed from guides and samples by the existing
    analysis process (as for explanations) and compiled only after approval; each cites its sources.
@@ -705,12 +710,23 @@ coding rules.** The MVP check showed an agent breaking rules that no single API 
    is the SDK's own subject areas (for example model changes, threading, add-on lifecycle, workspaces,
    layers and views, controllers), fixed and curated, not inferred per task.
 3. `check_symbols` (5.10) lists approved practices linked to a confirmed API with its Javadoc rules,
-   within the same cap. The skill (7.3) searches practices by tag for each area the code changes.
-4. No seventh tool: search by tag is a filter on `search_knowledge` (see the concept search tool).
+   within the 5.10 limit of 8 sentences per name. The skill (7.3) searches practices by tag for each area
+   the code changes; the skill text for this replaces existing text, because the skill is at its length budget.
+4. No seventh tool: search by tag is an additive filter on `search_knowledge` in `read-tools/4` (replaces 5.3d).
 
 Checked with the same re-run as 5.10 and 7.3: the MVP task and two coding tasks on other SDK areas.
 
-**Acceptance criteria:**
+**Acceptance criteria (2026-12-14, for the merged scope):**
+
+1. The tag vocabulary is a fixed list in the repo; a practice with a tag outside it is rejected at compile time.
+2. Each approved practice links to at least one API record; `get_relationships` shows the link both ways.
+3. `search_knowledge` with a tag returns only practices with that tag; an unknown tag is `INVALID_REQUEST`
+   listing the vocabulary, never an empty result.
+4. `check_symbols` lists linked practices after the Javadoc rules, within the shared cap, and says when the
+   cap cut them.
+5. Tests for each of 1–4; schemas and CHANGELOG updated as additive `read-tools/4` fields.
+
+**Earlier acceptance criteria (still apply to authoring and compiling):**
 
 Define versioned Markdown/YAML authoring with stable ID, kind, SDK applicability, source citations, governance owner/approval and dependency fields. Deterministically compile approved practices into existing canonical storage/index ports. Reject malformed/unapproved/candidate content from the active-build path; preserve candidate proposals separately for human review. Verify symbol-less approved content is searchable/fetchable with complete citations. No new runtime database.
 
@@ -1026,8 +1042,8 @@ So that I can retrieve cited training-deck content instead of inventing procedur
 
 ### Story 5.3d: Concept/technique search tool
 
-**Folded 2026-12-11 (owner) into practices (3.6):** no separate tool. `search_knowledge` gains an additive
-technique-tag filter in `read-tools/4`; the six-tool surface stays.
+**Merged 2026-12-11 (owner) into practices (3.6):** no separate tool. `search_knowledge` gains an additive
+technique-tag filter in `read-tools/4`; the server keeps its six tools.
 
 **DEFERRED from first proof (2026-10-02):** Broad tags/concept tool deferred; symbol-less common search remains 4.2/4.6/5.1/5.3. Existing execution status remains backlog. Original intent/criteria below are retained for reactivation only and do not override current contracts. Scheduling excludes this story until a diagnosed gap, controlled benefit, preserved safety and owner approval clear the gate.
 
@@ -1098,23 +1114,29 @@ Draft guidance as six contracts stabilize, link 7.1 completion and include exter
 
 ### Story 5.9: Compact tool responses (read-tools/5)
 
-Added 2026-12-11 (owner: a schema change, done properly as its own Work Item). Measured on the live server
+Added 2026-12-11. The owner wants this schema change done as its own Work Item. Measured on the live server
 (build b-832fc279, 4 hybrid searches of 10 hits, 18.2 KB per response): `recordId` takes 14.5% of the bytes
 (64 hex characters, repeated in the hit, its citations and linked records), `symbol` 5.9% (an opaque
 177-character base64 form agents cannot read), `buildId` 4.8% (repeated in every citation although the response
-header has it) and default governance fields about 6.5%. The snippet itself is 8.1%.
+header has it) and default governance fields about 6.5%. The snippet itself is 8.1%. These shares were
+measured before 5.10 added `members`, `usageRules` and near-name `candidateRecordIds`; measure again first,
+including `get_record` on a large type.
 
 **Acceptance criteria:**
 
-A new contract version `read-tools/5` for all six tools; `read-tools/2` to `/4` stay byte-for-byte unchanged.
+A new contract version `read-tools/5` for all six tools. `read-tools/2` to `/4` keep every field they have:
+nothing removed, renamed or changed (additive `/4` fields stay allowed, owner decision 2026-12-11).
 Citations leave out `recordId`, `sdkVersion` and `buildId` when they equal the hit or the response header.
 `symbol` is returned in a readable form (for example `com.luciad...TLcyPreviewAddOn#stop()`) that
-`resolve_symbol`, `check_symbols` and `get_record` accept, and the opaque form stays accepted. Shorter record IDs
-only if collisions are ruled out for the corpus and every tool accepts both forms. Default governance values are
-left out. JSON schemas, contract CHANGELOG, the plugin skill and the schema tests are updated. Before and after
-bytes are reported on the same queries, and the 20 search tasks give the same hits.
+`resolve_symbol` and `check_symbols` accept, resolved within the response's SDK version and build (a name that
+matches more than one record is `AMBIGUOUS`); the opaque form stays accepted. `get_record` takes record IDs only,
+unchanged. Shorten record IDs only if build validation checks every build for collisions and falls back to the
+full ID on one, and every tool accepts both forms. Leave out default governance values. The compaction covers
+the 5.10 fields too. Update the JSON schemas, contract CHANGELOG, the plugin skill, the MCP server instructions,
+the `.java` edit hook text (both name `read-tools/4`) and the schema tests. Report response sizes before and
+after on the same queries, and confirm that the 20 committed search tasks return the same hits.
 
-**Dependencies / gates:** 5.7 envelope; 2.8 contract rules for a new version.
+**Dependencies / gates:** 5.7 envelope; 2.8 contract rules for a new version; after 5.10.
 
 **Coverage:** FR-25/47; AD-11/24/32/33/35 as applicable.
 
@@ -1129,29 +1151,37 @@ guessed five names and settled for the wrong constant.
 **Acceptance criteria:**
 
 1. `get_record` on a type's API record adds the members the type declares (fields and constants,
-   constructors, methods): name, signature and record ID, in source order, at most 200 with a
-   truncation flag. Inherited members are not listed (`check_symbols` already resolves them).
+   constructors, methods): name, signature and record ID, grouped by kind and alphabetical within each
+   group (owner, 2026-12-12; source order would need a reingest), at most 200 with a truncation flag.
+   Inherited members and nested types are not listed (`check_symbols` already resolves inherited members).
 2. When `check_symbols` finds the owner type but not the member, `candidateRecordIds` and the reason
    hold up to 5 members of the type and its supertypes with the closest names: most shared name
-   parts first (split at `_` and camel case), then edit distance. The verdict stays
+   parts first (split at `_` and camel case), then edit distance. A candidate counts only if it shares
+   a name part with the query or its case-insensitive edit distance is at most a third of the longer
+   name; with none, there are no suggestions. The verdict stays
    `UNKNOWN_IN_SCOPE`. Inputs that resolve today give the same verdicts as before.
 3. Usage rules: for an `EXACT` verdict, `check_symbols` adds the rule sentences of the member's own
-   Javadoc and of the class description of the type that declares it (must, must not, never, only
-   be called, have to, not thread-safe, event dispatch thread, lock). Parameter-value notes (null,
-   range) are left out; sentences about implementing or subclassing are marked as such. Each
-   sentence once per response, with the record it comes from; at most 8 per name. Linked
-   explanations are not used for this (too broad, see the measurement). Once approved practices
-   exist (3.6), those linked to the API are listed too, within the same cap.
+   Javadoc and of the class description of the type that declares it (built 2026-12-12: must, never,
+   should always, only be called, have/has to, needs to be, not thread-safe, event dispatch thread,
+   write/read lock). Parameter-value notes (null, range) are left out; sentences about implementing or
+   subclassing are marked as such. Each sentence appears once per response, with the record it comes
+   from; at most 8 appear per name. Linked explanations are not used for this (too broad, see the
+   measurement). **Open after the 2026-12-14 review**, to finish before the re-run
+   ([items 2–4](mvp-check-2026-12-11-fixes.md#before-the-re-run)): also match "do not / don't" and
+   `writeLock`/`readLock`; also take the class rules of the declaring type's interfaces and superclasses;
+   flag a cut by the cap (`usageRulesTruncated`); count "null" as a parameter note only next to a
+   parameter name or value word.
 4. All three are built from member records, owner links and Javadoc text the index already has.
-   No rule names a type, topic or query. No reingestion.
+   No code is written for one type, topic or query. No reingestion.
 5. Additive fields in `read-tools/4` (owner decision 2026-12-11); schemas, CHANGELOG and the skill
    (one line each for the member list, near names and usage rules) are updated.
 6. Tests on a constants class, an interface, a class with more than 200 members, near names for a
-   constant, a method and a wrong case, and usage rules from a member, its declaring type and an
-   implementer-only sentence.
-7. Checked by re-running the 2026-12-11 MVP task and two coding tasks on other SDK areas (see the review).
+   constant, a method and a wrong case, and usage rules from a member, its declaring type, an
+   interface of a concrete class, and an implementer-only sentence.
+7. Checked by the re-run in [the fixes plan](mvp-check-2026-12-11-fixes.md#re-run-how-to-tell-the-fixes-work):
+   three named tasks, defined counts and pass rules, on a server redeployed with this code.
 
-**Dependencies / gates:** none; independent of 5.9 (which shortens IDs and symbols).
+**Dependencies / gates:** none. 5.9 comes after this and compacts its fields too.
 
 **Coverage:** FR-25; AD-11/24 as applicable.
 
@@ -1266,20 +1296,21 @@ in an area correctly, and broke the model locking rule although the server retur
 **Acceptance criteria:**
 
 1. Skill step 5 says to take the names to check from the finished files after the last edit
-   (imports and the Luciad members they use), not from a list made before writing.
+   (imports and the Luciad members they use), not from a list made before writing, in calls of at
+   most 50 names.
 2. A new step before writing code: for each SDK area the code changes (models, threads, layers and
    views, controllers, add-on lifecycle, workspaces and similar), search how to do it correctly, and
-   follow the rules returned. Phrased by area, with no rule for a single case. Once practices
-   exist (3.6), the search filters on the area's technique tag.
+   follow the rules returned. The step names areas, not single cases.
 3. The skill stays within its current length budget.
-4. Reminders where the agent reads them mid-task, since a skill is read once at the start: one line each
-   in the MCP server's instructions (always in context); and in the Claude Code plugin, a hook that,
-   after an edit to a `.java` file, reminds the agent to check the Luciad names in that file before
-   compiling. Check whether Codex plugins support the same hook; if not, say so in the plugin README.
-5. Checked by re-running the 2026-12-11 MVP task and two coding tasks on other SDK areas: count unchecked names,
-   guessed names and rule violations, not only compile success.
+4. A skill is read once, at the start, so add reminders where the agent reads them during the task:
+   a. one line for each new step in the MCP server's instructions, which are always in context;
+   b. a Claude Code plugin hook that runs after an edit to a `.java` file and reminds the agent to
+      check the Luciad names in that file before compiling. It must be seen firing once in a live
+      session before the re-run. Codex support is stated in the README as untested until checked.
+5. Checked by the re-run in [the fixes plan](mvp-check-2026-12-11-fixes.md#re-run-how-to-tell-the-fixes-work)
+   (unchecked names, guessed names, rule violations), not only compile success.
 
-**Dependencies / gates:** run the check after 5.10 so the skill also mentions the member list once.
+**Dependencies / gates:** run the re-run after the 5.10 open items are done and the server is redeployed.
 
 **Coverage:** FR-30/50; AD-35/36.
 
@@ -1289,7 +1320,15 @@ in an area correctly, and broke the model locking rule although the server retur
 
 **Parked 2026-12-09** (MVP only; not scheduled, owner may reactivate). [Proposal](sprint-change-proposal-2026-12-09.md)
 
-**Reactivated 2026-12-11** (in progress): the live server became the GPU container in `deploy/gpu` (Dockerfile, `compose.yaml`). Met: serving image and compose file, non-root, read-only root filesystem, cap-drop ALL, `no-new-privileges`, inputs mounted read-only, `pull_policy: never`. Open: `ingest`/`validate` as a one-shot compose service from the same image; building the server inside Docker (a multi-stage Dockerfile) so OpenShift can build the image without a local Gradle build; reachable by the team on the internal network (needs allowed host names as a setting; today it is loopback only); egress blocked by the network rather than only by the app.
+**Reactivated 2026-12-11** (in progress): the live server became the GPU container in `deploy/gpu` (Dockerfile, `compose.yaml`).
+
+Met: serving image and compose file; non-root; read-only root filesystem; cap-drop ALL; `no-new-privileges`; inputs mounted read-only; `pull_policy: never`.
+
+Open:
+- `ingest`/`validate` as a one-shot compose service from the same image.
+- Building the server inside Docker (a multi-stage Dockerfile), so OpenShift can build the image without a local Gradle build.
+- Reachable by the team on the internal network (needs allowed host names as a setting; today it listens on loopback only).
+- Egress blocked by the network, not only by the app.
 
 As a release operator,
 I want one image that runs `ingest`/`validate-index`/`serve`, with Compose separating one-shot ingestion from read-only serving, `pull_policy: never`, non-root, read-only root FS where practical, cap-drop ALL, `no-new-privileges`, proprietary inputs mounted read-only, and MCP bound to the internal host interface reachable by the trusted team,

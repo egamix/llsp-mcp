@@ -1,4 +1,6 @@
-# MVP check task (draft 2 — edit freely)
+# MVP check task
+
+Frozen 2026-12-14: re-runs use this text unchanged, so results stay comparable.
 
 Starting point: the workspace `D:/tmp/mvp-check/workspace` (each run gets its own copy) holds Luciad's Lucy
 sample application base, copied unchanged from LuciadLightspeed 2024.0.07: `samples.lucy.frontend.mapcentric.Main`
@@ -27,6 +29,7 @@ Compile everything in the workspace against the installed SDK:
 - Follow the `luciad-sdk` skill as a developer would. Luciad evidence comes only from the live MCP server
   (127.0.0.1:8766). Do not read the installed SDK docs, samples or config directly, and do not browse online.
 - The files already in the workspace may be read and changed.
+- One run on Sonnet 5.5 per server version; the session transcript is kept.
 
 ## Report (write `result.md` in the workspace)
 
@@ -37,10 +40,12 @@ Compile everything in the workspace against the installed SDK:
 - Which approved explanations (ideas) it found and used, if any.
 - Anything it could not verify.
 
-## How it is judged (by me, after the run)
+## How it is judged (by the owner, after the run)
 
 - Compiles with the command above.
 - Each of the 5 points done with the Lucy mechanism meant for it (add-on + config, action bar, model and layer
   through Lucy, the terrain analysis add-on's API for coverage, dockable panel through the application pane,
   workspace codec), checked against the shipped Lucy samples and Javadoc.
-- Time, calls and compile attempts recorded; one run on Sonnet 5.5 through the MCP only.
+- Time, calls and compile attempts recorded.
+- Unchecked names, guessed names and rule violations, counted as in
+  [the fixes plan](../../../planning-artifacts/mvp-check-2026-12-11-fixes.md#re-run-how-to-tell-the-fixes-work).

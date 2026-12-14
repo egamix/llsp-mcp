@@ -1,58 +1,125 @@
-# MVP check 2026-12-11: what went wrong and the planned fixes
+# MVP check 2026-12-11: what went wrong and the fixes
+
+Status (2026-12-14): Work Items 5.10 and 7.3 were built and merged on 2026-12-12 and are in review. A
+plan review on 2026-12-14 found gaps in the built fixes and in the planned re-run. See
+[Before the re-run](#before-the-re-run). [Verification](../implementation-artifacts/verification/5-10-7-3.md)
 
 ## The run
 
 Task: add an "Observer sites" add-on to Luciad's map-centric Lucy sample base (action-bar entry, point
 layer, line-of-sight coverage through Lucy's terrain analysis, dockable list panel, workspace save).
-One Sonnet agent, the `luciad-sdk` skill and the live server (build b-832fc279) only; compile-only
-because the bundled license expired. Task text, the MCP run's report and how to rebuild the workspace:
+One Sonnet agent used only the `luciad-sdk` skill and the live server (build b-832fc279). The code was
+compiled but not run, because the bundled license expired. The task text, the run's report, its diff
+(`run-mcp.diff`) and how to rebuild the workspace are in
 [mvp-check-2026-12-11/](../implementation-artifacts/verification/mvp-check-2026-12-11/). The workspace itself is in
 `D:/tmp/mvp-check/` (outside the repo; the run's commit is `553d8c6` in `run-mcp`).
 
-Result: compiles after 2 attempts, 475 s, 29 MCP calls, all five points present in the code, not run.
+Result: compiles after 2 attempts, 475 s, 29 MCP calls, all five parts present in the code, not run.
 
-## Mistakes and their causes (from the agent's calls and the server's replies)
+## Mistakes and their causes (from the agent's calls, the server's replies and the run's report)
 
 | # | Mistake | Cause | Kind |
 |---|---|---|---|
-| 1 | `TLcdCoverageAltitudeMode.ABOVE_OBJECT` instead of `ABOVE_GROUND_LEVEL` for the observer height | The agent could not list the constants of the type: `get_record` on a type returns its signature and description but no members, and no tool lists members. It guessed five names with `check_symbols`; each came back `UNKNOWN_IN_SCOPE` with no near names, although `ABOVE_GROUND` is a prefix of the real one. Its search ranked the constant 7th; it asked for 6. | Server: missing capability |
+| 1 | `TLcdCoverageAltitudeMode.ABOVE_OBJECT` instead of `ABOVE_GROUND_LEVEL` for the observer height | The agent could not list the constants of the type: `get_record` on a type returned its signature and description but no members, and no tool listed members. It guessed five names with `check_symbols`; each came back `UNKNOWN_IN_SCOPE` with no near names, although `ABOVE_GROUND` is a prefix of the correct name. Its search asked for 6 hits; the constant ranked 7th. | Server: missing capability |
 | 2 | `TLcdAWTUtil.isEventDispatchThread()` (does not exist), the one compile error | It checked a list of 30 names made before writing, then wrote 547 lines; names added while writing were never checked. The skill says "every name the code uses" but does not say to take them from the finished code. | Skill wording |
-| 3 | Model events fired with `FIRE_NOW` inside the write lock | The server has the rule (an approved explanation and the threading guide are the top hits for it). None of the 11 searches asked how to change a model safely; all asked how to call one API. | Skill: no step to look up the rules of an area |
-| 4 | Site names set inside a model listener without a lock | Same as 3 | Skill |
+| 3 | Model events fired with `FIRE_NOW` inside the write lock | The agent had part of the rule: it took the write-lock pattern, including `fireCollectedModelChanges`, from guide `29df1174` (report lines 39 and 42). It never got the whole rule where it used the API: `check_symbols` returned verdicts only, so the `FIRE_NOW` Javadoc ("Don't use this event mode") and the `ILcdModel` rule to fire outside the lock were not shown. None of the 11 searches asked how to change a model safely; all asked how to call one API. | Server: rules not returned with names; skill: no step to look up the rules of an area |
+| 4 | Site names set inside a model listener without a lock | The `TLcdLonLatHeightPoint` rule ("external locking must be used") is in the class description, which the agent never fetched. | Same as 3 |
 | 5 | Coverage recomputed on every spinner step | General UI design, not SDK knowledge | Out of scope |
 | 6 | No feedback when line of sight cannot be added (no terrain) | General UI design | Out of scope |
-| 7 | `unplugFrom` leaves the workspace delegate and map listener registered | Partly Lucy convention (covered by 3), partly general care | Partly skill |
+| 7 | `unplugFrom` leaves the workspace delegate and map listener registered | The `ALcyAddOn#unplugFrom` Javadoc states the rule in plain words: "It removes the functionality previously added to the Lucy backend." The rule filter of 5.10 does not match this wording, and the agent never fetched the record. | Server: rule filter; skill |
 | 8 | Selected site not saved in the workspace | Not required by the task | None |
+| 9 | Guessed `TLcdModelChangedEvent#ELEMENTS_ADDED` and similar codes, then dropped event-code handling | Same as 1: no member list and no near names | Server: missing capability |
+| 10 | One `check_symbols` call with 52 names was rejected (limit 50) | The skill does not state the limit | Skill wording |
+| 11 | A made-up record ID sent to `get_record` (answered NOT_FOUND) | Agent error; the server answered correctly | None |
+| 12 | Create controller, point editor and workspace order not verified | Cannot be checked without running the code | Out of scope (no license) |
 
-## Planned fixes
+## Fixes and why they are general
 
-- **Work Item 5.10, type members, near names and usage rules** (server). See epics.md and the [usage rules measurement](../implementation-artifacts/verification/usage-rules-measurement-2026-12-11.md).
-- **Work Item 7.3, check the finished code and look up area rules** (skill). See epics.md.
-
-## Review: do the fixes address the causes, without tuning to this case?
+5.10 (server) and 7.3 (skill) are in epics.md. The
+[usage rules measurement](../implementation-artifacts/verification/usage-rules-measurement-2026-12-11.md) sized 5.10.
 
 | # | Fixed by | Why it is general |
 |---|---|---|
-| 1 | 5.10 member list: the agent sees all constants of `TLcdCoverageAltitudeMode` in one `get_record`. 5.10 near names: `ABOVE_GROUND` returns `ABOVE_GROUND_LEVEL` among its suggestions. Either alone would have fixed it. | Works for every type and member in the index, built from data the index already holds (member records and their owner). No per-type, per-topic or per-query rule. Same pattern as the existing overload list for wrong parameter types. |
-| 2 | 7.3: check the names in the finished files, after the last edit, before compiling. | Applies to any task. No new tool. |
-| 3, 4 | 5.10 usage rules: `check_symbols` returns the Javadoc rule sentences of each confirmed name and its declaring type, so "you must take a write lock" and "external locking must be used" arrive with the names the agent checked. Also 7.3. | The Javadoc's own wording for any API; measured at about 50 sentences for this 550-line task. |
-| 7 | Approved practices (3.6, reactivated and folded with technique tags), surfaced by 5.10 and 7.3; until then 7.3 only (the Javadoc has no rule for it): for each SDK area the code changes (models, threads, layers and views, controllers, add-on lifecycle, workspaces), search how to do it correctly, not only which method to call. | The rule is phrased by area of the SDK, not by the locking case. The server already returns these rules; the step only makes the agent ask. |
-| 5, 6 | Not addressed | General programming judgment; the server is not the place for it. |
+| 1, 9 | 5.10 member list: the agent sees all constants of a type in one `get_record`. 5.10 near names: `ABOVE_GROUND` returns `ABOVE_GROUND_LEVEL` among its suggestions. Either alone would have fixed 1. | Works for every type and member in the index, built from data the index already holds (member records and their owner). No code is written for one type, topic or query. Same pattern as the existing overload list for wrong parameter types. |
+| 2, 10 | 7.3: check the names in the finished files, after the last edit, before compiling, at most 50 names per call. | Applies to any task. No new tool. |
+| 3, 4 | 5.10 usage rules: `check_symbols` returns the Javadoc rule sentences of each confirmed name and of its declaring type. 7.3 also helps. Open: see [Before the re-run](#before-the-re-run), items 2 and 3. | The Javadoc's own wording for any API; measured at about 50 sentences for this 547-line task. |
+| 7 | Now: 7.3 area search. After the rule-filter fix (item 2 below), also 5.10. | The search step is phrased by SDK area (models, threads, layers and views, controllers, add-on lifecycle, workspaces), not by this case. |
+| 5, 6, 12 | Not addressed | General programming judgment, or needs a runtime. |
 
 Deliberately not planned (would be tuning to this run):
 
 - Boosting enum constants or "altitude"/"terrain" terms in search. The constant's text ("heights above a
-  reference terrain") is found; the ranking was 7th of a crowded field. The member list is the general fix.
+  reference terrain") is found; it ranked 7th among many close matches. The member list is the general fix.
 - Adding a synonym "terrain = ground".
 - A server-side "check this source file" tool. The agent can collect names from its own files; revisit
   only if 7.3 does not stop unchecked names.
-- Putting practices into every search hit automatically. Larger responses for all queries, and 5.9 is
-  making responses smaller.
+- Putting practices into every search hit automatically. This would make every response larger, while 5.9
+  makes responses smaller.
 
-How to tell the fixes work without overfitting: re-run this task **and** two coding tasks on other SDK areas that
-do not involve these classes (for example the 2026-11-06 clustering comparison task), and count unchecked
-names, guessed names and rule violations, not only compile success. A fix that only helps this task
-does not count.
+Approved practices (3.6) were reactivated for rules that no single API states. Mistake 7 turned out to be
+stated in the Javadoc, so 3.6 needs a case of its own before it is built. See 3.6 in epics.md.
 
-Run each task also with plain file reading and with Grounded Docs over the same inputs (owner,
-2026-12-12). [Setup](../../docs/compare-luciad-approaches.md#third-arm-grounded-docs-added-2026-12-12)
+## Before the re-run
+
+Found by the plan review on 2026-12-14. Items 1–5 must be done first; they belong to 5.10 and 7.3.
+
+1. **Deploy the new code.** The live container `luciad-mcp` was created on 2026-12-11, before 5.10 and 7.3
+   were merged. Rebuild the image from master and redeploy. Before the first run, check that the server
+   instructions contain the 7.3 reminders and that `check_symbols` on `TLcdCoverageAltitudeMode#ABOVE_GROUND`
+   returns near names. Record the image ID and the commit in each run's report.
+2. **Widen the rule filter (5.10).** The built pattern misses rules in plain imperative or descriptive
+   wording: `ILcdModel#FIRE_NOW` ("Don't use this event mode", a constant the agent used), `writeLock(Object)`
+   written without a space, and `unplugFrom` above. Add "do not / don't" and the `writeLock`/`readLock`
+   spellings. Measure the noise again on a sample of 200 sentences after the filters, with the classification
+   rule written down. The cap of 8 per name equals this task's maximum; derive it from the whole SDK
+   (per record: median 1, 90th percentile 2, max 14) or state that it is a guess.
+3. **Rules from supertypes (5.10).** Rules come only from the member and its declaring type.
+   `TLcdVectorModel#addElement` is declared in `TLcdVectorModel`, so the `ILcdModel` lock rule is not returned
+   with it. Also take the class-description rules of the declaring type's interfaces and superclasses,
+   without duplicates and within the cap, and say in the response when the cap cut rules
+   (`usageRulesTruncated`). Add a test: a concrete-class member whose locking rule is on the interface.
+4. **Null filter (5.10).** The built filter drops every sentence that contains "null", which also drops
+   caller rules such as "must never return null". Treat a sentence as a parameter-value note only when "null"
+   appears with a parameter name or a value word, as the range filter already does.
+5. **Hook seen live (7.3).** The `.java` edit hook was only run by hand. Confirm once that it fires in a live
+   Claude Code session. Codex support is untested; the README says so until it is checked.
+
+Known limits, not fixed before the re-run: nested types are not in the member list; a wrong type name (not
+member name) gets no near names; types with more than 200 members cannot list the rest; `.java` files
+written through the shell do not trigger the hook; wildcard and static imports are not expanded by the
+7.3 check.
+
+## Re-run: how to tell the fixes work
+
+Proposed 2026-12-14; the owner can change the pass rules.
+
+**Tasks** (text frozen, copied into the repo):
+[Observer sites](../implementation-artifacts/verification/mvp-check-2026-12-11/TASK.md),
+[clustering](../implementation-artifacts/verification/mvp-check-2026-12-11/task-clustering.md) and
+[expression styling](../implementation-artifacts/verification/mvp-check-2026-12-11/task-expression-styling.md).
+The last two use other SDK areas and stay held out: no fix is designed from their results.
+
+**Baselines.** Observer sites has one (below). Run clustering and expression styling once on the current
+container (old code) before redeploying, to get theirs.
+
+**Counts,** taken from the final diff and the agent's session transcript (every tool call and reply):
+
+- *Unchecked name*: a Luciad class or member in the final diff that no `check_symbols`, `resolve_symbol` or
+  `get_record` call covered.
+- *Guessed name*: a `check_symbols` verdict `UNKNOWN_IN_SCOPE`.
+- *Rule violation*: a break of a rule in a list written before the run (the Javadoc and guide rules for the
+  APIs the task needs), judged by the owner on the final diff.
+
+**Observer sites baseline (2026-12-11):** 1 compile error; at least 1 unchecked name (the exact number is
+unknown, the transcript was not kept); at least 6 guessed names (five altitude constants, the event codes);
+3 rule violations (mistakes 3, 4 and 7).
+
+**Pass** (each task, new code): compiles; 0 unchecked names; rule violations at most the baseline; on
+Observer sites, mistakes 1–4 do not recur. One run per task: a pass is a strong hint, not proof. A task that
+fails is run once more before it counts as failed.
+
+**Keep** for every run: the report, the final diff and the session transcript, under
+`verification/mvp-check-2026-12-11/` (or a dated folder for later runs).
+
+Run each task also with plain file reading and with Grounded Docs (owner, 2026-12-12). These are
+comparisons, not pass rules. [Setup](../../docs/compare-luciad-approaches.md#third-arm-grounded-docs-added-2026-12-12)
