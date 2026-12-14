@@ -29,9 +29,20 @@ Together: get_record about 16% smaller, check_symbols about 9%.
 
 | # | Cut | Saving | What is lost; evidence |
 |---|---|---|---|
-| 6 | Search linked records: off by default in `/5`, with a request option to turn them on; or only the top 3 hits with 3 links each (today 5 × 6) | 38% of search (off) | Of 88 records the agent fetched, 14 were seen only as a link; 550 links were shown. In (b): 12 of 110. The other links were never used. |
+| 6 | Search linked records: off by default in `/5`, with a request option to turn them on (37.8%); or only the top 3 hits with 3 links each, today 5 × 6 (23.6%) | 23.6-37.8% of search | Of 87 records the agent fetched, 14 were seen only as a link; 435 links were shown. In (b): 11 of 100. The other links were never used. |
 | 7 | get_record "API mention" note blocks without their links | 6.5% of get_record | Where in the guide each API is mentioned. The API name stays and can be looked up. |
-| 8 | check_symbols `brief: true` request option: only `input`, `proof`, `selectedRecordId` and failures in full. The skill tells the final after-edit check to use it. | up to 33% of check_symbols | Usage rules on the final check. In (c), 165 of 459 verdicts were names already checked earlier in the run (33% of verdict bytes). |
+| 8 | ~~check_symbols `brief` option~~ dropped: the "33% repeat checks" figure was a counting error (tool calls appear on several transcript lines). Counted once, (c) checked only 8 names twice, 1% of verdict bytes. | 0.4% | n/a |
+
+## Measured later the same day (owner asked "is this as compact as we can go")
+
+Same responses, same method, each call counted once.
+
+| # | Cut | Saving | Loses |
+|---|---|---|---|
+| 9 | Search citation defaults: `locator.kind` `SOURCE`, `sectionId` equal to the record type's default section (`api`, `guide`, `example`, `explanation`, `narrative`), and an API hit's `relativePath` when it is the class's Javadoc path built from `symbol` | 6.8% of search | nothing |
+| 10 | Search citation as one string, `path#anchor:first-last @section`, after cut 9 | 13.1% of search (includes cut 9) | nothing, but a new shape |
+| 11 | Search `matchedBy` left out when `LEXICAL_AND_VECTOR` (the usual case) | 2.4% of search | nothing |
+| 12 | check_symbols `modifiers` as one string (`"public abstract"`) | 0.9% of check_symbols | nothing; not worth a shape change |
 
 ## Other findings
 
@@ -47,6 +58,6 @@ Together: get_record about 16% smaller, check_symbols about 9%.
 
 ## Suggested order
 
-1. Cuts 1-5 (no loss, contract `/5` only): one spec together with the section-ID and excerpt spec.
-2. Cut 6 (linked records) and cut 8 (`brief`): each needs a re-run to show agents do not miss them.
+1. Cuts 1-5 (no loss): in `spec-5-9-smaller-responses.md`. Cuts 9-11 (no loss) are candidates for the same spec.
+2. Cut 6 (linked records): needs a re-run to show agents do not miss them. Cut 7 likewise.
 3. The wrong-rule bug: separate fix.
