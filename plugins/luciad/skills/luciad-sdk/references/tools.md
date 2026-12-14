@@ -185,7 +185,9 @@ for non-guides. Available source kinds depend on the active build.
 - Up to 50 names per call, in the same formats as `resolve_symbol`.
 - `data.verdicts[]`: `{input, proof, selectedRecordId, candidateRecordIds, reason, qualifiedName, inheritedFrom, modifiers, toImplement, usageRules, usageRulesTruncated}`.
 - `qualifiedName` (read-tools/4 and /5, `EXACT` only): the full name with its package, e.g.
-  `com.luciad.gui.swing.TLcdSWAction` for `TLcdSWAction`. Use it for the `import` line.
+  `com.luciad.gui.swing.TLcdSWAction` for `TLcdSWAction`. Use it for the `import` line. Under `/5` it
+  is left out when it equals `input` (you already wrote the full name).
+- Under `/5` an `EXACT` verdict has no `reason` unless there is a note, such as "toImplement is partial".
 - A member the type inherits (`TLspCreateController#appendController(ILspController)`) is `EXACT`;
   `inheritedFrom` names the declaring supertype and `qualifiedName` the declared member.
   Constructors are never inherited. `resolve_symbol` returns such a match with `matchedBy: INHERITED`.
@@ -217,7 +219,8 @@ for non-guides. Available source kinds depend on the active build.
   nearest supertypes, e.g. "When you do changes to the model or one of its elements, you must take
   a write lock". Each `{text, recordId, forImplementers}`, at most 8 per name, rules for callers
   first; `usageRulesTruncated: true` means more were left out (fetch the type's record for the
-  rest). A sentence already returned for an earlier name in the same call is not repeated.
+  rest). Under `/5` a rule has no `recordId` when it comes from the verdict's own record
+  (`selectedRecordId`), `forImplementers` and `usageRulesTruncated` appear only when true. A sentence already returned for an earlier name in the same call is not repeated.
   `forImplementers: true` applies when you implement or override the API. Notes on parameter
   values (null, ranges) are left out. Null when the request budget ran out; the reason says so.
 - Envelope `proof`: `EXACT` only if every name is exact. Otherwise it is the worst verdict.
