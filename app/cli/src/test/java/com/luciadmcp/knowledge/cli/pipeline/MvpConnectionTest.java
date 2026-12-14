@@ -363,6 +363,10 @@ class MvpConnectionTest {
     private static void sameValues(Object full,Object compact,String path,String field) {
         if(full instanceof Map<?,?> a) {
             assertTrue(compact instanceof Map,path);var b=(Map<?,?>)compact;
+            // A usage rule leaves out its recordId only when it is the verdict's own record.
+            if(a.get("usageRules") instanceof List<?> rules && b.get("usageRules") instanceof List<?> kept)
+                for(int i=0;i<rules.size();i++)if(!((Map<?,?>)kept.get(i)).containsKey("recordId"))
+                    assertEquals(((Map<?,?>)rules.get(i)).get("recordId"),a.get("selectedRecordId"),path+".usageRules["+i+"]");
             for(var e:a.entrySet()) {
                 String k=(String)e.getKey();Object v=e.getValue();
                 if(b.containsKey(k)) { sameValues(v,b.get(k),path+"."+k,k);continue; }
@@ -375,6 +379,10 @@ class MvpConnectionTest {
                     || k.equals("knowledgeKind") && v.equals(Map.of("RECIPE","RECIPE","PRACTICE","EXPERT_APPROVED_PRACTICE","EXPLANATION","DERIVED_EXPLANATION").getOrDefault(a.get("recordType"),"AUTHORITATIVE_FACT"))
                     || k.equals("proof") && "NOT_APPLICABLE".equals(v) && a.containsKey("recordType") && a.containsKey("citations")
                     || path.contains(".linked[") && Set.of("recordType","sourceKind","title","citation").contains(k)
+                    || k.equals("reason") && "EXACT".equals(a.get("proof")) && ((String)v).startsWith("Exact match in source ") && !((String)v).contains("; ")
+                    || k.equals("qualifiedName") && v.equals(a.get("input"))
+                    || Set.of("usageRulesTruncated","forImplementers").contains(k) && Boolean.FALSE.equals(v)
+                    || k.equals("recordId") && path.contains(".usageRules[")
                     || path.endsWith(".sourceEvidence") && (k.equals("sourceId") || k.equals("sourceHash") || k.equals("notes") && "not-applicable".equals(v))
                     || k.equals("sourceEvidence") && v instanceof Map<?,?> ev && ev.keySet().stream().allMatch(x->x.equals("sourceId") || x.equals("sourceHash") || x.equals("notes") && "not-applicable".equals(ev.get(x)));
                 assertTrue(omitted,path+"."+k+" left out: "+v);
@@ -386,7 +394,8 @@ class MvpConnectionTest {
         } else if(full instanceof String s && !s.equals(compact)) {
             boolean shortened=s.matches("[0-9a-f]{64}") && compact instanceof String c && c.length()==16 && s.startsWith(c);
             boolean readable="symbol".equals(field) && s.startsWith("symbol:1:") && compact instanceof String c && !c.startsWith("symbol:") && c.contains("p.");
-            assertTrue(shortened || readable || "contractVersion".equals(field),path+": "+s+" became "+compact);
+            boolean note="reason".equals(field) && s.startsWith("Exact match in source ") && s.endsWith("; "+compact);
+            assertTrue(shortened || readable || note || "contractVersion".equals(field),path+": "+s+" became "+compact);
         } else if(!(full instanceof String))assertEquals(full,compact,path);
     }
     @Test void membersNearNamesAndUsageRules() throws Exception {

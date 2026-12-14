@@ -34,6 +34,30 @@ class CompactResponseTest {
         Wire.validateAdvertised("search_knowledge.response", Map.of("contractVersion", "read-tools/5", "tool", "search_knowledge", "data", data));
     }
 
+    /** check_symbols: the standard EXACT reason, a qualifiedName equal to the input, false flags and the verdict's own rule record go. */
+    @Test @SuppressWarnings("unchecked") void exactVerdictsLeaveOutWhatTheyRepeat() {
+        var rules = List.of(map("text", "Take a write lock.", "recordId", A, "forImplementers", false),
+                map("text", "Call super.", "recordId", B, "forImplementers", true));
+        var verdicts = List.of(
+                map("input", "p.T#m()", "proof", "EXACT", "selectedRecordId", A, "reason", "Exact match in source 2024.0: p.T#m()",
+                        "qualifiedName", "p.T#m()", "usageRules", rules, "usageRulesTruncated", false),
+                map("input", "p.I", "proof", "EXACT", "selectedRecordId", C, "reason", "Exact match in source 2024.0: import p.I; toImplement is partial",
+                        "qualifiedName", "p.I", "usageRulesTruncated", true),
+                map("input", "T#m", "proof", "EXACT", "selectedRecordId", A, "reason", "Exact match in source 2024.0: p.T#m()", "qualifiedName", "p.T#m()"),
+                map("input", "p.T#x", "proof", "AMBIGUOUS", "reason", "2 candidates match: p.T#x(int), p.T#x(long); write the one you mean"));
+        var response = map("contractVersion", "read-tools/5", "tool", "check_symbols", "sdkVersion", "2024.0", "buildId", "b-1",
+                "data", map("verdicts", verdicts));
+        var out = (List<Map<String, Object>>) ((Map<String, Object>) CompactResponse.of(response, id -> id.substring(0, CompactResponse.SHORT_ID)).get("data")).get("verdicts");
+        assertEquals(Map.of("input", "p.T#m()", "proof", "EXACT", "selectedRecordId", A.substring(0, 16),
+                "usageRules", List.of(Map.of("text", "Take a write lock."), Map.of("text", "Call super.", "recordId", B.substring(0, 16), "forImplementers", true))), out.get(0));
+        assertEquals("toImplement is partial", out.get(1).get("reason"), "the note stays");
+        assertEquals(true, out.get(1).get("usageRulesTruncated"));
+        assertFalse(out.get(1).containsKey("qualifiedName"));
+        assertEquals("p.T#m()", out.get(2).get("qualifiedName"), "a short input keeps the full name");
+        assertFalse(out.get(2).containsKey("reason"));
+        assertEquals(verdicts.get(3).get("reason"), out.get(3).get("reason"), "other verdicts keep their reason");
+    }
+
     @Test void otherToolsGetNoTable() {
         var out = CompactResponse.of(map("tool", "get_record", "data", map("records", List.of())), id -> id);
         assertFalse(((Map<?, ?>) out.get("data")).containsKey("linkedRecords"));

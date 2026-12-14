@@ -36,6 +36,10 @@ import java.util.regex.Pattern;
  * out {@code originalToken} when it equals {@code targetId}.</li>
  * <li>Search: linked records' type and title are given once (no citation), in {@code data.linkedRecords} keyed by record ID
  * (not for records that are hits themselves); each link keeps its record ID, relation and direction.</li>
+ * <li>check_symbols: an {@code EXACT} verdict leaves out the standard reason "Exact match in source …" (a note after it,
+ * such as "toImplement is partial", stays as the reason), and {@code qualifiedName} when it equals {@code input}.
+ * {@code usageRulesTruncated} is left out when false; a usage rule leaves out {@code forImplementers} when false and
+ * {@code recordId} when it equals the verdict's {@code selectedRecordId}.</li>
  * </ul>
  */
 final class CompactResponse {
@@ -60,7 +64,37 @@ final class CompactResponse {
         var compact = new CompactResponse((String) response.get("sdkVersion"), (String) response.get("buildId"), shortId);
         var out = compact.map(response, null, null);
         if ("search_knowledge".equals(out.get("tool")) && out.get("data") instanceof Map<?, ?> data) linkedRecords((Map<String, Object>) data);
+        if ("check_symbols".equals(out.get("tool")) && out.get("data") instanceof Map<?, ?> data) verdicts((Map<String, Object>) data);
         return out;
+    }
+
+    static final String EXACT_REASON = "Exact match in source ";
+
+    /**
+     * check_symbols: leaves out what an {@code EXACT} verdict already says. The standard reason repeats the proof and the
+     * name; only a note after it ("; toImplement is partial") stays. {@code qualifiedName} goes when it equals the input,
+     * false flags go, and a rule's {@code recordId} goes when it is the verdict's own record.
+     */
+    @SuppressWarnings("unchecked")
+    private static void verdicts(Map<String, Object> data) {
+        if (!(data.get("verdicts") instanceof List<?> verdicts)) return;
+        for (Object entry : verdicts) {
+            if (!(entry instanceof Map<?, ?> m)) continue;
+            var verdict = (Map<String, Object>) m;
+            if ("EXACT".equals(verdict.get("proof")) && verdict.get("reason") instanceof String reason && reason.startsWith(EXACT_REASON)) {
+                int note = reason.indexOf("; ");
+                if (note < 0) verdict.remove("reason");
+                else verdict.put("reason", reason.substring(note + 2));
+            }
+            if (verdict.containsKey("qualifiedName") && verdict.get("qualifiedName").equals(verdict.get("input"))) verdict.remove("qualifiedName");
+            if (Boolean.FALSE.equals(verdict.get("usageRulesTruncated"))) verdict.remove("usageRulesTruncated");
+            if (!(verdict.get("usageRules") instanceof List<?> rules)) continue;
+            for (Object r : rules) {
+                var rule = (Map<String, Object>) r;
+                if (Boolean.FALSE.equals(rule.get("forImplementers"))) rule.remove("forImplementers");
+                if (rule.containsKey("recordId") && rule.get("recordId").equals(verdict.get("selectedRecordId"))) rule.remove("recordId");
+            }
+        }
     }
 
     private static final Set<String> LINK_FIELDS = Set.of("recordId", "relation", "direction");
