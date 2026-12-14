@@ -1,5 +1,9 @@
 # Contract changes
 
+## 2026-12-14 — Usage rules from supertypes, cut flag (Work Item 5.10, review fixes)
+
+Under `read-tools/4`, `check_symbols` usage rules also come from the class description of the type the input names (when the member is inherited) and of up to 10 of the declaring type's nearest SDK supertypes, after the member's own and the declaring type's. Within the 8-sentence cap, rules for callers come before rules for implementers (`forImplementers`). The wording now includes "do not" / "don't" and lock method names such as `writeLock`. A sentence that mentions null is left out only when it names a parameter or a value word, as for ranges, so "must never return null" is kept. Verdicts add `usageRulesTruncated`: true when the 8-sentence cap left rules out, null when `usageRules` is null. Additive; `read-tools/2` and `/3` are unchanged.
+
 ## 2026-12-12 — Type members, near names and usage rules (Work Item 5.10)
 
 Under `read-tools/4`, a `FOUND` entry of `get_record` for a type's API record, on its first page, adds `members` and `membersTruncated`. `members` lists the type's declared members (inherited ones are not listed), each `{kind, signature, recordId}` with `kind` one of `FIELD`, `ENUM_CONSTANT`, `CONSTRUCTOR`, `METHOD` and `signature` the member part of the canonical key; fields and constants come first, then constructors, then methods, alphabetical within each group, at most 200. `membersTruncated` is true when the type has more, or when the work or response budget cut the list. Other records and continuation pages omit both fields.

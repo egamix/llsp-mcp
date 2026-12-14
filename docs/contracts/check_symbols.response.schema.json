@@ -153,7 +153,7 @@
                     ]
                   },
                   "usageRules": {
-                    "description": "read-tools/4: for an EXACT name with a selected record, the rule sentences of its own Javadoc and then of its declaring type's class description (modal wording such as must, never, only be called, write lock), at most 8; a sentence already returned for an earlier name in the response is not repeated. Notes on parameter values (null, ranges) are left out. forImplementers marks sentences that apply only when implementing or overriding the API. Null otherwise, or when the request budget ran out (the reason says so).",
+                    "description": "read-tools/4: for an EXACT name with a selected record, the rule sentences of its own Javadoc, then of the class description of the type the input names (when the member is inherited), of the declaring type and of up to 10 of the declaring type's nearest SDK supertypes (wording such as must, never, do not, only be called, write lock), at most 8, rules for callers before rules for implementers; usageRulesTruncated says whether more were left out. A sentence already returned for an earlier name in the response is not repeated. Notes on the value of a parameter (null or a range, with a parameter name or value word) are left out. forImplementers marks sentences that apply only when implementing or overriding the API. Null otherwise, or when the request budget ran out (the reason says so).",
                     "anyOf": [
                       {
                         "type": "array",
@@ -186,6 +186,13 @@
                       {
                         "type": "null"
                       }
+                    ]
+                  },
+                  "usageRulesTruncated": {
+                    "description": "read-tools/4: true when the 8-sentence cap left rules out of usageRules; null when usageRules is null.",
+                    "type": [
+                      "boolean",
+                      "null"
                     ]
                   }
                 },

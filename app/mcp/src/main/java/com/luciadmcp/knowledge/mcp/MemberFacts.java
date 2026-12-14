@@ -19,6 +19,8 @@ final class MemberFacts {
     static final int MAX_RULES = 8;
     /** Longest rule sentence returned, in code points. */
     static final int RULE_CAP = 1000;
+    /** Most types (the declaring type and its nearest SDK supertypes) whose class descriptions give rules for one name. */
+    static final int MAX_RULE_TYPES = 10;
 
     private MemberFacts() {}
 
@@ -120,11 +122,16 @@ final class MemberFacts {
     /** A rule sentence of the Javadoc; {@code forImplementers} when it applies only to code implementing or overriding the API. */
     record Rule(String text, boolean forImplementers) {}
 
-    /** Modal wording of a rule, as measured on the 2026-12-11 build (usage-rules-measurement-2026-12-11.md). */
+    /**
+     * Wording of a rule, as measured on the 2026-12-11 build (usage-rules-measurement-2026-12-11.md), plus lock
+     * method names such as {@code writeLock} and an imperative "do not" / "don't" (plan review 2026-12-14).
+     */
     private static final Pattern RULE = Pattern.compile(
-            "\\b(?:must|never|should always|only be called|ha(?:ve|s) to|needs? to be|not thread[- ]safe|event dispatch thread|(?:write|read)[- ]lock(?:s|ed|ing)?)\\b",
+            "\\b(?:must|never|should always|only be called|ha(?:ve|s) to|needs? to be|not thread[- ]safe|event dispatch thread|(?:write|read)[- ]?lock(?:s|ed|ing)?)\\b",
             Pattern.CASE_INSENSITIVE);
-    /** A note on what a parameter value may be: null, or a range. */
+    /** "Do not" / "don't" as a command: at the start of a sentence or a clause, not "elements do not implement". */
+    private static final Pattern IMPERATIVE = Pattern.compile("(?:^|[,;:(]\\s*)(?:do not|don['\u2019]t)\\b", Pattern.CASE_INSENSITIVE);
+    /** A note on what a parameter value may be: null, or a range, about a parameter. */
     private static final Pattern NULL = Pattern.compile("\\bnull\\b", Pattern.CASE_INSENSITIVE);
     private static final Pattern RANGE = Pattern.compile(
             "\\b(?:between|in the range|positive|negative|non-negative|nonnegative|greater than|less than|larger than|smaller than|at least|at most)\\b",
@@ -156,7 +163,7 @@ final class MemberFacts {
             }
             for (String text : texts)
                 for (String sentence : sentences(text)) {
-                    if (!RULE.matcher(sentence).find() || parameterValue(sentence, parameters) || !seen.add(sentence)) continue;
+                    if (!(RULE.matcher(sentence).find() || IMPERATIVE.matcher(sentence).find()) || parameterValue(sentence, parameters) || !seen.add(sentence)) continue;
                     boolean implementer = IMPLEMENTER_LABELS.contains(b.label()) || IMPLEMENTER.matcher(sentence).find();
                     out.add(new Rule(ReadTools.cap(sentence, RULE_CAP), implementer));
                 }
@@ -168,10 +175,12 @@ final class MemberFacts {
         for (var i : items) { out.add(i.text()); flatten(i.children(), out); }
     }
 
-    /** A note on the value a parameter may take: it mentions null, or a range together with a parameter. */
+    /**
+     * A note on the value a parameter may take: it mentions null or a range together with a parameter name or a
+     * value word. "Must never return null" is a rule, not a parameter note, and is kept.
+     */
     static boolean parameterValue(String sentence, Collection<String> parameters) {
-        if (NULL.matcher(sentence).find()) return true;
-        if (!RANGE.matcher(sentence).find()) return false;
+        if (!NULL.matcher(sentence).find() && !RANGE.matcher(sentence).find()) return false;
         if (VALUE_SUBJECT.matcher(sentence).find()) return true;
         for (String p : parameters) if (Pattern.compile("\\b" + Pattern.quote(p) + "\\b").matcher(sentence).find()) return true;
         return false;
