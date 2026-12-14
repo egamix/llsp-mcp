@@ -31,7 +31,7 @@ schema, then leaves out null, empty and repeated values; record IDs are cut to 1
 
   | Tool | `/4` bytes | `/5` bytes | Smaller by |
   |---|---|---|---|
-  | search_knowledge (average of 20) | 18,327 | 10,979; 10,754 without source evidence hashes; 9,195 with linked records listed once without citations | 40%; 41%; 50% |
+  | search_knowledge (average of 20) | 18,327 | 10,979; 10,754 without source evidence hashes; 9,195 with linked records listed once without citations; 8,321 without implied knowledgeKind, record proof NOT_APPLICABLE and trace | 40%; 41%; 50%; 55% |
   | get_record ILspView | 8,550 | 5,105 | 40% |
   | get_record TLcdVectorModel | 4,955 | 2,817 | 43% |
   | check_symbols (6 names) | 9,458 | 8,059 | 15% |
@@ -55,5 +55,12 @@ Later the same day (owner, 2026-12-14):
   linked citations as well (`get_record` returns them) brings search to 9,195 bytes: 14% below the earlier `/5`
   (3–27%), 50% below `/4`, same hits on all 20 tasks. Image `14f0a54`, plugin 0.2.4.
 
-Not checked: an agent run with `/5` (whether fewer compactions follow). `tools/contracts/verify_contracts.py`
+- Implied `knowledgeKind`, a record's `proof: NOT_APPLICABLE` and the diagnostic `trace` left out: search
+  9,195 to 8,321 bytes (7-14% per task), get_record 4-7%, check_symbols 5%, graph 6%; same hits. Image `eb9717b`,
+  plugin 0.2.5.
+
+Agent run: the Observer sites [re-run with `/5`](rerun-2026-12-14b/report.md) (image `14f0a54`) compacted its
+context twice instead of three times, held 39% less MCP text and finished in 909 s instead of 1052 s.
+
+Not checked: `tools/contracts/verify_contracts.py`
 needs the Python `jsonschema` package, which is not installed here; it was not run.
