@@ -72,7 +72,9 @@ for non-guides. Available source kinds depend on the active build.
 {"contractVersion":"read-tools/5","query":"create a lightspeed layer for vector shapes","pageSize":10}
 ```
 - `query`: plain words, a class name or `Type#member`. An exact type/member name is ranked first
-  (`matchedBy: COORDINATE`).
+  (`matchedBy: COORDINATE`). Names inside a sentence count too: in "a Lucy format with ALcyLspFormat",
+  the `ALcyLspFormat` record comes first. Up to 3 named records go first; a name that is ambiguous or
+  not in the SDK has no effect, so write full names you want to see.
 - `mode`: leave it out for the default. Default search is `HYBRID` (keyword and meaning, merged)
   when the build has usable vectors and `LEXICAL` (keyword only) otherwise. `LEXICAL` is always
   available; `BROWSE` takes an empty query and lists records. Explicit `HYBRID` without usable

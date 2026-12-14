@@ -262,6 +262,13 @@ per query, and 4 clients at once still get the reranked order. The int8 file is 
 (the default). Since 2026-12-11 the live server reranks on the GPU (see below). Planned
 deployment is OpenShift, probably with a GPU.
 [Server check](../_bmad-output/implementation-artifacts/verification/4-8-reranker.md) · [Trial](../_bmad-output/implementation-artifacts/verification/reranker-trial.md) · [Spec](../_bmad-output/implementation-artifacts/spec-4-8-rerank-hybrid-hits.md)
+**Code names inside a query (built 2026-12-14, not yet live).** Owner request after the Observer sites re-run:
+search now looks up names such as `ALcyLspFormat` inside a sentence and puts up to 3 exact records first, as it
+already did for a one-name query. On 42 real agent queries with names, 35 now show the named records first; 11
+records that agents had opened with a separate call are now in the top 10, 1 opened record dropped out. The 20
+committed tasks and the 130 exact names are unchanged.
+[Check](../_bmad-output/implementation-artifacts/verification/search-names-in-query-2026-12-14/report.md)
+
 [Topic match check](../_bmad-output/implementation-artifacts/verification/3-9-idea-pilot.md#topic-match-for-explanations-2026-12-10) · [Results](../_bmad-output/implementation-artifacts/verification/4-3-search-comparison.md) · [Setup](server-guide.md#hybrid-search) [Spec](../_bmad-output/implementation-artifacts/spec-4-3-hybrid-search.md)
 
 **GPU reranking (merged 2026-12-11).** `rerankDevice: gpu` runs the reranker on a CUDA GPU.
