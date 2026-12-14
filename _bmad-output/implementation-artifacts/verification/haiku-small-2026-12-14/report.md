@@ -61,6 +61,23 @@ two points.
   sentence "a layernode must not be inserted into one of the layernodes contained in his subtree". Same bug as the
   `TLcyXMLAddOnLoader` rule.
 
+## Why it failed (traced through the transcript)
+
+| # | Failing | Cause | Server or agent | General fix |
+|---|---|---|---|---|
+| 1 | Point 1 built with a hand-made click controller, not Lucy's create controller | Its query "create point by clicking on map with an interaction mode" returns `ELspCreationMode`, GXY input modes and viewshed factories, no Lucy record; the same query alone with reranking returns the same 10. The Lucy words find it: "Lucy create controller to create new objects on a Lightspeed map" puts `TLcyLspCreateControllerActiveSettable` first. Later results did show `ALcyLspCreateControllerModel` (query "TLcyLspCreateLayerAction") and `TLcyLspSetControllerActiveSettable` (rank 2), but Haiku had already settled on `TLspClickActionController` and did not open them. | both: a vocabulary gap in search, then the model's choice | Search: plain task words ("click to create a point") should reach the API term ("create controller"). Explanations already link tasks to APIs; one for creating objects in Lucy maps would close this gap. Skill: in Lucy, look for the Lucy class that does the job before using the base Lightspeed API. |
+| 2 | Five records lost, among them the action bar explanation | Its first `get_record` (5 records with content: the HeightProviderAddon sample, the action bar tutorial and explanation, the add-ons explanation) was 61.9 KB and spilled to a file. Its script to read the file failed, and it moved on without the content. | server size | Part B cuts of the response spec; and a default response size for `/5` below the client's spill limit (36-50 KB), paging the rest with the existing continuation. |
+| 3 | Action bar config not confirmed (`menuBar.item = Observer sites`, global context) | Follows from 2: the configured-action-bar tutorial and explanation were in the lost result. | follows from 2 | as 2 |
+| 4 | Layer built by hand, not through a Lucy format | No query asked how Lucy adds a layer for new data; "add a layer to the Lightspeed map component" returned map add-ons and grids. | agent, partly search | as 1 |
+| 5 | Compile error: uncaught `TLcdOutOfBoundsException` | `check_symbols` said `worldPoint2modelSFCT` is EXACT but verdicts do not list checked exceptions; the agent fetched the record only after javac failed. | server | `check_symbols` verdicts list a member's declared checked exceptions (a few names, from the Javadoc `throws`). |
+| 6 | Two wrong citations | At the end it rebuilt the ID-to-path table by grepping its own transcript (8 shell calls): verdicts carry `selectedRecordId` but no path, so it matched IDs and paths by regex and mixed up one class and member, and built one nested-class path from the name. | server shape + agent | `check_symbols` verdicts carry the record's path (one short string). Keep paths explicit in `/5`; do not leave paths to be rebuilt (cut 9 of the findings). |
+| 7 | First `index_status` failed | Called without `contractVersion`; the server answers missing versions as `read-tools/2` and rejected it. | server | Treat a missing `contractVersion` as the newest version. |
+| 8 | 12 `resolve_symbol` calls, 54 MCP calls for 2 points | Haiku guessed packages (`com.luciad.util.TLcdLockUtil`, `ILcyUserInterfaceManager`, `layer.TLspShapeLayerBuilder`) and resolved them one by one; `check_symbols` caught every wrong guess. | agent | none needed; the checks worked |
+| 9 | Unrelated usage rule on `ILspView#getXYZWorldReference()` | Known bug, same as the `TLcyXMLAddOnLoader` rule. | server | separate fix |
+
+Not a cause: the reranker stopped early on its first four parallel searches, but re-running them one by one with
+reranking gives the same top 10.
+
 ## Verdict
 
 Haiku handled the `/5` shape: no call failed because of it, IDs were copied correctly in 58 of 60 rows, and the
