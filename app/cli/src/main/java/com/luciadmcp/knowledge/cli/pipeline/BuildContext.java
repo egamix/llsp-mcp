@@ -184,7 +184,11 @@ public record BuildContext(String buildId, String sealedInputDigest, Path stagin
             hashRootFiles(ordered, "samples", args.samples(), hashes);
             hashRootFiles(ordered, "guides", args.guides(), hashes);
             // Absent for older builds, so their build IDs stay the same.
-            args.config().ifPresent(root -> hashRootFiles(ordered, "config", root, hashes));
+            // The record format is part of the build: a changed ConfigFileExtractor is a new build, not a resume.
+            args.config().ifPresent(root -> {
+                ordered.add("config-record-recipe=" + com.luciadmcp.knowledge.ingest.examples.ConfigFileExtractor.RECIPE);
+                hashRootFiles(ordered, "config", root, hashes);
+            });
             args.trainings().ifPresent(root -> hashRootFiles(afterModel, "trainings", root, hashes));
             // Descriptions change the picture blocks of the pages that show the pictures.
             args.pictureDescriptions().ifPresent(root -> hashRootFiles(afterModel, "picture-descriptions", root, hashes));

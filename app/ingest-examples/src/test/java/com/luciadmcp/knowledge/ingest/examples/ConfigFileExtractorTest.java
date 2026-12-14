@@ -33,9 +33,9 @@ class ConfigFileExtractorTest {
         assertEquals(KnowledgeRecord.RecordType.EXAMPLE, example.record().recordType());
         assertEquals("config/lucy/addons_data.xml", example.record().locator().relativePath());
         var section = example.payload().sections().getFirst();
-        assertEquals("Configuration config/lucy/addons_data.xml", section.title());
+        assertEquals("config/lucy/addons_data.xml", section.title());
         assertTrue(section.blocks().stream().anyMatch(b -> b.text().equals(ADDONS)), "text kept verbatim");
-        assertTrue(section.blocks().getFirst().text().startsWith("Lucy add-ons file"));
+        assertTrue(section.blocks().getFirst().text().startsWith("Lucy add-ons file addons_data: "), "base name on its own");
     }
 
     @Test void eachLuciadClassNamedInTheFileIsOneTypeUsageAtItsFirstLine() {

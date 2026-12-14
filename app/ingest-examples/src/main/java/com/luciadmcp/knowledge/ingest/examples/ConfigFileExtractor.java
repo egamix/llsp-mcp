@@ -16,6 +16,8 @@ import java.util.regex.Pattern;
  * add-on classes in a Lucy add-ons file). Nothing is parsed beyond that.
  */
 public final class ConfigFileExtractor {
+    /** Version of the record format; change it when the title, blocks or links change. */
+    public static final String RECIPE = "config-records/2";
     /** Files larger than this are left out: in the SDK they are data, not configuration. */
     public static final int MAX_BYTES = 512 * 1024;
     private static final Pattern LUCIAD_CLASS = Pattern.compile("\\bcom\\.luciad(?:\\.[a-z_][a-z0-9_]*)+\\.[A-Z][A-Za-z0-9_]*(?:\\$[A-Za-z0-9_]+)*");
@@ -42,7 +44,11 @@ public final class ConfigFileExtractor {
             }
         }
         var blocks = new ArrayList<DocumentationPayload.Block>();
-        blocks.add(paragraph("summary", kind(relativePath) + ": " + relativePath));
+        // The tokenizer keeps "TLcyLOSAddOn.cfg" as one word, so the base name is written once on its own.
+        String fileName = relativePath.substring(relativePath.lastIndexOf('/') + 1);
+        int dot = fileName.lastIndexOf('.');
+        String baseName = dot > 0 ? fileName.substring(0, dot) : fileName;
+        blocks.add(paragraph("summary", kind(relativePath) + " " + baseName + ": " + relativePath));
         if (!classes.isEmpty()) blocks.add(paragraph("luciad classes", String.join(", ", classes)));
         blocks.add(new DocumentationPayload.Block(DocumentationPayload.BlockKind.CODE, "source", text, List.of()));
 
@@ -56,7 +62,7 @@ public final class ConfigFileExtractor {
                     new KnowledgeRecord.Governance(KnowledgeRecord.Approval.APPROVED, "samples", "local SDK configuration file",
                             "shipped SDK configuration"),
                     new KnowledgeRecord.Applicability("LuciadLightspeed", List.of(sdkVersion), List.of()));
-            var sections = List.of(new DocumentationPayload.Section("example", "Configuration " + relativePath, locator, blocks));
+            var sections = List.of(new DocumentationPayload.Section("example", relativePath, locator, blocks));
             var payload = new DocumentationPayload(id, ContentHashes.sourceHash(bytes), sections,
                     ContentHashes.contentHash(DocumentationPayload.canonicalFields(sections)));
             return new Result(Optional.of(new JavaExampleExtractor.Example(record, payload, usages)), List.of());
