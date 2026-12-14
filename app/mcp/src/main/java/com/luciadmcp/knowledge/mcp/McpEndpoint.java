@@ -29,7 +29,7 @@ public final class McpEndpoint implements AutoCloseable {
         var specs=new ArrayList<McpServerFeatures.SyncToolSpecification>();
         for(String name:ReadTools.NAMES) {
             var tool=new McpSchema.Tool(name,name,AgentGuidance.description(name),
-                Wire.schemaMap(name+".request"),Wire.schemaMap(name+".response"),new McpSchema.ToolAnnotations(name,true,false,true,false,false),Map.of());
+                Wire.schemaMap(name+".request"),Wire.advertisedSchemaMap(name+".response"),new McpSchema.ToolAnnotations(name,true,false,true,false,false),Map.of());
             specs.add(new McpServerFeatures.SyncToolSpecification(tool,(exchange,request)-> {
                 Map<String,Object> result;
                 var outcome=admission.acquire();

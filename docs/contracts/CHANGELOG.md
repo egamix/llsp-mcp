@@ -1,5 +1,19 @@
 # Contract changes
 
+## 2026-12-14 — Compact responses, `read-tools/5` (Work Item 5.9)
+
+`read-tools/5` is `read-tools/4` with smaller responses. Requests, search, ranking, limits and errors are the same; the server builds the `read-tools/4` response, checks it against the full schema, and then leaves out repeated and default values:
+
+- Fields whose value is null, an empty string or an empty list are left out. Lists directly under `data` stay, so an empty search still returns `"hits":[]`.
+- A citation leaves out `recordId`, `sdkVersion` and `buildId` when they equal its record's ID and the response's `sdkVersion` and `buildId`.
+- `applicability` is left out when it is the default (product `LuciadLightspeed`, only the response's SDK version, no conditions, `VERSION_SCOPED`); `governance` is left out when the record is `APPROVED`. Records that are not approved keep it.
+- In `get_record`, a section's `locator` is left out when it equals the record's first citation locator.
+- Record IDs (`recordId`, `inputRecordId`, `selectedRecordId`, `candidateRecordIds`, graph `nodes`, `key`, `sourceId`, `targetId`) are given by their first 16 characters when no other record of the build starts with them, otherwise in full. Every tool that takes record IDs (`get_record` `recordIds`, `get_relationships` `seed`) accepts both forms under `read-tools/5`; an unknown or shared prefix is not found. `edgeId` is cut to 16 characters.
+- `symbol` is the readable name, such as `com.luciad.model.TLcdVectorModel#addElement(Object,int)` (fields and types without parentheses), which `resolve_symbol` and `check_symbols` accept. The opaque `symbol:1:` form is still accepted as input.
+- In `get_relationships`, a node summary leaves out `key` when it equals `recordId`, and an edge leaves out `originalToken` when it equals `targetId`.
+
+The tool response schemas given to MCP clients no longer list required fields, since `read-tools/5` leaves fields out; the schema files in this folder keep them and describe the `read-tools/4` shape a `read-tools/5` response is made from. `read-tools/2`, `/3` and `/4` responses are unchanged. No reingestion is needed.
+
 ## 2026-12-14 — Usage rules from supertypes, cut flag (Work Item 5.10, review fixes)
 
 Under `read-tools/4`, `check_symbols` usage rules also come from the class description of the type the input names (when the member is inherited) and of up to 10 of the declaring type's nearest SDK supertypes, after the member's own and the declaring type's. Within the 8-sentence cap, rules for callers come before rules for implementers (`forImplementers`). The wording now includes "do not" / "don't" and lock method names such as `writeLock`. A sentence that mentions null is left out only when it names a parameter or a value word, as for ranges, so "must never return null" is kept. Verdicts add `usageRulesTruncated`: true when the 8-sentence cap left rules out, null when `usageRules` is null. Additive; `read-tools/2` and `/3` are unchanged.

@@ -43,6 +43,31 @@ public final class ReadTools {
         this.search=new CitedRetrieval(content,symbols,index,vectors,reranker,key);
     }
     public Map<String,Object> call(String name,Map<String,Object> input) {
+        if(!compactVersion(input))return respond(name,input);
+        // read-tools/5: short record IDs in, the same response with repeated and default values left out.
+        var full=new LinkedHashMap<String,Object>(input);
+        if(full.get("recordIds") instanceof List<?> ids)full.put("recordIds",ids.stream().map(v->v instanceof String s?fullId(s):v).toList());
+        if(full.get("seed") instanceof String seed)full.put("seed",fullId(seed));
+        return CompactResponse.of(respond(name,full),this::shortId);
+    }
+    private static final java.util.regex.Pattern SHORT_ID=java.util.regex.Pattern.compile("[0-9a-f]{"+CompactResponse.SHORT_ID+"}");
+    /** The 16-character form when no other record of the build starts with it, otherwise the full ID. */
+    private String shortId(String id) {
+        String prefix=id.substring(0,CompactResponse.SHORT_ID);
+        try {
+            var ids=content.documentationIdsAfter(prefix,2);
+            return !ids.isEmpty() && ids.getFirst().equals(id) && (ids.size()<2 || !ids.get(1).startsWith(prefix))?prefix:id;
+        } catch(RuntimeException e) { return id; }
+    }
+    /** The record ID a short form stands for; anything else unchanged (an unknown or shared prefix is then not found). */
+    private String fullId(String value) {
+        if(!SHORT_ID.matcher(value).matches())return value;
+        try {
+            var ids=content.documentationIdsAfter(value,2);
+            return !ids.isEmpty() && ids.getFirst().startsWith(value) && (ids.size()<2 || !ids.get(1).startsWith(value))?ids.getFirst():value;
+        } catch(RuntimeException e) { return value; }
+    }
+    private Map<String,Object> respond(String name,Map<String,Object> input) {
         Map<String,Object> result;boolean bound=false;
         try {
             if(!NAMES.contains(name))throw new IllegalArgumentException();
@@ -96,8 +121,12 @@ public final class ReadTools {
     private static boolean contextualVersion(Map<String,Object> request) {
         return currentVersion(request) || request!=null && ContractVersions.CONTEXTUAL_INTERFACE.equals(request.get("contractVersion"));
     }
+    /** read-tools/5 behaves as read-tools/4; only the response is compacted. */
     private static boolean currentVersion(Map<String,Object> request) {
-        return request!=null && ContractVersions.INTERFACE.equals(request.get("contractVersion"));
+        return request!=null && (ContractVersions.INTERFACE.equals(request.get("contractVersion")) || compactVersion(request));
+    }
+    private static boolean compactVersion(Map<String,Object> request) {
+        return request!=null && ContractVersions.COMPACT_INTERFACE.equals(request.get("contractVersion"));
     }
     private static String toolVersion(Map<String,Object> request) {
         return contextualVersion(request) ? (String)request.get("contractVersion") : ContractVersions.LEGACY_INTERFACE;
