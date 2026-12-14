@@ -78,7 +78,7 @@ cli ingest --javadoc "<install>/docs/reference/LuciadLightspeed" --samples "<ins
   files under `config/`, the sample configuration under `samples/resources/samples/`, SLD styles, files
   attached to the documentation articles, build scripts, `samples/index.xml` and the launch scripts in the
   install root (540 files for 2024.0.07); data sets are left out. Each file becomes one searchable example
-  record titled `Configuration <path>`, with its text verbatim and a `USES_TYPE` link to every `com.luciad`
+  record titled with its install path, with its text verbatim and a `USES_TYPE` link to every `com.luciad`
   class it names, so `get_relationships` on an add-on class (direction `IN`) finds the add-on files and
   configuration that load it. A build without `--config` keeps its build ID.
 - `--out`: a staging folder outside every input folder.
