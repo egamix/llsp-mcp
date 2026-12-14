@@ -1,5 +1,9 @@
 # Contract changes
 
+## 2026-12-14 — search: code names inside a query
+
+`search_knowledge` (all contract versions, every mode with a query) looks up the code names inside a query that is not itself a name: a package, a `#member`, or a capital after a lower-case letter or digit (`ALcyLspFormat`, `ILspView`, `ILcyActiveSettable.SMALL_ICON`; not `Lucy`). Each is resolved as `resolve_symbol` would, then without `#member` and trailing `.names`; the first exact form counts. Up to 8 lookups and 3 records; those records go first with `matchedBy: COORDINATE` and item `proof: EXACT`, as the record of a one-name query does. Ambiguous and unknown names have no effect, and the response `proof` is unchanged. Continuation tokens issued before this change are refused as stale. No schema change; no reingestion. [Check](../../_bmad-output/implementation-artifacts/verification/search-names-in-query-2026-12-14/report.md)
+
 ## 2026-12-14 — Compact responses, `read-tools/5` (Work Item 5.9)
 
 `read-tools/5` is `read-tools/4` with smaller responses. Requests, search, ranking, limits and errors are the same; the server builds the `read-tools/4` response, checks it against the full schema, and then leaves out repeated and default values (and, for search, lists linked records once):
