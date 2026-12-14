@@ -121,14 +121,8 @@ public final class CitedRetrieval {
                     Math.min(50,request.limits().candidates()),exactWork,Optional.of(source.sdkVersion()),Optional.of(source.buildId()),request.targetSdk()));
             budget.refund(exactWork-exact.workCharged());proof=exact.proof();
             if(proof!=ExactSymbolResult.Proof.EXACT)exactCandidates=exact.candidatesMatched();
-            if(proof==ExactSymbolResult.Proof.EXACT) {
-                var match=exact.matches().getFirst();budget.charge(1);
-                var record=content.knowledgeRecord(match.recordId()).orElseThrow(()->error(Failure.INVALID_CONTENT,"exact symbol has no saved content"));
-                if(!record.id().equals(match.recordId()) || !record.sdkVersion().equals(source.sdkVersion())
-                        || !record.symbol().equals(Optional.of(match.symbol())) || !sameLocation(record.locator(),match.locator()))
-                    throw error(Failure.INVALID_CONTENT,"exact identity/content association differs");
-                priority=Set.of(match.recordId());
-            }
+            if(proof==ExactSymbolResult.Proof.EXACT)priority=Set.of(checked(exact.matches().getFirst(),budget));
+            else if(request.text().strip().chars().anyMatch(Character::isWhitespace))priority=named(request,budget);
         }
         int windowLimit=request.limits().candidates()-exactCandidates;
         if(windowLimit<1)return new Page(source,request.targetSdk(),List.of(),proof,Outcome.INSUFFICIENT_EVIDENCE,0,CountRelation.UNKNOWN,
@@ -201,6 +195,72 @@ public final class CitedRetrieval {
         var outcome=!items.isEmpty()?Outcome.MATCHES:filtered>0 || !filters.equals(Map.of("approval","APPROVED"))?Outcome.FILTERED_CONTENT:
                 proof==ExactSymbolResult.Proof.INCOMPLETE_EVIDENCE || !stable?Outcome.INSUFFICIENT_EVIDENCE:Outcome.NO_MATCH;
         return new Page(source,request.targetSdk(),items,proof,outcome,lexical.matchedCount(),relation,budget.used,exactCandidates+(int)Math.min(windowLimit,Math.min(lexical.matchedCount(),offset+request.limits().pageSize())),truncated,reason,cursor);
+    }
+    /** The record of an exact match, after checking that its saved content belongs to the resolved symbol. */
+    private String checked(ExactSymbolResult.Match match,Budget budget) {
+        budget.charge(1);
+        var record=content.knowledgeRecord(match.recordId()).orElseThrow(()->error(Failure.INVALID_CONTENT,"exact symbol has no saved content"));
+        if(!record.id().equals(match.recordId()) || !record.sdkVersion().equals(symbols.binding().sdkVersion())
+                || !record.symbol().equals(Optional.of(match.symbol())) || !sameLocation(record.locator(),match.locator()))
+            throw error(Failure.INVALID_CONTENT,"exact identity/content association differs");
+        return match.recordId();
+    }
+    /** Names looked up in a query, and names whose record goes first. */
+    static final int NAMED_LOOKUPS=8, NAMED_MAX=3;
+    /** Work for one name lookup, at most. */
+    static final int NAMED_WORK=200;
+    /**
+     * A Java name in prose: optional package, a type with nested names, fields or methods after dots, and an optional
+     * {@code #member(args)}. {@link #names} keeps only names that look like code.
+     */
+    private static final java.util.regex.Pattern NAME=java.util.regex.Pattern.compile(
+            "(?<![\\w.#$])(?:[a-z][a-z0-9_]*\\.)*[A-Z][\\w$]*(?:\\.[A-Za-z_][\\w$]*)*(?:#[\\w<>$]+(?:\\([^()]*\\))?)?");
+    /**
+     * The code names in a query, in order, each with its shorter forms: the name, then without {@code #member}, then
+     * without trailing names after the type ({@code ILcyActiveSettable.SMALL_ICON}, then {@code ILcyActiveSettable}).
+     * A name looks like code when it has a package, a {@code #member}, or a capital after a lower-case letter or
+     * digit ({@code TLcdLockUtil}, {@code ILspView}); plain words such as {@code Lucy} or {@code Lightspeed} are not names.
+     */
+    static List<List<String>> names(String query) {
+        var out=new ArrayList<List<String>>();var seen=new HashSet<String>();var m=NAME.matcher(query);
+        while(m.find()) {
+            String name=m.group();
+            boolean code=name.contains("#") || Character.isLowerCase(name.charAt(0)) || name.matches(".*[a-z0-9][A-Z].*");
+            if(!code || !seen.add(name))continue;
+            var forms=new ArrayList<String>();forms.add(name);
+            String shorter=name.contains("#")?name.substring(0,name.indexOf('#')):name;
+            while(true) {
+                if(!shorter.equals(forms.getLast()))forms.add(shorter);
+                int dot=shorter.lastIndexOf('.');
+                if(dot<1)break;
+                String before=shorter.substring(0,dot);String owner=before.substring(before.lastIndexOf('.')+1);
+                if(owner.isEmpty() || !Character.isUpperCase(owner.charAt(0)))break;
+                shorter=before;
+            }
+            out.add(forms);
+        }
+        return out;
+    }
+    /**
+     * Records of the code names a query mentions, such as {@code ALcyLspFormat} in "a Lucy format with ALcyLspFormat":
+     * each name is looked up as {@code resolve_symbol} would, and the first of its forms that is exact counts. At most
+     * {@link #NAMED_LOOKUPS} lookups and {@link #NAMED_MAX} records; an ambiguous or unknown name counts for nothing.
+     */
+    private Set<String> named(Request request,Budget budget) {
+        var found=new LinkedHashSet<String>();int lookups=0;
+        names: for(var forms:names(request.text())) {
+            for(String form:forms) {
+                if(found.size()>=NAMED_MAX || lookups>=NAMED_LOOKUPS)break names;
+                int work=Math.min(NAMED_WORK,budget.remaining()/16);
+                if(work<1)break names;
+                lookups++;budget.charge(work);
+                var exact=new ExactSymbolResolver(timedSymbols(budget)).resolve(new ExactSymbolQuery(form,true,1,
+                        Math.min(50,request.limits().candidates()),work,Optional.of(symbols.binding().sdkVersion()),Optional.of(symbols.binding().buildId()),request.targetSdk()));
+                budget.refund(work-exact.workCharged());
+                if(exact.proof()==ExactSymbolResult.Proof.EXACT) { found.add(checked(exact.matches().getFirst(),budget));continue names; }
+            }
+        }
+        return Set.copyOf(found);
     }
     private record Candidate(LexicalIndex.Hit hit,Matched matched) { }
     /** Reciprocal rank fusion, one entry per record. A verified exact symbol stays first; ties order by record ID. */
@@ -383,7 +443,7 @@ public final class CitedRetrieval {
         void payload(Item item) { check();long n=itemBytes(item);if(bytes+n>limits.responseBytes())throw error(Failure.PAYLOAD_LIMIT,"retrieval payload limit");bytes+=n; }
     }
     private String digest(Request request) {
-        var values=new ArrayList<String>();values.add("search_knowledge/backend/1");values.add(binding.toString());
+        var values=new ArrayList<String>();values.add("search_knowledge/backend/2");values.add(binding.toString());
         values.add(ContractVersions.INTERFACE);values.add(ContractVersions.IDENTITY);values.add(Integer.toString(ContractVersions.SCHEMA));
         values.add(request.text());values.add(request.sourceSdk().orElse(""));values.add(request.buildId().orElse(""));values.add(request.targetSdk().orElse(""));values.add(request.limits().toString());
         if(request.mode()==Mode.HYBRID)vectors.ifPresent(v->{ values.add("hybrid/"+FUSION_WINDOW+"/"+FUSION_OFFSET);values.add(v.fingerprint().digest()); });

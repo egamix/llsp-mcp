@@ -121,6 +121,16 @@ class HybridRetrievalTest {
         }
     }
 
+    @Test void exactNameInASentenceStaysFirst() {
+        var texts = corpus();
+        texts.put("ExactName", "nothing relevant @3000");
+        open(texts);
+        var page = hybrid().search(request("labelling shapes, see ExactName", 10, "", Mode.HYBRID, Map.of()));
+        assertEquals("ExactName", names(page).getFirst());
+        assertTrue(page.items().getFirst().exactIdentity());
+        assertEquals("Both", names(page).get(1), "fused order follows");
+    }
+
     @Test void keywordModeIsUnchangedByVectors() {
         open(corpus());
         for (String text : List.of("labelling", "p.Both", "terrain", "absent"))

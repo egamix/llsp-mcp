@@ -71,6 +71,45 @@ class CitedRetrievalTest {
                 new DocumentationPayload.Block(DocumentationPayload.BlockKind.PARAGRAPH,"description",text,List.of())));
         store.putDocumented(tuple,record,payload(id,List.of(section)));
     }
+    /** Code names in a sentence: each exact one puts its record first; plain words, ambiguous and unknown names do not. */
+    @Test void namesInASentenceComeFirstWhenExact() {
+        Path path=database(3);Path lexical=temp.resolve("index");var names=new HashMap<String,String>();
+        try(var store=new SqliteCatalogStore(path)) {
+            for(var tuple:List.of(new CatalogRecord(SDK,"p.TLcdLockUtil","TYPE","p.TLcdLockUtil","TLcdLockUtil","p/TLcdLockUtil.html",""),
+                    new CatalogRecord(SDK,"p.ILspView","TYPE","p.ILspView","ILspView","p/ILspView.html",""),
+                    new CatalogRecord(SDK,"p.ILspView#SMALL_ICON","FIELD","p.ILspView","SMALL_ICON","p/ILspView.html",""))) {
+                putApi(store,tuple,"","Helpers and keys");names.put(IdentityFields.recordId(tuple),tuple.canonicalKey());
+            }
+            for(String owner:List.of("alpha.WidgetBox","beta.WidgetBox"))
+                putApi(store,new CatalogRecord(SDK,owner,"TYPE",owner,"WidgetBox",owner.replace('.','/')+".html",""),"","A box of elevation");
+        }
+        try(var source=new SqliteSymbolSource(path)) {
+            LuceneLexicalIndex.build(lexical,source);
+            try(var index=new LuceneLexicalIndex(lexical,LexicalIndex.Binding.of(source))) {
+                var service=new CitedRetrieval(source,source,index,KEY);
+                java.util.function.Function<String,List<String>> exactFirst=text->service.search(request(text,Map.of(),CitedRetrieval.Limits.DEFAULT,""))
+                        .items().stream().takeWhile(CitedRetrieval.Item::exactIdentity).map(i->names.get(i.record().id())).sorted().toList();
+                assertEquals(List.of("p.ILspView","p.TLcdLockUtil"),exactFirst.apply("Lucy elevation contours: TLcdLockUtil and ILspView, drawn in Lightspeed"));
+                var page=service.search(request("elevation with TLcdLockUtil",Map.of(),CitedRetrieval.Limits.DEFAULT,""));
+                assertEquals(ExactSymbolResult.Proof.UNKNOWN_IN_SCOPE,page.symbolProof(),"the query itself is not a name");
+                assertTrue(page.items().size()>1,"other hits follow");
+                assertEquals(List.of("p.TLcdLockUtil"),exactFirst.apply("elevation TLcdLockUtil#noSuchMethod() and WidgetBox"),"a member that does not exist falls back to its type; an ambiguous name counts for nothing");
+                assertEquals(List.of("p.ILspView#SMALL_ICON"),exactFirst.apply("elevation icon ILspView.SMALL_ICON"));
+                assertEquals(List.of(),exactFirst.apply("Lucy Lightspeed elevation contours"));
+                assertEquals(List.of(),exactFirst.apply("elevation TLcyNoSuchType"));
+            }
+        }
+    }
+    @Test void codeNamesInText() {
+        assertEquals(List.of(List.of("ALcyLspFormat"),List.of("ILcyModelContentType")),
+                CitedRetrieval.names("Lucy add a new model: Lucy format with ALcyLspFormat and layer factory, ILcyModelContentType, in Lightspeed"));
+        assertEquals(List.of(List.of("TLcyLOSAddOn#createCenterPointShapeProvider(int)","TLcyLOSAddOn"),
+                        List.of("ILcyActiveSettable.SMALL_ICON","ILcyActiveSettable"),List.of("TLcdIconFactory.create","TLcdIconFactory"),
+                        List.of("com.luciad.view.lightspeed.ILspView.ViewType","com.luciad.view.lightspeed.ILspView")),
+                CitedRetrieval.names("TLcyLOSAddOn#createCenterPointShapeProvider(int) then ILcyActiveSettable.SMALL_ICON, TLcdIconFactory.create(...) on com.luciad.view.lightspeed.ILspView.ViewType"));
+        assertEquals(List.of(),CitedRetrieval.names("Lucy Lightspeed JPanel FIRE_LATER Swing EDT"));
+        assertEquals(List.of(List.of("TLcdLockUtil")),CitedRetrieval.names("TLcdLockUtil, TLcdLockUtil again"),"each name once");
+    }
     @Test void anchorlessMemberRetainsStoredLocatorExplanationWithExactProof() {
         Path path=database(1);Path lexical=temp.resolve("index");
         try(var store=new SqliteCatalogStore(path)) {
