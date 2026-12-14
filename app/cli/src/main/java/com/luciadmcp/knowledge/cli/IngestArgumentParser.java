@@ -41,6 +41,7 @@ public final class IngestArgumentParser {
     static final String OPT_ANALYSIS_GROUPS = "--analysis-groups";
     static final String OPT_REUSE = "--reuse";
     static final String OPT_PICTURE_DESCRIPTIONS = "--picture-descriptions";
+    static final String OPT_CONFIG = "--config";
     /** Takes no value. */
     static final String OPT_VERIFY_HASHES = "--verify-hashes";
 
@@ -125,13 +126,14 @@ public final class IngestArgumentParser {
         return new IngestInvocation(
                 new IngestArguments(javadoc, samples, guides, model, out, trainings, sdkVersion, analysis,
                         Optional.ofNullable(values.get(OPT_REUSE)).map(Path::of), values.containsKey(OPT_VERIFY_HASHES),
-                        Optional.ofNullable(values.get(OPT_PICTURE_DESCRIPTIONS)).map(Path::of)), policy);
+                        Optional.ofNullable(values.get(OPT_PICTURE_DESCRIPTIONS)).map(Path::of),
+                        Optional.ofNullable(values.get(OPT_CONFIG)).map(Path::of)), policy);
     }
 
     private static boolean isKnownOption(String token) {
         return switch (token) {
             case OPT_JAVADOC, OPT_SAMPLES, OPT_GUIDES, OPT_MODEL, OPT_OUT, OPT_TRAININGS,
-                    OPT_FAILURE_POLICY, OPT_SDK_VERSION, OPT_ANALYSIS_CONTEXT, OPT_ANALYSIS_PACKAGE, OPT_ANALYSIS_APPROVAL, OPT_ANALYSIS_GROUPS, OPT_REUSE, OPT_PICTURE_DESCRIPTIONS, OPT_VERIFY_HASHES -> true;
+                    OPT_FAILURE_POLICY, OPT_SDK_VERSION, OPT_ANALYSIS_CONTEXT, OPT_ANALYSIS_PACKAGE, OPT_ANALYSIS_APPROVAL, OPT_ANALYSIS_GROUPS, OPT_REUSE, OPT_PICTURE_DESCRIPTIONS, OPT_VERIFY_HASHES, OPT_CONFIG -> true;
             default -> false;
         };
     }

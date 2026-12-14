@@ -150,8 +150,13 @@ public final class IngestPipelineRunner implements IngestPipeline {
                             ctx -> { try (var store = new SqliteCatalogStore(ctx.catalogDbPath())) { return store.allRecords(); } },
                             ctx -> SqliteRelationshipStore.batchedWriter(ctx.catalogDbPath()),
                             pictureDescriptions);
+                    var configFiles = args.config().map(root -> new ConfigFilesStage(root,
+                            ctx -> com.luciadmcp.knowledge.catalog.sqlite.SqliteDocumentationStore.batchedWriter(ctx.catalogDbPath()),
+                            ctx -> { try (var store = new SqliteCatalogStore(ctx.catalogDbPath())) { return store.allRecords(); } },
+                            ctx -> SqliteRelationshipStore.batchedWriter(ctx.catalogDbPath())));
                     yield (ctx, failures) -> {
                         examples.execute(ctx, failures);
+                        configFiles.ifPresent(config -> config.execute(ctx, failures));
                         var sampleDescriptions = guides.stage(ctx, failures);
                         if (ctx.analysis().isPresent()) try {
                             ExplanationCompiler.stage(ctx);

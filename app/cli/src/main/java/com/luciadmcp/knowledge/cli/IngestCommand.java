@@ -86,6 +86,7 @@ public final class IngestCommand {
 
         args.reuse().ifPresent(bundle -> requireExistingDirectory(IngestArgumentParser.OPT_REUSE, bundle));
         args.pictureDescriptions().ifPresent(folder -> requireExistingDirectory(IngestArgumentParser.OPT_PICTURE_DESCRIPTIONS, folder));
+        args.config().ifPresent(folder -> requireExistingDirectory(IngestArgumentParser.OPT_CONFIG, folder));
 
         requireOutputNotNestedInInputs(args);
         ensureOutputDirectory(args.out());
@@ -131,6 +132,7 @@ public final class IngestCommand {
         args.trainings().ifPresent(t -> requireNotAncestor(IngestArgumentParser.OPT_TRAININGS, t, out));
         args.reuse().ifPresent(bundle -> requireNotAncestor(IngestArgumentParser.OPT_REUSE, bundle, out));
         args.pictureDescriptions().ifPresent(folder -> requireNotAncestor(IngestArgumentParser.OPT_PICTURE_DESCRIPTIONS, folder, out));
+        args.config().ifPresent(folder -> requireNotAncestor(IngestArgumentParser.OPT_CONFIG, folder, out));
         args.analysis().ifPresent(analysis -> {
             requireExistingDirectory(IngestArgumentParser.OPT_ANALYSIS_CONTEXT, analysis.context());
             requireNotAncestor(IngestArgumentParser.OPT_ANALYSIS_CONTEXT, analysis.context(), out);

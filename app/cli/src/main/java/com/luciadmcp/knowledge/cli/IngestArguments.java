@@ -46,7 +46,8 @@ public record IngestArguments(
         Optional<AnalysisInputs> analysis,
         Optional<Path> reuse,
         boolean verifyHashes,
-        Optional<Path> pictureDescriptions) {
+        Optional<Path> pictureDescriptions,
+        Optional<Path> config) {
 
     /** @param groups the 3.12 groups the approved ideas were written from ({@code idea-groups/1}), or empty */
     public record AnalysisInputs(Path context, Path output, Path approval, Optional<Path> groups) {
@@ -74,6 +75,13 @@ public record IngestArguments(
         this(javadoc, samples, guides, model, out, trainings, sdkVersion, analysis, reuse, verifyHashes, Optional.empty());
     }
 
+    public IngestArguments(Path javadoc, Path samples, Path guides, Path model, Path out, Optional<Path> trainings,
+            Optional<String> sdkVersion, Optional<AnalysisInputs> analysis, Optional<Path> reuse, boolean verifyHashes,
+            Optional<Path> pictureDescriptions) {
+        this(javadoc, samples, guides, model, out, trainings, sdkVersion, analysis, reuse, verifyHashes, pictureDescriptions,
+                Optional.empty());
+    }
+
     public IngestArguments {
         if (javadoc == null || samples == null || guides == null || out == null) {
             throw new IllegalArgumentException("offline ingest paths must not be null");
@@ -83,5 +91,6 @@ public record IngestArguments(
         analysis = analysis == null ? Optional.empty() : analysis;
         reuse = reuse == null ? Optional.empty() : reuse;
         pictureDescriptions = pictureDescriptions == null ? Optional.empty() : pictureDescriptions;
+        config = config == null ? Optional.empty() : config;
     }
 }
