@@ -24,11 +24,11 @@ example `public ALcyGXYNewControllerModel(TLcyCreateGXYLayerAction …)` / `TLcy
 `ILcyMapComponent`, or `config/lucy/map/mapoverview_addon_layer_control.cfg`. The agent then opens the record to
 learn what it is for. Snippets are 26% of search bytes.
 
-**Part A, approach (owner, 2026-12-14, option C):** every search hit gets a `summary`: one sentence, taken from the
-record's own text by fixed rules, that says what the record is. Under `read-tools/5` the `snippet` becomes a short
-window around the matched words and is left out when the summary already shows it. This is what code search tools
-do (signature plus the doc's summary sentence) and what Javadoc itself does: its summary is the first sentence of a
-description, found with a sentence break iterator. Nothing is written by a model.
+**Part A, approach (owner, 2026-12-14):** every search hit gets a `summary`: one sentence, taken from the record's
+own text by fixed rules, that says what the record is. Under `read-tools/5` the summary replaces the `snippet`
+(owner, 2026-12-14: replace, not add). This is what code search tools do (signature plus the doc's summary
+sentence) and what Javadoc itself does: its summary is the first sentence of a description, found with a sentence
+break iterator. Nothing is written by a model.
 
 **Part B, problem: `get_record` and `check_symbols` carry text agents get nothing from.**
 - Measured on 10 explanation records fetched with `includeContent` under `read-tools/5` (314,602 bytes):
@@ -69,15 +69,12 @@ IDs, left-out defaults). Nothing is lost: each value left out can be rebuilt fro
 
 - First sentence: `java.text.BreakIterator.getSentenceInstance(Locale.ENGLISH)`, as Javadoc uses. Whitespace
   collapsed. At most 240 characters; a longer sentence is cut at a word boundary and ends with `…`.
-- `summary` is added to search hits under `read-tools/4` and `read-tools/5` (additive, optional field). `/4`
-  `snippet` is unchanged (512 characters).
-- `read-tools/5` `snippet`: at most 200 characters of the current excerpt, starting at a word boundary up to 60
-  characters before the first highlight (the excerpt start when there is none), cut at a word boundary, with `…`
-  where text was cut. Left out when, after whitespace is collapsed, it is contained in the summary or the summary
-  is contained in it.
+- Search hits carry `summary`. Under `/5` they have no `snippet`. The internal `/4` shape keeps `snippet` (search
+  and the projection check still use the stored excerpt) and adds `summary`.
+- A hit with no usable text for a summary keeps its `snippet` under `/5`, so every hit says something.
 - Ranking, hits, counts, continuation tokens, linked records and every other tool are unchanged by part A.
 
-**Always, part B (`/5` only):**
+**Always, part B (`/5`):**
 - **Short section IDs.** A section ID that is 64 lowercase hex characters is given as its first 16 characters,
   wherever a section ID appears (`sections[].id`, `sectionId` in citations and search hits). Named IDs (`api`,
   `guide`, `explanation`, `example`, `subclasses`, …) are unchanged. `get_record` `sectionIds` accepts the
@@ -107,10 +104,12 @@ IDs, left-out defaults). Nothing is lost: each value left out can be rebuilt fro
   the order of their first member.
 - The server keeps building the `/4` response, checking it against the full schema, and then compacting it, as
   today. The tool output schemas given to MCP clients allow the `/5` shapes (`toImplement` as an object).
+- `/4` is the internal checked shape and is used only by the project's own scripts (owner, 2026-12-14). It may
+  change where that is simpler; it need not stay identical to today.
 
 **Never:** Model-written text. Query- or topic-specific rules. A summary that is not a substring (after whitespace
 collapse and tag removal) of the record's stored text. Change stored records, the index, ingestion or the build.
-Change `/4` responses other than adding `summary` to search hits. Change search ranking or the projection check
+Change search ranking or the projection check
 (search reads stored text, not the compacted response). Drop words from an excerpt. Leave out a value that cannot be
 rebuilt from the same response. Change the live server before the owner accepts the check.
 
@@ -128,9 +127,8 @@ rebuilt from the same response. Change the live server before the owner accepts 
 | Config file | `mapoverview_addon_layer_control.cfg` | first sentence of its header comment; no comment: existing summary line |
 | Explanation | lsp_formats explanation | its first sentence |
 | Long sentence | over 240 characters | cut at a word, ends with `…` |
-| `/5` snippet inside summary | match is in the summary sentence | no `snippet` field |
-| `/5` vector-only hit | no highlights | first 200 characters of the excerpt |
-| Record with no usable text | empty blocks | no `summary` field |
+| Any hit, `/5` | summary found | `summary`, no `snippet` |
+| Record with no usable text | empty blocks | no `summary`; `snippet` kept |
 
 **Part B:**
 
@@ -152,7 +150,6 @@ rebuilt from the same response. Change the live server before the owner accepts 
 | List block | `ordered: true` / `false` | kept / left out |
 | `toImplement` | members of two types | object with two keys, members in order |
 | `toImplement` empty or null | concrete type | left out, as today |
-| `/4` request | any | identical to today, except `summary` on search hits |
 
 </frozen-after-approval>
 
@@ -162,8 +159,7 @@ rebuilt from the same response. Change the live server before the owner accepts 
   compute the summary from the first section there. `Item` record (:49) gains `summary` (`Optional<String>`).
 - New `app/retrieval/.../RecordSummary.java` -- the summary rules as one pure function
   (record, first section) → `Optional<String>`; the sentence and cut helpers.
-- `app/mcp/.../ReadTools.java` -- search item building (:155): add `summary`; for `/5` replace `snippet` with the
-  window from `i.highlights()`, or leave it out. `itemWithCitations` (:752) is shared with resolve/get; add the
+- `app/mcp/.../ReadTools.java` -- search item building (:155): add `summary`. `itemWithCitations` (:752) is shared with resolve/get; add the
   field for search only. `fetch` (:222) section filter: match a selected 16-character ID against the first 16
   characters of a 64-character section ID. `shortId` is already passed to `CompactResponse` for record IDs.
 - `app/mcp/.../CompactResponse.java` -- the `/5` pass: section-ID, excerpt, link, hash/default rules next to the
@@ -177,11 +173,11 @@ rebuilt from the same response. Change the live server before the owner accepts 
   `search_knowledge.example.json` -- `summary`; the MCP tool output schema for `check_symbols` -- `toImplement`
   object.
 - `app/retrieval/src/test/...`, `app/mcp/src/test/.../CompactResponseTest.java` -- one test per matrix row.
-- `app/cli/src/test/.../MvpConnectionTest.java` -- `sameValues`: a `/5` snippet may be a window of the `/4` one or
-  absent when the summary covers it; every part B value may be the compacted form of the `/4` one, and each
+- `app/cli/src/test/.../MvpConnectionTest.java` -- `sameValues`: a `/5` hit may leave out `snippet` when it has a
+  `summary`; every part B value may be the compacted form of the `/4` one, and each
   left-out value must be rebuildable from the `/5` response.
 - `docs/contracts/CHANGELOG.md` (new entry; read-tools/5 section), `plugins/luciad/skills/luciad-sdk/references/tools.md`
-  (search `summary` and `/5` snippet, get_record `sectionIds`, check_symbols `toImplement` shape).
+  (search `summary` instead of `snippet`, get_record `sectionIds`, check_symbols `toImplement` shape).
 - `tools/response-size/measure.py`, `tools/compare-search/compare_search.py` -- the checks.
 
 ## Tasks & Acceptance
@@ -189,7 +185,8 @@ rebuilt from the same response. Change the live server before the owner accepts 
 **Execution:**
 - [ ] `RecordSummary.java` with unit tests for every part A matrix row -- the rules
 - [ ] `CitedRetrieval` `Item.summary` from the first section in `verify` -- no extra reads
-- [ ] `ReadTools`: `summary` on search hits; `/5` snippet window and omission; short `sectionIds` in `fetch`
+- [ ] `ReadTools`: `summary` on search hits; short `sectionIds` in `fetch`; `CompactResponse` leaves out `snippet`
+  when `summary` is present
 - [ ] `CompactResponse`: section-ID, excerpt, link, hash/default and `toImplement` rules, with unit tests for every
   part B matrix row
 - [ ] Schemas, examples, client output schema for `toImplement`, CHANGELOG, `tools.md`; `MvpConnectionTest`
@@ -203,7 +200,7 @@ rebuilt from the same response. Change the live server before the owner accepts 
   server, then every hit list is identical to the live server's (same records, same order).
 - Given every hit of the 20 tasks and the 42 queries, then each `summary` is a substring of the record's stored text
   after whitespace collapse and tag removal, and is at most 241 characters.
-- Given the 20 tasks, when `measure.py` runs with `read-tools/5`, then the average search response is no larger than
+- Given the 20 tasks, when `measure.py` runs with `read-tools/5`, then the average search response is smaller than
   today's 8,321 bytes, and the note gives the new figure.
 - Given 60 hits drawn at random (fixed seed) from the 20 tasks and 42 queries, then the note lists record type, old
   snippet and new summary side by side, with a count of summaries that do not say what the record is. The owner
@@ -218,14 +215,14 @@ rebuilt from the same response. Change the live server before the owner accepts 
   every word of the `/4` excerpt's visible text, in order.
 - Given a short section ID returned under `/5`, when passed back in `sectionIds`, then `get_record` returns that
   section.
-- Given `/4`, then responses on the 20 tasks' searches and fetches are identical to today's except for `summary` on
-  search hits.
 - Full test suite passes.
 
 ## Design Notes
 
-Why a separate `summary` field and not a longer snippet: the two answer different questions (what is this record;
-why did it match), and agents can read the first alone. Why first section only: `verify` already reads it, so the
+Why the summary replaces the snippet: the snippet only shows where query words occur, the matched words are not
+marked in the response, and most order comes from vectors and the reranker (rerun (c): 150 of 184 hits matched by
+words and vector, 21 exact names, 12 vector only), so it rarely says why a hit ranks where it does. An agent that
+needs the matching passage reads it with `get_record` and the hit's section ID. Why first section only: `verify` already reads it, so the
 cost is CPU, not I/O. Why `BreakIterator`: Javadoc uses it for its own summary sentence, so API summaries match what
 developers see in the generated docs.
 
@@ -248,6 +245,6 @@ option for `check_symbols`. The wrong `TLcyXMLAddOnLoader` usage rule is a separ
 
 **Commands:**
 - `app/gradlew -p app test` (with `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=D:/tmp/jdk`) -- expected: all tests pass
-- `python tools/response-size/measure.py --url http://127.0.0.1:8767/mcp --contract read-tools/5 --out …` -- expected: average search size reported, not above 8,321 bytes
+- `python tools/response-size/measure.py --url http://127.0.0.1:8767/mcp --contract read-tools/5 --out …` -- expected: average search size reported, below 8,321 bytes
 - old/new hit comparison as in `verification/search-names-in-query-2026-12-14` -- expected: identical hit lists
 - replay and size script against port 8767 -- expected: part B acceptance numbers
