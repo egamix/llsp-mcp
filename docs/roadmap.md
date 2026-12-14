@@ -350,8 +350,8 @@ practices) is open. [Fixes plan](../_bmad-output/planning-artifacts/mvp-check-20
   locking rule. Causes: no way to list a type's members or get near names (5.10), rule text not returned
   with checked names (5.10), and a skill that checks a list made before writing and never asks for the
   rules of an area (7.3). Both were built on 2026-12-12 and stay in review. A plan review on 2026-12-14
-  found work to finish first: redeploy the live container (it predates the merge), widen the rule filter,
-  take rules from supertypes, narrow the null filter, see the hook fire. The re-run then uses three named
+  found work to finish first: redeploy the live container, widen the rule filter, take rules from
+  supertypes, narrow the null filter, see the hook fire. All but the hook were done on 2026-12-14. The re-run then uses three named
   tasks with defined counts and pass rules. Search tuning was ruled out because it would only fit this
   case. [Fixes plan](../_bmad-output/planning-artifacts/mvp-check-2026-12-11-fixes.md) · [Verification](../_bmad-output/implementation-artifacts/verification/5-10-7-3.md)
 
