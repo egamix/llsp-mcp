@@ -4,7 +4,8 @@ All six tools are read-only. Requests below use `"contractVersion": "read-tools/
 answers as `read-tools/4`, without null, empty and repeated fields. Record IDs are 16 characters
 when that is unique in the build (send them back as they are; full IDs are accepted too), a
 citation omits the record ID, SDK version and build ID it shares with its hit and the response,
-`applicability` and `governance` appear only when they are not the default, and `symbol` is a
+`applicability`, `governance` and `knowledgeKind` appear only when they are not the default (a
+record's own `proof` too, when it would be `NOT_APPLICABLE`; the response `proof` always stays), and `symbol` is a
 readable name that `resolve_symbol` and `check_symbols` accept. If the server advertises only
 `read-tools/4`, use it: every field is present. If it advertises only `read-tools/3`, use that version; search is then keyword-only and `HYBRID`
 is rejected. If it advertises only `read-tools/2`, use its version for SDK, sample and guide lookups.
@@ -53,7 +54,8 @@ Markdown lines locate the frozen conversion artifact. Speaker notes are informal
 labelled `notes`, searchable with lower weight than equivalent slide text. The section title
 is `Article > Heading`. Source extraction does not establish approval of contextual explanations.
 
-An `EXPLANATION` is reviewed derived knowledge with `knowledgeKind: "DERIVED_EXPLANATION"`.
+An `EXPLANATION` is reviewed derived knowledge with `knowledgeKind: "DERIVED_EXPLANATION"` (implied by the
+record type under `/5`).
 Its governance (full under `read-tools/4`; under `/5` only when not `APPROVED`) names the approving
 owner and binds the frozen package, context and evidence.
 The explanation section contains prose and API mention notes. Links in those blocks point

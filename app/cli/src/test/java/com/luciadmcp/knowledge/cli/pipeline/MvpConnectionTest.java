@@ -371,6 +371,9 @@ class MvpConnectionTest {
                     || k.equals("applicability") || k.equals("governance") && "APPROVED".equals(((Map<?,?>)v).get("approval"))
                     || k.equals("key") && v.equals(a.get("recordId")) || k.equals("originalToken") && v.equals(a.get("targetId"))
                     || k.equals("locator") && path.contains("sections")
+                    || k.equals("trace") && !path.contains(".")
+                    || k.equals("knowledgeKind") && v.equals(Map.of("RECIPE","RECIPE","PRACTICE","EXPERT_APPROVED_PRACTICE","EXPLANATION","DERIVED_EXPLANATION").getOrDefault(a.get("recordType"),"AUTHORITATIVE_FACT"))
+                    || k.equals("proof") && "NOT_APPLICABLE".equals(v) && a.containsKey("recordType") && a.containsKey("citations")
                     || path.contains(".linked[") && Set.of("recordType","sourceKind","title","citation").contains(k)
                     || path.endsWith(".sourceEvidence") && (k.equals("sourceId") || k.equals("sourceHash") || k.equals("notes") && "not-applicable".equals(v))
                     || k.equals("sourceEvidence") && v instanceof Map<?,?> ev && ev.keySet().stream().allMatch(x->x.equals("sourceId") || x.equals("sourceHash") || x.equals("notes") && "not-applicable".equals(ev.get(x)));

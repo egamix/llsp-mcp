@@ -354,8 +354,10 @@ practices) is open. [Fixes plan](../_bmad-output/planning-artifacts/mvp-check-20
 
 - **Response size (5.9, built and live 2026-12-14; owner review pending).** `read-tools/5` answers as `/4`
   without null, empty and repeated fields, with 16-character record IDs where unique and readable symbol
-  names; search lists linked records once, without citations. Search responses 50% smaller (18.3 to 9.2 KB on
-  the 20 search tasks, same hits); get_record 40-43%, graph 37%, check_symbols 15%. The plugin (0.2.4) uses `/5`. Not yet measured: whether agents compact less.
+  names; search lists linked records once, without citations; implied defaults and `trace` left out. Search
+  responses 55% smaller (18.3 to 8.3 KB on the 20 search tasks, same hits). The plugin (0.2.5) uses `/5`. Observer
+  sites re-run: 2 context compactions instead of 3, 909 s instead of 1052 s
+  ([report](../_bmad-output/implementation-artifacts/verification/rerun-2026-12-14b/report.md)). Not yet measured: whether agents compact less.
   [Check](../_bmad-output/implementation-artifacts/verification/5-9-compact-responses.md)
 
 - **MVP check 2026-12-11 (Lucy add-on, compile only).** The agent built all five parts and compiled
