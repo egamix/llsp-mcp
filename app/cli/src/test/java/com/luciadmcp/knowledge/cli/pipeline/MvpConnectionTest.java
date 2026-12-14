@@ -322,10 +322,11 @@ class MvpConnectionTest {
                 String tool=(String)call.get(0);
                 var full=new java.util.LinkedHashMap<String,Object>((Map<String,Object>)call.get(1));full.put("contractVersion","read-tools/4");
                 var compact=new java.util.LinkedHashMap<String,Object>((Map<String,Object>)call.get(1));compact.put("contractVersion","read-tools/5");
-                var a=tools.call(tool,full);var b=tools.call(tool,compact);
+                var a=tools.call(tool,full);Map<String,Object> b=tools.call(tool,compact);
                 assertNull(a.get("error"),a.toString());assertFalse(b.containsKey("error"),b.toString());
                 assertEquals("read-tools/5",b.get("contractVersion"));
                 Wire.validateAdvertised(tool+".response",b);Wire.validateAdvertised(tool+".response",a);
+                if(tool.equals("search_knowledge"))b=withLinkedDetails(b);
                 sameValues(a,b,tool,null);
                 assertTrue(Wire.bytes(b).length<Wire.bytes(a).length,tool+": "+Wire.bytes(b).length+" not below "+Wire.bytes(a).length);
             }
@@ -345,6 +346,19 @@ class MvpConnectionTest {
             assertEquals(tools.call("get_relationships",map("contractVersion","read-tools/4","seed",store,"direction","OUT")).get("counts"),graphOut.get("counts"));
         }
     }
+    /** Puts each linked record's details from data.linkedRecords back into its links, as read-tools/4 writes them. */
+    private static Map<String,Object> withLinkedDetails(Map<String,Object> compact) {
+        var copy=(Map<String,Object>)Wire.JSON.convertValue(compact,Map.class);var data=(Map<String,Object>)copy.get("data");
+        var table=(Map<String,Map<String,Object>>)data.remove("linkedRecords");
+        int links=0;
+        for(var hit:(List<Map<String,Object>>)data.get("hits"))for(var link:(List<Map<String,Object>>)hit.getOrDefault("linked",List.of())) {
+            links++;assertEquals(Set.of("recordId","relation","direction"),link.keySet(),link.toString());
+            if(table!=null && table.containsKey(link.get("recordId")))link.putAll(table.get(link.get("recordId")));
+            else assertTrue(((List<Map<String,Object>>)data.get("hits")).stream().anyMatch(h->h.get("recordId").equals(link.get("recordId"))),"no details for "+link);
+        }
+        assertEquals(table==null?0:table.size(),table==null?0:table.keySet().stream().distinct().count());
+        return copy;
+    }
     /** Values present in the compact response equal the full ones; absent ones are the documented omissions. */
     private static void sameValues(Object full,Object compact,String path,String field) {
         if(full instanceof Map<?,?> a) {
@@ -357,6 +371,7 @@ class MvpConnectionTest {
                     || k.equals("applicability") || k.equals("governance") && "APPROVED".equals(((Map<?,?>)v).get("approval"))
                     || k.equals("key") && v.equals(a.get("recordId")) || k.equals("originalToken") && v.equals(a.get("targetId"))
                     || k.equals("locator") && path.contains("sections")
+                    || path.contains(".linked[") && Set.of("recordType","sourceKind","title","citation").contains(k)
                     || path.endsWith(".sourceEvidence") && (k.equals("sourceId") || k.equals("sourceHash") || k.equals("notes") && "not-applicable".equals(v))
                     || k.equals("sourceEvidence") && v instanceof Map<?,?> ev && ev.keySet().stream().allMatch(x->x.equals("sourceId") || x.equals("sourceHash") || x.equals("notes") && "not-applicable".equals(ev.get(x)));
                 assertTrue(omitted,path+"."+k+" left out: "+v);
