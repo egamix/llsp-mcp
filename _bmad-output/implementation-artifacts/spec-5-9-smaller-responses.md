@@ -1,5 +1,5 @@
 ---
-title: 'read-tools/5: search hit summaries and smaller get_record and check_symbols responses'
+title: 'read-tools/5: search hit summaries, smaller get_record and check_symbols responses, parent text for thin subclass docs'
 type: 'feature'
 created: '2026-12-14'
 status: draft
@@ -13,8 +13,9 @@ context: ['{project-root}/_bmad-output/implementation-artifacts/verification/5-9
 
 ## Intent
 
-Two parts, built together because both change the `read-tools/5` response pass (`CompactResponse`, `ReadTools`) and
-the same `/4`-vs-`/5` check (`MvpConnectionTest`).
+Three parts. A and B are built together because both change the `read-tools/5` response pass (`CompactResponse`,
+`ReadTools`) and the same `/4`-vs-`/5` check (`MvpConnectionTest`). C changes search text and ranking; it is built
+after A and B are checked, so their identical-hit-list check stays clean (owner, 2026-12-14: one spec).
 
 **Part A, problem: search hits do not say what a record is.** A hit's `snippet` is a raw window of up to 512
 characters, taken from the block that holds most query words and starting 80 characters before the first match
@@ -47,6 +48,21 @@ break iterator. Nothing is written by a model.
   - `check_symbols` `toImplement` repeats the declaring class on each member: 8.9% of `check_symbols` bytes.
   - 6 of 22 `get_record` results (50-99 KB) were spilled to files by the client, and the agent spent 7 shell calls
     reading them.
+
+**Part C, problem: a subclass whose docs only name its parent cannot be found by task words.** Found in the
+Haiku small-task test ([report](verification/haiku-small-2026-12-14/report.md)): across 5 plain phrasings of "let the
+user click on the map to create an object", Lucy's `ALcyLspCreateControllerModel` and
+`TLcyLspCreateControllerActiveSettable` are not in the top 100 hybrid hits. Their docs describe them only relative to
+their parent: "Extension of ALspCreateControllerModel which has a currentLayer property." The task words are on the
+parent ("Controller model used by the TLspCreateController for the retrieval of the layer on which an object should
+be created …"). This is general: in random samples, 15 of 60 subclasses outside Lucy and 3 of 15 Lucy subclasses of
+Lightspeed classes open with a sentence defined by the parent ("An implementation of ILcd2DEditableCircle that …",
+"An ALspViewXYZWorldTransformation which …").
+
+**Part C, approach (owner, 2026-12-14):** when a type's first sentence names its direct supertype, add that
+supertype's first sentence to the type's search text (keyword and vector). Only matching changes; responses, snippets
+and summaries still come from the record's own text. Prior art: Javadoc `{@inheritDoc}`, and document expansion in
+retrieval. The rule uses only Java structure (supertype edges and the doc's first sentence), no names or packages.
 
 **Part B, approach:** more `read-tools/5` compaction rules, in the same style as the existing ones (short record
 IDs, left-out defaults). Nothing is lost: each value left out can be rebuilt from the rest of the response.
@@ -107,9 +123,23 @@ IDs, left-out defaults). Nothing is lost: each value left out can be rebuilt fro
 - `/4` is the internal checked shape and is used only by the project's own scripts (owner, 2026-12-14). It may
   change where that is simpler; it need not stay identical to today.
 
+**Always, part C (search text):**
+- Applies to API `TYPE` records only. Supertypes: the `EXTENDS_CLASS`, `EXTENDS_INTERFACE` and `IMPLEMENTS` edges
+  from the type, SDK family, resolved.
+- The type's first sentence (same `BreakIterator` rule as part A) must contain a supertype's simple name. If several
+  supertypes are named, use each, in edge order. A supertype whose own first sentence is also defined by its parent is
+  used as is: one level only, no chains.
+- Added text: the supertype's first sentence, at most 240 characters by the part A cut rule.
+- Keyword index: added as unstored prose text of the type's document (`LuceneLexicalIndex.project`). It never becomes
+  a stored segment, so it can never be a snippet, an excerpt or a highlight.
+- Vector index: appended to the passage that holds the type's description (`EmbeddingText.prepare`), after the
+  type's own text. The embedding recipe string changes so the vectors of changed passages are recomputed; unchanged
+  passages keep their saved vectors. Before any embed run, compare with the last manifest as usual.
+- Ingest report: the number of types that got parent text.
+
 **Never:** Model-written text. Query- or topic-specific rules. A summary that is not a substring (after whitespace
-collapse and tag removal) of the record's stored text. Change stored records, the index, ingestion or the build.
-Change search ranking or the projection check
+collapse and tag removal) of the record's stored text. In parts A and B: change stored records, the index, ingestion or the build, or
+change search ranking or the projection check
 (search reads stored text, not the compacted response). Drop words from an excerpt. Leave out a value that cannot be
 rebuilt from the same response. Change the live server before the owner accepts the check.
 
@@ -179,10 +209,16 @@ rebuilt from the same response. Change the live server before the owner accepts 
 - `docs/contracts/CHANGELOG.md` (new entry; read-tools/5 section), `plugins/luciad/skills/luciad-sdk/references/tools.md`
   (search `summary` instead of `snippet`, get_record `sectionIds`, check_symbols `toImplement` shape).
 - `tools/response-size/measure.py`, `tools/compare-search/compare_search.py` -- the checks.
+- Part C: `app/search-lucene/.../LuceneLexicalIndex.java` -- `project` (:100) adds the parent text as unstored
+  `prose`; `app/embeddings-onnx/.../EmbeddingText.java` -- `prepare` (:39) appends it to the description passage,
+  `RECIPE` (:22) changes. The shared function needs the type's supertype edges and their first sentences at build
+  time; `DocumentationSource` gives sections, edges come from the relationship store.
 
 ## Tasks & Acceptance
 
 **Execution:**
+
+Parts A and B first, then part C:
 - [ ] `RecordSummary.java` with unit tests for every part A matrix row -- the rules
 - [ ] `CitedRetrieval` `Item.summary` from the first section in `verify` -- no extra reads
 - [ ] `ReadTools`: `summary` on search hits; short `sectionIds` in `fetch`; `CompactResponse` leaves out `snippet`
@@ -193,6 +229,11 @@ rebuilt from the same response. Change the live server before the owner accepts 
   `/4`-vs-`/5` rules -- the contract
 - [ ] Check server on port 8767 against the live index copy: search checks; replay the `get_record` and
   `check_symbols` requests of re-run (c) under `/4` and `/5`; write `verification/5-9-smaller-responses.md`
+- [ ] Part C: one shared function (type record, its supertype edges, first sentences) → added text, with unit
+  tests (one supertype named, two named, none named, supertype unresolved, supertype also thin, cut at 240); used by
+  `LuceneLexicalIndex.project` and `EmbeddingText.prepare`; recipe and ingest report updated
+- [ ] Part C check: rebuild the index copy for port 8767 (keyword index and changed vectors only); run the queries
+  below; write the results into the same note
 - [ ] `docs/roadmap.md`, `5-9-compact-responses.md` note, `sprint-status.yaml` -- record
 
 **Acceptance Criteria:**
@@ -215,6 +256,14 @@ rebuilt from the same response. Change the live server before the owner accepts 
   every word of the `/4` excerpt's visible text, in order.
 - Given a short section ID returned under `/5`, when passed back in `sectionIds`, then `get_record` returns that
   section.
+- Given the A+B build, before part C, the identical-hit-list check above passes.
+- Part C: given the 5 create phrasings of the Haiku report, then `ALcyLspCreateControllerModel` or
+  `TLcyLspCreateControllerActiveSettable` reaches the top 10 on at least 3 of them (today: none in the top 100).
+- Part C: given 10 types drawn at random (fixed seed) from those that got parent text, each with one plain query
+  written from its parent's first sentence before the build, then the note lists each type's rank before and after;
+  the type improves on at least 6 of 10.
+- Part C: given the 20 search tasks and the 42 agent queries with names, then the note lists every hit list that
+  changed; no record that was in a task's top 5 leaves its top 10. The 130 exact names keep the same first hit.
 - Full test suite passes.
 
 ## Design Notes
@@ -234,6 +283,12 @@ provenance, not lookup keys, so a prefix is enough to compare two answers.
 
 Why in the response and not at ingest: the stored excerpt and links are the cited evidence and are used by search
 and the projection check; `/4` keeps them as stored.
+
+Why part C adds text instead of linking records: search hits already list linked records, including subclasses,
+but only once the parent is a hit, and only from the parent; a query that names the task reaches neither record when
+the subclass carries no task words. Why one level and the first sentence only: it closes the "Extension of X" gap
+without letting long parent docs outweigh the subclass's own text. Why not in the response: the text is not the
+subclass's own evidence, and citations must point at the record that says it.
 
 Open question for review: whether a sample's summary should prefer its linked official sample description
 (`DESCRIBES_SAMPLE`) over its Javadoc comment; that needs a graph read per hit and is left out.
