@@ -34,8 +34,11 @@ Stated by the owner on 2026-12-03.
   Java entry points and approved explanations that cite them.
 - **Approved AI-written explanations** go in with their frozen sources and approval record.
   Coding agents can search them and follow citations and two-way links to the exact APIs.
-- **Sample configuration files** (`.cfg`, `.xml`, `.properties`) are retained during preparation as
-  sample-analysis context only.
+- **SDK configuration files** (owner, 2026-12-14) go in with `--config` as example records, one per file,
+  linked to the classes they name: Lucy add-on lists and `.cfg` files (`config/`), sample configuration,
+  properties, schemas, SLD styles, build and launch scripts (540 files for 2024.0.07). The Observer sites
+  re-run showed the gap: without `addons_data.xml` and `TLcyLOSAddOn.cfg` the agent could not confirm which
+  add-ons load or replace one. Sample preparation also still reads the sample configuration to group samples.
 
 ### Convert first
 
