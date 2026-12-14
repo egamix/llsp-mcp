@@ -75,6 +75,17 @@ two points.
 | 8 | 12 `resolve_symbol` calls, 54 MCP calls for 2 points | Haiku guessed packages (`com.luciad.util.TLcdLockUtil`, `ILcyUserInterfaceManager`, `layer.TLspShapeLayerBuilder`) and resolved them one by one; `check_symbols` caught every wrong guess. | agent | none needed; the checks worked |
 | 9 | Unrelated usage rule on `ILspView#getXYZWorldReference()` | Known bug, same as the `TLcyXMLAddOnLoader` rule. | server | separate fix |
 
+**Row 1, diagnosed further (owner asked whether the vocabulary gap was not already addressed).** It mostly is:
+vector search, the explanations and the reranker bring Lightspeed's creation guide (`customcreate_edit.html`,
+`TLspCreateController`) into the top 3 for 5 of 6 plain phrasings tried ("let the user draw a new point on the
+map", "user clicks on the map and a new object is created there", …). Haiku's own wording put
+`ELspCreationMode#CLICK` first, which is in the same creation area. The gap is the second step: from Lightspeed's
+create controller to Lucy's (`ALcyLspCreateControllerModel`, `TLcyLspCreateControllerActiveSettable`). The graph has
+the edge one way only: `ALcyLspCreateControllerModel` → `EXTENDS_CLASS` → `ALspCreateControllerModel`, but asking
+`ALspCreateControllerModel` for incoming edges returns 3 samples and 2 guide links, not its SDK subclass, and its
+outgoing `DIRECT_SUBCLASS` edge has no target. General fixes: serve SDK subclass edges both ways, and add to the skill:
+in Lucy, after finding a Lightspeed class, ask `get_relationships` for its Lucy subclasses.
+
 Not a cause: the reranker stopped early on its first four parallel searches, but re-running them one by one with
 reranking gives the same top 10.
 
