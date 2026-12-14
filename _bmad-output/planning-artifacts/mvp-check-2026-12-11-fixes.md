@@ -62,6 +62,8 @@ stated in the Javadoc, so 3.6 needs a case of its own before it is built. See 3.
 ## Before the re-run
 
 Found by the plan review on 2026-12-14. Items 1–5 must be done first; they belong to 5.10 and 7.3.
+Items 2–4 were done on 2026-12-14 ([check](../implementation-artifacts/verification/5-10-7-3.md#review-fixes-2026-12-14));
+items 1 and 5 are open.
 
 1. **Deploy the new code.** The live container `luciad-mcp` was created on 2026-12-11, before 5.10 and 7.3
    were merged. Rebuild the image from master and redeploy. Before the first run, check that the server
@@ -72,15 +74,18 @@ Found by the plan review on 2026-12-14. Items 1–5 must be done first; they bel
    written without a space, and `unplugFrom` above. Add "do not / don't" and the `writeLock`/`readLock`
    spellings. Measure the noise again on a sample of 200 sentences after the filters, with the classification
    rule written down. The cap of 8 per name equals this task's maximum; derive it from the whole SDK
-   (per record: median 1, 90th percentile 2, max 14) or state that it is a guess.
+   (per record: median 1, 90th percentile 2, max 14) or state that it is a guess. *Done: "do not" counts only as
+   a command; noise is now a third (was 42%); the cap cuts 2.6% of names and stays at 8.*
 3. **Rules from supertypes (5.10).** Rules come only from the member and its declaring type.
    `TLcdVectorModel#addElement` is declared in `TLcdVectorModel`, so the `ILcdModel` lock rule is not returned
    with it. Also take the class-description rules of the declaring type's interfaces and superclasses,
    without duplicates and within the cap, and say in the response when the cap cut rules
    (`usageRulesTruncated`). Add a test: a concrete-class member whose locking rule is on the interface.
+   *Done, up to 10 supertypes; rules for callers now come before rules for implementers, so an implementer
+   sentence no longer pushes the `ILcdModel` lock rule out of the cap.*
 4. **Null filter (5.10).** The built filter drops every sentence that contains "null", which also drops
    caller rules such as "must never return null". Treat a sentence as a parameter-value note only when "null"
-   appears with a parameter name or a value word, as the range filter already does.
+   appears with a parameter name or a value word, as the range filter already does. *Done.*
 5. **Hook seen live (7.3).** The `.java` edit hook was only run by hand. Confirm once that it fires in a live
    Claude Code session. Codex support is untested; the README says so until it is checked.
 

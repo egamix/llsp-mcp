@@ -171,7 +171,7 @@ for non-guides. Available source kinds depend on the active build.
 {"contractVersion":"read-tools/4","symbols":["TLcdLonLatPoint","ILcdShape#contains2D(double,double)","TLspShapeLayerBuilder#newBuilder()"]}
 ```
 - Up to 50 names per call, in the same formats as `resolve_symbol`.
-- `data.verdicts[]`: `{input, proof, selectedRecordId, candidateRecordIds, reason, qualifiedName, inheritedFrom, modifiers, toImplement, usageRules}`.
+- `data.verdicts[]`: `{input, proof, selectedRecordId, candidateRecordIds, reason, qualifiedName, inheritedFrom, modifiers, toImplement, usageRules, usageRulesTruncated}`.
 - `qualifiedName` (read-tools/4, `EXACT` only): the full name with its package, e.g.
   `com.luciad.gui.swing.TLcdSWAction` for `TLcdSWAction`. Use it for the `import` line.
 - A member the type inherits (`TLspCreateController#appendController(ILspController)`) is `EXACT`;
@@ -201,12 +201,13 @@ for non-guides. Available source kinds depend on the active build.
   parts first; unrelated names are left out, so there may be none) are suggestions, not matches; their records are in `candidateRecordIds`. Check the
   one you choose.
 - `usageRules` (read-tools/4, `EXACT` names with a record): rule sentences from the name's own
-  Javadoc, then from its declaring type's class description, e.g. "When you do changes to the
-  model or one of its elements, you must take a write lock". Each `{text, recordId,
-  forImplementers}`, at most 8 per name; a sentence already returned for an earlier name in the
-  same call is not repeated. `forImplementers: true` applies when you implement or override the
-  API. Notes on parameter values (null, ranges) are left out. Null when the request budget ran
-  out; the reason says so.
+  Javadoc, then from the class descriptions of the type you named, the declaring type and its
+  nearest supertypes, e.g. "When you do changes to the model or one of its elements, you must take
+  a write lock". Each `{text, recordId, forImplementers}`, at most 8 per name, rules for callers
+  first; `usageRulesTruncated: true` means more were left out (fetch the type's record for the
+  rest). A sentence already returned for an earlier name in the same call is not repeated.
+  `forImplementers: true` applies when you implement or override the API. Notes on parameter
+  values (null, ranges) are left out. Null when the request budget ran out; the reason says so.
 - Envelope `proof`: `EXACT` only if every name is exact. Otherwise it is the worst verdict.
 
 ## index_status

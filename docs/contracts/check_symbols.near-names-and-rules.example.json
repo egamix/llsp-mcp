@@ -30,7 +30,8 @@
           "inheritedFrom": null,
           "modifiers": null,
           "toImplement": null,
-          "usageRules": null
+          "usageRules": null,
+          "usageRulesTruncated": null
         },
         {
           "input": "ILcdModel#addElement(Object,int)",
@@ -71,7 +72,8 @@
               "recordId": "7413ea195489fe1ca24d7e49238583f57b826e081f754081d64598ba62fd9a12",
               "forImplementers": false
             }
-          ]
+          ],
+          "usageRulesTruncated": false
         }
       ]
     },

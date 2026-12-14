@@ -48,6 +48,18 @@ class MvpConnectionTest {
         +"<div class=\"member-signature\">void addItem(Object aItem, int aMode)</div><div class=\"block\"><p>Adds an item. This method must only be called from the event dispatch thread. "
         +"aItem must not be null. aMode must be between 0 and 2.</p></div>"
         +"<dl class=\"notes\"><dt>Implementation Requirements:</dt><dd>The default must copy the item.</dd><dt>Parameters:</dt><dd><code>aItem</code> - the item; it must be bounded</dd></dl></section></section></body></html>";
+    /** A concrete class implementing Store: its own rules, then Store's class rules, reach its members (plan review 2026-12-14). */
+    static final String ARRAY_STORE="<html><body class=\"class-declaration-page\"><h1 class=\"title\">Class ArrayStore</h1><section class=\"class-description\" id=\"type-doc\">"
+        +"<div class=\"type-signature\">public class ArrayStore implements <a href=\"Store.html\">Store</a></div><div class=\"block\"><p>An array store. "
+        +"For read-write access, external locking must be used.</p></div></section>"
+        +"<section class=\"method-details\"><section class=\"detail\" id=\"put(java.lang.Object)\"><h3>put</h3>"
+        +"<div class=\"member-signature\">public void put(Object aItem)</div><div class=\"block\"><p>Puts an item. Do not call this while iterating.</p></div></section>"
+        +"<section class=\"detail\" id=\"addItem(java.lang.Object,int)\"><h3>addItem</h3>"
+        +"<div class=\"member-signature\">public void addItem(Object aItem, int aMode)</div><div class=\"block\"><p>Adds an item at the end.</p></div></section></section></body></html>";
+    /** A type whose class description states more rules than one name returns. */
+    static final String STRICT="<html><body class=\"class-declaration-page\"><h1 class=\"title\">Class Strict</h1><section class=\"class-description\" id=\"type-doc\">"
+        +"<div class=\"type-signature\">public class Strict</div><div class=\"block\"><p>Strict rules. Rule one must hold. Rule two must hold. Rule three must hold. "
+        +"Rule four must hold. Rule five must hold. Rule six must hold. Rule seven must hold. Rule eight must hold. Rule nine must hold.</p></div></section></body></html>";
     static String field(String owner,String name) {
         return "<section class=\"detail\" id=\""+name+"\"><h3>"+name+"</h3><div class=\"member-signature\">public static final <a href=\""+owner+".html\">"+owner+"</a> "+name+"</div>"
             +"<div class=\"block\"><p>Mode "+name+".</p></div></section>";
@@ -76,6 +88,8 @@ class MvpConnectionTest {
         Files.writeString(args.javadoc().resolve("p/Act.html"),ACT);
         Files.writeString(args.javadoc().resolve("p/Mode.html"),MODE);
         Files.writeString(args.javadoc().resolve("p/Store.html"),STORE);
+        Files.writeString(args.javadoc().resolve("p/ArrayStore.html"),ARRAY_STORE);
+        Files.writeString(args.javadoc().resolve("p/Strict.html"),STRICT);
         Files.writeString(args.javadoc().resolve("p/Big.html"),big());
         Files.writeString(args.javadoc().resolve("p/Huge.html"),huge());
         Files.writeString(args.javadoc().resolve("p/HugeChild.html"),"<html><body class=\"class-declaration-page\"><h1 class=\"title\">Class HugeChild</h1><section class=\"class-description\" id=\"type-doc\">"
@@ -338,12 +352,28 @@ class MvpConnectionTest {
             assertNull(ruled.get("error"),ruled.toString());Wire.validate("check_symbols.response",ruled);
             var r=(List<Map<String,Object>>)((Map<?,?>)ruled.get("data")).get("verdicts");
             var first=(List<Map<String,Object>>)r.get(0).get("usageRules");
-            assertEquals(List.of("This method must only be called from the event dispatch thread.","The default must copy the item.",
-                "When you change a store, you must take a write lock.","Implementations must keep insertion order."),first.stream().map(x->x.get("text")).toList(),first.toString());
-            assertEquals(List.of(false,true,false,true),first.stream().map(x->x.get("forImplementers")).toList());
-            assertEquals(id.apply("p.Store#addItem(Object,int)"),first.getFirst().get("recordId"));assertEquals(id.apply("p.Store"),first.get(2).get("recordId"));
+            // Rules for callers come before rules for implementers.
+            assertEquals(List.of("This method must only be called from the event dispatch thread.","When you change a store, you must take a write lock.",
+                "The default must copy the item.","Implementations must keep insertion order."),first.stream().map(x->x.get("text")).toList(),first.toString());
+            assertEquals(List.of(false,false,true,true),first.stream().map(x->x.get("forImplementers")).toList());
+            assertEquals(id.apply("p.Store#addItem(Object,int)"),first.getFirst().get("recordId"));assertEquals(id.apply("p.Store"),first.get(1).get("recordId"));
             assertEquals(List.of(),r.get(1).get("usageRules"),"the type's sentences were already returned");
             assertEquals(List.of(),r.get(2).get("usageRules"));
+            for(var verdict:r)assertEquals(false,verdict.get("usageRulesTruncated"));
+
+            // A concrete class: its member's rule ("do not"), its own class rule, then the interface's class rules.
+            var concrete=request("symbols",List.of("p.ArrayStore#put(Object)","p.Strict"));concrete.put("contractVersion","read-tools/4");
+            var con=tools.call("check_symbols",concrete);
+            assertNull(con.get("error"),con.toString());Wire.validate("check_symbols.response",con);
+            var c=(List<Map<String,Object>>)((Map<?,?>)con.get("data")).get("verdicts");
+            var put=(List<Map<String,Object>>)c.get(0).get("usageRules");
+            assertEquals(List.of("Do not call this while iterating.","For read-write access, external locking must be used.",
+                "When you change a store, you must take a write lock.","Implementations must keep insertion order."),put.stream().map(x->x.get("text")).toList(),put.toString());
+            assertEquals(List.of(id.apply("p.ArrayStore#put(Object)"),id.apply("p.ArrayStore"),id.apply("p.Store"),id.apply("p.Store")),put.stream().map(x->x.get("recordId")).toList());
+            assertEquals(false,c.get(0).get("usageRulesTruncated"));
+            // More rules than the cap: 8 returned and the cut is reported.
+            var strict=(List<Map<String,Object>>)c.get(1).get("usageRules");
+            assertEquals(8,strict.size());assertEquals("Rule one must hold.",strict.getFirst().get("text"));assertEquals(true,c.get(1).get("usageRulesTruncated"));
 
             // A budget that runs out before the rules leaves them out and says so; the verdict is unchanged.
             var one=request("symbols",List.of("p.Store#addItem(Object,int)"));one.put("contractVersion","read-tools/4");

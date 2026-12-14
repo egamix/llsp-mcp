@@ -68,6 +68,22 @@ class MemberFactsTest {
                 new MemberFacts.Rule("The default never caches.", true)), rules);
     }
 
+    @Test void ruleSentencesIncludeDoNotAndLockMethodNamesAndKeepNullRulesWithoutAParameter() {
+        var blocks = List.of(
+                block(DocumentationPayload.BlockKind.CODE, "signature", "void setModel(ILcdModel aModel)"),
+                block(DocumentationPayload.BlockKind.PARAGRAPH, "description",
+                        "Don't use this event mode always use FIRE_LATER. Do not call this twice. "
+                        + "Otherwise take a TLcdLockUtil.writeLock(Object) first. Implementations must never return null. "
+                        + "aModel must not be null. The given model must not be null. Returns the model. The elements do not implement ILcdBounded."));
+        assertEquals(List.of(
+                new MemberFacts.Rule("Don't use this event mode always use FIRE_LATER.", false),
+                new MemberFacts.Rule("Do not call this twice.", false),
+                new MemberFacts.Rule("Otherwise take a TLcdLockUtil.writeLock(Object) first.", false),
+                new MemberFacts.Rule("Implementations must never return null.", true)), MemberFacts.rules(blocks));
+        assertTrue(MemberFacts.parameterValue("The value must not be null.", List.of()));
+        assertFalse(MemberFacts.parameterValue("Listeners must never receive null.", List.of()));
+    }
+
     @Test void parameterNamesComeFromTheSignature() {
         assertEquals(List.of("aElement", "aEventMode"), MemberFacts.parameterNames("void addElement(Object aElement, int aEventMode)"));
         assertEquals(List.of("aMap"), MemberFacts.parameterNames("<T> void put(Map<String, T> aMap)"));

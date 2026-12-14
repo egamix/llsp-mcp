@@ -355,6 +355,12 @@ final class TypeFacts {
         return MemberFacts.nearest(member, candidates, r -> MemberFacts.memberPart(r.record().canonicalKey()), MemberFacts.MAX_NEAR);
     }
 
+    /** The type and its SDK supertypes: superclasses nearest first, then interfaces level by level. */
+    List<String> lineage(String typeRecordId) {
+        charge.run();
+        return new InheritedMembers(symbols, relations).lineage(typeRecordId);
+    }
+
     /** Rule sentences of one record's stored Javadoc. */
     List<MemberFacts.Rule> rulesOf(String recordId) {
         return MemberFacts.rules(blocks(recordId));
