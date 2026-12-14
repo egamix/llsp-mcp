@@ -63,12 +63,16 @@ stated in the Javadoc, so 3.6 needs a case of its own before it is built. See 3.
 
 Found by the plan review on 2026-12-14. Items 1–5 must be done first; they belong to 5.10 and 7.3.
 Items 2–4 were done on 2026-12-14 ([check](../implementation-artifacts/verification/5-10-7-3.md#review-fixes-2026-12-14));
-items 1 and 5 are open.
+item 1 was done on 2026-12-14 (redeploy below); item 5 is open.
 
 1. **Deploy the new code.** The live container `luciad-mcp` was created on 2026-12-11, before 5.10 and 7.3
    were merged. Rebuild the image from master and redeploy. Before the first run, check that the server
    instructions contain the 7.3 reminders and that `check_symbols` on `TLcdCoverageAltitudeMode#ABOVE_GROUND`
    returns near names. Record the image ID and the commit in each run's report.
+   *Done 2026-12-14: image `luciad-mcp-gpu:live` = `luciad-mcp-gpu:c5c6750` (ID `1d6a927f0667`, commit c5c6750),
+   build b-832fc279 unchanged, GPU reranking on. The instructions carry the check-after-the-last-edit reminder,
+   `ABOVE_GROUND` returns four near names, and `TLcdVectorModel#addElement` returns the `ILcdModel` lock rules.
+   Rollback image: `luciad-mcp-gpu:54ed18b`.*
 2. **Widen the rule filter (5.10).** The built pattern misses rules in plain imperative or descriptive
    wording: `ILcdModel#FIRE_NOW` ("Don't use this event mode", a constant the agent used), `writeLock(Object)`
    written without a space, and `unplugFrom` above. Add "do not / don't" and the `writeLock`/`readLock`
