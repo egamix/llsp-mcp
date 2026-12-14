@@ -322,6 +322,12 @@ practices) is open. [Fixes plan](../_bmad-output/planning-artifacts/mvp-check-20
   grouping also assume Luciad names and the Lucy launch format. The product would become a build setting.
   Check by ingesting one other library (for example JTS). Resume only on a diagnosed need and owner
   approval. File locations are in the [deferred-work log](../_bmad-output/implementation-artifacts/deferred-work.md).
+- **7.3 hook for IntelliJ MCP edits (deferred 2026-12-14, owner).** The `.java` edit hook matches only
+  Claude Code's Edit/Write/MultiEdit and reads `file_path`, so edits made through the IntelliJ MCP server
+  (`replace_text_in_file`, `create_new_file`) do not trigger it. There the IDE already flags wrong names, but
+  not the Javadoc usage rules (for example model locking), which only `check_symbols` returns. Possible fix:
+  match the JetBrains edit tools and word the reminder around the rules. Check the tool names and input
+  fields on a live IntelliJ server first.
 - **Other ideas.** Tags on records other than practices, a separate concept tool, cross-version lookup
   and migration, conversation mining and automatic promotion of
   learnings remain deferred. Reviewed corrections from failed coding tasks belong to 10.4.
