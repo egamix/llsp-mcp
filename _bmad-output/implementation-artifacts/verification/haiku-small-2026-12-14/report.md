@@ -87,6 +87,25 @@ that was a bug in the check script, which read the wrong end of the edge.) Haiku
 classes (`ALcyLspCreateControllerModel` members, `TLcyLspSetControllerActiveSettable` at rank 2), and it did not open
 them. So row 1 is mainly the model's choice, with one weak query; no server fix is identified.
 
+**Search failure on row 1, diagnosed (2026-12-14).** Plain task wording never reaches Lucy's create-controller
+classes: across 5 plain phrasings, `ALcyLspCreateControllerModel` and `TLcyLspCreateControllerActiveSettable` are not
+in the top 100 (hybrid) on any of them. Without "Lucy" in the query, Lightspeed's creation records win; with "Lucy",
+general Lucy documents win (training notes, user guide, map and drawing add-ons), and the best Lucy hit is the
+editable-format explanation at rank 5-32.
+
+Cause: the Lucy classes describe themselves only relative to their parent, so their records hold none of the task
+words. `ALcyLspCreateControllerModel`: "Extension of ALspCreateControllerModel which has a currentLayer property."
+`TLcyLspCreateControllerActiveSettable`: "An extension of TLcyLspSetControllerActiveSettable for new controllers."
+The task words ("interactively creates new objects and inserts them into a layer") are only on the parent
+`TLspCreateController` / `ALspCreateControllerModel`.
+
+This is general, not Lucy-specific: in random samples, 3 of the 15 Lucy-over-Lightspeed subclasses and 15 of 60
+other subclasses open with a sentence defined by the parent ("An implementation of …", "An X which …").
+
+Candidate fix (untested): when a type's first sentence is defined by its parent, add the parent's first sentence to
+that type's search text (keyword and vector), not to the response. Prior art: Javadoc `{@inheritDoc}`; document
+expansion in retrieval. Needs a test build and a check on several such queries before it goes in a spec.
+
 Not a cause: the reranker stopped early on its first four parallel searches, but re-running them one by one with
 reranking gives the same top 10.
 
