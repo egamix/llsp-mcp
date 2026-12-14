@@ -106,6 +106,33 @@ Candidate fix (untested): when a type's first sentence is defined by its parent,
 that type's search text (keyword and vector), not to the response. Prior art: Javadoc `{@inheritDoc}`; document
 expansion in retrieval. Needs a test build and a check on several such queries before it goes in a spec.
 
+**Row 4 (layer built by hand), diagnosed (2026-12-14).** The Lucy way is a format: Sonnet in re-run (c) wrote an
+`ALcyGeneralFormat` with a Lightspeed format add-on and called `view.addModel`, so Lucy's map made the layer. Ranks of
+the Lucy format guides and tutorials (`lucy/customdata/…`) for Haiku's three layer queries and four other wordings:
+
+| Query | First format record |
+|---|---|
+| Haiku: "create in-memory model and add points to a feature model layer" | none in 20 |
+| Haiku: "Lucy add-on add a layer to the Lightspeed map component of the map-centric application" | 34 |
+| Haiku: "Lightspeed view ILspView add model layer with point layer style and label" | 12 |
+| "Lucy add-on show my own data objects as a layer on the map" | 1 |
+| "Lucy show points from an in-memory model in their own layer with labels" | 1 |
+| "Lucy add a new model to the map so it gets a layer" | 1 |
+| "Lucy how to visualize custom domain objects on a Lightspeed map" | 17 |
+
+Causes:
+- Mainly the agent's queries. Haiku asked how to build a layer with Lightspeed words, or without "Lucy". Asked as
+  "show my data in Lucy", search puts the format guide first on 3 of 4 wordings. Default page size is 10, so its
+  rank-12 hit was not seen.
+- It follows from row 1. Lucy's create controller needs a format (`TLcyLspCreateLayerAction(ALcyFormat, …)`, which
+  was in the results of its query "TLcyLspCreateLayerAction"). Having built its own click controller, Haiku had no
+  reason to look for a format.
+- One weak search result: "add a layer to the Lightspeed map component" matches the words "map component" and
+  "map-centric" in map add-on and front-end records; the format guides do not use those words and come at 34. This is
+  the same kind of gap as row 1 (task words against the SDK's own term, here "layer" against "format"), but not the
+  subclass mechanism of part C. No general fix is identified; a rule that maps "layer" to "format" would be
+  topic-specific.
+
 Not a cause: the reranker stopped early on its first four parallel searches, but re-running them one by one with
 reranking gives the same top 10.
 
