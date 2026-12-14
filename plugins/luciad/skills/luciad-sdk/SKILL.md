@@ -12,20 +12,21 @@ Luciad's API is large (100k+ members) and changes between versions. Do not write
 class or method names from memory. Look them up with the `luciad` MCP tools, base the answer
 or code on what they return, and cite it.
 
-Use `"contractVersion": "read-tools/4"` for the requests below. If the server advertises only
-`read-tools/3` or `read-tools/2`, use that version. `index_status` shows whether the active
+Use `"contractVersion": "read-tools/5"` for the requests below. It returns short record IDs
+(16 characters, accepted everywhere a record ID goes) and readable `symbol` names, and leaves out
+null, empty and repeated fields. If the server advertises only `read-tools/4`, `/3` or `/2`, use that version. `index_status` shows whether the active
 build has the `approved-explanations` capability.
 
 ## Tools
 
 | Tool | Use it to | Minimal request |
 |---|---|---|
-| `search_knowledge` | Find API docs, samples, guides, decks and approved explanations | `{"contractVersion":"read-tools/4","query":"dashed line style"}` |
-| `resolve_symbol` | Turn a name into the exact type/member, with overloads | `{"contractVersion":"read-tools/4","symbol":"TLspShapeLayerBuilder"}` |
-| `get_record` | Read saved documentation, code, explanations and evidence for record IDs | `{"contractVersion":"read-tools/4","recordIds":["<id>"],"includeContent":true}` |
-| `get_relationships` | SDK structure, sample usage and approved explanation links | `{"contractVersion":"read-tools/4","seed":"ILcdModel","direction":"IN"}` |
-| `check_symbols` | Verify up to 50 names at once before presenting code | `{"contractVersion":"read-tools/4","symbols":["ILcdShape#contains2D(double,double)"]}` |
-| `index_status` | Which SDK version and build the answers come from | `{"contractVersion":"read-tools/4"}` |
+| `search_knowledge` | Find API docs, samples, guides, decks and approved explanations | `{"contractVersion":"read-tools/5","query":"dashed line style"}` |
+| `resolve_symbol` | Turn a name into the exact type/member, with overloads | `{"contractVersion":"read-tools/5","symbol":"TLspShapeLayerBuilder"}` |
+| `get_record` | Read saved documentation, code, explanations and evidence for record IDs | `{"contractVersion":"read-tools/5","recordIds":["<id>"],"includeContent":true}` |
+| `get_relationships` | SDK structure, sample usage and approved explanation links | `{"contractVersion":"read-tools/5","seed":"ILcdModel","direction":"IN"}` |
+| `check_symbols` | Verify up to 50 names at once before presenting code | `{"contractVersion":"read-tools/5","symbols":["ILcdShape#contains2D(double,double)"]}` |
+| `index_status` | Which SDK version and build the answers come from | `{"contractVersion":"read-tools/5"}` |
 
 Full request fields, response shapes and limits: [references/tools.md](references/tools.md).
 

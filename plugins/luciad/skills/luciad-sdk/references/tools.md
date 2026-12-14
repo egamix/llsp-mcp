@@ -1,7 +1,12 @@
 # luciad MCP tool reference
 
-All six tools are read-only. Requests below use `"contractVersion": "read-tools/4"`. If the
-server advertises only `read-tools/3`, use that version; search is then keyword-only and `HYBRID`
+All six tools are read-only. Requests below use `"contractVersion": "read-tools/5"`: the same
+answers as `read-tools/4`, without null, empty and repeated fields. Record IDs are 16 characters
+when that is unique in the build (send them back as they are; full IDs are accepted too), a
+citation omits the record ID, SDK version and build ID it shares with its hit and the response,
+`applicability` and `governance` appear only when they are not the default, and `symbol` is a
+readable name that `resolve_symbol` and `check_symbols` accept. If the server advertises only
+`read-tools/4`, use it: every field is present. If it advertises only `read-tools/3`, use that version; search is then keyword-only and `HYBRID`
 is rejected. If it advertises only `read-tools/2`, use its version for SDK, sample and guide lookups.
 Check `index_status` for the active build's `approved-explanations` capability.
 
@@ -34,8 +39,9 @@ possible; use resolve_symbol for signature discovery or disambiguation.
 | `coverage` | `{complete, reason}`: whether the ingested docs are complete |
 
 Records (search hits, resolve matches, fetched records) share one shape:
-`recordId`, `recordType` (`API`, `NARRATIVE`, `EXAMPLE`, `GUIDE`, `EXPLANATION`, …), `symbol` (encoded coordinate,
-null for examples, guides, explanations and narratives), `proof`, `matchedBy` (`COORDINATE`, `ALIAS`, `LEXICAL`, `VECTOR`, `LEXICAL_AND_VECTOR`, …),
+`recordId`, `recordType` (`API`, `NARRATIVE`, `EXAMPLE`, `GUIDE`, `EXPLANATION`, …), `symbol` (readable name such as
+`com.luciad.model.TLcdVectorModel#addElement(Object,int)` under `read-tools/5`, an encoded coordinate
+under `/4`; absent or null for examples, guides, explanations and narratives), `proof`, `matchedBy` (`COORDINATE`, `ALIAS`, `LEXICAL`, `VECTOR`, `LEXICAL_AND_VECTOR`, …),
 `citations[]` with `locator` = `{relativePath, anchor, lines: {first, last}, section, …}`, and `snippet`.
 
 `GUIDE` records are one section of an allowlisted guide file under `--guides`: an SDK article
@@ -48,7 +54,8 @@ labelled `notes`, searchable with lower weight than equivalent slide text. The s
 is `Article > Heading`. Source extraction does not establish approval of contextual explanations.
 
 An `EXPLANATION` is reviewed derived knowledge with `knowledgeKind: "DERIVED_EXPLANATION"`.
-Its governance names the approving owner and binds the frozen package, context and evidence.
+Its governance (full under `read-tools/4`; under `/5` only when not `APPROVED`) names the approving
+owner and binds the frozen package, context and evidence.
 The explanation section contains prose and API mention notes. Links in those blocks point
 to evidence section IDs or exact API record IDs. Evidence sections contain the cited source
 excerpts and include `sourceEvidence` with source ID, SHA-256 and notes coverage.
@@ -59,7 +66,7 @@ for non-guides. Available source kinds depend on the active build.
 ## search_knowledge
 
 ```json
-{"contractVersion":"read-tools/4","query":"create a lightspeed layer for vector shapes","pageSize":10}
+{"contractVersion":"read-tools/5","query":"create a lightspeed layer for vector shapes","pageSize":10}
 ```
 - `query`: plain words, a class name or `Type#member`. An exact type/member name is ranked first
   (`matchedBy: COORDINATE`).
@@ -82,7 +89,7 @@ for non-guides. Available source kinds depend on the active build.
 ## resolve_symbol
 
 ```json
-{"contractVersion":"read-tools/4","symbol":"TLspShapeLayerBuilder#newBuilder()"}
+{"contractVersion":"read-tools/5","symbol":"TLspShapeLayerBuilder#newBuilder()"}
 ```
 - Accepts a fully qualified name (`com.luciad.shape.ILcdShape`), a simple type name
   (`ILcdShape`), or `Type#member(paramTypes)` / `Type.member`. Nested types work as Java source writes
@@ -95,7 +102,7 @@ for non-guides. Available source kinds depend on the active build.
 ## get_record
 
 ```json
-{"contractVersion":"read-tools/4","recordIds":["<id1>","<id2>"],"includeContent":true}
+{"contractVersion":"read-tools/5","recordIds":["<id1>","<id2>"],"includeContent":true}
 ```
 - `recordIds`: IDs from any other tool's results (batch them).
 - `includeContent`: `false` (default) returns section titles only, which is cheap for seeing what records are.
@@ -112,7 +119,7 @@ for non-guides. Available source kinds depend on the active build.
   `implementing-classes-2`), each title giving its range (`All known implementing classes (201–400 of 1,811)`).
   For a large type such as `ILcdDataObject`, fetch `"sectionIds":["api"]` alone; use
   `get_relationships` or the list sections only when you need the implementers.
-- `members` (read-tools/4, a type's API record, first page only): its declared members, each
+- `members` (read-tools/4 and /5, a type's API record, first page only): its declared members, each
   `{kind, signature, recordId}`, fields and constants first, then constructors, then methods,
   alphabetical within each group, at most 200. `signature` is what follows `Type#` in
   `check_symbols`. `membersTruncated: true` means the type has more (or the budget cut the list).
@@ -127,7 +134,7 @@ for non-guides. Available source kinds depend on the active build.
 ## get_relationships
 
 ```json
-{"contractVersion":"read-tools/4","seed":"com.luciad.view.lightspeed.style.TLspLineStyle","direction":"IN","types":["CONSTRUCTS","CALLS","USES_TYPE"]}
+{"contractVersion":"read-tools/5","seed":"com.luciad.view.lightspeed.style.TLspLineStyle","direction":"IN","types":["CONSTRUCTS","CALLS","USES_TYPE"]}
 ```
 - `seed`: a canonical key (`com.luciad.x.Type`, `com.luciad.x.Type#member(params)`), a record ID
   (API, example, guide or explanation), or any name `resolve_symbol` accepts. Ambiguous seeds return no edges.
@@ -168,23 +175,23 @@ for non-guides. Available source kinds depend on the active build.
 ## check_symbols
 
 ```json
-{"contractVersion":"read-tools/4","symbols":["TLcdLonLatPoint","ILcdShape#contains2D(double,double)","TLspShapeLayerBuilder#newBuilder()"]}
+{"contractVersion":"read-tools/5","symbols":["TLcdLonLatPoint","ILcdShape#contains2D(double,double)","TLspShapeLayerBuilder#newBuilder()"]}
 ```
 - Up to 50 names per call, in the same formats as `resolve_symbol`.
 - `data.verdicts[]`: `{input, proof, selectedRecordId, candidateRecordIds, reason, qualifiedName, inheritedFrom, modifiers, toImplement, usageRules, usageRulesTruncated}`.
-- `qualifiedName` (read-tools/4, `EXACT` only): the full name with its package, e.g.
+- `qualifiedName` (read-tools/4 and /5, `EXACT` only): the full name with its package, e.g.
   `com.luciad.gui.swing.TLcdSWAction` for `TLcdSWAction`. Use it for the `import` line.
 - A member the type inherits (`TLspCreateController#appendController(ILspController)`) is `EXACT`;
   `inheritedFrom` names the declaring supertype and `qualifiedName` the declared member.
   Constructors are never inherited. `resolve_symbol` returns such a match with `matchedBy: INHERITED`.
 - Constructors: write `TLcdUndoManager#TLcdUndoManager()`, `TLcdUndoManager#<init>()` or
-  `new TLcdUndoManager()` (read-tools/4); all three resolve to the same record.
+  `new TLcdUndoManager()` (read-tools/4 and /5); all three resolve to the same record.
 - A method with one overload may be written without parameters (`TLspShapeLayerBuilder#snapTarget`);
   it comes back `EXACT` with the full signature in `qualifiedName`. With several overloads write the one you mean.
-- `modifiers` (read-tools/4, `EXACT` only): e.g. `["public","abstract"]`, `["public","final"]`,
+- `modifiers` (read-tools/4 and /5, `EXACT` only): e.g. `["public","abstract"]`, `["public","final"]`,
   `["protected"]`. Interface methods include the implied `public abstract`. Do not override a
   `final` method; call a `protected` one only from a subclass; call a `static` one on the type.
-- `toImplement` (read-tools/4): for an abstract class or interface, the abstract methods a class
+- `toImplement` (read-tools/4 and /5): for an abstract class or interface, the abstract methods a class
   that extends or implements it must write, from it and its SDK supertypes, as declared keys
   (`ILspSnapper#snap(TLspEditOperation,TLspEditContext)`). Methods a JDK supertype requires are
   not listed. A reason ending "toImplement is partial" means the list was capped.
@@ -200,7 +207,7 @@ for non-guides. Available source kinds depend on the active build.
   member with that name. The names (up to 5, from the type and its supertypes, most shared name
   parts first; unrelated names are left out, so there may be none) are suggestions, not matches; their records are in `candidateRecordIds`. Check the
   one you choose.
-- `usageRules` (read-tools/4, `EXACT` names with a record): rule sentences from the name's own
+- `usageRules` (read-tools/4 and /5, `EXACT` names with a record): rule sentences from the name's own
   Javadoc, then from the class descriptions of the type you named, the declaring type and its
   nearest supertypes, e.g. "When you do changes to the model or one of its elements, you must take
   a write lock". Each `{text, recordId, forImplementers}`, at most 8 per name, rules for callers
@@ -213,7 +220,7 @@ for non-guides. Available source kinds depend on the active build.
 ## index_status
 
 ```json
-{"contractVersion":"read-tools/4"}
+{"contractVersion":"read-tools/5"}
 ```
 - `data`: `sdkVersion`, `buildId`, `state` (`ACTIVE`), `capabilities`, `mode` (default search, `HYBRID` or `LEXICAL`),
   `vectorSearch` `{state, reason, fingerprint}` (`ACTIVE`, `FALLBACK` with a reason, or `NONE`),
