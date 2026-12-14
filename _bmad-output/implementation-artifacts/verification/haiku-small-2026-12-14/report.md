@@ -79,12 +79,13 @@ two points.
 vector search, the explanations and the reranker bring Lightspeed's creation guide (`customcreate_edit.html`,
 `TLspCreateController`) into the top 3 for 5 of 6 plain phrasings tried ("let the user draw a new point on the
 map", "user clicks on the map and a new object is created there", …). Haiku's own wording put
-`ELspCreationMode#CLICK` first, which is in the same creation area. The gap is the second step: from Lightspeed's
-create controller to Lucy's (`ALcyLspCreateControllerModel`, `TLcyLspCreateControllerActiveSettable`). The graph has
-the edge one way only: `ALcyLspCreateControllerModel` → `EXTENDS_CLASS` → `ALspCreateControllerModel`, but asking
-`ALspCreateControllerModel` for incoming edges returns 3 samples and 2 guide links, not its SDK subclass, and its
-outgoing `DIRECT_SUBCLASS` edge has no target. General fixes: serve SDK subclass edges both ways, and add to the skill:
-in Lucy, after finding a Lightspeed class, ask `get_relationships` for its Lucy subclasses.
+`ELspCreationMode#CLICK` first, which is in the same creation area. The step from Lightspeed's create controller to Lucy's is also served: `get_relationships` on
+`ALspCreateControllerModel` returns `DIRECT_SUBCLASS` → `ALcyLspCreateControllerModel`, and a search hit on
+`ALspCreateControllerModel` lists it as a linked `EXTENDS_CLASS` record. (A first check said this edge was missing;
+that was a bug in the check script, which read the wrong end of the edge.) Haiku never reached
+`ALspCreateControllerModel`: it went from `ELspCreationMode` to click controllers. Later results did show the Lucy
+classes (`ALcyLspCreateControllerModel` members, `TLcyLspSetControllerActiveSettable` at rank 2), and it did not open
+them. So row 1 is mainly the model's choice, with one weak query; no server fix is identified.
 
 Not a cause: the reranker stopped early on its first four parallel searches, but re-running them one by one with
 reranking gives the same top 10.
