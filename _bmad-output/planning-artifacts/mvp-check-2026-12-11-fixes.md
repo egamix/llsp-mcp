@@ -63,7 +63,7 @@ stated in the Javadoc, so 3.6 needs a case of its own before it is built. See 3.
 
 Found by the plan review on 2026-12-14. Items 1–5 must be done first; they belong to 5.10 and 7.3.
 Items 2–4 were done on 2026-12-14 ([check](../implementation-artifacts/verification/5-10-7-3.md#review-fixes-2026-12-14));
-item 1 was done on 2026-12-14 (redeploy below); item 5 is open.
+items 1 and 5 were done later on 2026-12-14; all five are done.
 
 1. **Deploy the new code.** The live container `luciad-mcp` was created on 2026-12-11, before 5.10 and 7.3
    were merged. Rebuild the image from master and redeploy. Before the first run, check that the server
@@ -92,6 +92,8 @@ item 1 was done on 2026-12-14 (redeploy below); item 5 is open.
    appears with a parameter name or a value word, as the range filter already does. *Done.*
 5. **Hook seen live (7.3).** The `.java` edit hook was only run by hand. Confirm once that it fires in a live
    Claude Code session. Codex support is untested; the README says so until it is checked.
+   *Done 2026-12-14 in a new Sonnet session: the reminder came after a Write and an Edit of a .java file, and
+   not after a Write of a .txt file. Edits through the IntelliJ MCP server do not trigger it (deferred, see roadmap).*
 
 Known limits, not fixed before the re-run: nested types are not in the member list; a wrong type name (not
 member name) gets no near names; types with more than 200 members cannot list the rest; `.java` files
