@@ -24,6 +24,10 @@ import java.util.regex.Pattern;
  * <li>{@code sourceEvidence} leaves out its {@code sourceId} and {@code sourceHash}, and {@code notes} when it is
  * "not-applicable"; an object left empty this way is left out.</li>
  * <li>A section's {@code locator} is left out when it equals its record's first citation locator.</li>
+ * <li>A record leaves out {@code knowledgeKind} when it is the one its {@code recordType} implies (EXPLANATION:
+ * DERIVED_EXPLANATION, RECIPE: RECIPE, PRACTICE: EXPERT_APPROVED_PRACTICE, others: AUTHORITATIVE_FACT), and
+ * {@code proof} when it is NOT_APPLICABLE. The response's own {@code proof} stays.</li>
+ * <li>The diagnostic {@code trace} is left out.</li>
  * <li>Record IDs are given by their first 16 characters when no other record of the build starts with them;
  * every tool accepts both forms. {@code edgeId} is cut to 16 characters (it is not an input).</li>
  * <li>{@code symbol} is the readable name, for example {@code com.luciad.model.TLcdVectorModel#addElement(Object,int)},
@@ -40,6 +44,9 @@ final class CompactResponse {
     private static final Set<String> ID_FIELDS = Set.of("recordId", "inputRecordId", "selectedRecordId", "sourceId", "targetId", "key");
     private static final Set<String> ID_LISTS = Set.of("candidateRecordIds", "nodes");
     private static final String PRODUCT = "LuciadLightspeed";
+    /** The knowledge kind every record of a type has; left out when a record has it. */
+    private static final Map<String, String> DEFAULT_KIND = Map.of("RECIPE", "RECIPE", "PRACTICE", "EXPERT_APPROVED_PRACTICE",
+            "EXPLANATION", "DERIVED_EXPLANATION");
 
     private final String sdkVersion, buildId;
     private final UnaryOperator<String> shortId;
@@ -95,6 +102,9 @@ final class CompactResponse {
             if (value == null || "".equals(value)) continue;
             if (citation && (field.equals("recordId") && record != null && value.equals(record.get("recordId"))
                     || field.equals("sdkVersion") && value.equals(sdkVersion) || field.equals("buildId") && value.equals(buildId))) continue;
+            if (key == null && field.equals("trace")) continue;
+            if (field.equals("knowledgeKind") && value.equals(DEFAULT_KIND.getOrDefault(in.get("recordType"), "AUTHORITATIVE_FACT"))) continue;
+            if (field.equals("proof") && "NOT_APPLICABLE".equals(value) && in.containsKey("recordType") && in.containsKey("citations")) continue;
             if (field.equals("applicability") && defaultApplicability(value)) continue;
             if (field.equals("governance") && value instanceof Map<?, ?> g && "APPROVED".equals(g.get("approval"))) continue;
             if ("sourceEvidence".equals(key) && (field.equals("sourceId") || field.equals("sourceHash")
