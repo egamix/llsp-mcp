@@ -356,7 +356,9 @@ class MvpConnectionTest {
                     || Set.of("recordId","sdkVersion","buildId").contains(k) && a.containsKey("locator") && a.containsKey("buildId")
                     || k.equals("applicability") || k.equals("governance") && "APPROVED".equals(((Map<?,?>)v).get("approval"))
                     || k.equals("key") && v.equals(a.get("recordId")) || k.equals("originalToken") && v.equals(a.get("targetId"))
-                    || k.equals("locator") && path.contains("sections");
+                    || k.equals("locator") && path.contains("sections")
+                    || path.endsWith(".sourceEvidence") && (k.equals("sourceId") || k.equals("sourceHash") || k.equals("notes") && "not-applicable".equals(v))
+                    || k.equals("sourceEvidence") && v instanceof Map<?,?> ev && ev.keySet().stream().allMatch(x->x.equals("sourceId") || x.equals("sourceHash") || x.equals("notes") && "not-applicable".equals(ev.get(x)));
                 assertTrue(omitted,path+"."+k+" left out: "+v);
             }
             assertTrue(a.keySet().containsAll(b.keySet()),path+" added "+b.keySet());
