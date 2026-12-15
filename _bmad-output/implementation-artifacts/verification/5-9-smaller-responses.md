@@ -158,3 +158,40 @@ Same 10 requests replayed on the live server (8766) and the check server (8767, 
 **Target still missed.** Of 110,240 bytes over 302 verdicts: `usageRules` 20.4%, `input` 18.6%, `toImplement` 10.9%,
 `selectedRecordId` 9.9%, `qualifiedName` 8.7%, `modifiers` 7.6%, `path` 7.2% + `data.paths` 2.5%. Most paths are used by
 one verdict only, so listing them once saves little. Owner decision needed.
+
+## 2026-12-15: parts G and H (check server 8767 built from this branch, stage 1 server 8766)
+
+All figures from `tools/response-size/replay.py` (now all six tools, with `keys` for the same-answer check) and
+`tools/compare-search/hit_lists.py`. Result files: `5-9-smaller-responses/replay-h-haiku-stage1.json`,
+`replay-h-haiku-check.json`, `replay-h-rerun-c-check.json`.
+
+**Part G, the 8 bad requests** (test `ReadToolsErrorMessagesTest.theEightRequestsOfThePartGTable` through `ReadTools.call`, and the same 8 sent to 8767; identical messages; none has a stack trace, class name or path). Result: pass.
+
+1. `check_symbols`, 60 names: `symbols: 60 items, at most 50 are allowed. Split the request.`
+2. `search_knowledge`, `pageSize: 500`: `pageSize: 500 is over the maximum of 50.`
+3. `search_knowledge`, `maxHits`: `maxHits is not a field of search_knowledge. Fields: contractVersion, buildId, pageSize, continuation, limits, query, kinds, mode, targetSdkVersion, sourceSdkVersion, sourceKind.`
+4. `search_knowledge`, `sourceSdkVersion: "2023.1"`: `sourceSdkVersion "2023.1" is not served. This server serves 2024.0.`
+5. `get_record`, `recordIds: []`: `recordIds: at least 1 item is required.`
+6. `get_record`, `continuation: "xyz"`: `continuation: "xyz" does not belong to this request or build. Send the request again without it.`
+7. `resolve_symbol`, `symbol: ""`: `symbol: must not be empty.`
+8. `get_relationships`, `direction: "UP"`: `direction: "UP" is not allowed. Allowed: OUT, IN, BOTH.`
+
+**Part H, 33 requests of `local/haiku-2026-12-15/stage1.jsonl`, `/5`** (target: at least 20% fewer bytes). Result: pass, 22.8%.
+
+| Tool | Requests | Stage 1 (8766) | This build (8767) | Smaller |
+|---|---:|---:|---:|---:|
+| search_knowledge | 11 | 94,673 | 63,130 | 33.3% |
+| resolve_symbol | 4 | 2,559 | 1,643 | 35.8% |
+| get_record | 6 | 99,435 | 80,026 | 19.5% |
+| check_symbols | 11 | 67,426 | 58,943 | 12.6% |
+| index_status | 1 | 1,313 | 1,210 | 7.8% |
+| **All** | 33 | **265,406** | **204,952** | **22.8%** |
+
+(No `get_relationships` call in this run. `/4` bytes differ by 46 only, one longer error message.)
+Same hits, records and verdicts in the same order: 72 request-versions the same, 0 differ (`replay.py --compare`).
+The Haiku run of the same task on this build (part H acceptance, third item) was not made.
+
+**Part B `check_symbols` target, re-run (c)**, 10 requests, `/5`, live baseline `replay-live-14c.json`: live 108,767 bytes,
+this build 97,340 bytes, 10.5% smaller (target 8%). Result: pass. (`get_record` on the same file: 668,012 to 480,466, 28.1% smaller.)
+
+**Baseline hit lists**, `hit_lists.py --contract read-tools/4` on 8767 against `baseline-hits/hits-contract-4.json`: 192 queries, 0 differ. Result: pass.

@@ -669,8 +669,8 @@ Acceptance is the frozen block's per-part **Acceptance** lists. Execution order,
   files -- the gate
 
 **Execution (rest, in the order of the Scope table):**
-- [ ] Part H rules, `replay.py` for all six tools; first measure part B's `check_symbols` target with H applied
-- [ ] Part G messages
+- [x] Part H rules, `replay.py` for all six tools; first measure part B's `check_symbols` target with H applied (2026-12-15; Haiku run on this build not made)
+- [x] Part G messages (2026-12-15)
 - [ ] Part E
 - [ ] Part C
 - [ ] Part F
@@ -714,6 +714,8 @@ Implementation choices (not owner intent; reversible):
 - 2026-12-15: part B's `check_symbols` target was missed with part D's `path` and the spec was marked done anyway
   (wrong). `/5` now lists a shared path once in `data.paths`; same 10 requests: 1.4% larger than live (was 6.5%
   larger). Target still missed; owner decision pending. See the note's follow-up section.
+
+- 2026-12-15 (parts G and H built, `37d3bd0`, `545a121`): choices. (1) The unknown-`contractVersion` message still lists every supported version (kept, the earlier test and design note ask for it). (2) `continuation` message names the value sent, which the table's sentence did not. (3) H6: coverage is dropped when incomplete with the reason `ReadTools` was built with, for every tool but `index_status`. (4) H8 reads a title as a type's when, after modifiers and annotations, it starts with class, interface, enum, record or @interface and a name; anything else (members) is unchanged. (5) H10 shortens the top-level `buildId` only; `index_status` `data.buildId` stays full. (6) H11 uses a per-call set of interface member record IDs filled in `check`. (7) Response schemas given to clients list both old and new names of the four renamed keys (added in `Wire.advertisedSchemaMap`); the schema files got `linked` as array or object, and `required` on two `if` conditions so an absent `kind` or `contractVersion` no longer matches them. (8) A graph edge keeps its own `type`; only record `recordType` became `type`. (9) The unit-test inverse of `MvpConnectionTest` still checks `/4` against `/5`; `tools.md` examples are unchanged, no `/5` example files exist.
 
 ## Spec Change Log
 
