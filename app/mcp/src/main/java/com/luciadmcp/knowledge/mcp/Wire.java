@@ -57,9 +57,12 @@ public final class Wire {
     public static Map<String,Object> advertisedSchemaMap(String name) {
         var node=schema(name);optional(node);return JSON.convertValue(node,Map.class);
     }
+    /** A hash that read-tools/5 may give by its first 16 characters. */
+    private static final String HASH="^[0-9a-f]{64}$",SHORT_OR_FULL_HASH="^[0-9a-f]{16}(?:[0-9a-f]{48})?$";
     private static void optional(JsonNode node) {
         if(node.isObject()) {
             var o=(ObjectNode)node;o.remove("required");o.remove("dependentRequired");
+            if(o.path("pattern").asText().equals(HASH))o.put("pattern",SHORT_OR_FULL_HASH);
             o.properties().forEach(e->{ if(!e.getKey().equals("if"))optional(e.getValue()); });
         } else if(node.isArray())node.elements().forEachRemaining(Wire::optional);
     }

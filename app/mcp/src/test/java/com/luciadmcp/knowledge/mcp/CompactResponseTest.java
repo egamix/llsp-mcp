@@ -150,6 +150,7 @@ class CompactResponseTest {
                 map("id", "cited", "title", "T", "locator", map("kind", "SOURCE", "relativePath", "a.md", "original", original),
                 "blocks", List.of(map("kind", "PICTURE", "label", "picture", "text", "c", "links", List.of(), "picture", picture)))));
         var section = sectionsOf(compact(response)).get(1);
+        Wire.validateAdvertised("get_record.response", compact(response).entrySet().stream().collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue)));
         var block = blocksOf(section).getFirst();
         assertEquals(SEC2.substring(0, 16), ((Map<String, Object>) block.get("picture")).get("sha256"));
         var out = (Map<String, Object>) ((Map<String, Object>) section.get("locator")).get("original");
