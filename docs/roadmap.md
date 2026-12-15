@@ -367,6 +367,12 @@ practices) is open. [Fixes plan](../_bmad-output/planning-artifacts/mvp-check-20
   sites re-run: 2 context compactions instead of 3, 909 s instead of 1052 s
   ([report](../_bmad-output/implementation-artifacts/verification/rerun-2026-12-14b/report.md)). Not yet measured: whether agents compact less.
   [Check](../_bmad-output/implementation-artifacts/verification/5-9-compact-responses.md)
+  Next (spec agreed 2026-12-15, not built): [spec](../_bmad-output/implementation-artifacts/spec-5-9-smaller-responses.md)
+  in two stages. Stage 1: one-sentence summaries on search hits (A), smaller `get_record` and `check_symbols` (B),
+  fixes from the Haiku test (D: 32 KB `get_record` pages, `throws` and `path` on verdicts, newest version by default).
+  Stage 2: rerank each list's top 10 (E), parent text for subclass docs that only name their parent (C), sample
+  applications as a unit (F). Sample summaries come from Javadoc only. Response-format ideas from research are parked
+  at the end of the spec.
 
 - **MVP check 2026-12-11 (Lucy add-on, compile only).** The agent built all five parts and compiled
   after 2 attempts, but used the wrong altitude constant and one unchecked name, and broke the model
