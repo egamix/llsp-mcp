@@ -1,5 +1,9 @@
 # Contract changes
 
+## 2026-12-15 — Error messages that say what is wrong (Work Item 5.9, part G)
+
+All contract versions. `error.code` and `error.retryable` are unchanged; `error.message` used to repeat the code and now says what is wrong and what is allowed, in one or two plain sentences, naming the request field and the value sent: `symbols: 60 items, at most 50 are allowed. Split the request.`, `pageSize: 500 is over the maximum of 50.`, `maxHits is not a field of search_knowledge. Fields: …`, `direction: "UP" is not allowed. Allowed: OUT, IN, BOTH.`, `recordIds: at least 1 item is required.`, `sourceSdkVersion "2023.1" is not served. This server serves 2024.0.`, `buildId "…" is not the active build. The active build is …`, `limits.work: the work limit of 5,000 was reached. A narrower request or a higher limits.work helps.`, and the same for `limits.candidates`, `limits.executionMillis` and `limits.responseBytes`. Other schema errors give the validator's message with the field path, at most 3. `INTERNAL_ERROR` says `The server failed on this request.` and nothing about the cause. No schema change.
+
 ## 2026-12-15 — Smaller `read-tools/5` responses, version default (Work Item 5.9, stage 1)
 
 Changes to `read-tools/5` (it is not yet used by anything outside this repository's plugin and scripts). `read-tools/2` to `/4` keep their shapes except as noted. No reingestion.

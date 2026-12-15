@@ -143,7 +143,7 @@ class MvpConnectionTest {
                 assertNotNull(initialized.instructions());
                 var opening=initialized.instructions().substring(0,Math.min(512,initialized.instructions().length()));
                 for(var tool:ReadTools.NAMES)assertTrue(opening.contains(tool),opening);
-                assertTrue(opening.contains("read-tools/2"),opening);
+                assertTrue(opening.contains("read-tools/5"),opening);
                 var tools=client.listTools().tools();
                 assertEquals(ReadTools.NAMES,tools.stream().map(McpSchema.Tool::name).toList());
                 assertEquals(6,tools.stream().map(McpSchema.Tool::description).distinct().count());

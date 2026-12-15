@@ -51,9 +51,7 @@ public final class ReadTools {
         // A request without a version, or with null, is served as read-tools/5; an unknown version is refused.
         if(input.get("contractVersion")==null) { input=new LinkedHashMap<>(input);input.put("contractVersion",ContractVersions.COMPACT_INTERFACE); }
         else if(input.get("contractVersion") instanceof String v && !VERSIONS.contains(v)) {
-            var refused=error(name,input,"INVALID_REQUEST");
-            ((Map<String,Object>)refused.get("error")).put("message","INVALID_REQUEST: unsupported contractVersion "+v+"; supported: "+String.join(", ",VERSIONS));
-            return refused;
+            return error(name,input,"INVALID_REQUEST","contractVersion: "+RequestErrors.quote(v)+" is not supported. Supported: "+String.join(", ",VERSIONS)+". Leaving it out means "+ContractVersions.COMPACT_INTERFACE+".");
         }
         if(!compactVersion(input))return respond(name,input);
         // read-tools/5: short record IDs in, the same response with repeated and default values left out.
@@ -85,15 +83,18 @@ public final class ReadTools {
     private Map<String,Object> respond(String name,Map<String,Object> input) {
         Map<String,Object> result;boolean bound=false;
         try {
-            if(!NAMES.contains(name))throw new IllegalArgumentException();
+            if(!NAMES.contains(name))throw new RequestErrors.Refusal("No tool named "+RequestErrors.quote(name)+". Tools: "+String.join(", ",NAMES)+".");
             Wire.validate(name+".request",input);
-            if(Wire.bytes(input).length>8388608)throw new IllegalArgumentException();
+            int requestBytes=Wire.bytes(input).length;
+            if(requestBytes>8388608)throw new RequestErrors.Refusal("The request is "+RequestErrors.number(requestBytes)+" bytes; at most 8,388,608 are allowed.");
             var q=Wire.JSON.valueToTree(input);
             for(String field:List.of("query","symbol","seed","sourceSdkVersion","targetSdkVersion","buildId"))
-                if(q.hasNonNull(field) && !q.path(field).asText().isEmpty())ExactSymbolQuery.text(q.path(field).asText());
+                if(q.hasNonNull(field) && !q.path(field).asText().isEmpty())
+                    try { ExactSymbolQuery.text(q.path(field).asText()); }
+                    catch(IllegalArgumentException e) { throw new RequestErrors.Refusal(field+": must be plain text of at most 2,048 bytes, with no control characters or broken Unicode."); }
             var binding=content.binding();
-            if(q.hasNonNull("sourceSdkVersion") && !q.path("sourceSdkVersion").asText().equals(binding.sdkVersion()))return error(name,input,"UNKNOWN_SDK");
-            if(q.hasNonNull("buildId") && !q.path("buildId").asText().equals(binding.buildId()))return error(name,input,"BUILD_UNAVAILABLE");
+            if(q.hasNonNull("sourceSdkVersion") && !q.path("sourceSdkVersion").asText().equals(binding.sdkVersion()))return error(name,input,"UNKNOWN_SDK",unknownSdk(input,binding.sdkVersion()));
+            if(q.hasNonNull("buildId") && !q.path("buildId").asText().equals(binding.buildId()))return error(name,input,"BUILD_UNAVAILABLE",unknownBuild(input,binding.buildId()));
             bound=true;
             int page=q.path("pageSize").asInt(10),work=q.path("limits").path("work").asInt(5000),candidates=q.path("limits").path("candidates").asInt(1000);
             // read-tools/5 sizes get_record by the bytes the client receives, and by default keeps each result under what a client
@@ -103,11 +104,12 @@ public final class ReadTools {
             Budget budget=new Budget(work,millis);
             budget.compact=compactSizing;budget.defaultBytes=defaultBytes;budget.shorten=memo(this::shortId);
             if(name.equals("get_record")) {
-                if(strings(input,"recordIds").size()>candidates)return admittedError(name,input,"WORK_LIMIT",true);
+                if(strings(input,"recordIds").size()>candidates)return admittedError(name,input,"WORK_LIMIT",true,
+                    "recordIds: "+count(strings(input,"recordIds").size(),"ID")+", at most "+RequestErrors.number(candidates)+" (limits.candidates) per call.");
                 // Admit only when fetch's reservation leaves at least 8 KiB for content; fetch repeats this once records are known.
                 // Under the default read-tools/5 budget fetch instead answers the records that fit and continues the rest.
                 if(measure(budget,reservation(input,strings(input,"recordIds"),work,ReadTools::placeholder))>bytes-8192 && !(compactSizing && defaultBytes))
-                    return admittedError(name,input,"PAYLOAD_TOO_LARGE",true);
+                    return admittedError(name,input,"PAYLOAD_TOO_LARGE",true,tooLarge(name,bytes));
             }
             result=switch(name) {
                 case "search_knowledge" -> search(input,page,work,candidates,millis,bytes,budget);
@@ -116,7 +118,7 @@ public final class ReadTools {
                 case "get_relationships" -> relationships(input,page,candidates,bytes,budget);
                 case "check_symbols" -> check(input,candidates,budget);
                 case "index_status" -> status(input);
-                default -> throw new IllegalArgumentException();
+                default -> throw new IllegalStateException();
             };
             // Includes SDK result wrapper and JSON-RPC framing allowance, using actual serialized bytes.
             if(name.equals("get_record")?measure(budget,result)>bytes:wrappedBytes(result)>bytes) {
@@ -125,19 +127,67 @@ public final class ReadTools {
                     for(int i=records.size()-1;i>=0 && measure(budget,result)>bytes;i--)
                         records.set(i,verdict((String)records.get(i).get("inputRecordId"),"PAYLOAD_TOO_LARGE","Serialized response budget"));
                     result.put("truncated",true);result.put("continuation",null);
-                } else result=admittedError(name,input,"PAYLOAD_TOO_LARGE",true);
+                } else result=admittedError(name,input,"PAYLOAD_TOO_LARGE",true,tooLarge(name,bytes));
             }
-            Wire.validate(name+".response",result);return result;
+            try { Wire.validate(name+".response",result); }
+            catch(IllegalArgumentException e) { throw new RequestErrors.Refusal("The server built an answer that does not match its own schema; the request could not be answered."); }
+            return result;
         } catch(CitedRetrieval.RetrievalException e) {
-            return admittedError(name,input,switch(e.failure()) {
+            String code=switch(e.failure()) {
                 case SOURCE_MISMATCH -> "UNKNOWN_SDK";case BUILD_MISMATCH,INDEX_UNAVAILABLE -> "BUILD_UNAVAILABLE";
                 case INVALID_CONTINUATION -> "INVALID_CONTINUATION";case WORK_LIMIT,CANDIDATE_LIMIT -> "WORK_LIMIT";
                 case TIME_LIMIT -> "DEADLINE";case PAYLOAD_LIMIT -> "PAYLOAD_TOO_LARGE";default -> "INCOMPATIBLE_BUILD";
-            },bound);
-        } catch(Limit e) { return admittedError(name,input,e.code,bound); }
-        catch(IllegalArgumentException e) { return admittedError(name,input,"INVALID_REQUEST",bound); }
-        catch(SymbolSourceException e) { return admittedError(name,input,e.code().name().equals("BUILD_INVALID")?"INCOMPATIBLE_BUILD":"BUILD_UNAVAILABLE",bound); }
-        catch(RuntimeException e) { return admittedError(name,input,"INTERNAL_ERROR",bound); }
+            };
+            return admittedError(name,input,code,bound,retrievalMessage(e.failure(),name,input));
+        } catch(Limit e) { return admittedError(name,input,e.code,bound,e.message!=null?e.message:limitMessage(e.code,name,input)); }
+        catch(RequestErrors.Refusal e) { return admittedError(name,input,"INVALID_REQUEST",bound,e.getMessage()); }
+        catch(IllegalArgumentException e) { return admittedError(name,input,"INVALID_REQUEST",bound,"The request is not valid."); }
+        catch(SymbolSourceException e) { return admittedError(name,input,e.code().name().equals("BUILD_INVALID")?"INCOMPATIBLE_BUILD":"BUILD_UNAVAILABLE",bound,null); }
+        catch(RuntimeException e) { return admittedError(name,input,"INTERNAL_ERROR",bound,null); }
+    }
+    private static String count(int n,String noun) { return RequestErrors.number(n)+" "+noun+(n==1?"":"s"); }
+    private String unknownSdk(Map<String,Object> q,String served) {
+        return "sourceSdkVersion "+RequestErrors.quote(text(q,"sourceSdkVersion",""))+" is not served. This server serves "+served+".";
+    }
+    private String unknownBuild(Map<String,Object> q,String active) {
+        String shown=compactVersion(q)?CompactResponse.shortBuild(active):active;
+        return "buildId "+RequestErrors.quote(text(q,"buildId",""))+" is not the active build. The active build is "+shown+".";
+    }
+    private static String tooLarge(String name,int bytes) {
+        return "The response would be over "+RequestErrors.number(bytes)+" bytes (limits.responseBytes). "
+            +(name.equals("get_record")?"Ask for fewer records or sectionIds, or send a higher limits.responseBytes.":"Ask for a smaller pageSize, or send a higher limits.responseBytes.");
+    }
+    private static int limit(Map<String,Object> q,String field,int fallback) {
+        return q.get("limits") instanceof Map<?,?> l && l.get(field) instanceof Integer i?i:fallback;
+    }
+    /** What a limit stopped, its value, and what helps. */
+    private String limitMessage(String code,String name,Map<String,Object> q) {
+        return switch(code) {
+            case "WORK_LIMIT" -> "limits.work: the work limit of "+RequestErrors.number(limit(q,"work",5000))+" was reached. A narrower request or a higher limits.work helps.";
+            case "DEADLINE" -> "limits.executionMillis: the time limit of "+RequestErrors.number(limit(q,"executionMillis",defaultExecutionMillis(name)))+" ms was reached. A narrower request or a higher limits.executionMillis helps.";
+            case "PAYLOAD_TOO_LARGE" -> tooLarge(name,limit(q,"responseBytes",name.equals("get_record") && compactVersion(q)?COMPACT_RESPONSE_BYTES:1048576));
+            case "INVALID_CONTINUATION" -> continuation(q);
+            case "CANCELLED" -> "The request was cancelled.";
+            case "BUILD_UNAVAILABLE" -> "This build cannot answer this request: a part of it is not available.";
+            default -> "The request was refused.";
+        };
+    }
+    static final String INVALID_CONTINUATION_MESSAGE="This continuation does not belong to this request or build. Send the request again without it.";
+    private static String continuation(Map<String,Object> q) {
+        return q.get("continuation") instanceof String c && !c.isEmpty()?"continuation: "+RequestErrors.quote(c)+" does not belong to this request or build. Send the request again without it.":INVALID_CONTINUATION_MESSAGE;
+    }
+    private String retrievalMessage(CitedRetrieval.Failure failure,String name,Map<String,Object> q) {
+        return switch(failure) {
+            case SOURCE_MISMATCH -> q.get("sourceSdkVersion") instanceof String?unknownSdk(q,content.binding().sdkVersion()):"The catalog and the search index of this build do not match.";
+            case BUILD_MISMATCH -> q.get("buildId") instanceof String?unknownBuild(q,content.binding().buildId()):"The requested build is not the active build.";
+            case INDEX_UNAVAILABLE -> "The search index of this build is not available.";
+            case INVALID_CONTINUATION -> continuation(q);
+            case CANDIDATE_LIMIT -> "limits.candidates: the candidate limit of "+RequestErrors.number(limit(q,"candidates",1000))+" was reached. A narrower request or a higher limits.candidates helps.";
+            case WORK_LIMIT -> limitMessage("WORK_LIMIT",name,q);
+            case TIME_LIMIT -> limitMessage("DEADLINE",name,q);
+            case PAYLOAD_LIMIT -> limitMessage("PAYLOAD_TOO_LARGE",name,q);
+            default -> "This build cannot answer this request.";
+        };
     }
     private static boolean contextualVersion(Map<String,Object> request) {
         return currentVersion(request) || request!=null && ContractVersions.CONTEXTUAL_INTERFACE.equals(request.get("contractVersion"));
@@ -176,7 +226,7 @@ public final class ReadTools {
         // Earlier contract versions keep keyword-only search; the schema rejects HYBRID there.
         String mode=text(q,"mode",currentVersion(q) && search.hybrid()?"HYBRID":"LEXICAL");
         boolean hybrid=mode.equals("HYBRID");
-        if(hybrid && !search.hybrid())throw new IllegalArgumentException("vector search unavailable");
+        if(hybrid && !search.hybrid())throw new RequestErrors.Refusal("mode: \"HYBRID\" needs vector search, which this build does not have. Use \"LEXICAL\" or leave mode out.");
         boolean links=currentVersion(q) && relationships!=null;
         // Keyword search may use all the work it is given, so set some aside. A small limit goes to the search alone.
         int searchWork=links && work>=4*LINKED_WORK?work-LINKED_WORK:work;
@@ -475,7 +525,7 @@ public final class ReadTools {
             var r=envelope("get_relationships",q,"NOT_APPLICABLE",map("nodes",List.of(),"nodeSummaries",List.of(),"edges",List.of()));
             finish(r,0,"EXACT",0,0,false,"","NOT_APPLICABLE",List.of());return trace(r,seed);
         }
-        if(relationships==null || relationships.servingBinding().isEmpty() || !relationships.servingBinding().get().equals(symbols.binding()))throw new Limit("BUILD_UNAVAILABLE");
+        if(relationships==null || relationships.servingBinding().isEmpty() || !relationships.servingBinding().get().equals(symbols.binding()))throw new Limit("BUILD_UNAVAILABLE","The relationship graph of this build is not available.");
         budget.charge();
         // Example (Story 3.2) and guide (Story 3.5) records are graph nodes keyed by their record id.
         String key=content.knowledgeRecord(seed).filter(r -> contentNode(r) && (contextual || r.recordType()!=KnowledgeRecord.RecordType.EXPLANATION)).map(KnowledgeRecord::id)
@@ -828,7 +878,7 @@ public final class ReadTools {
     }
     private Map<String,Object> status(Map<String,Object> q) {
         var b=content.binding();
-        if(status==null)throw new Limit("BUILD_UNAVAILABLE");
+        if(status==null)throw new Limit("BUILD_UNAVAILABLE","The status of this build is not available.");
         var m=status.manifest();var report=status.report();
         Object pages=null,records=null,sections=null;
         if(!Boolean.FALSE.equals(q.get("includeCoverage")) && report!=null && report.path("coverage").path("availability").asText().equals("AVAILABLE")) {
@@ -907,22 +957,39 @@ public final class ReadTools {
         r.put("emptyReason",empty==null?null:Set.of("UNKNOWN_IN_SCOPE","INCOMPLETE_EVIDENCE","NOT_APPLICABLE").contains(empty)?empty:"NO_MATCH");
         var trace=(Map<String,Object>)r.get("trace");trace.put("workCharged",work);trace.put("candidatesExamined",candidates);trace.put("matchedBy",matched);
     }
-    private Map<String,Object> admittedError(String name,Map<String,Object> q,String code,boolean bound) {
-        var result=error(name,q,code);
+    private Map<String,Object> admittedError(String name,Map<String,Object> q,String code,boolean bound,String message) {
+        var result=error(name,q,code,message);
         if(bound) {
             var binding=content.binding();result.put("sdkVersion",binding.sdkVersion());result.put("buildId",binding.buildId());
             ((Map<String,Object>)result.get("trace")).put("capabilityFingerprint",binding.capabilityFingerprint());
         }
         return result;
     }
-    public static Map<String,Object> error(String name,Map<String,Object> q,String code) {
+    public static Map<String,Object> error(String name,Map<String,Object> q,String code) { return error(name,q,code,null); }
+    /** @param message what is wrong and what is allowed, in plain sentences; null gives the standard sentence for the code */
+    public static Map<String,Object> error(String name,Map<String,Object> q,String code,String message) {
         var r=map("contractVersion",toolVersion(q),"tool",name,"sdkVersion",null,"buildId",null,"proof","NOT_APPLICABLE","data",null,
             "counts",map("value",null,"relation","UNKNOWN"),"truncated",false,"continuation",null,"targetSdkVersion",null,"versionNotices",List.of(),
             "trace",map("normalizedQuery","","matchedBy",List.of(),"candidatesExamined",0,"workCharged",0,"capabilityFingerprint",null));
         if(q!=null && q.get("targetSdkVersion") instanceof String s)try { ExactSymbolQuery.text(s);r.put("targetSdkVersion",s); }catch(IllegalArgumentException ignored) { }
         ((Map<String,Object>)r.get("trace")).put("capabilityFingerprint",null);
         r.put("coverage",map("complete",false,"reason","Request did not produce evidence"));r.put("emptyReason","NOT_APPLICABLE");
-        r.put("error",map("code",code,"message",code,"retryable",Set.of("BUILD_UNAVAILABLE","DEADLINE","WORK_LIMIT").contains(code)));return r;
+        r.put("error",map("code",code,"message",message!=null?message:standardMessage(code),"retryable",Set.of("BUILD_UNAVAILABLE","DEADLINE","WORK_LIMIT").contains(code)));return r;
+    }
+    private static String standardMessage(String code) {
+        return switch(code) {
+            case "INTERNAL_ERROR" -> "The server failed on this request.";
+            case "WORK_LIMIT" -> "The server is busy with other requests. Send the request again shortly.";
+            case "CANCELLED" -> "The request was cancelled.";
+            case "INVALID_REQUEST" -> "The request is not valid.";
+            case "INVALID_CONTINUATION" -> INVALID_CONTINUATION_MESSAGE;
+            case "UNKNOWN_SDK" -> "The requested SDK version is not served by this server.";
+            case "BUILD_UNAVAILABLE" -> "The requested build is not available on this server.";
+            case "INCOMPATIBLE_BUILD" -> "The active build cannot answer this request.";
+            case "PAYLOAD_TOO_LARGE" -> "The response would be over the byte limit. Ask for less, or send a higher limits.responseBytes.";
+            case "DEADLINE" -> "The time limit was reached. A narrower request or a higher limits.executionMillis helps.";
+            default -> "The request was refused.";
+        };
     }
     private String digest(Map<String,Object> q,String purpose) {
         var sorted=new TreeMap<>(q);sorted.remove("continuation");
@@ -947,7 +1014,7 @@ public final class ReadTools {
     private static String text(Map<String,Object> q,String key,String fallback) { return q.get(key) instanceof String s?s:fallback; }
     private static Optional<String> opt(Map<String,Object> q,String key) { return q.get(key) instanceof String s?Optional.of(s):Optional.empty(); }
     private static List<String> strings(Map<String,Object> q,String key) { return q.get(key) instanceof List<?> l?(List<String>)l:List.of(); }
-    private static final class Limit extends RuntimeException { final String code;Limit(String code) { this.code=code; } }
+    private static final class Limit extends RuntimeException { final String code,message;Limit(String code) { this(code,null); }Limit(String code,String message) { this.code=code;this.message=message; } }
     private static final class Budget {
         final int max;final long deadline;int used;
         /** get_record under read-tools/5: sizes are those of the compacted response; {@code defaultBytes}: the request set no limit. */

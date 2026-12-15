@@ -32,7 +32,7 @@ possible; use resolve_symbol for signature discovery or disambiguation.
 | `sdkVersion`, `buildId` | The SDK build that actually answered |
 | `proof` | `EXACT`, `AMBIGUOUS`, `UNKNOWN_IN_SCOPE`, `INCOMPLETE_EVIDENCE`, `NOT_APPLICABLE` |
 | `data` | Tool-specific payload (below); `null` on error |
-| `error` | `null`, or `{code, message, retryable}`. Codes: `INVALID_REQUEST`, `UNKNOWN_SDK`, `BUILD_UNAVAILABLE`, `INCOMPATIBLE_BUILD`, `INVALID_CONTINUATION`, `PAYLOAD_TOO_LARGE`, `WORK_LIMIT`, `DEADLINE`, `CANCELLED`, `INTERNAL_ERROR` |
+| `error` | `null`, or `{code, message, retryable}`; `message` names the field and the value sent, and the limit or the allowed values. Codes: `INVALID_REQUEST`, `UNKNOWN_SDK`, `BUILD_UNAVAILABLE`, `INCOMPATIBLE_BUILD`, `INVALID_CONTINUATION`, `PAYLOAD_TOO_LARGE`, `WORK_LIMIT`, `DEADLINE`, `CANCELLED`, `INTERNAL_ERROR` |
 | `counts` | `{value, relation}`; `relation` `LOWER_BOUND` means "at least" |
 | `truncated`, `continuation` | More results available, and the token to get them |
 | `emptyReason` | Why `data` is empty: `NO_MATCH`, `UNKNOWN_IN_SCOPE`, `INCOMPLETE_EVIDENCE`, `NOT_APPLICABLE` |

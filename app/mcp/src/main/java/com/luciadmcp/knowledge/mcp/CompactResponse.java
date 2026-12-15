@@ -110,6 +110,11 @@ final class CompactResponse {
         prefixes.values().stream().filter(ids -> ids.size() > 1).forEach(clashing::addAll);
     }
 
+    /** {@code b-} and the first 16 characters of the build hash; anything else unchanged. */
+    static String shortBuild(String buildId) {
+        return buildId != null && buildId.matches("b-[0-9a-f]{64}") ? buildId.substring(0, 2 + SHORT_ID) : buildId;
+    }
+
     private String section(String id) { return clashing.contains(id) ? id : id.substring(0, SHORT_ID); }
 
     /**
