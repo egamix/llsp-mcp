@@ -350,7 +350,12 @@ run's 33 responses:
 | H9 | `tool` and `contractVersion` | 1,866 B, 0.7% | The agent sent both |
 | H10 | `buildId` given in full | 1,536 B, 0.6% | 16 characters, as record IDs |
 | H11 | `modifiers: ["public","abstract"]` on interface members | 884 B, 0.3% | Always true for an interface member |
-| | **All together** | **about 54 KB, 20.6%** | |
+| H12 | Four long key names: `relativePath`, `recordType`, `selectedRecordId`, `linkedTruncated` | 5,824 B, 2.2% | Shorter plain words say the same: `path`, `type`, `recordId`, `moreLinks` |
+| | **All together** (measured with H1-H12 applied together) | **58,217 B, 22.2%** | |
+
+Short codes for key names or enum values (`dir`, `rel`, `EA` for `EXPLAINS_API`) are not used:
+common words are already about one token each, so codes save bytes but few tokens, and the agent has to learn them.
+Enum values are 5.7% of the bytes; H4 and H7 remove the two biggest (`SOURCE`, `LEXICAL_AND_VECTOR`).
 
 **Decision (owner, 2026-12-15).** Make these cuts. Some of the values cannot be rebuilt from the same response: the
 raw href (H1), the search hit's anchor (H2), the extends and implements list (H8), and the echoed request values
@@ -367,7 +372,7 @@ rule "do not leave out a value that cannot be rebuilt from the same response" fo
 - **H3.** `linked` becomes an object: each key is the relation and the direction joined by a space, and each value
   is the record IDs in today's order. Keys appear in the order of their first link:
   `{"CONSTRUCTS OUT":["295191a3e60b1a91","ec51381a6223ce25"],"CALLS OUT":["1bd096d252acde46"]}`.
-  `linkedTruncated` and `data.linkedRecords` are unchanged.
+  `linkedTruncated` (renamed by H12) and `data.linkedRecords` are unchanged.
 - **H4.** `kind` is left out of a locator when it is `SOURCE`.
 - **H5.** An `EXACT` verdict that has `qualifiedName` leaves out `input`. Verdicts stay in request order. `tools.md`
   says so.
@@ -382,26 +387,31 @@ rule "do not leave out a value that cannot be rebuilt from the same response" fo
   those 16 characters as well as in full.
 - **H11.** A member of an interface leaves out `modifiers` when they are exactly `public` and `abstract`. A `static`
   or `default` interface member keeps them.
+- **H12.** Four keys get shorter plain names wherever they appear: `relativePath` → `path` (as in `check_symbols`
+  verdicts and `data.paths` today), `recordType` → `type`, `selectedRecordId` → `recordId`, `linkedTruncated` →
+  `moreLinks`. No response object or schema object has both an old name and its new name (checked on the stage 1
+  Haiku run's responses and on `docs/contracts/*.json`, 2026-12-15). Values are unchanged. `tools.md`, the skill
+  examples and the server instructions use the new names. Other key names are unchanged.
 - **Error responses.** Under `/5` an error response holds only `error` and `buildId`. `proof`, `counts`,
   `coverage`, `emptyReason` and `truncated` are left out.
 - The server still builds the `/4` response, checks it against the full schema, then compacts it, as in stage 1.
   `MvpConnectionTest.sameValues` expands each cut value back where the response or the request allows (H3, H4, H5,
-  H7, H9, H10) and accepts the others as left out.
+  H7, H9, H10, H12) and accepts the others as left out.
 - The changes are listed in `CHANGELOG.md` with the date, as a change to `read-tools/5`. Schemas and examples are
   updated.
 
-**Files.** `CompactResponse.java` (H1-H11 and the error shape, next to the stage 1 rules). `ReadTools.java`:
+**Files.** `CompactResponse.java` (H1-H12 and the error shape, next to the stage 1 rules). `ReadTools.java`:
 `buildId` match in `respond` (:96). `docs/contracts/*.schema.json` and examples. `tools.md`, `CHANGELOG.md`.
 `tools/response-size/replay.py` covers all six tools, not only `get_record` and `check_symbols`.
 
 **Tasks.**
-- [ ] One unit test per rule H1-H11 and the error shape, each with a case where the rule must not apply
+- [ ] One unit test per rule H1-H12 and the error shape, each with a case where the rule must not apply
 - [ ] `replay.py` for all six tools; replay the stage 1 Haiku run's 33 requests on the stage 1 build and on this build
 - [ ] Schemas, examples, `CHANGELOG.md`, `tools.md`; `MvpConnectionTest` inverses
 
 **Acceptance.**
-- The stage 1 Haiku run's 33 requests replayed under `/5`: at least 18% fewer response bytes in total than the same
-  requests on the stage 1 build (estimate 20.6%). The note gives bytes per tool for both builds.
+- The stage 1 Haiku run's 33 requests replayed under `/5`: at least 20% fewer response bytes in total than the same
+  requests on the stage 1 build (estimate 22.2%). The note gives bytes per tool for both builds.
 - The same 33 requests: the same hits, records and verdicts in the same order on both builds.
 - A Haiku run of the same task, from a fresh workspace, on this build: compiles, and every class and member in its
   report is `EXACT` in `check_symbols`. The note compares calls, bytes and time with the stage 1 Haiku run. If it
