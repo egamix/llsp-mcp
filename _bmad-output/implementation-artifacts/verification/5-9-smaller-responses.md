@@ -1,0 +1,142 @@
+# Work Item 5.9, stage 1: smaller responses and Haiku-run fixes (2026-12-15)
+
+Spec: [spec-5-9-smaller-responses.md](../spec-5-9-smaller-responses.md) (parts A, B, D). Branch `5-9-smaller-responses`, not merged;
+the live server (port 8766, image `live`) is unchanged. All checks ran against the check server on port 8767: this branch's
+build, a copy of the live index (build `b-032ba5ca`, hybrid search with embedding model and CPU reranker), contract version
+always named. Scripts: `tools/compare-search/hit_lists.py`, `tools/response-size/{measure,replay,excerpt_words,summary_check}.py`.
+Raw results are in `5-9-smaller-responses/`.
+
+## Gate: same hits as the live server
+
+The 20 search tasks, the 42 name queries and the 130 exact names (192 default searches, 10 hits, `read-tools/4`): the check
+server returns the same record IDs in the same order as the live server on every query (`hit_lists.py --compare`, 0 differ).
+Both lists are saved: `5-9-smaller-responses/live-hits.json` and `baseline-hits/hits-contract-4.json` (the baseline for stage 2).
+
+## Part A: summary
+
+- 619 hits of the 20 tasks and 42 queries: 618 have a `summary`, 0 are over 240 characters, 0 are not a substring of the
+  normalised text of one block of the record's first section (`summary_check.py`; its normaliser is a port of
+  `RecordSummary.normalise`). The one hit without a summary keeps its snippet ("Program: The full code", guide
+  `basic_labeling.html`, query T01).
+- `measure.py`, 20 tasks, `/5`, hybrid, 10 hits: average search response 8,321 bytes on the live server, 6,727 on the check server
+  (19.2% smaller). Other tools in the same run: get_record 3,759 to 3,585, check_symbols 6,425 to 5,078, get_relationships 3,990 to 3,990.
+- `get_record` calls baseline for the later 20% rule: re-run (c) made 22 `get_record` calls in its one task; the Haiku run made 10.
+- Sample of 60 hits (seed 59) from the 20 tasks and 42 queries, below. Three of the 60 do not say what the record is, by my
+  reading: 7 and 33 ("Description copied from interface: ..." is Javadoc's own placeholder, the first sentence of that
+  description block) and 12 (a sample class whose Javadoc sentence is about its behaviour). The owner judges.
+
+| # | Type | Old snippet | New summary |
+|---|---|---|---|
+| 1 | GUIDE | In these instructions, it is assumed that you are using a recent version of the obfuscation program ProGuard,… | In these instructions, it is assumed that you are using a recent version of the obfuscation program ProGuard, which we highly recommend. |
+| 2 | API | protected ALcyLspCreateControllerModel(ILcyLspMapComponent aMapComponent, TLcyLspCreateLayerAction aCreateLay… | Creates a new controller model that is capable of creating new layers for the given map |
+| 3 | EXAMPLE | <?xml version="1.0" encoding="UTF-8"?> <addonConfiguration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instan… | Lucy add-ons file addons_custommapui_sample: samples/resources/samples/gxy/custommapui/addons_custommapui_sample.xml |
+| 4 | API | public void setModelHeightProviderFactory(ILcdModelHeightProviderFactory aModelHeightProviderFactory) ILcdMod… | Sets the model height provider factory to use for retrieving heights from models. |
+| 5 | EXAMPLE | Listener which adjusts the view/layer when the table selection changes | Listener which adjusts the view/layer when the table selection changes |
+| 6 | GUIDE | The WCS server samples > Configuration of data sources | The sample relies on an XML file wcs.coverages.xml that defines the data to be offered as WCS coverages. |
+| 7 | GUIDE | LuciadFusion is an all-in-one server solution for geospatial data management and data publication. Highlights… | LuciadFusion is an all-in-one server solution for geospatial data management and data publication. |
+| 8 | API | This layer will only be informed when child layers are added, removed or moved in this layer node. To receive… | Description copied from interface: ILcdLayerTreeNode |
+| 9 | API | public ALcdTerrainElevationProvider getTerrainElevationProvider() ALcdTerrainElevationProvider | Gets the elevation provider to use for getting the terrain elevation. |
+| 10 | GUIDE | Adding support for a new data format to Lucy involves multiple concepts: | Adding support for a new data format to Lucy involves multiple concepts: |
+| 11 | API | Sets the icon size in meters. This size only affects the style if the scaling mode is set to ScalingMode.WORL… | Sets the icon size in meters. |
+| 12 | EXAMPLE | Returns the preview layer created for the model of <code>aPreparationLayer</code>. The layer is
+ also added t… | Returns the preview layer created for the model of aPreparationLayer. |
+| 13 | EXAMPLE | import com.luciad.gui.TLcdAWTUtil; import com.luciad.lucy.ILcyLucyEnv; import com.luciad.lucy.util.context.TL… | Showing a table view might trigger lazy-loading of the model data. |
+| 14 | API | Returns the inline feature associated with this user-defined layer. | Returns the inline feature associated with this user-defined layer. |
+| 15 | API | public TLspNVGLayerBuilder labelStyler(TLspPaintState aPaintState, ILspStyler aLabelStyler) TLspNVGLayerBuild… | Sets the given label styler for the given paint state. |
+| 16 | EXAMPLE | A decoder that decodes a directory with SHP files (recursively, with subdirectories).
+ <p/>
+ The directory st… | A decoder that decodes a directory with SHP files (recursively, with subdirectories). |
+| 17 | EXAMPLE | Example samples.decoder.gdf.view.gxy.GDFRenderingSettings | Contains configurable GDF rendering settings. |
+| 18 | API | This class provides the basic support facilities for adding another data format to Lucy. It defines factory m… | This class provides the basic support facilities for adding another data format to Lucy. |
+| 19 | API | <ul>  <li>The decoder supports tiled images. Tiling can greatly improve access times and reduce memory usage,… | This model decoder decodes GeoTIFF files, or more generally, georeferenced TIFF files. |
+| 20 | API | Returns TLcdCoverageAltitudeMode.ABOVE_GEOID. All altitudes returned by this provider should be interpreted a… | Returns TLcdCoverageAltitudeMode.ABOVE_GEOID. |
+| 21 | API | public TLspDAFIFLayerBuilder labelStyler(TLspPaintState aPaintState, ILspStyler aLabelStyler) TLspDAFIFLayerB… | Sets the given label styler for the given paint state. |
+| 22 | API | public TLcdMIFBrushGXYPainterStyle(Color aSelectionColor) Color | Constructs a style to fill MIF objects. |
+| 23 | EXPLANATION | The Lucy action bar guide says an action bar (ILcyActionBar) is a container whose items are either an ILcdAct… | The Lucy action bar guide says an action bar (ILcyActionBar) is a container whose items are either an ILcdAction, a user action shown as a button or menu item, or an ILcyActiveSettable, a toggle shown as a toggle or radio button whose… |
+| 24 | API | public static final int POLYGON | Constant for a polygon symbol. |
+| 25 | API | An important advantage of the view-based height provider vs. model-based height provider is that the returned… | Returns a height provider that computes heights based on the tiles that are currently loaded by the terrain painter associated with the terrain layer. |
+| 26 | API | This factory class creates a command dispatcher following the OGC WCS specification. | This factory class creates a command dispatcher following the OGC WCS specification. |
+| 27 | EXAMPLE | , license to use,  * modify and redistribute this software in source and binary code form,  * provided that i… | Lightspeed create controller model for a certain symbology. |
+| 28 | GUIDE | Platform Version Operating System Architecture Supported GPU Vendors Windows Windows 8.1 and above x86-64 NVI… | You can develop and deploy LuciadLightspeed applications with hardware acceleration on the following platforms: |
+| 29 | GUIDE | Starting from a TLcyLOSManager instance, you can add line-of-sight visualizations to domain objects on the ma… | Lucy allows you to visualize LOS coverages on Lightspeed maps. |
+| 30 | GUIDE | lls vectorpainting density defaultcolor Picture (rendered map or 3D view): A window titled Density painting w… | You visualize density plots of vector data with the TLspShapeLayerBuilder in combination with these ALspDensityStyle instances: |
+| 31 | API | public B scalingMode(TLspIconStyle.ScalingMode aScalingMode) B TLspIconStyle.ScalingMode | Sets the scaling mode of the icons. |
+| 32 | EXPLANATION | application: Lightspeed: Editing geometric shapes | An editable layer created by EditableLayerFactory holds the sample shapes. |
+| 33 | API | The WCS server uses this interface as central access point to determine the coverages to be offered, to retri… | An interface representing the list of coverages offered by a WCS server. |
+| 34 | API | This layer will only be informed when child layers are added, removed or moved in this layer node. To receive… | Description copied from interface: ILcdLayerTreeNode |
+| 35 | API | An extension of TLcyLspSetControllerActiveSettable for new controllers. It allows to double click or shift-cl… | An extension of TLcyLspSetControllerActiveSettable for new controllers. |
+| 36 | API | setLOSProperties(TLspLOSProperties) center point its altitude mode TLcyLOSAddOn.createCenterPointShapeProvide… | The domain object holding all the calculation data related to a line-of-sight (LOS) coverage. |
+| 37 | API | Note: this active settable does nothing when calling setActive(false). To de-activate it, you need to install… | An active settable implementation which allows to activate a controller on a GXY view. |
+| 38 | API | A label painter that draws a screen-aligned images for domain objects. These can be either images/icons or te… | A label painter that draws a screen-aligned images for domain objects. |
+| 39 | API | TLspTextStyle TLspIconStyle ALspLabelTextProviderStyle TLspDataObjectLabelTextProviderStyle TLspLabelBoxStyle… | Sets the given label styler for the given paint state. |
+| 40 | API | ALcyAddOn.unplugFrom(com.luciad.lucy.ILcyLucyEnv) ALcyAddOn.unplugFrom(com.luciad.lucy.ILcyLucyEnv) | Creates and plugs in the add-on's format. |
+| 41 | GUIDE | Explicitly lock your models for all model writing, and use TLcdLockUtil to do so. Use the application toolkit… | LuciadLightspeed uses various threads to prepare, process and display data. |
+| 42 | API | Translating a shape. Picture (geometry or concept sketch): A red point list shape translated from its origina… | Enables visual editing of ILcd2DEditableShape objects in an ILspView. |
+| 43 | API | Surface area of a polygon given with cartesian coordinates. The segments of the polygon must not be self-inte… | Surface area of a polygon given with cartesian coordinates. |
+| 44 | API | This ALcyLspFormatWrapper adds support for working with ILcdLayerTreeNodes. When an ILcdModelTreeNode is give… | This ALcyLspFormatWrapper adds support for working with ILcdLayerTreeNodes. |
+| 45 | API | public TLcdGXYViewBasedTerrainElevationProvider(ALcdModelBasedTerrainElevationProvider aTerrainElevationProvi… | Constructs a new view based terrain elevation provider which is based on an ALcdModelBasedTerrainElevationProvider. |
+| 46 | EXAMPLE | Example samples.realtime.lightspeed.tracksimulator.TrackLayerFactory.TrailHistoryProvider#TrailHistoryProvide… | Creates a new trail history provider with the given index |
+| 47 | API | Returns the expression that determines the icon size in meters. This size only affects the style if the scali… | Returns the expression that determines the icon size in meters. |
+| 48 | API | An ILcdLayerTreeNode is an ILcdLayer which can also have child layers. This allows to create a hierarchical l… | An ILcdLayerTreeNode is an ILcdLayer which can also have child layers. |
+| 49 | API | Constant for an action to let the user choose a new background color for the map. | Constant for an action to let the user choose a new background color for the map. |
+| 50 | EXPLANATION | The Lightspeed training says TLspLabelStyler is the default ALspLabelStyler; its builder sets the label style… | The Lightspeed training says TLspLabelStyler is the default ALspLabelStyler; its builder sets the label styles, the labeling algorithm, the locations and the priority. |
+| 51 | EXAMPLE | private ILspLayer createMySHPLayer(ILcdModel aModel) {   SelectionStyler sel = new SelectionStyler(fStyler); … | private ILspLayer createMySHPLayer(ILcdModel aModel) { |
+| 52 | API | Changes the selection state of any element contained in the ILcdModel this ILcdLayer refers to. This method s… | Changes the selection state of any element contained in the ILcdModel this ILcdLayer refers to. |
+| 53 | EXAMPLE | Example samples.csw.server.CSWCommandDispatcherFactory#getInspireConfiguration() | public TLcdCSWInspireProfile.InspireConfiguration getInspireConfiguration() { |
+| 54 | API | Sets the scaling mode of the icons. By default this is set to TLspPointCloudStyle.ScalingMode.ADAPTIVE_WORLD_… | Sets the scaling mode of the icons. |
+| 55 | API | Creates the ALcyWorkspaceObjectCodecs that can encode the state of the layers created by the layer factory of… | Creates the ALcyWorkspaceObjectCodecs that can encode the state of the layers created by the layer factory of this format. |
+| 56 | API | public TLcdEarthTileSetElevationMultilevelRaster(ILcdEarthTileSet aTileSet) ILcdEarthTileSet | Creates a multilevel elevation raster wrapper for the given tileset. |
+| 57 | GUIDE | The input consists of two parameters: (1) the path to the input vector file (for example, in SHP format), and… | This is a command-line sample. |
+| 58 | GUIDE | Preview Picture (rendered map or 3D view): An elevation map with a measuring line between two points and a bl… | This sample demonstrates the terrain distance controller. |
+| 59 | API | TLspIconStyle.getWorldSize() TLspIconStyle.getWorldSize() | Fixed size in meters. |
+| 60 | GUIDE | You can load data from and external file — a JSON file in this example — and add the elements to the table. S… | After creating an empty table, as explained in Create an empty MSSQL table, you can start adding spatial data to the table. |
+
+## Part B: smaller `get_record` and `check_symbols`
+
+Live server `/5` against the check server `/5` (same requests, `limits.responseBytes` 1048576 so both answer in full).
+
+- The 11 explanation records fetched in the 14b and 14c re-runs, with content: 521,954 to 300,436 bytes, 42.4% smaller
+  (needed: 10%). The spec's 314,602-byte set of 10 records is not named, so these 11 stand in for it.
+- The 22 `get_record` requests of re-run (c): 668,012 to 523,289 bytes, 21.7% smaller (needed: 15%). Of the six live results
+  over 50 KB (79,067, 51,906, 98,558, 72,317, 50,537 and 54,233 bytes), one is now under 36.5 KB (32,609); the others
+  are 48,605, 51,684, 70,442, 47,373 and 40,756. The 32 KB default of part D pages all six.
+- The 10 `check_symbols` requests of re-run (c): 108,767 to 99,134 bytes, 8.9% smaller (needed: 8%), counted without the `path`
+  and `throws` fields of part D. With them the same responses are 115,879 bytes (6.5% larger than live).
+- Plain-text excerpts (`excerpt_words.py`): 11 explanation records, 219 `source excerpt` paragraphs, 196 with HTML tags converted.
+  Every /4 excerpt's visible words (`html.parser`, block tags end a word) appear in order in the /5 text: 0 failures. Six excerpts
+  (3%) hold no tag but do hold entities such as `&lt;addon&gt;`; by the spec they stay as stored, so `html.parser` would read
+  `<addon>` where `/5` has `&lt;addon&gt;`; the script counts them as unchanged (`unchangedWithEntities`).
+- A short section ID returned under `/5` and passed back in `sectionIds` selects its section, under `/4` and `/5`
+  (`ReadToolsBoundaryTest.shortSectionIdsSelectTheirSectionAndClashesStayWhole`; also two sections that share 16 characters,
+  which stay whole, and an unknown 16-hex value, which selects none).
+- Clash handling is exact for the sections of one response and for a lookup (the lookup reads the record's section IDs). A
+  response cannot know about a section of the same record that it does not contain, so a short ID can in theory clash with
+  one outside the response; the lookup then selects none. 64-bit prefixes make that very unlikely.
+
+## Part D: fixes from the Haiku run
+
+- Default `get_record` budget under `/5`: the 22 requests of re-run (c) and the 10 of the Haiku run, without `limits`, followed
+  by `continuation`: the largest response is 32,723 bytes (re-run (c)) and 27,985 (Haiku); every record and section of the
+  1 MiB answer is reached (0 mismatches). Extra calls against the 1 MiB runs (which also page by 10 sections): 7 over the 22
+  requests, 1 over the 10.
+- The 40 sample Java records with a section over 24 KB (the spec counts 28 files; I counted records, so nested types are included): fetched with `includeContent` under
+  `/5`, followed through continuations (63 calls, largest response 32,755 bytes): all 40 read in full, text equal to the `/4` text,
+  no `PAYLOAD_TOO_LARGE`.
+- `worldPoint2modelSFCT(ILcdPoint,ILcd3DEditablePoint)` (on `ILcdModelXYZWorldTransformation` and `TLcdGeodetic2Geocentric`):
+  `throws: ["com.luciad.util.TLcdOutOfBoundsException"]`.
+- The 10 `check_symbols` requests of re-run (c): 302 verdicts, 288 `EXACT`, all 288 have `path` equal to the record's
+  `locator.relativePath` (0 mismatches); 5 have `throws`. Size change from `path` and `throws`: +16.7 KB on 99.1 KB (+16.9%).
+- `index_status` without `contractVersion`, or with `null`, answers `read-tools/5`; `read-tools/9` is refused with
+  `INVALID_REQUEST` and "supported: read-tools/5, read-tools/4, read-tools/3, read-tools/2".
+- Unit and integration tests: `app/gradlew -p app test checkDependencyDirection` passes (631 tests); new tests are
+  `RecordSummaryTest`, `CompactResponseTest`, `SectionPiecesTest`, `MvpConnectionTest` (version default, `throws`, `path`,
+  the `/4` to `/5` comparison with explicit inverses and one negative test) and `ReadToolsBoundaryTest` (32 KB default, pieces,
+  many IDs, short section IDs).
+
+## Notes and risks
+
+- The Haiku run report named in the spec (`haiku-small-2026-12-14/report.md`) is not in the repository; the replay uses its
+  recorded requests (`local/haiku-2026-12-14/mcp5.jsonl`).
+- `contractVersion` is now optional in the request schemas; the MCP input schemas therefore no longer list it as required.
+- Section cursors issued before this change are refused (`INVALID_CONTINUATION`).
+- Not run: `tools/contracts/verify_contracts.py` (needs the Python `jsonschema` package, not installed).

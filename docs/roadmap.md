@@ -367,10 +367,13 @@ practices) is open. [Fixes plan](../_bmad-output/planning-artifacts/mvp-check-20
   sites re-run: 2 context compactions instead of 3, 909 s instead of 1052 s
   ([report](../_bmad-output/implementation-artifacts/verification/rerun-2026-12-14b/report.md)). Not yet measured: whether agents compact less.
   [Check](../_bmad-output/implementation-artifacts/verification/5-9-compact-responses.md)
-  Next (spec agreed 2026-12-15, not built): [spec](../_bmad-output/implementation-artifacts/spec-5-9-smaller-responses.md)
-  in two stages. Stage 1: one-sentence summaries on search hits (A), smaller `get_record` and `check_symbols` (B),
-  fixes from the Haiku test (D: 32 KB `get_record` pages, `throws` and `path` on verdicts, newest version by default).
-  Stage 2: rerank each list's top 10 (E), parent text for subclass docs that only name their parent (C), sample
+  Stage 1 of the follow-up built 2026-12-15 on branch `5-9-smaller-responses` (not merged, live server unchanged, owner
+  review pending): [spec](../_bmad-output/implementation-artifacts/spec-5-9-smaller-responses.md),
+  [checks](../_bmad-output/implementation-artifacts/verification/5-9-smaller-responses.md). One-sentence `summary` on search hits instead of the snippet (A), smaller `get_record`
+  and `check_symbols` (B), fixes from the Haiku test (D: 32 KB `get_record` pages with sections in pieces, `throws` and
+  `path` on verdicts, `read-tools/5` when no version is sent). Same hits as the live server on 192 queries; search 19% smaller,
+  `get_record` 22-42% smaller, `check_symbols` 8.9% smaller before `path` and `throws`.
+  Not built, stage 2 (own spec draft): rerank each list's top 10 (E), parent text for subclass docs that only name their parent (C), sample
   applications as a unit (F). Sample summaries come from Javadoc only. Response-format ideas from research are parked
   at the end of the spec.
 
