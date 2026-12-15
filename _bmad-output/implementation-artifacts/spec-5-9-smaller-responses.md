@@ -2,10 +2,10 @@
 title: 'read-tools/5: smaller responses and Haiku-run fixes (parts A, B, D)'
 type: 'feature'
 created: '2026-12-14'
-status: in-progress
+status: in-review
 baseline_commit: 'd8df376'
 route: 'dispatch'
-review_loop_iteration: 1
+review_loop_iteration: 2
 context: ['{project-root}/_bmad-output/implementation-artifacts/verification/5-9-compact-responses.md', '{project-root}/_bmad-output/planning-artifacts/response-cost-findings-2026-12-14.md', '{project-root}/_bmad-output/implementation-artifacts/verification/search-names-in-query-2026-12-14/report.md', '{project-root}/_bmad-output/implementation-artifacts/verification/haiku-small-2026-12-14/report.md', '{project-root}/_bmad-output/implementation-artifacts/review-spec-5-9-2026-12-15.md']
 ---
 
@@ -361,6 +361,15 @@ Implementation choices (not owner intent; reversible):
 ## Spec Change Log
 
 ## Review Triage Log
+
+Review pass 1 (2026-12-15), one layer (verification-gap):
+
+| # | Finding | Verdict | Evidence | Route |
+|---|---|---|---|---|
+| 1 | `HtmlText.TAG` treats `<String>`-style generics as tags; `plain` drops them from a `source excerpt` | medium | Pattern matches `<TLcdMapScale>`; in the check index 1 of 2,586 PARAGRAPH excerpts has a generic (`TLcdDimensionInterval<TLcdMapScale>`), with no HTML tag. Breaks the "do not drop words" rule; the frozen text says `List<String>` in prose is not a tag, so the only reading is: keep generics | patch: count a tag only when its name is an HTML element |
+| 2 | `MvpConnectionTest.sameValues` accepts any omitted link `locator` (`path.contains("sections")` clause first) and any omitted link `sdkVersion`; `plain` accepts any string when conversion is empty | low | Confirmed at `MvpConnectionTest.java:394-402`; the test cannot fail on these link rules | patch |
+| 3 | Under the `/5` default, a section whose big block cannot be cut at line breaks is refused (`One section exceeds response budget`, no continuation), although `/4` answers it | high | Check index: 53 API sections are single PARAGRAPHs over 24 KB ("All known implementing classes", subinterfaces, subclasses of large interfaces) — one line with links, so `SectionPieces` keeps it whole; a `/5` default get_record with content stops there. Frozen part D says pieces are cut at line boundaries and that the default never refuses what 1 MiB answers; the two conflict for these blocks | intent_gap |
+| 4 | The "answer what fits" path drops already-finished records from `data.records` on a continuation call | medium | `fetch`: `answered=open` keeps only IDs with offset != -1, so entries no longer line up with `recordIds` (contract: one entry per requested ID, in order) | patch |
 
 ## Left out of this build
 
