@@ -318,19 +318,19 @@ Paths under `app/`. RT = `mcp/.../mcp/ReadTools.java`, CR = `retrieval/.../retri
 Acceptance is the frozen block's per-part **Acceptance** lists. Execution order, one commit per item:
 
 **Execution (stage 1):**
-- [ ] `domain/.../RecordSummary.java` (+ test) -- normalising, first sentence, 240 cut, usable-text rules, one
+- [x] `domain/.../RecordSummary.java` (+ test) -- normalising, first sentence, 240 cut, usable-text rules, one
   function per record type -- part A; in `domain` because part C needs the same first-sentence rule from
   `search-lucene` and `embeddings-onnx`
-- [ ] `CR` `Item`/`verify`, `RT` search items, `CompactResponse`, schemas and examples -- part A `summary`
-- [ ] `CompactResponse` + `RT` `fetch` lookup + `MvpConnectionTest` inverses -- part B rules, cases table as tests
-- [ ] `RT` budget, cursor, `check` (`throws`, `path`), version default; request schemas -- part D
-- [ ] `docs/contracts/CHANGELOG.md`, `plugins/luciad/skills/luciad-sdk/references/tools.md`; pin
+- [x] `CR` `Item`/`verify`, `RT` search items, `CompactResponse`, schemas and examples -- part A `summary`
+- [x] `CompactResponse` + `RT` `fetch` lookup + `MvpConnectionTest` inverses -- part B rules, cases table as tests
+- [x] `RT` budget, cursor, `check` (`throws`, `path`), version default; request schemas -- part D
+- [x] `docs/contracts/CHANGELOG.md`, `plugins/luciad/skills/luciad-sdk/references/tools.md`; pin
   `contractVersion` in `tools/` scripts (add `--contract` to `compare_search.py`) -- parts B, D
-- [ ] `tools/response-size/excerpt_words.py`, `tools/response-size/replay.py`; stage 1 checks and the baseline
+- [x] `tools/response-size/excerpt_words.py`, `tools/response-size/replay.py`; stage 1 checks and the baseline
   files -- the gate
 
 **Closing:**
-- [ ] `docs/roadmap.md`, `verification/5-9-compact-responses.md`, `sprint-status.yaml` -- closing updates
+- [x] `docs/roadmap.md`, `verification/5-9-compact-responses.md`, `sprint-status.yaml` -- closing updates
 
 ## Design Notes
 
