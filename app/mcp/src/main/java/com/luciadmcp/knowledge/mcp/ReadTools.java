@@ -42,13 +42,28 @@ public final class ReadTools {
         this.relationships=relationships;this.status=status;
         this.search=new CitedRetrieval(content,symbols,index,vectors,reranker,key);
     }
-    public Map<String,Object> call(String name,Map<String,Object> input) {
+    /** The contract versions this server answers, newest first; listed in the error for any other value. */
+    static final List<String> VERSIONS=List.of(ContractVersions.COMPACT_INTERFACE,ContractVersions.INTERFACE,ContractVersions.CONTEXTUAL_INTERFACE,ContractVersions.LEGACY_INTERFACE);
+    /** 32,768 bytes: under the size at which a client writes a tool result to a file instead of showing it (36.5 KB seen). */
+    static final int COMPACT_RESPONSE_BYTES=32768;
+    public Map<String,Object> call(String name,Map<String,Object> request) {
+        var input=request==null?new LinkedHashMap<String,Object>():request;
+        // A request without a version, or with null, is served as read-tools/5; an unknown version is refused.
+        if(input.get("contractVersion")==null) { input=new LinkedHashMap<>(input);input.put("contractVersion",ContractVersions.COMPACT_INTERFACE); }
+        else if(input.get("contractVersion") instanceof String v && !VERSIONS.contains(v)) {
+            var refused=error(name,input,"INVALID_REQUEST");
+            ((Map<String,Object>)refused.get("error")).put("message","INVALID_REQUEST: unsupported contractVersion "+v+"; supported: "+String.join(", ",VERSIONS));
+            return refused;
+        }
         if(!compactVersion(input))return respond(name,input);
         // read-tools/5: short record IDs in, the same response with repeated and default values left out.
         var full=new LinkedHashMap<String,Object>(input);
         if(full.get("recordIds") instanceof List<?> ids)full.put("recordIds",ids.stream().map(v->v instanceof String s?fullId(s):v).toList());
         if(full.get("seed") instanceof String seed)full.put("seed",fullId(seed));
-        return CompactResponse.of(respond(name,full),this::shortId);
+        return CompactResponse.of(respond(name,full),memo(this::shortId));
+    }
+    private static java.util.function.UnaryOperator<String> memo(java.util.function.UnaryOperator<String> f) {
+        var seen=new HashMap<String,String>();return id->seen.computeIfAbsent(id,f);
     }
     private static final java.util.regex.Pattern SHORT_ID=java.util.regex.Pattern.compile("[0-9a-f]{"+CompactResponse.SHORT_ID+"}");
     /** The 16-character form when no other record of the build starts with it, otherwise the full ID. */
@@ -81,12 +96,18 @@ public final class ReadTools {
             if(q.hasNonNull("buildId") && !q.path("buildId").asText().equals(binding.buildId()))return error(name,input,"BUILD_UNAVAILABLE");
             bound=true;
             int page=q.path("pageSize").asInt(10),work=q.path("limits").path("work").asInt(5000),candidates=q.path("limits").path("candidates").asInt(1000);
-            int millis=q.path("limits").path("executionMillis").asInt(defaultExecutionMillis(name)),bytes=q.path("limits").path("responseBytes").asInt(1048576);
+            // read-tools/5 sizes get_record by the bytes the client receives, and by default keeps each result under what a client
+            // shows in place of writing it to a file.
+            boolean compactSizing=name.equals("get_record") && compactVersion(input),defaultBytes=!q.path("limits").hasNonNull("responseBytes");
+            int millis=q.path("limits").path("executionMillis").asInt(defaultExecutionMillis(name)),bytes=q.path("limits").path("responseBytes").asInt(compactSizing?COMPACT_RESPONSE_BYTES:1048576);
             Budget budget=new Budget(work,millis);
+            budget.compact=compactSizing;budget.defaultBytes=defaultBytes;budget.shorten=memo(this::shortId);
             if(name.equals("get_record")) {
                 if(strings(input,"recordIds").size()>candidates)return admittedError(name,input,"WORK_LIMIT",true);
                 // Admit only when fetch's reservation leaves at least 8 KiB for content; fetch repeats this once records are known.
-                if(wrappedBytes(reservation(input,strings(input,"recordIds"),work,ReadTools::placeholder))>bytes-8192)return admittedError(name,input,"PAYLOAD_TOO_LARGE",true);
+                // Under the default read-tools/5 budget fetch instead answers the records that fit and continues the rest.
+                if(measure(budget,reservation(input,strings(input,"recordIds"),work,ReadTools::placeholder))>bytes-8192 && !(compactSizing && defaultBytes))
+                    return admittedError(name,input,"PAYLOAD_TOO_LARGE",true);
             }
             result=switch(name) {
                 case "search_knowledge" -> search(input,page,work,candidates,millis,bytes,budget);
@@ -98,10 +119,10 @@ public final class ReadTools {
                 default -> throw new IllegalArgumentException();
             };
             // Includes SDK result wrapper and JSON-RPC framing allowance, using actual serialized bytes.
-            if(wrappedBytes(result)>bytes) {
+            if(name.equals("get_record")?measure(budget,result)>bytes:wrappedBytes(result)>bytes) {
                 if(name.equals("get_record")) {
                     var records=(List<Map<String,Object>>)((Map<?,?>)result.get("data")).get("records");
-                    for(int i=records.size()-1;i>=0 && wrappedBytes(result)>bytes;i--)
+                    for(int i=records.size()-1;i>=0 && measure(budget,result)>bytes;i--)
                         records.set(i,verdict((String)records.get(i).get("inputRecordId"),"PAYLOAD_TOO_LARGE","Serialized response budget"));
                     result.put("truncated",true);result.put("continuation",null);
                 } else result=admittedError(name,input,"PAYLOAD_TOO_LARGE",true);
@@ -136,6 +157,17 @@ public final class ReadTools {
         return Wire.bytes(map("jsonrpc","2.0","id","f".repeat(8192),"result",
             map("content",List.of(map("type","text","text",new String(Wire.bytes(result),StandardCharsets.UTF_8))),"structuredContent",result,"isError",result.get("error")!=null))).length;
     }
+    /** The size a response is held to: what the client receives under read-tools/5 (get_record), the wrapped read-tools/4 size otherwise. */
+    private long measure(Budget budget,Map<String,Object> result) {
+        return budget.compact?Wire.bytes(CompactResponse.of(result,budget.shorten)).length:wrappedBytes(result);
+    }
+    /** What one entry of {@code data.records} adds to {@link #measure}. */
+    private long size(Budget budget,Map<String,Object> entry) {
+        if(!budget.compact)return elementBytes(entry);
+        var mini=map("tool","get_record","sdkVersion",content.binding().sdkVersion(),"buildId",content.binding().buildId(),"data",map("records",List.of(entry)));
+        var records=(List<?>)((Map<?,?>)CompactResponse.of(mini,budget.shorten).get("data")).get("records");
+        return Wire.bytes(records.getFirst()).length+1L;
+    }
     private Map<String,Object> search(Map<String,Object> q,int page,int work,int candidates,int millis,int bytes,Budget budget) {
         var kinds=strings(q,"kinds");var filters=new HashMap<String,String>();
         opt(q,"sourceKind").ifPresent(v->filters.put("sourceKind",v));
@@ -152,8 +184,13 @@ public final class ReadTools {
             new CitedRetrieval.Limits(candidates,searchWork,millis,page,bytes-8192),text(q,"continuation",""),
             hybrid?CitedRetrieval.Mode.HYBRID:CitedRetrieval.Mode.LEXICAL));
         var items=new ArrayList<Map<String,Object>>();
-        for(var i:p.items())items.add(itemWithCitations(i.record(),i.exactIdentity()?"EXACT":"NOT_APPLICABLE",i.exactIdentity()?"COORDINATE":mode.equals("BROWSE")?"BROWSE":i.matched().name(),i.snippet(),
-                List.of(citation(i.record().id(),i.sectionId(),i.locator(),i.citation()))));
+        for(var i:p.items()) {
+            var hit=itemWithCitations(i.record(),i.exactIdentity()?"EXACT":"NOT_APPLICABLE",i.exactIdentity()?"COORDINATE":mode.equals("BROWSE")?"BROWSE":i.matched().name(),i.snippet(),
+                List.of(citation(i.record().id(),i.sectionId(),i.locator(),i.citation())));
+            // Search hits only: one sentence from the record's own first section; read-tools/5 sends it instead of the snippet.
+            i.summary().ifPresent(v->hit.put("summary",v));
+            items.add(hit);
+        }
         budget.used=p.workCharged();
         if(links)for(int i=0;i<Math.min(LINKED_HITS,items.size());i++)link(items.get(i),Set.copyOf(kinds),budget);
         var r=envelope("search_knowledge",q,p.symbolProof().name(),map("hits",items));
@@ -221,7 +258,7 @@ public final class ReadTools {
     private Map<String,Object> fetch(Map<String,Object> q,int page,int bytes,Budget budget) {
         var ids=strings(q,"recordIds");var selected=strings(q,"sectionIds");var offsets=sectionOffsets(q,ids);
         var records=new ArrayList<Map<String,Object>>();var continuing=new ArrayList<Map<String,Object>>();boolean truncated=false,contentBefore=false;
-        // Admission uses the same wrapped measure as the final check in call: the response is sized as if every record
+        // Admission uses the same measure as the final check in respond: the response is sized as if every record
         // not yet fetched were the larger of its longest verdict and its empty, continuing FOUND entry, and every cursor
         // its longest form. So the final check never fires, and a later record can always page instead of being dropped.
         var known=new HashMap<String,Optional<KnowledgeRecord>>();var limited=new HashMap<String,String>();
@@ -231,16 +268,32 @@ public final class ReadTools {
         for(String id:ids) {
             var slot=placeholder(id);var r=known.getOrDefault(id,Optional.empty());
             if(r.isPresent() && r.get().governance().approval()==KnowledgeRecord.Approval.APPROVED && r.get().knowledgeKind()!=KnowledgeRecord.KnowledgeKind.CANDIDATE_LEARNING) {
-                var empty=found(id,r.get(),"0".repeat(64),List.of(),cursorPlaceholder);if(elementBytes(empty)>elementBytes(slot))slot=empty;
+                var empty=found(id,r.get(),"0".repeat(64),List.of(),cursorPlaceholder);if(size(budget,empty)>size(budget,slot))slot=empty;
             }
             slots.put(id,slot);
         }
-        var base=reservation(q,ids,budget.max,slots::get);
-        long used=wrappedBytes(base);
-        if(used>bytes-8192)throw new Limit("PAYLOAD_TOO_LARGE");
-        for(String id:ids) {
-            used-=elementBytes(slots.get(id));int before=records.size();
+        var answered=new ArrayList<String>(ids);var deferred=new HashSet<String>();
+        var base=reservation(q,answered,budget.max,slots::get,ids);
+        long used=measure(budget,base);
+        if(used>bytes-8192) {
+            // Not enough room for content. A request that set its own limit is refused; under the default budget the records that
+            // fit are answered and the rest wait for the continuation (records already finished are not repeated).
+            if(!(budget.compact && budget.defaultBytes))throw new Limit("PAYLOAD_TOO_LARGE");
+            var open=new ArrayList<String>();for(String id:ids)if(offsets.get(id)!=-1)open.add(id);
+            int fit=open.size();
+            for(;fit>=1;fit--) {
+                var trial=new HashMap<String,Map<String,Object>>(slots);
+                for(int i=fit;i<open.size();i++)trial.put(open.get(i),waiting(open.get(i)));
+                if(measure(budget,reservation(q,open,budget.max,trial::get,ids))<=bytes-8192) { slots.putAll(trial);break; }
+            }
+            if(fit<1)throw new Limit("PAYLOAD_TOO_LARGE");
+            deferred.addAll(open.subList(fit,open.size()));answered=open;
+            used=measure(budget,reservation(q,answered,budget.max,slots::get,ids));
+        }
+        for(String id:answered) {
+            used-=size(budget,slots.get(id));int before=records.size();
             try {
+                if(deferred.contains(id)) { records.add(slots.get(id));truncated=true;continue; }
                 if(limited.containsKey(id))throw new Limit(limited.get(id));
                 var maybe=known.get(id);
                 if(maybe.isEmpty()) { records.add(verdict(id,"NOT_FOUND","No saved record in this source"));offsets.put(id,-1);continue; }
@@ -248,49 +301,106 @@ public final class ReadTools {
                 if(record.governance().approval()!=KnowledgeRecord.Approval.APPROVED || record.knowledgeKind()==KnowledgeRecord.KnowledgeKind.CANDIDATE_LEARNING) {
                     records.add(verdict(id,"INAPPLICABLE","Governance excludes this record"));offsets.put(id,-1);continue;
                 }
-                var sections=new ArrayList<DocumentationPayload.Section>();var positions=new ArrayList<Integer>();String hash=null;int at=offsets.get(id);boolean done=at==-1,more=false,first=at==0;
+                var sections=new ArrayList<DocumentationPayload.Section>();var starts=new ArrayList<Integer>();String hash=null;
+                int start=offsets.get(id),index=Math.max(start,0)&SECTION_INDEX,line=Math.max(start,0)>>>8,next=start;
+                boolean done=start==-1,more=false,first=start==0,withContent=Boolean.TRUE.equals(q.get("includeContent"));
                 if(done) { budget.charge();hash=content.sectionPage(id,0,1).orElseThrow().documentContentHash(); }
                 else {
+                    var chosen=selected.isEmpty()?null:chosenSections(id,selected,budget);
                     // Estimate per section (each array element is additive in both serialized copies), then confirm exactly below.
-                    long estimate=used+elementBytes(found(id,record,"0".repeat(64),List.of(),cursorPlaceholder));
+                    // Under read-tools/5 a section's cost is the growth of the compacted entry.
+                    long current=size(budget,found(id,record,"0".repeat(64),List.of(),cursorPlaceholder));
+                    long estimate=used+current;
                     do {
-                        budget.charge();var p=content.sectionPage(id,at,1).orElseThrow();hash=p.documentContentHash();
-                        var section=p.sections().getFirst();at++;
-                        if(selected.isEmpty() || selected.contains(section.id())) {
-                            if(!Boolean.TRUE.equals(q.get("includeContent")))section=new DocumentationPayload.Section(section.id(),section.title(),section.locator(),List.of(),section.citation());
-                            long cost=elementBytes(section(section));
-                            if(estimate+cost>bytes) { at--;more=true;break; }
-                            sections.add(section);positions.add(at-1);estimate+=cost;
-                        }
+                        budget.charge();var p=content.sectionPage(id,index,1).orElseThrow();hash=p.documentContentHash();
+                        var whole=p.sections().getFirst();int here=index,resumed=line;index++;
                         more=p.continuation().isPresent();
+                        if(chosen==null || chosen.contains(whole.id())) {
+                            var section=whole;
+                            if(!withContent)section=new DocumentationPayload.Section(whole.id(),whole.title(),whole.locator(),List.of(),whole.citation());
+                            else if(resumed>0) { var all=new SectionPieces(whole);section=all.from(Math.min(resumed,all.size())); }
+                            long cost=sectionCost(budget,id,record,sections,section,cursorPlaceholder,current);
+                            boolean admitted=estimate+cost<=bytes;
+                            // The first section of the first record with content may be larger than the whole response: send it in pieces.
+                            if(!admitted && budget.compact && withContent && sections.isEmpty() && !contentBefore) {
+                                var all=new SectionPieces(whole);
+                                if(all.size()<=SectionPieces.MAX_ATOMS) {
+                                    int from=Math.min(resumed,all.size()),lo=0,hi=all.size()-from;
+                                    // The most lines that fit: size grows with each line.
+                                    while(lo<hi) {
+                                        int mid=(lo+hi+1)>>>1;
+                                        if(estimate+sectionCost(budget,id,record,sections,all.piece(from,from+mid),cursorPlaceholder,current)<=bytes)lo=mid;else hi=mid-1;
+                                    }
+                                    if(lo>0 && from+lo<all.size()) {
+                                        sections.add(all.piece(from,from+lo));starts.add(position(here,resumed));next=position(here,from+lo);more=true;break;
+                                    }
+                                    if(lo>0) { section=all.piece(from,all.size());cost=sectionCost(budget,id,record,sections,section,cursorPlaceholder,current);admitted=true; }
+                                }
+                            }
+                            if(!admitted) { next=position(here,resumed);more=true;break; }
+                            sections.add(section);starts.add(position(here,resumed));estimate+=cost;current+=cost;
+                        }
+                        next=position(index,0);line=0;
                     } while(more && sections.size()<page);
                 }
                 var found=found(id,record,hash,sections,more?cursorPlaceholder:null);
-                while(!sections.isEmpty() && used+elementBytes(found)>bytes) {
-                    sections.removeLast();at=positions.removeLast();more=true;found=found(id,record,hash,sections,cursorPlaceholder);
+                while(!sections.isEmpty() && used+size(budget,found)>bytes) {
+                    sections.removeLast();next=starts.removeLast();more=true;found=found(id,record,hash,sections,cursorPlaceholder);
                 }
                 // With no section admitted, a record pages from where it stands only when earlier records took the room;
                 // when it is the first to carry content, its next section cannot fit in a response for this request's record IDs.
                 boolean oversized=sections.isEmpty() && more && !contentBefore;
-                if(oversized || used+elementBytes(found)>bytes) {
+                if(oversized || used+size(budget,found)>bytes) {
                     records.add(verdict(id,"PAYLOAD_TOO_LARGE",oversized?"One section exceeds response budget":"Response budget taken by earlier records"));
                     offsets.put(id,-1);truncated=true;continue;
                 }
                 // read-tools/4: a type's first page lists its declared members, in the room the sections left.
                 if(first && currentVersion(q))withMembers(found,record,used,bytes,budget);
-                offsets.put(id,more?at:-1);
+                offsets.put(id,more?next:-1);
                 var specimen=envelope("get_record",q,"NOT_APPLICABLE",map("records",List.of(found)));
                 try { Wire.validate("get_record.response",specimen); }
                 catch(IllegalArgumentException incompatible) { records.add(verdict(id,"INAPPLICABLE","Stored content is not representable under the current wire schema"));offsets.put(id,-1);truncated=true;continue; }
                 records.add(found);contentBefore|=!sections.isEmpty();
                 if(more) { continuing.add(found);truncated=true; }
             } catch(Limit e) { records.add(verdict(id,"INAPPLICABLE",e.code));truncated=true; }
-            finally { if(records.size()>before)used+=elementBytes(records.getLast()); }
+            finally { if(records.size()>before)used+=size(budget,records.getLast()); }
         }
         String next=offsets.values().stream().anyMatch(v->v>=0)?sectionCursor(q,offsets):"";
         for(var found:continuing)found.put("sectionContinuation",nullIfEmpty(next));
         var r=envelope("get_record",q,"NOT_APPLICABLE",map("records",records));
         finish(r,records.size(),"EXACT",budget.used,ids.size(),truncated,next,null,List.of());return r;
+    }
+    /** What the compacted entry grows by when {@code section} joins the sections already in it. */
+    private long sectionCost(Budget budget,String id,KnowledgeRecord record,List<DocumentationPayload.Section> sections,DocumentationPayload.Section section,String cursor,long current) {
+        if(!budget.compact)return elementBytes(section(section));
+        var with=new ArrayList<>(sections);with.add(section);
+        return size(budget,found(id,record,"0".repeat(64),with,cursor))-current;
+    }
+    /** A record the response had no room for: it is answered by the continuation. */
+    private static Map<String,Object> waiting(String id) { return verdict(id,"PAYLOAD_TOO_LARGE","Response budget taken by earlier records"); }
+    static final int SECTION_INDEX=255;
+    private static int position(int index,int line) { return index|(line<<8); }
+    private static final java.util.regex.Pattern SHORT_SECTION=java.util.regex.Pattern.compile("[0-9a-f]{16}");
+    /**
+     * The sections of a record that {@code sectionIds} select: an exact match on a named or full ID first; a 16-hex value
+     * otherwise selects the one section whose ID starts with it. No match, or two or more, selects nothing.
+     */
+    private Set<String> chosenSections(String recordId,List<String> selected,Budget budget) {
+        if(selected.stream().noneMatch(v->SHORT_SECTION.matcher(v).matches()))return Set.copyOf(selected);
+        var all=new ArrayList<String>();
+        for(int offset=0;offset<DocumentationPayload.MAX_SECTIONS;offset+=16) {
+            budget.charge();var batch=content.sections(recordId,offset,16);
+            for(var section:batch)all.add(section.id());
+            if(batch.size()<16)break;
+        }
+        var chosen=new HashSet<String>();
+        for(String value:selected) {
+            if(all.contains(value)) { chosen.add(value);continue; }
+            if(!SHORT_SECTION.matcher(value).matches())continue;
+            var matches=all.stream().filter(id->id.startsWith(value)).toList();
+            if(matches.size()==1)chosen.add(matches.getFirst());
+        }
+        return chosen;
     }
     private Map<String,Object> found(String id,KnowledgeRecord record,String hash,List<DocumentationPayload.Section> sections,String continuation) {
         var citations=sections.stream().map(section -> citation(id,section.id(),section.locator(),section.citation())).toList();
@@ -317,18 +427,20 @@ public final class ReadTools {
         while(true) {
             found.put("members",members.stream().map(m->map("kind",m.kind(),"signature",m.signature(),"recordId",m.recordId())).toList());
             found.put("membersTruncated",truncated);
-            if(used+elementBytes(found)<=bytes)return;
+            if(used+size(budget,found)<=bytes)return;
             if(members.isEmpty()) { found.remove("members");found.remove("membersTruncated");return; }
             members=members.subList(0,members.size()/2);truncated=true;
         }
     }
     /** The response fetch sizes against before reading anything: every record as its largest verdict, every cursor at its longest. */
-    private Map<String,Object> reservation(Map<String,Object> q,List<String> ids,int work,java.util.function.Function<String,Map<String,Object>> slot) {
+    private Map<String,Object> reservation(Map<String,Object> q,List<String> ids,int work,java.util.function.Function<String,Map<String,Object>> slot) { return reservation(q,ids,work,slot,ids); }
+    /** @param asked every record ID of the request: the cursor holds a position for each, whichever are answered */
+    private Map<String,Object> reservation(Map<String,Object> q,List<String> ids,int work,java.util.function.Function<String,Map<String,Object>> slot,List<String> asked) {
         var base=envelope("get_record",q,"NOT_APPLICABLE",map("records",ids.stream().map(slot).toList()));
-        finish(base,ids.size(),"EXACT",work,ids.size(),true,longestCursor(q,ids),null,List.of());return base;
+        finish(base,ids.size(),"EXACT",work,ids.size(),true,longestCursor(q,asked),null,List.of());return base;
     }
     private String longestCursor(Map<String,Object> q,List<String> ids) {
-        var longest=new LinkedHashMap<String,Integer>();for(String id:ids)longest.put(id,255);return sectionCursor(q,longest);
+        var longest=new LinkedHashMap<String,Integer>();for(String id:ids)longest.put(id,position(SECTION_INDEX,SectionPieces.MAX_ATOMS));return sectionCursor(q,longest);
     }
     /** The largest verdict a record not yet fetched can end as; sizes the rest of the response before it is fetched. */
     private static Map<String,Object> placeholder(String id) { return verdict(id,"PAYLOAD_TOO_LARGE","Stored content is not representable under the current wire schema"); }
@@ -633,6 +745,8 @@ public final class ReadTools {
                 verdict.put("toImplement",proof.equals("EXACT")?toImplement:null);
                 verdict.put("usageRules",null);
                 verdict.put("usageRulesTruncated",null);
+                // The file the exact name is cited from: the page of its top-level type, also for members and nested types.
+                if(selected)content.knowledgeRecord(ids.getFirst()).map(r->r.locator().relativePath()).filter(v->!v.isBlank()).ifPresent(v->verdict.put("path",v));
                 if(selected && relationships!=null)facts.add(Map.entry(verdict,ids.getFirst()));
             }
             verdicts.add(verdict);
@@ -647,6 +761,9 @@ public final class ReadTools {
                 try {
                     var record=symbols.byRecordId(facts.get(i).getValue()).orElseThrow();
                     verdict.put("modifiers",reader.modifiersOf(record));
+                    if(record.record().kind().equals("METHOD") || record.record().kind().equals("CONSTRUCTOR")) {
+                        var thrown=reader.throwsOf(record);if(!thrown.isEmpty())verdict.put("throws",thrown);
+                    }
                     if(record.record().kind().equals("TYPE")) {
                         var open=reader.toImplement(record);
                         verdict.put("toImplement",open==null?null:open.methods());
@@ -734,15 +851,15 @@ public final class ReadTools {
         String token=text(q,"continuation","");if(token.isEmpty())return offsets;
         try {
             String[] p=new String(Base64.getUrlDecoder().decode(token),StandardCharsets.UTF_8).split(":");
-            if(p.length!=3 || !p[0].equals(digest(q,"sections")) || !MessageDigest.isEqual(p[2].getBytes(StandardCharsets.UTF_8),sign(p[0]+":"+p[1]).getBytes(StandardCharsets.UTF_8)))throw new IllegalArgumentException();
+            if(p.length!=3 || !p[0].equals(digest(q,"sections/2")) || !MessageDigest.isEqual(p[2].getBytes(StandardCharsets.UTF_8),sign(p[0]+":"+p[1]).getBytes(StandardCharsets.UTF_8)))throw new IllegalArgumentException();
             var values=Wire.JSON.readTree(Base64.getUrlDecoder().decode(p[1]));if(!values.isArray() || values.size()!=ids.size())throw new IllegalArgumentException();
-            for(int i=0;i<ids.size();i++) { var value=values.get(i);if(!value.isInt() || value.intValue() < -1 || value.intValue()>=256)throw new IllegalArgumentException();offsets.put(ids.get(i),value.intValue()); }
+            for(int i=0;i<ids.size();i++) { var value=values.get(i);if(!value.isInt() || value.intValue() < -1 || value.intValue()>=0 && value.intValue()>>>8>SectionPieces.MAX_ATOMS)throw new IllegalArgumentException();offsets.put(ids.get(i),value.intValue()); }
             return offsets;
         }catch(Exception e) { throw new Limit("INVALID_CONTINUATION"); }
     }
     private String sectionCursor(Map<String,Object> q,Map<String,Integer> offsets) {
         String values=Base64.getUrlEncoder().withoutPadding().encodeToString(Wire.bytes(offsets.values()));
-        String payload=digest(q,"sections")+":"+values;
+        String payload=digest(q,"sections/2")+":"+values;
         return Base64.getUrlEncoder().withoutPadding().encodeToString((payload+":"+sign(payload)).getBytes(StandardCharsets.UTF_8));
     }
     private static Map<String,Object> verdict(String id,String status,String reason) { return map("inputRecordId",id,"status",status,"reason",reason); }
@@ -831,6 +948,8 @@ public final class ReadTools {
     private static final class Limit extends RuntimeException { final String code;Limit(String code) { this.code=code; } }
     private static final class Budget {
         final int max;final long deadline;int used;
+        /** get_record under read-tools/5: sizes are those of the compacted response; {@code defaultBytes}: the request set no limit. */
+        boolean compact,defaultBytes;java.util.function.UnaryOperator<String> shorten;
         Budget(int max,int millis) { this.max=max;deadline=System.nanoTime()+millis*1_000_000L; }
         void check() { if(Thread.currentThread().isInterrupted())throw new Limit("CANCELLED");if(System.nanoTime()>deadline)throw new Limit("DEADLINE"); }
         void charge() { check();if(used>=max)throw new Limit("WORK_LIMIT");used++; }

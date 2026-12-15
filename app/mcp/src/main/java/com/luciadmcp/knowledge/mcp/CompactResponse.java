@@ -40,6 +40,15 @@ import java.util.regex.Pattern;
  * such as "toImplement is partial", stays as the reason), and {@code qualifiedName} when it equals {@code input}.
  * {@code usageRulesTruncated} is left out when false; a usage rule leaves out {@code forImplementers} when false and
  * {@code recordId} when it equals the verdict's {@code selectedRecordId}.</li>
+ * <li>Search hits leave out {@code snippet} when they carry a {@code summary}.</li>
+ * <li>A 64-hex section ID ({@code sections[].id}, {@code sectionId}, a link's {@code originalTarget} naming a section of its
+ * record) and the hashes {@code sourceSha256}, {@code notesBaselineSha256} and a picture's {@code sha256} are given by their
+ * first 16 characters; sections of a response that would share 16 characters keep their full IDs.</li>
+ * <li>A {@code source excerpt} paragraph that holds HTML tags is given as plain text ({@link HtmlText}).</li>
+ * <li>A block link leaves out {@code label} when it equals the locator's path, {@code sdkVersion} when it equals the response's,
+ * and {@code locator} when it names a section of the same response with the same locator.</li>
+ * <li>{@code documentContentHash}, {@code pageContentHash} and {@code ordered: false} are left out.</li>
+ * <li>check_symbols {@code toImplement} is an object: the declaring type's name, then its member signatures.</li>
  * </ul>
  */
 final class CompactResponse {
@@ -52,8 +61,15 @@ final class CompactResponse {
     private static final Map<String, String> DEFAULT_KIND = Map.of("RECIPE", "RECIPE", "PRACTICE", "EXPERT_APPROVED_PRACTICE",
             "EXPLANATION", "DERIVED_EXPLANATION");
 
+    private static final Set<String> HASH_FIELDS = Set.of("sourceSha256", "notesBaselineSha256", "sha256");
+    private static final Set<String> LEFT_OUT = Set.of("documentContentHash", "pageContentHash");
+
     private final String sdkVersion, buildId;
     private final UnaryOperator<String> shortId;
+    /** Section IDs that share their first 16 characters with another section ID of the response; given in full. */
+    private final Set<String> clashing = new java.util.HashSet<>();
+    /** Per fetched record (by identity of its item): the full section IDs of the response and their locators. */
+    private final java.util.IdentityHashMap<Object, Map<String, Object>> sectionLocators = new java.util.IdentityHashMap<>();
 
     private CompactResponse(String sdkVersion, String buildId, UnaryOperator<String> shortId) {
         this.sdkVersion = sdkVersion; this.buildId = buildId; this.shortId = shortId;
@@ -62,9 +78,58 @@ final class CompactResponse {
     /** @param shortId gives the short form of a full record ID, or the full ID when the short one is not unique */
     static Map<String, Object> of(Map<String, Object> response, UnaryOperator<String> shortId) {
         var compact = new CompactResponse((String) response.get("sdkVersion"), (String) response.get("buildId"), shortId);
+        compact.scan(response);
         var out = compact.map(response, null, null);
         if ("search_knowledge".equals(out.get("tool")) && out.get("data") instanceof Map<?, ?> data) linkedRecords((Map<String, Object>) data);
         if ("check_symbols".equals(out.get("tool")) && out.get("data") instanceof Map<?, ?> data) verdicts((Map<String, Object>) data);
+        return out;
+    }
+
+    /** Reads the section IDs and locators of the response before it is compacted. */
+    @SuppressWarnings("unchecked")
+    private void scan(Map<String, Object> response) {
+        if (!(response.get("data") instanceof Map<?, ?> data)) return;
+        var prefixes = new java.util.HashMap<String, Set<String>>();
+        java.util.function.Consumer<Object> note = id -> {
+            if (id instanceof String s && FULL_ID.matcher(s).matches()) prefixes.computeIfAbsent(s.substring(0, SHORT_ID), k -> new java.util.HashSet<>()).add(s);
+        };
+        if (data.get("records") instanceof List<?> records) for (Object r : records) {
+            if (!(r instanceof Map<?, ?> found)) continue;
+            var locators = new java.util.HashMap<String, Object>();
+            if (found.get("sections") instanceof List<?> sections) for (Object sec : sections)
+                if (sec instanceof Map<?, ?> m) { note.accept(m.get("id")); locators.put((String) m.get("id"), m.get("locator")); }
+            if (found.get("record") instanceof Map<?, ?> item) {
+                if (item.get("citations") instanceof List<?> cs) for (Object c : cs) if (c instanceof Map<?, ?> m) note.accept(m.get("sectionId"));
+                sectionLocators.put(item, locators);
+            }
+        }
+        if (data.get("hits") instanceof List<?> hits) for (Object h : hits)
+            if (h instanceof Map<?, ?> hit && hit.get("citations") instanceof List<?> cs) for (Object c : cs) if (c instanceof Map<?, ?> m) note.accept(m.get("sectionId"));
+        prefixes.values().stream().filter(ids -> ids.size() > 1).forEach(clashing::addAll);
+    }
+
+    private String section(String id) { return clashing.contains(id) ? id : id.substring(0, SHORT_ID); }
+
+    /**
+     * A block link without what the same response already says: the label when it is the locator's path, the SDK version when
+     * it is the response's, the locator when it is that of the section the link names (which the response holds). The target
+     * is shortened when it is a section of this record or a record.
+     */
+    private Map<?, ?> link(Map<?, ?> in, Map<?, ?> record) {
+        var out = new LinkedHashMap<Object, Object>(in);
+        Object locator = in.get("locator");
+        String path = locator instanceof Map<?, ?> l ? (String) l.get("relativePath") : null;
+        if (path != null && path.equals(in.get("label"))) out.remove("label");
+        if (sdkVersion != null && sdkVersion.equals(in.get("sdkVersion"))) out.remove("sdkVersion");
+        if (in.get("originalTarget") instanceof String target && FULL_ID.matcher(target).matches()) {
+            var known = record == null ? null : sectionLocators.get(record);
+            if (known != null && known.containsKey(target)) {
+                out.put("originalTarget", section(target));
+                if (locator != null && locator.equals(known.get(target))) out.remove("locator");
+            } else if (!shortId.apply(target).equals(target)) out.put("originalTarget", shortId.apply(target));
+            // A link whose label is its path points at a section of the record (a cited excerpt), here paged out or not selected.
+            else if (path != null && path.equals(in.get("label"))) out.put("originalTarget", section(target));
+        }
         return out;
     }
 
@@ -88,6 +153,15 @@ final class CompactResponse {
             }
             if (verdict.containsKey("qualifiedName") && verdict.get("qualifiedName").equals(verdict.get("input"))) verdict.remove("qualifiedName");
             if (Boolean.FALSE.equals(verdict.get("usageRulesTruncated"))) verdict.remove("usageRulesTruncated");
+            if (verdict.get("toImplement") instanceof List<?> keys && !keys.isEmpty() && keys.stream().allMatch(k -> k instanceof String t && t.indexOf('#') > 0)) {
+                var byType = new LinkedHashMap<String, List<String>>();
+                for (Object k : keys) {
+                    String t = (String) k;
+                    int hash = t.indexOf('#');
+                    byType.computeIfAbsent(t.substring(0, hash), x -> new ArrayList<>()).add(t.substring(hash + 1));
+                }
+                verdict.put("toImplement", byType);
+            }
             if (!(verdict.get("usageRules") instanceof List<?> rules)) continue;
             for (Object r : rules) {
                 var rule = (Map<String, Object>) r;
@@ -128,6 +202,9 @@ final class CompactResponse {
     private Map<String, Object> map(Map<?, ?> in, String key, Map<?, ?> record) {
         if (in.containsKey("recordId") && in.containsKey("citations")) record = in;
         else if (in.get("record") instanceof Map<?, ?> fetched && fetched.containsKey("citations")) record = fetched; // get_record: sections sit beside it
+        boolean link = "links".equals(key) && in.containsKey("originalTarget");
+        if (link) in = link(in, record);
+        boolean excerpt = "blocks".equals(key) && "PARAGRAPH".equals(in.get("kind")) && "source excerpt".equals(in.get("label"));
         var out = new LinkedHashMap<String, Object>();
         boolean citation = in.containsKey("locator") && in.containsKey("buildId") && in.containsKey("sdkVersion") && key != null;
         for (var entry : in.entrySet()) {
@@ -143,6 +220,18 @@ final class CompactResponse {
             if (field.equals("governance") && value instanceof Map<?, ?> g && "APPROVED".equals(g.get("approval"))) continue;
             if ("sourceEvidence".equals(key) && (field.equals("sourceId") || field.equals("sourceHash")
                     || field.equals("notes") && "not-applicable".equals(value))) continue;
+            if (field.equals("snippet") && in.get("summary") instanceof String && in.containsKey("citations")) continue;
+            if (LEFT_OUT.contains(field) || field.equals("ordered") && Boolean.FALSE.equals(value)) continue;
+            if (value instanceof String hex && FULL_ID.matcher(hex).matches()) {
+                if (field.equals("sectionId") || field.equals("id") && "sections".equals(key)) { out.put(field, section(hex)); continue; }
+                if (HASH_FIELDS.contains(field)) { out.put(field, hex.substring(0, SHORT_ID)); continue; }
+            }
+            if (link && field.equals("originalTarget")) { out.put(field, value); continue; }
+            if (excerpt && field.equals("text") && value instanceof String html && HtmlText.hasTag(html)) {
+                String plain = HtmlText.plain(html);
+                out.put(field, plain.isEmpty() ? html : plain);
+                continue;
+            }
             if (field.equals("key") && value.equals(in.get("recordId"))) continue;
             if (field.equals("originalToken") && value.equals(in.get("targetId"))) continue;
             if (field.equals("locator") && key != null && key.equals("sections") && record != null && value.equals(firstLocator(record))) continue;

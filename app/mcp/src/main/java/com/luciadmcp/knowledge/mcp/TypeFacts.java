@@ -94,6 +94,54 @@ final class TypeFacts {
         return mods;
     }
 
+    /**
+     * The exception types a method or constructor declares in its {@code throws} clause, in order: the qualified name when a
+     * {@code THROWS_TYPE} edge resolves the type, otherwise as written (a type variable such as {@code E} stays {@code E}).
+     * Javadoc {@code @throws} tags outside the clause are not listed.
+     */
+    List<String> throwsOf(StoredCatalogRecord record) {
+        var written = throwsClause(signature(blocks(record.recordId())));
+        if (written.isEmpty()) return written;
+        var resolved = new ArrayList<String>();
+        try {
+            charge.run();
+            for (var n : relations.neighbors(record.recordId(), Set.of(RelationshipType.THROWS_TYPE), 1000).items())
+                if (n.outgoing()) symbols.byRecordId(n.recordId()).ifPresent(t -> resolved.add(t.record().canonicalKey()));
+        } catch (UnsupportedOperationException e) { return written; }
+        var out = new ArrayList<String>();
+        for (String name : written) {
+            var matches = resolved.stream().filter(key -> key.equals(name) || key.endsWith("." + name)).toList();
+            out.add(matches.size() == 1 ? matches.getFirst() : name);
+        }
+        return out;
+    }
+
+    /** The names after {@code throws} in a member signature, as written, without generic arguments' commas splitting them. */
+    static List<String> throwsClause(String signature) {
+        if (signature == null) return List.of();
+        int open = signature.indexOf('('), depth = 0, close = -1;
+        if (open < 0) return List.of();
+        for (int i = open; i < signature.length(); i++) {
+            char c = signature.charAt(i);
+            if (c == '(') depth++;
+            else if (c == ')' && --depth == 0) { close = i; break; }
+        }
+        if (close < 0) return List.of();
+        var m = Pattern.compile("\\bthrows\\s+(.*)$").matcher(signature.substring(close + 1));
+        if (!m.find()) return List.of();
+        var out = new ArrayList<String>();
+        var current = new StringBuilder();
+        depth = 0;
+        for (char c : m.group(1).toCharArray()) {
+            if (c == '<') depth++;
+            else if (c == '>') depth--;
+            if (c == ',' && depth == 0) { out.add(current.toString().strip());current.setLength(0); }
+            else current.append(c);
+        }
+        out.add(current.toString().strip());
+        return out.stream().map(n -> n.replaceAll("<.*>", "").strip()).filter(n -> !n.isEmpty()).toList();
+    }
+
     /** Modifiers of a catalog record, from its stored signature and its owner's; empty when nothing is stored. */
     List<String> modifiersOf(StoredCatalogRecord record) {
         var sig = signature(blocks(record.recordId()));

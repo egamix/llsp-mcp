@@ -137,7 +137,7 @@
                     ]
                   },
                   "toImplement": {
-                    "description": "read-tools/4: for an exact abstract class or interface, the abstract methods of it and its SDK supertypes that a concrete subclass must implement, as declaring canonical keys; null otherwise. JDK supertypes are not included.",
+                    "description": "read-tools/4: for an exact abstract class or interface, the abstract methods of it and its SDK supertypes that a concrete subclass must implement, as declaring canonical keys; null otherwise. JDK supertypes are not included. read-tools/5 gives an object instead: the qualified name of each declaring type, then its member signatures in the same order.",
                     "anyOf": [
                       {
                         "type": "array",
@@ -147,6 +147,20 @@
                           "maxLength": 2048
                         },
                         "maxItems": 50
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 2048
+                          },
+                          "minItems": 1,
+                          "maxItems": 50
+                        },
+                        "maxProperties": 50
                       },
                       {
                         "type": "null"
@@ -195,6 +209,22 @@
                       "boolean",
                       "null"
                     ]
+                  },
+                  "throws": {
+                    "description": "read-tools/4: for an EXACT method or constructor with a throws clause, the exception types it declares, in order: the qualified name when a stored THROWS_TYPE edge resolves it, otherwise as written (a type variable stays as written). Callers must catch or declare checked ones. Left out when the clause is empty.",
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2048
+                    },
+                    "maxItems": 50
+                  },
+                  "path": {
+                    "description": "read-tools/4: for an EXACT verdict with a selected record, the relative path of that record's source (locator.relativePath): the file of the top-level type, also for members and nested types. Cite it with the member's full name.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2048
                   }
                 },
                 "required": [

@@ -4,12 +4,20 @@
   "type": "object",
   "properties": {
     "contractVersion": {
-      "enum": [
-        "read-tools/2",
-        "read-tools/3",
-        "read-tools/4",
-        "read-tools/5"
-      ]
+      "anyOf": [
+        {
+          "enum": [
+            "read-tools/2",
+            "read-tools/3",
+            "read-tools/4",
+            "read-tools/5"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Optional. Missing or null means read-tools/5."
     },
     "buildId": {
       "anyOf": [
@@ -72,7 +80,6 @@
     }
   },
   "required": [
-    "contractVersion",
     "symbols"
   ],
   "additionalProperties": false

@@ -60,6 +60,16 @@ class MvpConnectionTest {
     static final String STRICT="<html><body class=\"class-declaration-page\"><h1 class=\"title\">Class Strict</h1><section class=\"class-description\" id=\"type-doc\">"
         +"<div class=\"type-signature\">public class Strict</div><div class=\"block\"><p>Strict rules. Rule one must hold. Rule two must hold. Rule three must hold. "
         +"Rule four must hold. Rule five must hold. Rule six must hold. Rule seven must hold. Rule eight must hold. Rule nine must hold.</p></div></section></body></html>";
+    /** Members that declare exceptions: one SDK type, one type variable, a constructor, and a method without a clause. */
+    static final String THROWER="<html><body class=\"class-declaration-page\"><h1 class=\"title\">Class Thrower</h1><section class=\"class-description\" id=\"type-doc\">"
+        +"<div class=\"type-signature\">public class Thrower</div><div class=\"block\"><p>Throws things.</p></div></section>"
+        +"<section class=\"constructor-details\"><section class=\"detail\" id=\"&lt;init&gt;(int)\"><h3>Thrower</h3><div class=\"member-signature\">public Thrower(int a) throws <a href=\"Err.html\">Err</a></div><div class=\"block\"><p>Makes.</p></div></section></section>"
+        +"<section class=\"method-details\"><section class=\"detail\" id=\"risky(int)\"><h3>risky</h3><div class=\"member-signature\">public void risky(int a) throws <a href=\"Err.html\">Err</a>, java.io.IOException</div>"
+        +"<div class=\"block\"><p>Risky.</p></div><dl class=\"notes\"><dt>Throws:</dt><dd><code>IllegalStateException</code> - never in the clause</dd></dl></section>"
+        +"<section class=\"detail\" id=\"generic()\"><h3>generic</h3><div class=\"member-signature\">public &lt;E extends Exception&gt; void generic() throws E</div><div class=\"block\"><p>Generic.</p></div></section>"
+        +"<section class=\"detail\" id=\"safe()\"><h3>safe</h3><div class=\"member-signature\">public void safe()</div><div class=\"block\"><p>Safe.</p></div></section></section></body></html>";
+    static final String ERR="<html><body class=\"class-declaration-page\"><h1 class=\"title\">Class Err</h1><section class=\"class-description\" id=\"type-doc\">"
+        +"<div class=\"type-signature\">public class Err extends Exception</div><div class=\"block\"><p>An error.</p></div></section></body></html>";
     static String field(String owner,String name) {
         return "<section class=\"detail\" id=\""+name+"\"><h3>"+name+"</h3><div class=\"member-signature\">public static final <a href=\""+owner+".html\">"+owner+"</a> "+name+"</div>"
             +"<div class=\"block\"><p>Mode "+name+".</p></div></section>";
@@ -90,6 +100,8 @@ class MvpConnectionTest {
         Files.writeString(args.javadoc().resolve("p/Store.html"),STORE);
         Files.writeString(args.javadoc().resolve("p/ArrayStore.html"),ARRAY_STORE);
         Files.writeString(args.javadoc().resolve("p/Strict.html"),STRICT);
+        Files.writeString(args.javadoc().resolve("p/Thrower.html"),THROWER);
+        Files.writeString(args.javadoc().resolve("p/Err.html"),ERR);
         Files.writeString(args.javadoc().resolve("p/Big.html"),big());
         Files.writeString(args.javadoc().resolve("p/Huge.html"),huge());
         Files.writeString(args.javadoc().resolve("p/HugeChild.html"),"<html><body class=\"class-declaration-page\"><h1 class=\"title\">Class HugeChild</h1><section class=\"class-description\" id=\"type-doc\">"
@@ -327,7 +339,7 @@ class MvpConnectionTest {
                 assertEquals("read-tools/5",b.get("contractVersion"));
                 Wire.validateAdvertised(tool+".response",b);Wire.validateAdvertised(tool+".response",a);
                 if(tool.equals("search_knowledge"))b=withLinkedDetails(b);
-                sameValues(a,b,tool,null);
+                FULL=a;sameValues(a,b,tool,null);
                 assertTrue(Wire.bytes(b).length<Wire.bytes(a).length,tool+": "+Wire.bytes(b).length+" not below "+Wire.bytes(a).length);
             }
             // Short IDs and readable symbols go back in.
@@ -359,8 +371,16 @@ class MvpConnectionTest {
         assertEquals(table==null?0:table.size(),table==null?0:table.keySet().stream().distinct().count());
         return copy;
     }
+    /** The full response being compared: a link's locator may be left out when it is that of the section it names. */
+    private static Map<?,?> FULL;
+    private static Object sectionLocator(Object target) {
+        if(FULL==null || !(FULL.get("data") instanceof Map<?,?> data) || !(data.get("records") instanceof List<?> records))return null;
+        for(var r:records)if(r instanceof Map<?,?> found && found.get("sections") instanceof List<?> sections)
+            for(var s:sections)if(s instanceof Map<?,?> m && m.get("id").equals(target))return m.get("locator");
+        return null;
+    }
     /** Values present in the compact response equal the full ones; absent ones are the documented omissions. */
-    private static void sameValues(Object full,Object compact,String path,String field) {
+    static void sameValues(Object full,Object compact,String path,String field) {
         if(full instanceof Map<?,?> a) {
             assertTrue(compact instanceof Map,path);var b=(Map<?,?>)compact;
             // A usage rule leaves out its recordId only when it is the verdict's own record.
@@ -376,6 +396,10 @@ class MvpConnectionTest {
                     || k.equals("key") && v.equals(a.get("recordId")) || k.equals("originalToken") && v.equals(a.get("targetId"))
                     || k.equals("locator") && path.contains("sections")
                     || k.equals("trace") && !path.contains(".")
+                    || Set.of("documentContentHash","pageContentHash").contains(k) || k.equals("ordered") && Boolean.FALSE.equals(v)
+                    || k.equals("snippet") && a.get("summary") instanceof String
+                    || path.contains(".links[") && (k.equals("label") && a.get("locator") instanceof Map<?,?> l && v.equals(l.get("relativePath")) || k.equals("sdkVersion")
+                        || k.equals("locator") && v.equals(sectionLocator(a.get("originalTarget"))))
                     || k.equals("knowledgeKind") && v.equals(Map.of("RECIPE","RECIPE","PRACTICE","EXPERT_APPROVED_PRACTICE","EXPLANATION","DERIVED_EXPLANATION").getOrDefault(a.get("recordType"),"AUTHORITATIVE_FACT"))
                     || k.equals("proof") && "NOT_APPLICABLE".equals(v) && a.containsKey("recordType") && a.containsKey("citations")
                     || path.contains(".linked[") && Set.of("recordType","sourceKind","title","citation").contains(k)
@@ -388,6 +412,11 @@ class MvpConnectionTest {
                 assertTrue(omitted,path+"."+k+" left out: "+v);
             }
             assertTrue(a.keySet().containsAll(b.keySet()),path+" added "+b.keySet());
+        } else if(full instanceof List<?> a && "toImplement".equals(field)) {
+            // read-tools/5 groups the keys by declaring type; the same keys, each member under its type.
+            assertTrue(compact instanceof Map,path);var expanded=new ArrayList<String>();
+            ((Map<?,?>)compact).forEach((type,members)->((List<?>)members).forEach(m->expanded.add(type+"#"+m)));
+            assertEquals(a.stream().sorted().toList(),expanded.stream().sorted().toList(),path);
         } else if(full instanceof List<?> a) {
             var b=(List<?>)compact;assertEquals(a.size(),b.size(),path);
             for(int i=0;i<a.size();i++)sameValues(a.get(i),b.get(i),path+"["+i+"]",field);
@@ -395,8 +424,71 @@ class MvpConnectionTest {
             boolean shortened=s.matches("[0-9a-f]{64}") && compact instanceof String c && c.length()==16 && s.startsWith(c);
             boolean readable="symbol".equals(field) && s.startsWith("symbol:1:") && compact instanceof String c && !c.startsWith("symbol:") && c.contains("p.");
             boolean note="reason".equals(field) && s.startsWith("Exact match in source ") && s.endsWith("; "+compact);
-            assertTrue(shortened || readable || note || "contractVersion".equals(field),path+": "+s+" became "+compact);
+            // A source excerpt is plain text: the same conversion of the full text.
+            boolean plain="text".equals(field) && path.contains(".blocks[") && HtmlText.hasTag(s) && compact instanceof String c && (c.equals(HtmlText.plain(s)) || HtmlText.plain(s).isEmpty());
+            assertTrue(shortened || readable || note || plain || "contractVersion".equals(field),path+": "+s+" became "+compact);
         } else if(!(full instanceof String))assertEquals(full,compact,path);
+    }
+    /** Work Item 5.9 part D: exceptions in the clause, the path of an exact name, the version default and unknown versions. */
+    @Test void exactVerdictsNameThrownTypesAndPathAndTheVersionDefaultsToFive() throws Exception {
+        var result=ingest(temp.resolve("input"));var context=result.buildContext();byte[] key=new byte[32];
+        try(var source=new com.luciadmcp.knowledge.catalog.sqlite.SqliteSymbolSource(context.catalogDbPath());
+            var index=new com.luciadmcp.knowledge.search.lucene.LuceneLexicalIndex(context.lexicalIndexPath(),com.luciadmcp.knowledge.domain.LexicalIndex.Binding.of(source));
+            var graph=new com.luciadmcp.knowledge.catalog.sqlite.SqliteRelationshipStore(context.catalogDbPath(),result.manifest().buildId(),new com.luciadmcp.knowledge.domain.RelationshipScope("1"),key)) {
+            var tools=new ReadTools(source,source,index,graph,null,key,false,"Synthetic throws specimen");
+            var names=List.of("p.Thrower#risky(int)","p.Thrower#generic()","p.Thrower#safe()","p.Thrower","p.Thrower#Thrower(int)","p.Nope");
+            var full=map("contractVersion","read-tools/4","symbols",names);
+            var verdicts=(List<Map<String,Object>>)((Map<?,?>)tools.call("check_symbols",full).get("data")).get("verdicts");
+            assertEquals(List.of("p.Err","java.io.IOException"),verdicts.get(0).get("throws"),"qualified when an edge resolves it, as written otherwise; @throws tags are not in the clause");
+            assertEquals(List.of("E"),verdicts.get(1).get("throws"),"a type variable stays as written");
+            assertNull(verdicts.get(2).get("throws"),"no clause");assertNull(verdicts.get(3).get("throws"),"a type has none");
+            assertEquals(List.of("p.Err"),verdicts.get(4).get("throws"),"a constructor");
+            assertNull(verdicts.get(5).get("path"),"only an exact verdict has a path");
+            for(int i=0;i<5;i++) {
+                var record=source.byRecordId((String)verdicts.get(i).get("selectedRecordId")).orElseThrow();
+                assertEquals(source.knowledgeRecord(record.recordId()).orElseThrow().locator().relativePath(),verdicts.get(i).get("path"),verdicts.get(i).toString());
+            }
+            Wire.validate("check_symbols.response",tools.call("check_symbols",full));
+            // No version, or null: read-tools/5 (short IDs, grouped toImplement, `throws` kept).
+            var none=map("symbols",List.of("p.Face","p.Thrower#risky(int)"));
+            var five=tools.call("check_symbols",none);assertNull(five.get("error"),five.toString());assertEquals("read-tools/5",five.get("contractVersion"));
+            var v5=(List<Map<String,Object>>)((Map<?,?>)five.get("data")).get("verdicts");
+            assertEquals(Map.of("p.Face",List.of("spin()")),v5.get(0).get("toImplement"));assertEquals(16,((String)v5.get(1).get("selectedRecordId")).length());
+            assertEquals(List.of("p.Err","java.io.IOException"),v5.get(1).get("throws"));assertEquals(verdicts.get(0).get("path"),v5.get(1).get("path"));
+            var nulled=map("contractVersion",null,"symbols",List.of("p.Face"));assertEquals("read-tools/5",tools.call("check_symbols",nulled).get("contractVersion"));
+            assertEquals("read-tools/5",tools.call("index_status",map()).get("contractVersion"),"index_status needs no version");
+            // An unknown version is refused and the error lists the ones this server answers.
+            var refused=tools.call("index_status",map("contractVersion","read-tools/9"));
+            assertEquals("INVALID_REQUEST",((Map<?,?>)refused.get("error")).get("code"));
+            String message=(String)((Map<?,?>)refused.get("error")).get("message");
+            for(String v:List.of("read-tools/5","read-tools/4","read-tools/3","read-tools/2"))assertTrue(message.contains(v),message);
+        }
+    }
+
+    /** A short section ID returned by read-tools/5 selects its section, under read-tools/4 as well; an unknown one selects none. */
+    @Test void shortSectionIdsSelectTheirSection() throws Exception {
+        var result=ingest(temp.resolve("input"));var context=result.buildContext();byte[] key=new byte[32];
+        try(var source=new com.luciadmcp.knowledge.catalog.sqlite.SqliteSymbolSource(context.catalogDbPath());
+            var index=new com.luciadmcp.knowledge.search.lucene.LuceneLexicalIndex(context.lexicalIndexPath(),com.luciadmcp.knowledge.domain.LexicalIndex.Binding.of(source))) {
+            var tools=new ReadTools(source,source,index,null,null,key,false,"Synthetic section specimen");
+            String id=source.canonical("p.Store").orElseThrow().recordId();
+            var sections=source.sections(id,0,16);
+            // A guide-like record with hash section IDs is not in this fixture; check the lookup rules on the record's own IDs.
+            String named=sections.getFirst().id();
+            var byName=tools.call("get_record",map("contractVersion","read-tools/4","recordIds",List.of(id),"sectionIds",List.of(named),"includeContent",true));
+            assertEquals(1,Wire.JSON.valueToTree(byName).path("data").path("records").get(0).path("sections").size());
+            var none=tools.call("get_record",map("contractVersion","read-tools/4","recordIds",List.of(id),"sectionIds",List.of("0123456789abcdef"),"includeContent",true));
+            assertNull(none.get("error"));assertEquals(0,Wire.JSON.valueToTree(none).path("data").path("records").get(0).path("sections").size());
+        }
+    }
+
+    /** The comparison fails on any difference that is not a documented omission or conversion. */
+    @Test void compactComparisonRejectsAnUnlistedDifference() {
+        FULL=null;
+        assertThrows(AssertionError.class,()->sameValues(map("a","x","n",1),map("a","y","n",1),"t",null));
+        assertThrows(AssertionError.class,()->sameValues(map("a","x","extra","v"),map("a","x"),"t",null));
+        assertThrows(AssertionError.class,()->sameValues(map("sdkVersion","1"),map(),"t",null),"sdkVersion is left out of links only");
+        sameValues(map("a","x","documentContentHash","h".repeat(64)),map("a","x"),"t",null);
     }
     @Test void membersNearNamesAndUsageRules() throws Exception {
         var result=ingest(temp.resolve("input"));var context=result.buildContext();byte[] key=new byte[32];

@@ -163,4 +163,77 @@ class ReadToolsBoundaryTest {
    assertEquals("INVALID_REQUEST",Wire.JSON.valueToTree(tools.call("get_record",q("recordIds",tooMany,"includeContent",true))).path("error").path("code").asText());
   }
  }
+ /** read-tools/5: no limit means 32,768 bytes; a section larger than that comes in pieces that join to the whole text. */
+ @Test void compactDefaultBudgetSendsALargeSectionInPiecesAndNeverRefusesWhatTheBigDefaultAnswers() throws Exception {
+  Path db=temp.resolve("pieces.sqlite"),lexical=temp.resolve("pieces-lexical");
+  var lines=new ArrayList<String>();for(int i=0;i<3000;i++)lines.add("    line"+i+"();");
+  String text=String.join("\n",lines),big,small;var many=new ArrayList<String>();
+  try(var store=new SqliteCatalogStore(db);var graph=new SqliteRelationshipStore(db)) {
+   store.bindManifest(IndexManifest.withDocumentation(BUILD,"1",ContentHashes.runtimeFingerprint()));
+   big=add(store,"p.Big",1,text);small=add(store,"c.Widget",1,"small();");
+   for(int i=0;i<30;i++)many.add(add(store,"m"+i+".Widget",1,"body"+i+"();"));
+  }
+  try(var source=new SqliteSymbolSource(db)) { LuceneLexicalIndex.build(lexical,source); }
+  try(var source=new SqliteSymbolSource(db);var index=new LuceneLexicalIndex(lexical,LexicalIndex.Binding.of(source))) {
+   var tools=new ReadTools(source,source,index,new byte[32],false,"Partial ingestion specimen");
+   // One 36 KB section: pieces, each response within 32,768 bytes, the text in order and whole.
+   var rebuilt=new StringBuilder();Object cursor=null;int calls=0;
+   do {
+    var input=q("contractVersion","read-tools/5","recordIds",List.of(big),"includeContent",true);if(cursor!=null)input.put("continuation",cursor);
+    var r=tools.call("get_record",input);assertNull(r.get("error"),r.toString());
+    assertTrue(Wire.bytes(r).length<=32768,"response "+Wire.bytes(r).length);
+    var row=Wire.JSON.valueToTree(r).path("data").path("records").get(0);assertEquals("FOUND",row.path("status").asText(),row.toString());
+    for(var section:row.path("sections"))for(var block:section.path("blocks")) { if(rebuilt.length()>0)rebuilt.append('\n');rebuilt.append(block.path("text").asText()); }
+    cursor=r.get("continuation");assertTrue(++calls<40,"terminates");
+   } while(cursor!=null);
+   assertEquals(text,rebuilt.toString());assertTrue(calls>1,"needed pieces");
+   // Thirty-one records at the default: the ones that fit are answered, the rest wait for the continuation; all arrive.
+   var ids=new ArrayList<String>(List.of(small));ids.addAll(many);
+   var seen=new LinkedHashSet<String>();cursor=null;calls=0;
+   do {
+    var input=q("contractVersion","read-tools/5","recordIds",ids,"includeContent",true);if(cursor!=null)input.put("continuation",cursor);
+    var r=tools.call("get_record",input);assertNull(r.get("error"),r.toString());assertTrue(Wire.bytes(r).length<=32768,"response "+Wire.bytes(r).length);
+    for(var row:Wire.JSON.valueToTree(r).path("data").path("records"))if(row.path("status").asText().equals("FOUND") && row.path("sections").size()>0)seen.add(row.path("inputRecordId").asText());
+    cursor=r.get("continuation");assertTrue(++calls<60,"terminates");
+   } while(cursor!=null);
+   assertEquals(ids.stream().map(v->v.substring(0,16)).collect(java.util.stream.Collectors.toSet()),seen.stream().map(v->v.substring(0,16)).collect(java.util.stream.Collectors.toSet()));
+   // read-tools/4 keeps its 1 MiB default: the same record answers in one response.
+   var four=tools.call("get_record",q("contractVersion","read-tools/4","recordIds",List.of(big),"includeContent",true));assertNull(four.get("error"));
+   assertNull(four.get("continuation"));
+   // A section prefix of 16 characters selects the section; an unknown one selects nothing.
+   var withId=Wire.JSON.valueToTree(tools.call("get_record",q("contractVersion","read-tools/5","recordIds",List.of(small),"includeContent",true,"sectionIds",List.of("s0")))).path("data").path("records").get(0);
+   assertEquals(1,withId.path("sections").size());
+  }
+ }
+ /** Section IDs of 64 hex characters: read-tools/5 gives 16, clashing ones stay whole, and 16 characters select their one section. */
+ @Test void shortSectionIdsSelectTheirSectionAndClashesStayWhole() throws Exception {
+  Path db=temp.resolve("short.sqlite"),lexical=temp.resolve("short-lexical");String id;
+  String h1="dec5e6719bb649d5"+"1".repeat(48),h2="ab".repeat(32),h3="dec5e6719bb649d5"+"2".repeat(48),h4="cd".repeat(32);
+  try(var store=new SqliteCatalogStore(db);var graph=new SqliteRelationshipStore(db)) {
+   store.bindManifest(IndexManifest.withDocumentation(BUILD,"1",ContentHashes.runtimeFingerprint()));
+   var tuple=new CatalogRecord("1","s.Widget","TYPE","s.Widget","Widget","s/Widget.html","");id=IdentityFields.recordId(tuple);
+   var loc=new SourceLocator(SourceLocator.Kind.SOURCE,tuple.relativePath(),Optional.empty(),"");
+   var record=new KnowledgeRecord(id,"1",KnowledgeRecord.RecordType.API,KnowledgeRecord.KnowledgeKind.AUTHORITATIVE_FACT,Optional.of(SymbolCoordinate.from(tuple)),loc,
+    new KnowledgeRecord.Governance(KnowledgeRecord.Approval.APPROVED,"javadoc","synthetic","source documentation"),new KnowledgeRecord.Applicability("LuciadLightspeed",List.of("1"),List.of()));
+   var sections=new ArrayList<DocumentationPayload.Section>();
+   for(String h:List.of(h1,h2,h3,h4))sections.add(new DocumentationPayload.Section(h,"S "+h.substring(0,4),loc,List.of(new DocumentationPayload.Block(DocumentationPayload.BlockKind.CODE,"code","x"+h.substring(0,4),List.of()))));
+   store.putDocumented(tuple,record,new DocumentationPayload(id,"a".repeat(64),sections,ContentHashes.contentHash(DocumentationPayload.canonicalFields(sections))));
+  }
+  try(var source=new SqliteSymbolSource(db)) { LuceneLexicalIndex.build(lexical,source); }
+  try(var source=new SqliteSymbolSource(db);var index=new LuceneLexicalIndex(lexical,LexicalIndex.Binding.of(source))) {
+   var tools=new ReadTools(source,source,index,new byte[32],false,"Partial ingestion specimen");
+   java.util.function.BiFunction<String,List<String>,List<String>> read=(version,selectors)-> {
+    var r=tools.call("get_record",q("contractVersion",version,"recordIds",List.of(id),"includeContent",true,"sectionIds",selectors));assertNull(r.get("error"),r.toString());
+    var ids=new ArrayList<String>();for(var s:Wire.JSON.valueToTree(r).path("data").path("records").get(0).path("sections"))ids.add(s.path("id").asText());return ids;
+   };
+   // The response: the unique ones short, the two that share 16 characters whole.
+   assertEquals(List.of(h1,h2.substring(0,16),h3,h4.substring(0,16)),read.apply("read-tools/5",List.of(h1,h2,h3,h4)));
+   assertEquals(List.of(h2.substring(0,16)),read.apply("read-tools/5",List.of(h2.substring(0,16))),"a short ID passed back selects its section");
+   assertEquals(List.of(h2),read.apply("read-tools/4",List.of(h2.substring(0,16))),"also under read-tools/4");
+   assertEquals(List.of(),read.apply("read-tools/5",List.of(h1.substring(0,16))),"two sections start with it: none is selected");
+   assertEquals(List.of(h1),read.apply("read-tools/4",List.of(h1)),"the full ID is an exact match");
+   assertEquals(List.of(),read.apply("read-tools/5",List.of("0123456789abcdef")),"unknown 16-hex value selects nothing");
+   assertEquals(List.of(h2),read.apply("read-tools/4",List.of(h2,"0123456789abcdef")));
+  }
+ }
 }
