@@ -441,6 +441,118 @@ writes edges, both `stage` and `relinkExplanations`; `ReadTools.java` `fetch` fo
 
 </frozen-after-approval>
 
+## Code Map
+
+Paths under `app/`. RT = `mcp/.../mcp/ReadTools.java`, CR = `retrieval/.../retrieval/CitedRetrieval.java`.
+
+- RT:45-52 `call` — builds the `/4` response, then `CompactResponse.of(...)` (only call site, :51). Budget is checked
+  on the `/4` shape today (:84-108, `wrappedBytes` :135).
+- RT:84-90 — `responseBytes` default `asInt(1048576)` and get_record pre-check (`bytes-8192`); :103-108 final
+  post-check replaces records from the end with `PAYLOAD_TOO_LARGE`.
+- RT:121-133 — `contextualVersion` / `currentVersion` / `compactVersion` / `toolVersion`; plain string compares.
+  Constants: `domain/.../ContractVersions.java:12-19`. Today a missing version is refused by the request schemas
+  (`docs/contracts/*.request.schema.json`: `contractVersion` is `required`, `enum` of versions), not by RT.
+- RT:221-301 `fetch` — sections read one at a time (`content.sectionPage(id,at,1)`, :253); selection by exact
+  `selected.contains(section.id())` (:257); oversize verdict :273-278; `sectionContinuation` built in `found()`
+  :299-301. Cursor: `sectionCursor` :743-747 / `sectionOffsets` :732-742 — signed base64url, one int per record
+  (-1..255 = next section index). No position inside a section today.
+- RT:540-662 `check` — EXACT verdict built :627-637; facts pass :645-662 (`TypeFacts` with `relationships`,
+  `symbols.byRecordId` → `CatalogRecord.relativePath`). `THROWS_TYPE` exists (`domain/.../RelationshipType.java:16`,
+  written by `cli/.../pipeline/RelationshipsStage.java:325`) but is not read anywhere yet.
+- RT:155-158 search items via `itemWithCitations` (:752-757, shared with resolve/get); `link()` :172-189 builds
+  `linked` (first 5 hits, ≤6 per hit, `LinkedRecords.ranked`). Block serialization :770 (`links` with label,
+  originalTarget, sdkVersion, locator).
+- `mcp/.../CompactResponse.java` — all `/5` field rules; post-passes `linkedRecords` and `verdicts` (:63-98).
+  Tests: `mcp/src/test/.../CompactResponseTest.java`; equivalence: `cli/src/test/.../MvpConnectionTest.java`
+  `sameValues` :363-400, `withLinkedDetails` :350-361.
+- CR:49-53 `Item`; CR:384-405 `verify` reads sections from offset 0 until the hit's section, so section 0 is
+  always in hand. CR:117-156 search flow: `priority` (exact), `near` (:139-145), `lexical` (:146-153),
+  `fuse` (:154, :267-282), `rerank(query,fused,priority,budget)` (:155-156, :292-338), `stopped` :339,
+  `passages` :347-361, recipe in `digest` :450. Tests: `retrieval/src/test/.../RerankedRetrievalTest.java`,
+  `HybridRetrievalTest.java`.
+- `search-lucene/.../LuceneLexicalIndex.java` — `build` :73-99 (called by `cli/.../pipeline/LexicalIndexStage.java:11`
+  with a `SqliteSymbolSource`), static `project` :100-143; non-stored text = `TextField("prose",…,Store.NO)`;
+  stored segment fields in `addSegment` :147-150. No edge access.
+- `embeddings-onnx/.../EmbeddingText.java` — `RECIPE` :22-23 (hashed into the fingerprint, `ModelFolder.java:35`),
+  `prepare(record,sections)` :39-60. Vector reuse is by SHA-256 of `passage.input()`
+  (`cli/.../embed/VectorCache.java`, `SavedVectors.coverage` :26-40), so unchanged passages keep their vectors.
+- `cli/.../pipeline/SampleDescriptionLinks.java` — `stage` :17-25, `relinkExplanations` :33-47, `write` :51-62,
+  `prepare` :64-85, `explanationLinks`/`ownersByPath` :87-113. Unit fields:
+  `domain/.../PreparationContext.java:19-28`. `RelationshipType.contextual()` :39-44; `LinkedRecords.ORDER` :19-24.
+  `KnowledgeRecord.exampleId` :36-38.
+- Block labels: API `description` (PARAGRAPH), `signature` (CODE); GUIDE `text` (`MarkdownGuideExtractor.java:255`)
+  and LIST blocks; sample Java `summary` (`JavaExampleExtractor.java:57,74`) and `source` CODE (:205); config
+  `summary` + `source` (`ConfigFileExtractor.java:51-53`); explanation `explanation`, `source excerpt`
+  (`cli/.../preparation/ExplanationCompiler.java:202`).
+- Module rule (`app/build.gradle.kts:14-25`, `checkDependencyDirection`): `domain` depends on nothing;
+  `search-lucene` and `embeddings-onnx` see only `domain`; `retrieval` sees both.
+- Check tools: `tools/response-size/measure.py` (`--contract`), `tools/compare-search/compare_search.py`
+  (`CONTRACT = "read-tools/4"` hard-coded, :21), `tools/compare-search/rerank_trial.py` (imports it). Query sets:
+  20 tasks `verification/4-3-search-comparison-tasks.json`; 130 names `tools/compare-search/exact-symbols.json`;
+  42 name queries `verification/search-names-in-query-2026-12-14/results.json` `nameQueries`; ideas
+  `tools/idea-groups/hierarchy-tasks.json`. Replay sources (git-ignored): `local/rerun-2026-12-14c/*.jsonl`,
+  `local/haiku-2026-12-14/mcp5.jsonl`, `local/rerun-2026-12-14b/*.jsonl` (dedupe tool calls by `tool_use` id).
+  Port 8767: no script; `cli serve --config` with `port: 8767` and an index copy (`docs/server-guide.md` §4).
+
+## Tasks & Acceptance
+
+Acceptance is the frozen block's per-part **Acceptance** lists. Execution order, one commit per item:
+
+**Execution (stage 1):**
+- [ ] `domain/.../RecordSummary.java` (+ test) -- normalising, first sentence, 240 cut, usable-text rules, one
+  function per record type -- part A; in `domain` because part C needs the same first-sentence rule from
+  `search-lucene` and `embeddings-onnx`
+- [ ] `CR` `Item`/`verify`, `RT` search items, `CompactResponse`, schemas and examples -- part A `summary`
+- [ ] `CompactResponse` + `RT` `fetch` lookup + `MvpConnectionTest` inverses -- part B rules, cases table as tests
+- [ ] `RT` budget, cursor, `check` (`throws`, `path`), version default; request schemas -- part D
+- [ ] `docs/contracts/CHANGELOG.md`, `plugins/luciad/skills/luciad-sdk/references/tools.md`; pin
+  `contractVersion` in `tools/` scripts (add `--contract` to `compare_search.py`) -- parts B, D
+- [ ] `tools/response-size/excerpt_words.py`, `tools/response-size/replay.py`; stage 1 checks and the baseline
+  files -- the gate
+
+**Execution (stage 2):**
+- [ ] `CR` `rerank` with keyword and vector top 10, per-candidate scores, recipe -- part E, then its check
+- [ ] `domain/.../ParentText.java` (+ test); `LuceneLexicalIndex.build/project` and `EmbeddingText.prepare`
+  take the added text; `cli` supplies it from the relationship store -- part C, then report and owner confirmation
+  before the embed run
+- [ ] `RelationshipType`, `LinkedRecords`, `SampleDescriptionLinks`, `RT` outline/`linked`, `CompactResponse`
+  license rule -- part F, then `ingest --reuse` and the catalogue comparison
+- [ ] `docs/roadmap.md`, `verification/5-9-compact-responses.md`, `sprint-status.yaml` -- closing updates
+
+## Design Notes
+
+Implementation choices (not owner intent; reversible):
+- **`/5` budget on the `/5` bytes.** For `/5`, `call` compacts before the size checks, so the 32,768 default counts
+  what the client receives. `/4` is unchanged.
+- **Section pieces.** The section cursor carries, per record, a section index and a line offset inside it; old
+  tokens stay readable only for their own digest (the digest changes, so they are refused as today).
+  A piece is the section with its blocks cut at line boundaries, locator lines narrowed to the piece.
+- **Version default.** `contractVersion` becomes optional and nullable in every request schema; RT maps
+  missing/null to `read-tools/5`. Unknown values stay refused by the schema `enum`; the error text lists the
+  supported versions.
+- **`throws`** from `relationships.neighbors(id, {THROWS_TYPE})` matched to the stored signature's clause in order;
+  **`path`** from the selected record's `KnowledgeRecord.locator().relativePath()`.
+- **Part C wiring.** `ParentText` is pure (type first sentence, supertype names and first sentences → added text).
+  `LexicalIndexStage` and the embed path build a lookup from `SqliteRelationshipStore` + section 0 of each
+  supertype and pass it in; `CitedRetrieval.passages` (rerank text) uses the same lookup when the build has it,
+  else none.
+- **Check server.** `local/check-8767/application.yaml` (git-ignored) with `port: 8767` and a copy of the live
+  index root; stage 1 runs from this branch's build.
+
+## Verification
+
+**Commands:**
+- `$env:JAVA_TOOL_OPTIONS='-Djdk.net.unixdomain.tmpdir=D:/tmp/jdk'; app/gradlew -p app test checkDependencyDirection`
+  -- expected: all tests pass, no AD-1 violation
+- The frozen block's **Check commands**, each with `--contract` named -- expected: every acceptance item written in
+  `verification/5-9-smaller-responses.md`
+
+## Implementation Notes
+
+## Spec Change Log
+
+## Review Triage Log
+
 ## Left out of this build
 
 - Search linked records, links on "API mention" notes, a `brief` option for `check_symbols`: they drop information
