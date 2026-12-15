@@ -230,7 +230,10 @@
           "data": {
             "type": "object"
           }
-        }
+        },
+        "required": [
+          "contractVersion"
+        ]
       },
       "then": {
         "properties": {

@@ -25,12 +25,11 @@ class CompactResponseTest {
         var data = (Map<String, Object>) out.get("data");
         var table = (Map<String, Map<String, Object>>) data.get("linkedRecords");
         assertEquals(List.of(C.substring(0, 16)), List.copyOf(table.keySet()), "B is a hit; C once");
-        assertEquals(Map.of("recordType", "API", "title", "Cee"), table.get(C.substring(0, 16)), "no citation");
-        var first = (List<Map<String, Object>>) ((Map<String, Object>) ((List<?>) data.get("hits")).get(0)).get("linked");
-        assertEquals(List.of(Map.of("recordId", C.substring(0, 16), "relation", "SEE_ALSO", "direction", "OUT"),
-                Map.of("recordId", B.substring(0, 16), "relation", "SEE_ALSO", "direction", "OUT")), first);
-        var second = (List<Map<String, Object>>) ((Map<String, Object>) ((List<?>) data.get("hits")).get(1)).get("linked");
-        assertEquals("EXPLAINS_API", second.getFirst().get("relation"), "each link keeps its own relation");
+        assertEquals(Map.of("type", "API", "title", "Cee"), table.get(C.substring(0, 16)), "no citation");
+        var first = (Map<String, Object>) ((Map<String, Object>) ((List<?>) data.get("hits")).get(0)).get("linked");
+        assertEquals(Map.of("SEE_ALSO OUT", List.of(C.substring(0, 16), B.substring(0, 16))), first, "H3: grouped by relation and direction");
+        var second = (Map<String, Object>) ((Map<String, Object>) ((List<?>) data.get("hits")).get(1)).get("linked");
+        assertEquals(Map.of("EXPLAINS_API OUT", List.of(C.substring(0, 16))), second, "each link keeps its own relation");
         Wire.validateAdvertised("search_knowledge.response", Map.of("contractVersion", "read-tools/5", "tool", "search_knowledge", "data", data));
     }
 
@@ -48,12 +47,15 @@ class CompactResponseTest {
         var response = map("contractVersion", "read-tools/5", "tool", "check_symbols", "sdkVersion", "2024.0", "buildId", "b-1",
                 "data", map("verdicts", verdicts));
         var out = (List<Map<String, Object>>) ((Map<String, Object>) CompactResponse.of(response, id -> id.substring(0, CompactResponse.SHORT_ID)).get("data")).get("verdicts");
-        assertEquals(Map.of("input", "p.T#m()", "proof", "EXACT", "selectedRecordId", A.substring(0, 16),
+        assertEquals(Map.of("input", "p.T#m()", "proof", "EXACT", "recordId", A.substring(0, 16),
                 "usageRules", List.of(Map.of("text", "Take a write lock."), Map.of("text", "Call super.", "recordId", B.substring(0, 16), "forImplementers", true))), out.get(0));
         assertEquals("toImplement is partial", out.get(1).get("reason"), "the note stays");
         assertEquals(true, out.get(1).get("usageRulesTruncated"));
         assertFalse(out.get(1).containsKey("qualifiedName"));
         assertEquals("p.T#m()", out.get(2).get("qualifiedName"), "a short input keeps the full name");
+        assertFalse(out.get(2).containsKey("input"), "H5: the agent sent the input");
+        assertEquals("p.T#m()", out.get(0).get("input"), "H5: without a qualifiedName the input stays");
+        assertEquals("p.T#x", out.get(3).get("input"), "H5: only EXACT verdicts leave out the input");
         assertFalse(out.get(2).containsKey("reason"));
         assertEquals(verdicts.get(3).get("reason"), out.get(3).get("reason"), "other verdicts keep their reason");
     }
@@ -129,7 +131,7 @@ class CompactResponseTest {
         var secs = List.of(map("id", "explanation", "title", "T", "locator", LOC, "blocks", List.of(block("explanation", "Text", List.of(cited)))));
         var blocks = blocksOf(sectionsOf(compact(fetched(secs))).getFirst());
         var kept = ((List<Map<String, Object>>) blocks.getFirst().get("links")).getFirst();
-        assertEquals(Map.of("originalTarget", "dec5e6719bb649d5", "locator", Map.of("kind", "SOURCE", "relativePath", "guide/b.html", "lines", Map.of("first", 1, "last", 2))), kept,
+        assertEquals(Map.of("originalTarget", "dec5e6719bb649d5", "locator", Map.of("path", "guide/b.html", "lines", Map.of("first", 1, "last", 2))), kept,
                 "the label is the locator's path and goes; the SDK version is the response's and goes; the locator stays");
     }
 
@@ -139,7 +141,7 @@ class CompactResponseTest {
         var kept = ((List<Map<String, Object>>) blocksOf(sectionsOf(compact(fetched(secs))).getFirst()).getFirst().get("links")).getFirst();
         assertEquals("com.luciad.Foo", kept.get("label"));
         assertEquals(SEC3.substring(0, 16), kept.get("originalTarget"));
-        assertEquals("api/Foo.html", ((Map<String, Object>) kept.get("locator")).get("relativePath"));
+        assertEquals("api/Foo.html", ((Map<String, Object>) kept.get("locator")).get("path"));
         assertFalse(kept.containsKey("sdkVersion"));
     }
 
@@ -229,5 +231,191 @@ class CompactResponseTest {
     @Test void otherToolsGetNoTable() {
         var out = CompactResponse.of(map("tool", "get_record", "data", map("records", List.of())), id -> id);
         assertFalse(((Map<?, ?>) out.get("data")).containsKey("linkedRecords"));
+    }
+
+    // ---- Part H: one test per rule, each with a case where the rule must not apply ----
+
+    static final java.util.function.UnaryOperator<String> SHORT = id -> id.substring(0, CompactResponse.SHORT_ID);
+
+    @SuppressWarnings("unchecked")
+    static Map<String, Object> data(Map<String, Object> out) { return (Map<String, Object>) out.get("data"); }
+
+    @SuppressWarnings("unchecked")
+    static List<Map<String, Object>> list(Object value) { return (List<Map<String, Object>>) value; }
+
+    /** H1: a link with a locator leaves out the raw href; one without a locator, or naming a section of the response, keeps its target. */
+    @Test @SuppressWarnings("unchecked") void h1RawHrefGoesWhenTheLocatorHasTheTarget() {
+        var raw = link("com.luciad.Foo", "../../../gui/Foo.html", API_LOC);
+        var bare = map("label", "elsewhere", "originalTarget", "https://example.com/x.html", "sdkVersion", "2024.0", "locator", null);
+        var secs = List.of(map("id", "explanation", "title", "T", "locator", LOC, "blocks", List.of(block("API mention EXACT", "Foo", List.of(raw, bare)))));
+        var links = list(blocksOf(sectionsOf(compact(fetched(secs))).getFirst()).getFirst().get("links"));
+        assertFalse(links.get(0).containsKey("originalTarget"));
+        assertEquals("api/Foo.html", ((Map<String, Object>) links.get(0).get("locator")).get("path"));
+        assertEquals("https://example.com/x.html", links.get(1).get("originalTarget"), "no locator: the target is all there is");
+        // A link that names a section of this response keeps its (short) target.
+        var cited = link("guide/b.html", SEC1, LOC2);
+        var two = List.of(map("id", "explanation", "title", "T", "locator", LOC, "blocks", List.of(block("explanation", "Text", List.of(cited)))),
+                map("id", SEC1, "title", "guide/b.html", "locator", LOC2, "blocks", List.of()));
+        assertEquals("dec5e6719bb649d5", list(blocksOf(sectionsOf(compact(fetched(two))).getFirst()).getFirst().get("links")).getFirst().get("originalTarget"));
+    }
+
+    /** H2: an API hit with a symbol has no citations; other hits keep them. */
+    @Test void h2ApiHitsWithASymbolHaveNoCitations() {
+        var cite = List.of(map("locator", API_LOC, "sectionId", "api"));
+        var hits = List.of(map("recordId", A, "recordType", "API", "symbol", "p.Foo", "citations", cite, "summary", "S."),
+                map("recordId", B, "recordType", "API", "citations", cite, "summary", "S."),
+                map("recordId", C, "recordType", "GUIDE", "symbol", "p.Bar", "citations", cite, "summary", "S."));
+        var out = list(data(compact(map("contractVersion", "read-tools/5", "tool", "search_knowledge", "sdkVersion", "2024.0", "buildId", "b-1", "data", map("hits", hits)))).get("hits"));
+        assertFalse(out.get(0).containsKey("citations"));
+        assertTrue(out.get(1).containsKey("citations"), "no symbol: keeps its citations");
+        assertTrue(out.get(2).containsKey("citations"), "not an API record: keeps its citations");
+    }
+
+    /** H3: linked is an object keyed by relation and direction, in the order of first use; moreLinks follows H12. */
+    @Test void h3LinkedIsGroupedByRelationAndDirection() {
+        var hits = List.of(map("recordId", A, "recordType", "API", "linked", List.of(link(B, "CONSTRUCTS", "Bee"), link(C, "CALLS", "Cee"), link("d".repeat(64), "CONSTRUCTS", "Dee"),
+                map("recordId", "e".repeat(64), "recordType", "API", "relation", "CALLS", "direction", "IN", "title", "Eee", "citation", null)), "linkedTruncated", true));
+        var hit = list(data(compact(map("contractVersion", "read-tools/5", "tool", "search_knowledge", "sdkVersion", "2024.0", "buildId", "b-1", "data", map("hits", hits)))).get("hits")).getFirst();
+        assertEquals(List.of("CONSTRUCTS OUT", "CALLS OUT", "CALLS IN"), List.copyOf(((Map<?, ?>) hit.get("linked")).keySet()));
+        assertEquals(List.of(B.substring(0, 16), "d".repeat(16)), ((Map<?, ?>) hit.get("linked")).get("CONSTRUCTS OUT"));
+        assertEquals(true, hit.get("moreLinks"));
+        assertFalse(hit.containsKey("linkedTruncated"));
+    }
+
+    /** H4: a SOURCE locator has no kind; another kind keeps it. */
+    @Test @SuppressWarnings("unchecked") void h4SourceKindIsLeftOut() {
+        var secs = List.of(map("id", "explanation", "title", "T", "locator", LOC, "blocks", List.of()),
+                map("id", "other", "title", "T", "locator", map("kind", "ABSENT", "reason", "none"), "blocks", List.of()));
+        var out = sectionsOf(compact(fetched(secs)));
+        var citations = list(((Map<String, Object>) firstSection(compact(fetched(secs))).get("record")).get("citations"));
+        assertFalse(((Map<String, Object>) citations.get(0).get("locator")).containsKey("kind"));
+        assertEquals("ABSENT", ((Map<String, Object>) out.get(1).get("locator")).get("kind"));
+        assertEquals("PARAGRAPH", blocksOf(sectionsOf(compact(fetched(List.of(map("id", "x", "title", "T", "locator", LOC, "blocks", List.of(block("l", "t", List.of()))))))).getFirst()).getFirst().get("kind"), "a block's kind is not a locator's");
+    }
+
+    /** H5: covered with H3 in exactVerdictsLeaveOutWhatTheyRepeat; a non-EXACT verdict with a qualifiedName keeps its input. */
+    @Test void h5OnlyExactVerdictsWithAQualifiedNameLoseTheirInput() {
+        var verdicts = List.of(map("input", "T#m", "proof", "EXACT", "selectedRecordId", A, "qualifiedName", "p.T#m()"),
+                map("input", "T#n", "proof", "AMBIGUOUS", "qualifiedName", "p.T#n()"),
+                map("input", "p.U", "proof", "EXACT", "selectedRecordId", B, "qualifiedName", "p.U"));
+        var out = list(data(compact(map("contractVersion", "read-tools/5", "tool", "check_symbols", "sdkVersion", "2024.0", "buildId", "b-1", "data", map("verdicts", verdicts)))).get("verdicts"));
+        assertFalse(out.get(0).containsKey("input"));
+        assertEquals("T#n", out.get(1).get("input"));
+        assertEquals("p.U", out.get(2).get("input"));
+        assertFalse(out.get(2).containsKey("qualifiedName"), "equal to the input: the existing rule");
+    }
+
+    /** H6: the build's standing incomplete coverage is left out; a different coverage and index_status keep theirs. */
+    @Test void h6StandingCoverageIsLeftOut() {
+        var standing = new CompactResponse.Context("Partial ingestion coverage", java.util.Set.of());
+        java.util.function.BiFunction<String, Map<String, Object>, Map<String, Object>> make = (tool, coverage) ->
+                map("contractVersion", "read-tools/5", "tool", tool, "sdkVersion", "2024.0", "buildId", "b-1", "data", map("hits", List.of()), "coverage", coverage);
+        assertFalse(CompactResponse.of(make.apply("search_knowledge", map("complete", false, "reason", "Partial ingestion coverage")), SHORT, standing).containsKey("coverage"));
+        assertTrue(CompactResponse.of(make.apply("search_knowledge", map("complete", false, "reason", "Another reason")), SHORT, standing).containsKey("coverage"));
+        assertTrue(CompactResponse.of(make.apply("search_knowledge", map("complete", true, "reason", "")), SHORT, standing).containsKey("coverage"));
+        assertTrue(CompactResponse.of(make.apply("index_status", map("complete", false, "reason", "Partial ingestion coverage")), SHORT, standing).containsKey("coverage"));
+        assertTrue(CompactResponse.of(make.apply("search_knowledge", map("complete", false, "reason", "Partial ingestion coverage")), SHORT).containsKey("coverage"), "no standing coverage known");
+    }
+
+    /** H7: matchedBy LEXICAL_AND_VECTOR is left out; other values stay. */
+    @Test void h7UsualMatchedByIsLeftOut() {
+        var hits = List.of(map("recordId", A, "recordType", "GUIDE", "matchedBy", "LEXICAL_AND_VECTOR"), map("recordId", B, "recordType", "GUIDE", "matchedBy", "LEXICAL"),
+                map("recordId", C, "recordType", "GUIDE", "matchedBy", "COORDINATE"));
+        var out = list(data(compact(map("contractVersion", "read-tools/5", "tool", "search_knowledge", "sdkVersion", "2024.0", "buildId", "b-1", "data", map("hits", hits)))).get("hits"));
+        assertFalse(out.get(0).containsKey("matchedBy"));
+        assertEquals("LEXICAL", out.get(1).get("matchedBy"));
+        assertEquals("COORDINATE", out.get(2).get("matchedBy"));
+    }
+
+    /** H8: an API title in linkedRecords loses leading modifiers and the extends, implements and permits clauses; members and other types keep theirs. */
+    @Test void h8ApiTitlesInLinkedRecordsAreShortened() {
+        assertEquals("class TLspCreateController", CompactResponse.typeTitle("public class TLspCreateController extends ALspController implements ILcdUndoableSource"));
+        assertEquals("class TLcdGXYPanController", CompactResponse.typeTitle("@Deprecated public class TLcdGXYPanController extends ALcdGXYSmartController implements MouseListener, MouseMotionLis\u2026"));
+        assertEquals("interface ILcdLogger", CompactResponse.typeTitle("public interface ILcdLogger"));
+        assertEquals("class ALcdUndoable", CompactResponse.typeTitle("public abstract class ALcdUndoable extends Object implements ILcdUndoable"), "abstract is a modifier");
+        assertEquals("interface I<T extends Number>", CompactResponse.typeTitle("public interface I<T extends Number> extends Base<T>"), "the type's own generic bound stays");
+        assertEquals("interface Shape", CompactResponse.typeTitle("public sealed interface Shape permits Circle, Square"));
+        assertEquals("enum Mode", CompactResponse.typeTitle("public enum Mode implements Flag"));
+        assertEquals("public void addListener(Listener l)", CompactResponse.typeTitle("public void addListener(Listener l)"), "a member title is unchanged");
+        assertEquals("void addUndoableListener(ILcdUndoableListener aUndoableListener)", CompactResponse.typeTitle("void addUndoableListener(ILcdUndoableListener aUndoableListener)"));
+        var hits = List.of(map("recordId", A, "recordType", "API", "linked", List.of(link(B, "IMPLEMENTS", "public class Bee extends Base"),
+                map("recordId", C, "recordType", "GUIDE", "relation", "SEE_ALSO", "direction", "IN", "title", "A guide extends nothing", "citation", null))));
+        var table = (Map<String, Map<String, Object>>) data(compact(map("contractVersion", "read-tools/5", "tool", "search_knowledge", "sdkVersion", "2024.0", "buildId", "b-1", "data", map("hits", hits)))).get("linkedRecords");
+        assertEquals("class Bee", table.get(B.substring(0, 16)).get("title"));
+        assertEquals("A guide extends nothing", table.get(C.substring(0, 16)).get("title"), "only API titles");
+    }
+
+    /** H9: tool and contractVersion are left out, also on errors. */
+    @Test void h9ToolAndContractVersionAreLeftOut() {
+        var ok = compact(map("contractVersion", "read-tools/5", "tool", "check_symbols", "sdkVersion", "2024.0", "buildId", "b-1", "data", map("verdicts", List.of())));
+        assertFalse(ok.containsKey("tool"));
+        assertFalse(ok.containsKey("contractVersion"));
+        assertEquals("2024.0", ok.get("sdkVersion"), "the SDK version stays");
+        var failed = compact(map("contractVersion", "read-tools/5", "tool", "check_symbols", "error", map("code", "INVALID_REQUEST", "message", "m", "retryable", false)));
+        assertFalse(failed.containsKey("tool"));
+        assertFalse(failed.containsKey("contractVersion"));
+    }
+
+    /** H10: the build is its first 16 characters after b-; anything else is unchanged. */
+    @Test void h10BuildIdIsSixteenCharacters() {
+        String build = "b-" + "0123456789abcdef".repeat(4);
+        var out = compact(map("contractVersion", "read-tools/5", "tool", "check_symbols", "sdkVersion", "2024.0", "buildId", build, "data", map("verdicts", List.of())));
+        assertEquals("b-0123456789abcdef", out.get("buildId"));
+        assertEquals("b-1", compact(map("contractVersion", "read-tools/5", "tool", "check_symbols", "sdkVersion", "2024.0", "buildId", "b-1", "data", map("verdicts", List.of()))).get("buildId"), "not a hash: unchanged");
+        assertEquals("b-0123456789abcdef", CompactResponse.shortBuild(build));
+    }
+
+    /** H11: an interface member's public abstract modifiers are left out; static, default and class members keep theirs. */
+    @Test void h11InterfaceMemberModifiersAreLeftOut() {
+        var verdicts = List.of(map("input", "p.I#a()", "proof", "EXACT", "selectedRecordId", A, "modifiers", List.of("public", "abstract")),
+                map("input", "p.I#b()", "proof", "EXACT", "selectedRecordId", B, "modifiers", List.of("public", "static")),
+                map("input", "p.I#c()", "proof", "EXACT", "selectedRecordId", C, "modifiers", List.of("public", "default")),
+                map("input", "p.K#d()", "proof", "EXACT", "selectedRecordId", "d".repeat(64), "modifiers", List.of("public", "abstract")));
+        var context = new CompactResponse.Context(null, java.util.Set.of(A, B, C));
+        var out = list(data(CompactResponse.of(map("contractVersion", "read-tools/5", "tool", "check_symbols", "sdkVersion", "2024.0", "buildId", "b-1", "data", map("verdicts", verdicts)), SHORT, context)).get("verdicts"));
+        assertFalse(out.get(0).containsKey("modifiers"));
+        assertEquals(List.of("public", "static"), out.get(1).get("modifiers"));
+        assertEquals(List.of("public", "default"), out.get(2).get("modifiers"));
+        assertEquals(List.of("public", "abstract"), out.get(3).get("modifiers"), "a class's abstract method is not an interface member");
+    }
+
+    /** H12: four keys have shorter names wherever they appear; other keys are unchanged. */
+    @Test @SuppressWarnings("unchecked") void h12KeysGetShorterNames() {
+        var hits = List.of(map("recordId", A, "recordType", "API", "symbol", "p.Foo", "linked", List.of(), "linkedTruncated", false, "summary", "S.", "citations", List.of()));
+        var verdicts = List.of(map("input", "p.A", "proof", "EXACT", "selectedRecordId", A, "path", "p/A.java"));
+        var search = compact(map("contractVersion", "read-tools/5", "tool", "search_knowledge", "sdkVersion", "2024.0", "buildId", "b-1", "data", map("hits", hits)));
+        var hit = list(data(search).get("hits")).getFirst();
+        assertEquals("API", hit.get("type"));
+        assertFalse(hit.containsKey("recordType"));
+        assertEquals(A.substring(0, 16), hit.get("recordId"), "recordId keeps its name");
+        var check = list(data(compact(map("contractVersion", "read-tools/5", "tool", "check_symbols", "sdkVersion", "2024.0", "buildId", "b-1", "data", map("verdicts", verdicts)))).get("verdicts")).getFirst();
+        assertEquals(A.substring(0, 16), check.get("recordId"));
+        assertFalse(check.containsKey("selectedRecordId"));
+        var fetched = compact(fetched(List.of(map("id", "explanation", "title", "T", "locator", LOC, "blocks", List.of()))));
+        var locator = (Map<String, Object>) sectionsOf(fetched).getFirst().getOrDefault("locator", Map.of());
+        var record = (Map<String, Object>) firstSection(fetched).get("record");
+        assertEquals("EXPLANATION", record.get("type"));
+        assertEquals("guide/a.html", ((Map<String, Object>) list(record.get("citations")).getFirst().get("locator")).get("path"));
+        assertTrue(locator.isEmpty() || !locator.containsKey("relativePath"));
+        assertEquals("2024.0", fetched.get("sdkVersion"), "other keys are unchanged");
+    }
+
+    /** Error shape: an error response holds only the error and the build. */
+    @Test void errorResponsesHoldOnlyTheErrorAndTheBuild() {
+        var error = map("code", "INVALID_REQUEST", "message", "pageSize: 500 is over the maximum of 50.", "retryable", false);
+        var failed = map("contractVersion", "read-tools/5", "tool", "search_knowledge", "sdkVersion", "2024.0", "buildId", "b-" + "a".repeat(64), "proof", "NOT_APPLICABLE",
+                "data", null, "error", error, "counts", map("value", null, "relation", "UNKNOWN"), "coverage", map("complete", false, "reason", "Request did not produce evidence"),
+                "emptyReason", "NOT_APPLICABLE", "truncated", false, "continuation", null, "trace", map("normalizedQuery", ""), "versionNotices", List.of());
+        var out = compact(failed);
+        assertEquals(List.of("error", "buildId"), List.copyOf(out.keySet()));
+        assertEquals("b-" + "a".repeat(16), out.get("buildId"));
+        assertEquals(error, out.get("error"));
+        var unbound = compact(map("contractVersion", "read-tools/5", "tool", "search_knowledge", "sdkVersion", null, "buildId", null, "proof", "NOT_APPLICABLE", "error", error));
+        assertEquals(List.of("error"), List.copyOf(unbound.keySet()));
+        // A response without an error keeps its proof and counts.
+        var ok = compact(map("contractVersion", "read-tools/5", "tool", "search_knowledge", "sdkVersion", "2024.0", "buildId", "b-1", "proof", "EXACT", "data", map("hits", List.of()),
+                "counts", map("value", 0, "relation", "EXACT"), "truncated", false));
+        assertEquals("EXACT", ok.get("proof"));
+        assertTrue(ok.containsKey("counts"));
     }
 }

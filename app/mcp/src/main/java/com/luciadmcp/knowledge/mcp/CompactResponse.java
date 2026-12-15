@@ -73,17 +73,48 @@ final class CompactResponse {
     /** Per fetched record (by identity of its item): the full section IDs of the response and their locators. */
     private final java.util.IdentityHashMap<Object, Map<String, Object>> sectionLocators = new java.util.IdentityHashMap<>();
 
-    private CompactResponse(String sdkVersion, String buildId, UnaryOperator<String> shortId) {
-        this.sdkVersion = sdkVersion; this.buildId = buildId; this.shortId = shortId;
+    private final Context context;
+
+    private CompactResponse(String sdkVersion, String buildId, UnaryOperator<String> shortId, Context context) {
+        this.sdkVersion = sdkVersion; this.buildId = buildId; this.shortId = shortId; this.context = context;
     }
 
+    /**
+     * What the server knows about the build and the request that the response itself does not say.
+     *
+     * @param coverageReason the reason of the build's standing incomplete coverage ({@code index_status} gives the same);
+     *     a response whose {@code coverage} is incomplete for exactly this reason leaves it out. Null: no standing coverage.
+     * @param interfaceMembers IDs of the records of interface members; their {@code modifiers} are left out when they are
+     *     {@code public} and {@code abstract}, which an interface member always has
+     */
+    record Context(String coverageReason, java.util.Set<String> interfaceMembers) {
+        static final Context NONE = new Context(null, java.util.Set.of());
+    }
+
+    static Map<String, Object> of(Map<String, Object> response, UnaryOperator<String> shortId) { return of(response, shortId, Context.NONE); }
+
     /** @param shortId gives the short form of a full record ID, or the full ID when the short one is not unique */
-    static Map<String, Object> of(Map<String, Object> response, UnaryOperator<String> shortId) {
-        var compact = new CompactResponse((String) response.get("sdkVersion"), (String) response.get("buildId"), shortId);
+    @SuppressWarnings("unchecked")
+    static Map<String, Object> of(Map<String, Object> response, UnaryOperator<String> shortId, Context context) {
+        String tool = (String) response.get("tool");
+        // An error response holds only the error and the build.
+        if (response.get("error") instanceof Map<?, ?> error && !error.isEmpty()) {
+            var out = new LinkedHashMap<String, Object>();
+            out.put("error", error);
+            if (response.get("buildId") instanceof String build && !build.isEmpty()) out.put("buildId", shortBuild(build));
+            return out;
+        }
+        var compact = new CompactResponse((String) response.get("sdkVersion"), (String) response.get("buildId"), shortId, context);
         compact.scan(response);
         var out = compact.map(response, null, null);
-        if ("search_knowledge".equals(out.get("tool")) && out.get("data") instanceof Map<?, ?> data) linkedRecords((Map<String, Object>) data);
-        if ("check_symbols".equals(out.get("tool")) && out.get("data") instanceof Map<?, ?> data) verdicts((Map<String, Object>) data);
+        if ("search_knowledge".equals(tool) && out.get("data") instanceof Map<?, ?> data) linkedRecords((Map<String, Object>) data);
+        if ("check_symbols".equals(tool) && out.get("data") instanceof Map<?, ?> data) verdicts((Map<String, Object>) data);
+        // The caller sent both; the response holds neither.
+        out.remove("tool");
+        out.remove("contractVersion");
+        if (out.get("buildId") instanceof String build) out.put("buildId", shortBuild(build));
+        if (!"index_status".equals(tool) && context.coverageReason() != null && out.get("coverage") instanceof Map<?, ?> c && c.size() == 2
+                && Boolean.FALSE.equals(c.get("complete")) && context.coverageReason().equals(c.get("reason"))) out.remove("coverage");
         return out;
     }
 
@@ -136,6 +167,10 @@ final class CompactResponse {
             } else if (!shortId.apply(target).equals(target)) out.put("originalTarget", shortId.apply(target));
             // A link whose label is its path points at a section of the record (a cited excerpt), here paged out or not selected.
             else if (path != null && path.equals(in.get("label"))) out.put("originalTarget", section(target));
+        } else if (locator != null && in.get("originalTarget") instanceof String target) {
+            // The raw href: the locator names the same target. A target that names a section of this response stays.
+            var known = record == null ? null : sectionLocators.get(record);
+            if (known == null || !known.containsKey(target)) out.remove("originalTarget");
         }
         return out;
     }
@@ -159,6 +194,8 @@ final class CompactResponse {
                 else verdict.put("reason", reason.substring(note + 2));
             }
             if (verdict.containsKey("qualifiedName") && verdict.get("qualifiedName").equals(verdict.get("input"))) verdict.remove("qualifiedName");
+            // The agent sent the input and verdicts are in request order; the name found is the new information.
+            else if (verdict.containsKey("qualifiedName") && "EXACT".equals(verdict.get("proof"))) verdict.remove("input");
             if (Boolean.FALSE.equals(verdict.get("usageRulesTruncated"))) verdict.remove("usageRulesTruncated");
             if (verdict.get("toImplement") instanceof List<?> keys && !keys.isEmpty() && keys.stream().allMatch(k -> k instanceof String t && t.indexOf('#') > 0)) {
                 var byType = new LinkedHashMap<String, List<String>>();
@@ -173,7 +210,7 @@ final class CompactResponse {
             for (Object r : rules) {
                 var rule = (Map<String, Object>) r;
                 if (Boolean.FALSE.equals(rule.get("forImplementers"))) rule.remove("forImplementers");
-                if (rule.containsKey("recordId") && rule.get("recordId").equals(verdict.get("selectedRecordId"))) rule.remove("recordId");
+                if (rule.containsKey("recordId") && rule.get("recordId").equals(verdict.get("recordId"))) rule.remove("recordId");
             }
         }
         paths(data, (List<?>) verdicts);
@@ -219,10 +256,41 @@ final class CompactResponse {
                 link.forEach((field, value) -> { if (!LINK_FIELDS.contains(field) && !field.equals("citation")) details.put(field, value); });
                 link.keySet().retainAll(LINK_FIELDS);
                 Object id = link.get("recordId");
+                if ("API".equals(details.get("type")) && details.get("title") instanceof String title) details.put("title", typeTitle(title));
                 if (!hitIds.contains(id)) records.putIfAbsent((String) id, details);
             }
+            // The links of a hit are its record IDs grouped by relation and direction, in the order of first use.
+            var grouped = new LinkedHashMap<String, List<Object>>();
+            for (Object entry : linked) {
+                var link = (Map<?, ?>) entry;
+                grouped.computeIfAbsent(link.get("relation") + " " + link.get("direction"), k -> new ArrayList<>()).add(link.get("recordId"));
+            }
+            ((Map<String, Object>) h).put("linked", grouped);
         }
         if (!records.isEmpty()) data.put("linkedRecords", records);
+    }
+
+    private static final Pattern TYPE_TITLE = Pattern.compile(
+            "^(?:(?:@\\w+(?:\\([^)]*\\))?|public|protected|private|abstract|final|static|sealed|non-sealed|strictfp)\\s+)*((?:class|interface|enum|record|@interface)\\s+[^\\s(<]+.*)$", Pattern.DOTALL);
+
+    /**
+     * A type's title without its leading modifiers and annotations and without its {@code extends}, {@code implements} and
+     * {@code permits} clauses: {@code public class X extends Y implements Z} becomes {@code class X}. The type's own generic
+     * parameters stay. A title that is not a type's (a member's) is unchanged.
+     */
+    static String typeTitle(String title) {
+        var m = TYPE_TITLE.matcher(title);
+        if (!m.matches()) return title;
+        String rest = m.group(1);
+        int depth = 0;
+        for (int i = 0; i < rest.length(); i++) {
+            char c = rest.charAt(i);
+            if (c == '<') depth++;
+            else if (c == '>') depth = Math.max(0, depth - 1);
+            else if (depth == 0 && c == ' ' && (rest.startsWith(" extends ", i) || rest.startsWith(" implements ", i) || rest.startsWith(" permits ", i)))
+                return rest.substring(0, i);
+        }
+        return rest;
     }
 
     private Map<String, Object> map(Map<?, ?> in, String key, Map<?, ?> record) {
@@ -247,6 +315,12 @@ final class CompactResponse {
             if ("sourceEvidence".equals(key) && (field.equals("sourceId") || field.equals("sourceHash")
                     || field.equals("notes") && "not-applicable".equals(value))) continue;
             if (field.equals("snippet") && in.get("summary") instanceof String && in.containsKey("citations")) continue;
+            // An API hit's page follows from its symbol; get_record gives the full citation.
+            if (field.equals("citations") && "hits".equals(key) && "API".equals(in.get("recordType")) && in.get("symbol") instanceof String sym && !sym.isEmpty()) continue;
+            if (field.equals("kind") && "locator".equals(key) && "SOURCE".equals(value)) continue;
+            if (field.equals("matchedBy") && "LEXICAL_AND_VECTOR".equals(value)) continue;
+            if (field.equals("modifiers") && value instanceof List<?> mods && mods.equals(List.of("public", "abstract"))
+                    && in.get("selectedRecordId") instanceof String selected && context.interfaceMembers().contains(selected)) continue;
             if (LEFT_OUT.contains(field) || field.equals("ordered") && Boolean.FALSE.equals(value)) continue;
             if (value instanceof String hex && FULL_ID.matcher(hex).matches()) {
                 if (field.equals("sectionId") || field.equals("id") && "sections".equals(key)) { out.put(field, section(hex)); continue; }
@@ -266,6 +340,16 @@ final class CompactResponse {
             if (compacted instanceof Map<?, ?> m && m.isEmpty() && value instanceof Map<?, ?> was && !was.isEmpty()) continue;
             out.put(field, compacted);
         }
+        return renamed(out);
+    }
+
+    /** Four long key names are given as plain shorter words wherever they appear. */
+    static final Map<String, String> RENAMES = Map.of("relativePath", "path", "recordType", "type", "selectedRecordId", "recordId", "linkedTruncated", "moreLinks");
+
+    private static Map<String, Object> renamed(Map<String, Object> in) {
+        if (in.keySet().stream().noneMatch(RENAMES::containsKey)) return in;
+        var out = new LinkedHashMap<String, Object>();
+        in.forEach((field, value) -> out.put(RENAMES.getOrDefault(field, field), value));
         return out;
     }
 

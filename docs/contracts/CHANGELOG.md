@@ -1,5 +1,23 @@
 # Contract changes
 
+## 2026-12-15 — More `read-tools/5` cuts (Work Item 5.9, part H)
+
+Changes to `read-tools/5` only; `/2` to `/4` are unchanged. The server still builds the `/4` response, checks it against the full schema, then compacts it. The response schema given to MCP clients lists both the old and the new names of the four renamed keys, and a locator without `kind` is read as `SOURCE`. No reingestion.
+
+- **H1.** A block link that has a `locator` leaves out `originalTarget` (the raw HTML href) unless it names a section or record of the response. A link without a `locator` keeps it.
+- **H2.** A search hit with `recordType: API` and a `symbol` leaves out `citations`. Its page is the symbol's type with `.` replaced by `/` and `.html` added (`com/luciad/view/lightspeed/ILspView.ViewType.html` for a nested type). `get_record` gives the full citation. Other hits keep theirs.
+- **H3.** A search hit's `linked` is an object: each key is the relation and the direction joined by a space, each value the record IDs in the earlier order (`{"CONSTRUCTS OUT":["295191a3e60b1a91"],"CALLS OUT":["1bd096d252acde46"]}`), keys in the order of first use.
+- **H4.** A locator leaves out `kind` when it is `SOURCE`.
+- **H5.** An `EXACT` `check_symbols` verdict that has `qualifiedName` leaves out `input` (verdicts are in request order).
+- **H6.** `coverage` is left out of every response but `index_status` when it is incomplete with the reason the build's standing coverage has ("Partial ingestion coverage…"). Any other `coverage` stays.
+- **H7.** `matchedBy` is left out when it is `LEXICAL_AND_VECTOR`.
+- **H8.** An API title in `data.linkedRecords` loses its leading modifiers, annotations and everything from ` extends `, ` implements ` or ` permits `: `public class X extends Y implements Z` is `class X`. Member titles are unchanged.
+- **H9.** `tool` and `contractVersion` are left out of every response, error responses included.
+- **H10.** `buildId` is `b-` and its first 16 characters. A `buildId` in a request matches on those 16 characters as well as in full. `index_status` keeps the full ID in `data.buildId`.
+- **H11.** A `check_symbols` verdict for an interface member leaves out `modifiers` when they are exactly `public` and `abstract`; `static` and `default` members keep them.
+- **H12.** Four keys have shorter names wherever they appear: `relativePath` is `path`, `recordType` is `type`, `selectedRecordId` is `recordId`, `linkedTruncated` is `moreLinks`. No object has both an old and its new name; a graph edge's own `type` (its relation) is unchanged.
+- **Errors.** An error response holds only `error` and `buildId`. `proof`, `counts`, `coverage`, `emptyReason`, `truncated` and `sdkVersion` are left out.
+
 ## 2026-12-15 — Error messages that say what is wrong (Work Item 5.9, part G)
 
 All contract versions. `error.code` and `error.retryable` are unchanged; `error.message` used to repeat the code and now says what is wrong and what is allowed, in one or two plain sentences, naming the request field and the value sent: `symbols: 60 items, at most 50 are allowed. Split the request.`, `pageSize: 500 is over the maximum of 50.`, `maxHits is not a field of search_knowledge. Fields: …`, `direction: "UP" is not allowed. Allowed: OUT, IN, BOTH.`, `recordIds: at least 1 item is required.`, `sourceSdkVersion "2023.1" is not served. This server serves 2024.0.`, `buildId "…" is not the active build. The active build is …`, `limits.work: the work limit of 5,000 was reached. A narrower request or a higher limits.work helps.`, and the same for `limits.candidates`, `limits.executionMillis` and `limits.responseBytes`. Other schema errors give the validator's message with the field path, at most 3. `INTERNAL_ERROR` says `The server failed on this request.` and nothing about the cause. No schema change.

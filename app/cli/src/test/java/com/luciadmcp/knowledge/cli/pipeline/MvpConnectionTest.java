@@ -336,12 +336,14 @@ class MvpConnectionTest {
                 var compact=new java.util.LinkedHashMap<String,Object>((Map<String,Object>)call.get(1));compact.put("contractVersion","read-tools/5");
                 var a=tools.call(tool,full);Map<String,Object> b=tools.call(tool,compact);
                 assertNull(a.get("error"),a.toString());assertFalse(b.containsKey("error"),b.toString());
-                assertEquals("read-tools/5",b.get("contractVersion"));
+                assertFalse(b.containsKey("contractVersion") || b.containsKey("tool"),"H9: the request said both");
                 Wire.validateAdvertised(tool+".response",b);Wire.validateAdvertised(tool+".response",a);
+                int compactBytes=Wire.bytes(b).length;
+                b=expanded(b,tool,a,(Map<String,Object>)call.get(1),"Synthetic compact specimen");
                 if(tool.equals("search_knowledge"))b=withLinkedDetails(b);
                 if(tool.equals("check_symbols")) { assertTrue(((Map<?,?>)b.get("data")).containsKey("paths"),"p.Store and its member share a path: "+b);b=withPaths(b); }
                 FULL=a;sameValues(a,b,tool,null);
-                assertTrue(Wire.bytes(b).length<Wire.bytes(a).length,tool+": "+Wire.bytes(b).length+" not below "+Wire.bytes(a).length);
+                assertTrue(compactBytes<Wire.bytes(a).length,tool+": "+compactBytes+" not below "+Wire.bytes(a).length);
             }
             // Short IDs and readable symbols go back in.
             var hits=(List<Map<String,Object>>)((Map<?,?>)tools.call("search_knowledge",map("contractVersion","read-tools/5","query","store item lock")).get("data")).get("hits");
@@ -358,6 +360,54 @@ class MvpConnectionTest {
             assertFalse(graphOut.containsKey("error"),graphOut.toString());
             assertEquals(tools.call("get_relationships",map("contractVersion","read-tools/4","seed",store,"direction","OUT")).get("counts"),graphOut.get("counts"));
         }
+    }
+    private static final Map<String,String> OLD_NAMES=Map.of("type","recordType","moreLinks","linkedTruncated");
+    /**
+     * Puts back what read-tools/5 gives under another name or leaves out where the response or the request says it (H3, H4, H5, H6,
+     * H9, H10, H12); the cuts that cannot be rebuilt (H1, H2, H7, H8, H11) are accepted in {@link #sameValues}.
+     */
+    private static Map<String,Object> expanded(Map<String,Object> compact,String tool,Map<String,Object> full,Map<String,Object> request,String standingReason) {
+        var copy=(Map<String,Object>)Wire.JSON.convertValue(compact,Map.class);
+        copy.put("contractVersion","read-tools/4");copy.put("tool",tool);
+        String build=(String)copy.get("buildId");
+        assertTrue(build.matches("b-[0-9a-f]{16}") && ((String)full.get("buildId")).startsWith(build),"H10: "+build);copy.put("buildId",full.get("buildId"));
+        if(!copy.containsKey("coverage")) {
+            var coverage=(Map<?,?>)full.get("coverage");
+            assertEquals(Map.of("complete",false,"reason",standingReason),coverage,"H6: only the standing coverage is left out");copy.put("coverage",coverage);
+        }
+        return (Map<String,Object>)expand(copy,null,null,request);
+    }
+    private static Object expand(Object node,String key,Integer index,Map<String,Object> request) {
+        if(node instanceof List<?> list) {
+            var out=new ArrayList<Object>();
+            for(int i=0;i<list.size();i++)out.add(expand(list.get(i),key,i,request));
+            return out;
+        }
+        if(!(node instanceof Map<?,?> m))return node;
+        var out=new java.util.LinkedHashMap<String,Object>();
+        boolean verdict="verdicts".equals(key),locator="locator".equals(key);
+        if(locator && !m.containsKey("kind"))out.put("kind","SOURCE");
+        for(var e:m.entrySet()) {
+            String k=(String)e.getKey();Object v=e.getValue();String name=k;
+            // A graph edge has always had its own "type" (the relation); a record's type is the one that was renamed.
+            if(OLD_NAMES.containsKey(k) && !(k.equals("type") && "edges".equals(key)))name=OLD_NAMES.get(k);
+            else if(k.equals("path") && Set.of("locator","original","picture","citation").contains(key))name="relativePath";
+            else if(k.equals("recordId") && verdict)name="selectedRecordId";
+            if(k.equals("linked") && v instanceof Map<?,?> groups) {
+                var links=new ArrayList<Object>();
+                groups.forEach((group,ids)->{
+                    String[] parts=((String)group).split(" ");
+                    for(Object id:(List<?>)ids)links.add(map("recordId",id,"relation",parts[0],"direction",parts[1]));
+                });
+                out.put("linked",links);continue;
+            }
+            out.put(name,expand(v,k,null,request));
+        }
+        if(verdict && index!=null && !out.containsKey("input") && m.containsKey("qualifiedName") && "EXACT".equals(m.get("proof"))) {
+            // H5: verdicts are in request order, so the agent's own words are the input.
+            out.put("input",((List<?>)request.get("symbols")).get(index));
+        }
+        return out;
     }
     /** Puts each linked record's details from data.linkedRecords back into its links, as read-tools/4 writes them. */
     private static Map<String,Object> withLinkedDetails(Map<String,Object> compact) {
@@ -405,6 +455,12 @@ class MvpConnectionTest {
                     || Set.of("recordId","sdkVersion","buildId").contains(k) && a.containsKey("locator") && a.containsKey("buildId")
                     || k.equals("applicability") || k.equals("governance") && "APPROVED".equals(((Map<?,?>)v).get("approval"))
                     || k.equals("key") && v.equals(a.get("recordId")) || k.equals("originalToken") && v.equals(a.get("targetId"))
+                    // H1: a link with a locator has no raw href unless it names a section of the response; H2: an API hit with a symbol has no citations;
+                    // H7: the usual matchedBy; H11: an interface member's usual modifiers.
+                    || k.equals("originalTarget") && path.contains(".links[") && a.get("locator") instanceof Map && v instanceof String t && !t.matches("[0-9a-f]{64}") && sectionLocator(t)==null
+                    || k.equals("citations") && path.contains(".hits[") && "API".equals(a.get("recordType")) && a.get("symbol") instanceof String sym && !sym.isEmpty()
+                    || k.equals("matchedBy") && "LEXICAL_AND_VECTOR".equals(v)
+                    || k.equals("modifiers") && List.of("public","abstract").equals(v) && path.contains(".verdicts[") && ((String)a.get("qualifiedName")==null?(String)a.get("input"):(String)a.get("qualifiedName")).contains("#")
                     || k.equals("locator") && path.contains("sections") && !path.contains(".links[")
                     || k.equals("trace") && !path.contains(".")
                     || Set.of("documentContentHash","pageContentHash").contains(k) || k.equals("ordered") && Boolean.FALSE.equals(v)
@@ -434,10 +490,13 @@ class MvpConnectionTest {
         } else if(full instanceof String s && !s.equals(compact)) {
             boolean shortened=s.matches("[0-9a-f]{64}") && compact instanceof String c && c.length()==16 && s.startsWith(c);
             boolean readable="symbol".equals(field) && s.startsWith("symbol:1:") && compact instanceof String c && !c.startsWith("symbol:") && c.contains("p.");
+            // H8: a linked API title without its modifiers and its extends, implements and permits clauses.
+            boolean title="title".equals(field) && path.contains(".linked[") && compact instanceof String c && s.contains(c) && c.matches("(class|interface|enum|record|@interface) \\S.*")
+                && !c.contains(" extends ") && !c.contains(" implements ") && !c.contains(" permits ");
             boolean note="reason".equals(field) && s.startsWith("Exact match in source ") && s.endsWith("; "+compact);
             // A source excerpt is plain text: the same conversion of the full text.
             boolean plain="text".equals(field) && path.contains(".blocks[") && HtmlText.hasTag(s) && compact instanceof String c && (HtmlText.plain(s).isEmpty()?c.equals(s):c.equals(HtmlText.plain(s)));
-            assertTrue(shortened || readable || note || plain || "contractVersion".equals(field),path+": "+s+" became "+compact);
+            assertTrue(shortened || readable || note || plain || title || "contractVersion".equals(field),path+": "+s+" became "+compact);
         } else if(!(full instanceof String))assertEquals(full,compact,path);
     }
     /** Work Item 5.9 part D: exceptions in the clause, the path of an exact name, the version default and unknown versions. */
@@ -462,12 +521,12 @@ class MvpConnectionTest {
             Wire.validate("check_symbols.response",tools.call("check_symbols",full));
             // No version, or null: read-tools/5 (short IDs, grouped toImplement, `throws` kept).
             var none=map("symbols",List.of("p.Face","p.Thrower#risky(int)"));
-            var five=tools.call("check_symbols",none);assertNull(five.get("error"),five.toString());assertEquals("read-tools/5",five.get("contractVersion"));
+            var five=tools.call("check_symbols",none);assertNull(five.get("error"),five.toString());assertFalse(five.containsKey("contractVersion"),"read-tools/5 leaves out what the request said");assertFalse(five.containsKey("tool"));
             var v5=(List<Map<String,Object>>)((Map<?,?>)five.get("data")).get("verdicts");
-            assertEquals(Map.of("p.Face",List.of("spin()")),v5.get(0).get("toImplement"));assertEquals(16,((String)v5.get(1).get("selectedRecordId")).length());
+            assertEquals(Map.of("p.Face",List.of("spin()")),v5.get(0).get("toImplement"));assertEquals(16,((String)v5.get(1).get("recordId")).length());assertFalse(v5.get(1).containsKey("selectedRecordId"));
             assertEquals(List.of("p.Err","java.io.IOException"),v5.get(1).get("throws"));assertEquals(verdicts.get(0).get("path"),v5.get(1).get("path"));
-            var nulled=map("contractVersion",null,"symbols",List.of("p.Face"));assertEquals("read-tools/5",tools.call("check_symbols",nulled).get("contractVersion"));
-            assertEquals("read-tools/5",tools.call("index_status",map()).get("contractVersion"),"index_status needs no version");
+            var nulled=map("contractVersion",null,"symbols",List.of("p.Face"));assertFalse(tools.call("check_symbols",nulled).containsKey("contractVersion"));
+            var status=tools.call("index_status",map());assertNotEquals("INVALID_REQUEST",((Map<?,?>)status.get("error")).get("code"),"index_status needs no version");assertFalse(status.containsKey("tool"));
             // An unknown version is refused and the error lists the ones this server answers.
             var refused=tools.call("index_status",map("contractVersion","read-tools/9"));
             assertEquals("INVALID_REQUEST",((Map<?,?>)refused.get("error")).get("code"));

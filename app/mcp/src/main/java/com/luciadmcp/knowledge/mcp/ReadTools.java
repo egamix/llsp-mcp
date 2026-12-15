@@ -53,13 +53,21 @@ public final class ReadTools {
         else if(input.get("contractVersion") instanceof String v && !VERSIONS.contains(v)) {
             return error(name,input,"INVALID_REQUEST","contractVersion: "+RequestErrors.quote(v)+" is not supported. Supported: "+String.join(", ",VERSIONS)+". Leaving it out means "+ContractVersions.COMPACT_INTERFACE+".");
         }
-        if(!compactVersion(input))return respond(name,input);
+        if(!compactVersion(input))return respond(name,input,null);
         // read-tools/5: short record IDs in, the same response with repeated and default values left out.
         var full=new LinkedHashMap<String,Object>(input);
+        // A build is named by its first 16 characters after "b-", as responses give it, or in full.
+        if(full.get("buildId") instanceof String build && SHORT_BUILD.matcher(build).matches()) {
+            String active=content.binding().buildId();
+            if(active!=null && CompactResponse.shortBuild(active).equals(build))full.put("buildId",active);
+        }
         if(full.get("recordIds") instanceof List<?> ids)full.put("recordIds",ids.stream().map(v->v instanceof String s?fullId(s):v).toList());
         if(full.get("seed") instanceof String seed)full.put("seed",fullId(seed));
-        return CompactResponse.of(respond(name,full),memo(this::shortId));
+        var interfaceMembers=new HashSet<String>();
+        return CompactResponse.of(respond(name,full,interfaceMembers),memo(this::shortId),
+            new CompactResponse.Context(complete?null:coverageReason,interfaceMembers));
     }
+    private static final java.util.regex.Pattern SHORT_BUILD=java.util.regex.Pattern.compile("b-[0-9a-f]{"+CompactResponse.SHORT_ID+"}");
     private static java.util.function.UnaryOperator<String> memo(java.util.function.UnaryOperator<String> f) {
         var seen=new HashMap<String,String>();return id->seen.computeIfAbsent(id,f);
     }
@@ -80,7 +88,8 @@ public final class ReadTools {
             return !ids.isEmpty() && ids.getFirst().startsWith(value) && (ids.size()<2 || !ids.get(1).startsWith(value))?ids.getFirst():value;
         } catch(RuntimeException e) { return value; }
     }
-    private Map<String,Object> respond(String name,Map<String,Object> input) {
+    /** @param interfaceMembers receives the IDs of interface members whose modifiers a check_symbols verdict gives; null when not wanted */
+    private Map<String,Object> respond(String name,Map<String,Object> input,Set<String> interfaceMembers) {
         Map<String,Object> result;boolean bound=false;
         try {
             if(!NAMES.contains(name))throw new RequestErrors.Refusal("No tool named "+RequestErrors.quote(name)+". Tools: "+String.join(", ",NAMES)+".");
@@ -102,7 +111,7 @@ public final class ReadTools {
             boolean compactSizing=name.equals("get_record") && compactVersion(input),defaultBytes=!q.path("limits").hasNonNull("responseBytes");
             int millis=q.path("limits").path("executionMillis").asInt(defaultExecutionMillis(name)),bytes=q.path("limits").path("responseBytes").asInt(compactSizing?COMPACT_RESPONSE_BYTES:1048576);
             Budget budget=new Budget(work,millis);
-            budget.compact=compactSizing;budget.defaultBytes=defaultBytes;budget.shorten=memo(this::shortId);
+            budget.compact=compactSizing;budget.defaultBytes=defaultBytes;budget.shorten=memo(this::shortId);budget.interfaceMembers=interfaceMembers;
             if(name.equals("get_record")) {
                 if(strings(input,"recordIds").size()>candidates)return admittedError(name,input,"WORK_LIMIT",true,
                     "recordIds: "+count(strings(input,"recordIds").size(),"ID")+", at most "+RequestErrors.number(candidates)+" (limits.candidates) per call.");
@@ -209,7 +218,7 @@ public final class ReadTools {
     }
     /** The size a response is held to: what the client receives under read-tools/5 (get_record), the wrapped read-tools/4 size otherwise. */
     private long measure(Budget budget,Map<String,Object> result) {
-        return budget.compact?Wire.bytes(CompactResponse.of(result,budget.shorten)).length:wrappedBytes(result);
+        return budget.compact?Wire.bytes(CompactResponse.of(result,budget.shorten,new CompactResponse.Context(complete?null:coverageReason,Set.of()))).length:wrappedBytes(result);
     }
     /** What one entry of {@code data.records} adds to {@link #measure}. */
     private long size(Budget budget,Map<String,Object> entry) {
@@ -812,7 +821,7 @@ public final class ReadTools {
                 var verdict=facts.get(i).getKey();
                 try {
                     var record=symbols.byRecordId(facts.get(i).getValue()).orElseThrow();
-                    verdict.put("modifiers",reader.modifiersOf(record));
+                    verdict.put("modifiers",reader.modifiersOf(record,budget.interfaceMembers));
                     if(record.record().kind().equals("METHOD") || record.record().kind().equals("CONSTRUCTOR")) {
                         var thrown=reader.throwsOf(record);if(!thrown.isEmpty())verdict.put("throws",thrown);
                     }
@@ -1019,6 +1028,8 @@ public final class ReadTools {
         final int max;final long deadline;int used;
         /** get_record under read-tools/5: sizes are those of the compacted response; {@code defaultBytes}: the request set no limit. */
         boolean compact,defaultBytes;java.util.function.UnaryOperator<String> shorten;
+        /** read-tools/5 check_symbols: records of interface members, whose usual modifiers the response leaves out. */
+        Set<String> interfaceMembers;
         Budget(int max,int millis) { this.max=max;deadline=System.nanoTime()+millis*1_000_000L; }
         void check() { if(Thread.currentThread().isInterrupted())throw new Limit("CANCELLED");if(System.nanoTime()>deadline)throw new Limit("DEADLINE"); }
         void charge() { check();if(used>=max)throw new Limit("WORK_LIMIT");used++; }

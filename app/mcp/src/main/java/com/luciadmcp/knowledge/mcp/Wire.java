@@ -62,6 +62,9 @@ public final class Wire {
     private static void optional(JsonNode node) {
         if(node.isObject()) {
             var o=(ObjectNode)node;o.remove("required");o.remove("dependentRequired");
+            // read-tools/5 gives four keys shorter names; the schema allows both names, the old for the other versions.
+            if(o.path("properties") instanceof ObjectNode properties)
+                CompactResponse.RENAMES.forEach((old,renamed)->{ if(properties.has(old) && !properties.has(renamed))properties.set(renamed,properties.get(old).deepCopy()); });
             if(o.path("pattern").asText().equals(HASH))o.put("pattern",SHORT_OR_FULL_HASH);
             o.properties().forEach(e->{ if(!e.getKey().equals("if"))optional(e.getValue()); });
         } else if(node.isArray())node.elements().forEachRemaining(Wire::optional);

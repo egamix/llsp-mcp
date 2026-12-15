@@ -14,7 +14,7 @@ or code on what they return, and cite it.
 
 Use `"contractVersion": "read-tools/5"` for the requests below. It returns short record IDs
 (16 characters, accepted everywhere a record ID goes) and readable `symbol` names, and leaves out
-null, empty and repeated fields. `index_status` shows whether the active
+null, empty and repeated fields; locators say `path`, records say `type`, and `get_record` gives an API hit's citation. `index_status` shows whether the active
 build has the `approved-explanations` capability.
 
 ## Tools
@@ -123,7 +123,7 @@ Cite what you used, compactly, e.g. `TLspShapeLayerBuilder` (Javadoc
 `samples/lightspeed/grid/GeorefGridStyleFactory.java` lines 269–290. Paths are relative to the
 SDK's docs/samples folders, not URLs; never invent anchors or links.
 
-For converted documents, cite the returned locator's `original.relativePath` and
+For converted documents, cite the returned locator's `original.path` and
 `original.range.first`–`last` as PDF pages or presentation slides, according to `sourceKind`,
 with the actual source SDK/build. Keep Markdown path/lines as retained evidence positions;
 they are not PDF pages. If original provenance is absent, cite only the position actually returned.

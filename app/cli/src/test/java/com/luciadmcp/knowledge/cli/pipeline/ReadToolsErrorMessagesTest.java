@@ -152,4 +152,22 @@ class ReadToolsErrorMessagesTest {
    assertEquals("pageSize: 500 is over the maximum of 50.",call(tools,"search_knowledge","INVALID_REQUEST","contractVersion",version,"query","x","pageSize",500));
   assertEquals("contractVersion: \"read-tools/9\" is not supported. Supported: read-tools/5, read-tools/4, read-tools/3, read-tools/2. Leaving it out means read-tools/5.",call(tools,"search_knowledge","INVALID_REQUEST","contractVersion","read-tools/9","query","x"));
  }); }
+ /** H10 (request side): read-tools/5 matches a buildId on its first 16 characters after b- as well as in full; the other versions need the full ID. */
+ @Test void aBuildIdIsMatchedOnItsSixteenCharacterFormUnderFive() throws Exception { withTools((tools,id)-> {
+  String shortBuild="b-"+"a".repeat(16);
+  assertNull(tools.call("search_knowledge",q("query","Widget","buildId",shortBuild)).get("error"));
+  assertNull(tools.call("search_knowledge",q("query","Widget","buildId",BUILD)).get("error"));
+  assertNull(tools.call("resolve_symbol",q("symbol","p.Widget","buildId",shortBuild)).get("error"));
+  assertEquals("BUILD_UNAVAILABLE",((Map<?,?>)tools.call("search_knowledge",q("contractVersion","read-tools/4","query","Widget","buildId",shortBuild)).get("error")).get("code"));
+  assertEquals("BUILD_UNAVAILABLE",((Map<?,?>)tools.call("search_knowledge",q("query","Widget","buildId","b-"+"b".repeat(16))).get("error")).get("code"));
+  assertEquals(shortBuild,tools.call("search_knowledge",q("query","Widget")).get("buildId"));
+ }); }
+ /** The error shape (read-tools/5): an error response holds only the error and the build; the other versions keep the whole envelope. */
+ @Test void anErrorResponseUnderFiveHoldsOnlyTheErrorAndTheBuild() throws Exception { withTools((tools,id)-> {
+  var bound=tools.call("get_record",q("recordIds",List.of(id),"continuation","xyz"));
+  assertEquals(List.of("error","buildId"),List.copyOf(bound.keySet()));assertEquals("b-"+"a".repeat(16),bound.get("buildId"));
+  var unbound=tools.call("resolve_symbol",q("symbol",""));assertEquals(List.of("error"),List.copyOf(unbound.keySet()));
+  var old=tools.call("get_record",q("contractVersion","read-tools/4","recordIds",List.of(id),"continuation","xyz"));
+  assertTrue(old.containsKey("tool") && old.containsKey("proof") && old.containsKey("counts") && old.containsKey("coverage"));
+ }); }
 }

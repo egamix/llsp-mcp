@@ -143,12 +143,16 @@ final class TypeFacts {
     }
 
     /** Modifiers of a catalog record, from its stored signature and its owner's; empty when nothing is stored. */
-    List<String> modifiersOf(StoredCatalogRecord record) {
+    List<String> modifiersOf(StoredCatalogRecord record) { return modifiersOf(record, null); }
+
+    /** @param interfaceMembers receives the record's ID when it is a member of an interface */
+    List<String> modifiersOf(StoredCatalogRecord record, java.util.Set<String> interfaceMembers) {
         var sig = signature(blocks(record.recordId()));
         if (sig == null) return List.of();
         if (record.record().kind().equals("TYPE")) return modifiers(sig);
         var owner = symbols.canonical(record.record().typeFqn());
         boolean inInterface = owner.isPresent() && isInterface(signature(blocks(owner.get().recordId())));
+        if (inInterface && interfaceMembers != null) interfaceMembers.add(record.recordId());
         return memberModifiers(sig, record.record().kind(), inInterface);
     }
 
