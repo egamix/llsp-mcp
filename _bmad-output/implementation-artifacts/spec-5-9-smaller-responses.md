@@ -1,5 +1,5 @@
 ---
-title: 'read-tools/5: search hit summaries, smaller responses, parent text for thin subclass docs, Haiku test fixes, rerank each list's top hits'
+title: 'read-tools/5: search hit summaries, smaller responses, parent text for thin subclass docs, Haiku test fixes, rerank each list's top hits, sample applications as a unit'
 type: 'feature'
 created: '2026-12-14'
 status: draft
@@ -13,9 +13,9 @@ context: ['{project-root}/_bmad-output/implementation-artifacts/verification/5-9
 
 ## Intent
 
-Five parts. A, B and D are built together because they change the `read-tools/5` response pass (`CompactResponse`,
-`ReadTools`) and the same `/4`-vs-`/5` check (`MvpConnectionTest`). C and E change ranking; they are built after A,
-B and D are checked, so that identical-hit-list check stays clean (owner, 2026-12-14/15: one spec).
+Six parts. A, B and D are built together because they change the `read-tools/5` response pass (`CompactResponse`,
+`ReadTools`) and the same `/4`-vs-`/5` check (`MvpConnectionTest`). C, E and F change ranking or the index; they are
+built after A, B and D are checked, so that identical-hit-list check stays clean (owner, 2026-12-14/15: one spec).
 
 **Part A, problem: search hits do not say what a record is.** A hit's `snippet` is a raw window of up to 512
 characters, taken from the block that holds most query words and starting 80 characters before the first match
@@ -92,6 +92,26 @@ to it.
 **Part E, approach (owner, 2026-12-15):** the reranker also scores each list's own top 10: its candidates are the
 fused top 30 plus any record in the keyword top 10 or the vector top 10 that is not already among them. Prior art:
 rerank the union of each retriever's top-k. The fusion itself is unchanged.
+
+**Part F, problem: sample applications are served only in pieces.** A Luciad sample is a whole application
+(launcher, add-ons, format, controller, configuration), but the server returns one class or method per record. The
+grouping exists: the [sample catalogue](analysis/lightspeed-2024.0.07-catalogue/catalogue.md) (merged 2026-11-06)
+puts all 2,038 Java files in 218 applications, 34 feature/helper groups and 62 shared-helper groups, from launchers,
+imports, literal reflection and Lucy configuration, and ingest already reads the same membership from the analysis
+batch's context (`SampleDescriptionLinks`, `units()`: `membership`, `application`, `entryHints`, `sharedSourceIds`).
+It is used only to link sample cards to explanations. The served application records (the 218 sample cards from
+`docs/samples.html` and their "application: …" explanations) carry no file list, and no file links to its
+application. In the Observer runs the Lucy trajectory sample (14 files: add-on, Lightspeed format, create controller
+model, format bar) is close to the task; all four MCP runs saw its files in results, only re-run (b) used it heavily,
+and Haiku took neither its create controller nor its format. The roadmap lists "which files work together" under
+"Detailed pages for all 218 sample applications"; it is not built. Sizes: own files per application median 3, max 84;
+shared helper files median 212 (transitive), max 492. Every sample file response also starts with the same ~10-line
+Luciad license comment.
+
+**Part F, approach (owner, 2026-12-15):** serve the existing grouping. Each application gets a file list (an
+outline); each sample file links to its application. Prior art: parent-document retrieval (find a small piece,
+return the unit it belongs to), and a repository file tree in code search. No whole-application dump: the agent opens
+the files it needs, with the part D paging.
 
 **Part B, approach:** more `read-tools/5` compaction rules, in the same style as the existing ones (short record
 IDs, left-out defaults). Nothing is lost: each value left out can be rebuilt from the rest of the response.
@@ -193,6 +213,27 @@ IDs, left-out defaults). Nothing is lost: each value left out can be rebuilt fro
   behavior for the top 30. The trace still reports a stopped rerank.
 - The ranking recipe string (`rerank/…`) changes, so cached pages and repeat checks do not mix old and new orders.
 
+**Always, part F (sample applications):**
+- The application's record is its sample card (the `docs/samples.html` GUIDE record with `DESCRIBES_SAMPLE` to the
+  launcher). Membership comes only from the analysis batch's context, the same input as the catalogue; nothing is
+  regrouped, and a file whose membership is `UNASSIGNED` gets no application.
+- Ingest adds one new edge type, `APPLICATION_FILE`, from the card to the file-level EXAMPLE record (the record of the
+  file's top-level type) of every file the application owns: its launcher, its `APPLICATION` members (the
+  launcher's card through `entryHints`, as `ownersByPath` does today) and the reused launch-package peers. Contextual,
+  like `DESCRIBES_SAMPLE`; in `LinkedRecords` order right after `DESCRIBES_SAMPLE`. Evidence: the context's source ID.
+- `get_record` on a card that has `APPLICATION_FILE` edges adds `application`: `files` in path order, each
+  `{path, recordId, role, summary}` (role `LAUNCHER`, `OWN` or `REUSED`; summary by the part A rule for that file
+  record), then `sharedFolders`: the folders of its `sharedSourceIds` with a file count each (for example
+  `samples/common/` 42), not the files. Computed when served, from edges and stored records; the card's own content is
+  unchanged, so its vectors are reused.
+- Search and `get_record`: an EXAMPLE hit or record whose file has an application lists the card in `linked`
+  (relation `APPLICATION_FILE`, direction `IN`), also for method-level records of that file (looked up through the
+  file-level record of the same path).
+- `/5`: a sample `CODE` block that starts with the SDK's license comment (a leading block comment containing
+  "Copyright (c)" and "Luciad") leaves the comment out and gives `firstLine`, the first line shown. `/4` keeps it.
+- `get_relationships` serves `APPLICATION_FILE` both ways with no change to its request.
+- `tools.md`: from a sample hit, open its application (the linked card) to see which files work together.
+
 **Never:** Model-written text. Query- or topic-specific rules. A summary that is not a substring (after whitespace
 collapse and tag removal) of the record's stored text. In parts A and B: change stored records, the index, ingestion or the build, or
 change search ranking or the projection check
@@ -269,6 +310,11 @@ rebuilt from the same response. Change the live server before the owner accepts 
   (:627) gains `throws` and `path` (the stored signature and `THROWS_TYPE` edges; `facts` already reads edges for the
   selected record); contract version default (:132, `LEGACY_INTERFACE`). `CompactResponse` keeps `path` and `throws`.
   `common.schema.json` / `check_symbols` output schema -- the two fields.
+- Part F: `app/domain/.../RelationshipType.java` (new type, `contextual()`); `app/retrieval/.../LinkedRecords.java`
+  (`ORDER`); `app/cli/.../pipeline/SampleDescriptionLinks.java` -- `explanationLinks` (:87) already maps each file to
+  its card (`ownersByPath`), the edges are written by `write` (:51); `ReadTools.java` `fetch` (:221) for the outline;
+  `KnowledgeRecord.exampleId(sdk, path, fqn, "")` for file-level record IDs; data:
+  `analysis/lightspeed-2024.0.07-catalogue/catalogue.json` for the check only.
 - Part E: `app/retrieval/.../CitedRetrieval.java` -- hybrid flow (:155-156) passes `lexical.hits()` and `near` to
   `rerank` (:292); `RERANK_WINDOW` (:73); the order rule (:325-333); recipe (:450).
 - Part C: `app/search-lucene/.../LuceneLexicalIndex.java` -- `project` (:100) adds the parent text as unstored
@@ -304,6 +350,11 @@ Parts A, B and D first, then parts C and E:
   untouched, 50-candidate cap, stop during the added candidates keeps the top-30 order)
 - [ ] Part E check: the 20 everyday-word queries of the report, the 20 search tasks, the idea questions and the 130
   exact names on port 8767, live index copy; time per query, 4 concurrent clients as in the reranker check
+- [ ] Part F: `APPLICATION_FILE` in `RelationshipType` and `LinkedRecords`; edges written in
+  `SampleDescriptionLinks` (both `stage` and `relinkExplanations`); `application` outline and the linked card in
+  `ReadTools`; license-comment rule in `CompactResponse`; schemas, examples, `tools.md`; unit tests (launcher, own,
+  reused, unassigned file, method-level hit, card without files, license comment present and absent)
+- [ ] Part F check: `ingest --reuse` into the port 8767 index copy; outline and links compared with `catalogue.json`
 - [ ] `docs/roadmap.md`, `5-9-compact-responses.md` note, `sprint-status.yaml` -- record
 
 **Acceptance Criteria:**
@@ -334,7 +385,15 @@ Parts A, B and D first, then parts C and E:
   (c), then every `EXACT` verdict has a `path` equal to its record's `locator.relativePath`, and the note gives the
   size change.
 - Part D: given `index_status` with no `contractVersion`, then it answers as `read-tools/5`.
-- Given the A+B+D build, before parts C and E, the identical-hit-list check above passes.
+- Part F: given all 218 cards, then each card's `LAUNCHER`, `OWN` and `REUSED` files equal the catalogue's
+  `entryPoints`, `exclusiveMemberSourceIds` and `reusedMemberSourceIds` for that application (the note lists any
+  difference with its cause); the 175 unassigned files have no application.
+- Part F: given the "Lucy trajectory creation" card, then the outline lists its 14 files with roles and summaries;
+  given a search hit on `TrajectoryCreateControllerModel#create(ILspView,…)`, then `linked` holds the card.
+- Part F: outline size median at most 3 KB and largest under 32 KB under `/5`; the note lists both.
+- Part F: given every sample file fetched in the 14b and 14c reruns, then each `/5` code block has no license comment
+  and its `firstLine` points at the first line shown.
+- Given the A+B+D build, before parts C, E and F, the identical-hit-list check above passes.
 - Part E: given the 20 everyday-word queries, then none ranks its answer lower than today's live rank, and at least 3
   of the 5 buried answers (live 8, 10, 30, 33, 13) improve; the note gives every rank before and after.
 - Part E: given the 20 search tasks and the idea questions, then judged relevance in the top 10 does not drop (as in
