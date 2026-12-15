@@ -53,7 +53,21 @@ public final class HtmlText {
         NAMED.put("apos", 39);
     }
 
-    public static boolean hasTag(String text) { return TAG.matcher(text).find(); }
+    /** HTML element names; a match of {@link #TAG} with any other name (a generic such as {@code <TLcdMapScale>}) is text. */
+    private static final java.util.Set<String> ELEMENTS = java.util.Set.of("a", "abbr", "acronym", "address", "area", "article", "aside", "b", "big",
+            "blockquote", "body", "br", "button", "caption", "center", "cite", "code", "col", "colgroup", "dd", "del", "dfn", "div", "dl", "dt", "em",
+            "figcaption", "figure", "font", "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6", "head", "header", "hr", "html", "i", "iframe", "img",
+            "input", "ins", "kbd", "label", "li", "link", "main", "map", "meta", "nav", "nobr", "object", "ol", "option", "p", "param", "pre", "q", "s",
+            "samp", "script", "section", "select", "small", "span", "strike", "strong", "style", "sub", "sup", "table", "tbody", "td", "textarea",
+            "tfoot", "th", "thead", "title", "tr", "tt", "u", "ul", "var", "wbr");
+
+    private static boolean element(Matcher m) { return ELEMENTS.contains(m.group(1).toLowerCase(Locale.ROOT)); }
+
+    public static boolean hasTag(String text) {
+        Matcher m = TAG.matcher(text);
+        while (m.find()) if (element(m)) return true;
+        return false;
+    }
 
     public static String plain(String html) {
         var out = new StringBuilder();
@@ -62,6 +76,7 @@ public final class HtmlText {
         int at = 0, pre = 0, skip = 0, cells = 0;
         String skipping = null;
         while (m.find()) {
+            if (!element(m)) continue;
             String name = m.group(1).toLowerCase(Locale.ROOT);
             boolean close = html.charAt(m.start() + 1) == '/', selfClosing = html.charAt(m.end() - 2) == '/';
             if (skip == 0) text.append(html, at, m.start());

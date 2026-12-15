@@ -268,7 +268,8 @@ public final class ReadTools {
         for(String id:ids) {
             var slot=placeholder(id);var r=known.getOrDefault(id,Optional.empty());
             if(r.isPresent() && r.get().governance().approval()==KnowledgeRecord.Approval.APPROVED && r.get().knowledgeKind()!=KnowledgeRecord.KnowledgeKind.CANDIDATE_LEARNING) {
-                var empty=found(id,r.get(),"0".repeat(64),List.of(),cursorPlaceholder);if(size(budget,empty)>size(budget,slot))slot=empty;
+                // A finished record is answered without a cursor.
+                var empty=found(id,r.get(),"0".repeat(64),List.of(),offsets.get(id)==-1?null:cursorPlaceholder);if(size(budget,empty)>size(budget,slot))slot=empty;
             }
             slots.put(id,slot);
         }
@@ -277,18 +278,19 @@ public final class ReadTools {
         long used=measure(budget,base);
         if(used>bytes-8192) {
             // Not enough room for content. A request that set its own limit is refused; under the default budget the records that
-            // fit are answered and the rest wait for the continuation (records already finished are not repeated).
+            // fit are answered and the rest wait for the continuation; every requested ID keeps its place.
             if(!(budget.compact && budget.defaultBytes))throw new Limit("PAYLOAD_TOO_LARGE");
+            // Every requested ID keeps its place; a finished record is its FOUND entry without sections.
             var open=new ArrayList<String>();for(String id:ids)if(offsets.get(id)!=-1)open.add(id);
             int fit=open.size();
             for(;fit>=1;fit--) {
                 var trial=new HashMap<String,Map<String,Object>>(slots);
                 for(int i=fit;i<open.size();i++)trial.put(open.get(i),waiting(open.get(i)));
-                if(measure(budget,reservation(q,open,budget.max,trial::get,ids))<=bytes-8192) { slots.putAll(trial);break; }
+                if(measure(budget,reservation(q,ids,budget.max,trial::get,ids))<=bytes-8192) { slots.putAll(trial);break; }
             }
             if(fit<1)throw new Limit("PAYLOAD_TOO_LARGE");
-            deferred.addAll(open.subList(fit,open.size()));answered=open;
-            used=measure(budget,reservation(q,answered,budget.max,slots::get,ids));
+            deferred.addAll(open.subList(fit,open.size()));
+            used=measure(budget,reservation(q,ids,budget.max,slots::get,ids));
         }
         for(String id:answered) {
             used-=size(budget,slots.get(id));int before=records.size();

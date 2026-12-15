@@ -394,11 +394,11 @@ class MvpConnectionTest {
                     || Set.of("recordId","sdkVersion","buildId").contains(k) && a.containsKey("locator") && a.containsKey("buildId")
                     || k.equals("applicability") || k.equals("governance") && "APPROVED".equals(((Map<?,?>)v).get("approval"))
                     || k.equals("key") && v.equals(a.get("recordId")) || k.equals("originalToken") && v.equals(a.get("targetId"))
-                    || k.equals("locator") && path.contains("sections")
+                    || k.equals("locator") && path.contains("sections") && !path.contains(".links[")
                     || k.equals("trace") && !path.contains(".")
                     || Set.of("documentContentHash","pageContentHash").contains(k) || k.equals("ordered") && Boolean.FALSE.equals(v)
                     || k.equals("snippet") && a.get("summary") instanceof String
-                    || path.contains(".links[") && (k.equals("label") && a.get("locator") instanceof Map<?,?> l && v.equals(l.get("relativePath")) || k.equals("sdkVersion")
+                    || path.contains(".links[") && (k.equals("label") && a.get("locator") instanceof Map<?,?> l && v.equals(l.get("relativePath")) || k.equals("sdkVersion") && v.equals(FULL==null?null:FULL.get("sdkVersion"))
                         || k.equals("locator") && v.equals(sectionLocator(a.get("originalTarget"))))
                     || k.equals("knowledgeKind") && v.equals(Map.of("RECIPE","RECIPE","PRACTICE","EXPERT_APPROVED_PRACTICE","EXPLANATION","DERIVED_EXPLANATION").getOrDefault(a.get("recordType"),"AUTHORITATIVE_FACT"))
                     || k.equals("proof") && "NOT_APPLICABLE".equals(v) && a.containsKey("recordType") && a.containsKey("citations")
@@ -425,7 +425,7 @@ class MvpConnectionTest {
             boolean readable="symbol".equals(field) && s.startsWith("symbol:1:") && compact instanceof String c && !c.startsWith("symbol:") && c.contains("p.");
             boolean note="reason".equals(field) && s.startsWith("Exact match in source ") && s.endsWith("; "+compact);
             // A source excerpt is plain text: the same conversion of the full text.
-            boolean plain="text".equals(field) && path.contains(".blocks[") && HtmlText.hasTag(s) && compact instanceof String c && (c.equals(HtmlText.plain(s)) || HtmlText.plain(s).isEmpty());
+            boolean plain="text".equals(field) && path.contains(".blocks[") && HtmlText.hasTag(s) && compact instanceof String c && (HtmlText.plain(s).isEmpty()?c.equals(s):c.equals(HtmlText.plain(s)));
             assertTrue(shortened || readable || note || plain || "contractVersion".equals(field),path+": "+s+" became "+compact);
         } else if(!(full instanceof String))assertEquals(full,compact,path);
     }
@@ -489,6 +489,16 @@ class MvpConnectionTest {
         assertThrows(AssertionError.class,()->sameValues(map("a","x","extra","v"),map("a","x"),"t",null));
         assertThrows(AssertionError.class,()->sameValues(map("sdkVersion","1"),map(),"t",null),"sdkVersion is left out of links only");
         sameValues(map("a","x","documentContentHash","h".repeat(64)),map("a","x"),"t",null);
+        // Link fields: an omitted SDK version must be the response's, an omitted locator must be that of a section of the response.
+        var locator=map("relativePath","p/a.html");
+        var link=map("label","p/a.html","originalTarget","dec5e6719bb649d5","sdkVersion","2024.0","locator",locator);
+        FULL=map("sdkVersion","2024.0","data",map("records",List.of(map("sections",List.of(map("id","dec5e6719bb649d5","locator",locator))))));
+        sameValues(link,map("originalTarget","dec5e6719bb649d5".substring(0,16)),"t.links[0]",null);
+        var other=map("label","p/a.html","originalTarget","dec5e6719bb649d5","sdkVersion","2023.0","locator",locator);
+        assertThrows(AssertionError.class,()->sameValues(other,map("originalTarget","dec5e6719bb649d5"),"t.links[0]",null),"a different SDK version is not an omission");
+        FULL=map("sdkVersion","2024.0","data",map("records",List.of()));
+        assertThrows(AssertionError.class,()->sameValues(link,map("originalTarget","dec5e6719bb649d5"),"t.sections[0].blocks[0].links[0]",null),"a locator of no section of the response is not an omission");
+        FULL=null;
     }
     @Test void membersNearNamesAndUsageRules() throws Exception {
         var result=ingest(temp.resolve("input"));var context=result.buildContext();byte[] key=new byte[32];

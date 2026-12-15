@@ -175,6 +175,13 @@ class CompactResponseTest {
         assertEquals("1 < 2 &nope; &#0; ok", excerpt("<b>1 &lt; 2 &nope; &#0; ok</b>", "PARAGRAPH"));
     }
 
+    @Test void genericsAreNotTagsButRealTagsAroundThemAre() {
+        assertEquals("TLcdDimensionInterval<TLcdMapScale> scaleRange", excerpt("TLcdDimensionInterval<TLcdMapScale> scaleRange", "PARAGRAPH"));
+        assertEquals("List<String> names", excerpt("List<String> names", "PARAGRAPH"));
+        assertEquals("Use List<String> names here", excerpt("<p>Use <code>List<String></code> names <b>here</b></p>", "PARAGRAPH"));
+        assertEquals("Map<K,V> and more", excerpt("<i>Map<K,V></i> and<br>more", "PARAGRAPH").replace("\n", " "));
+    }
+
     @Test void textWithoutTagsAndCodeStayAsTheyAre() {
         assertEquals("if a<b then", excerpt("if a<b then", "PARAGRAPH"));
         assertEquals("if  a < b  and x<y", excerpt("if  a < b  and x<y", "PARAGRAPH"));

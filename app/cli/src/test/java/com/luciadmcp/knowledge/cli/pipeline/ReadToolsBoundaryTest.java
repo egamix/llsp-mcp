@@ -171,7 +171,7 @@ class ReadToolsBoundaryTest {
   try(var store=new SqliteCatalogStore(db);var graph=new SqliteRelationshipStore(db)) {
    store.bindManifest(IndexManifest.withDocumentation(BUILD,"1",ContentHashes.runtimeFingerprint()));
    big=add(store,"p.Big",1,text);small=add(store,"c.Widget",1,"small();");
-   for(int i=0;i<30;i++)many.add(add(store,"m"+i+".Widget",1,"body"+i+"();"));
+   for(int i=0;i<49;i++)many.add(add(store,"m"+i+".Widget",1,"body"+i+"();"));
   }
   try(var source=new SqliteSymbolSource(db)) { LuceneLexicalIndex.build(lexical,source); }
   try(var source=new SqliteSymbolSource(db);var index=new LuceneLexicalIndex(lexical,LexicalIndex.Binding.of(source))) {
@@ -187,16 +187,20 @@ class ReadToolsBoundaryTest {
     cursor=r.get("continuation");assertTrue(++calls<40,"terminates");
    } while(cursor!=null);
    assertEquals(text,rebuilt.toString());assertTrue(calls>1,"needed pieces");
-   // Thirty-one records at the default: the ones that fit are answered, the rest wait for the continuation; all arrive.
+   // Fifty records at the default: the ones that fit are answered, the rest wait for the continuation; all arrive.
    var ids=new ArrayList<String>(List.of(small));ids.addAll(many);
-   var seen=new LinkedHashSet<String>();cursor=null;calls=0;
+   var seen=new LinkedHashSet<String>();cursor=null;calls=0;boolean[] deferredSeen={false};
    do {
     var input=q("contractVersion","read-tools/5","recordIds",ids,"includeContent",true);if(cursor!=null)input.put("continuation",cursor);
     var r=tools.call("get_record",input);assertNull(r.get("error"),r.toString());assertTrue(Wire.bytes(r).length<=32768,"response "+Wire.bytes(r).length);
-    for(var row:Wire.JSON.valueToTree(r).path("data").path("records"))if(row.path("status").asText().equals("FOUND") && row.path("sections").size()>0)seen.add(row.path("inputRecordId").asText());
+    var rows=Wire.JSON.valueToTree(r).path("data").path("records");assertEquals(ids.size(),rows.size(),"one entry per requested ID");
+    for(int i=0;i<rows.size();i++)assertTrue(ids.get(i).startsWith(rows.get(i).path("inputRecordId").asText()),"entry "+i+" is record "+i);
+    for(var row:rows)if(row.path("status").asText().equals("FOUND") && row.path("sections").size()>0)seen.add(row.path("inputRecordId").asText());
+    for(var row:rows)if(row.path("status").asText().equals("PAYLOAD_TOO_LARGE"))deferredSeen[0]=true;
     cursor=r.get("continuation");assertTrue(++calls<60,"terminates");
    } while(cursor!=null);
    assertEquals(ids.stream().map(v->v.substring(0,16)).collect(java.util.stream.Collectors.toSet()),seen.stream().map(v->v.substring(0,16)).collect(java.util.stream.Collectors.toSet()));
+   assertTrue(deferredSeen[0],"the request was large enough to defer records");
    // read-tools/4 keeps its 1 MiB default: the same record answers in one response.
    var four=tools.call("get_record",q("contractVersion","read-tools/4","recordIds",List.of(big),"includeContent",true));assertNull(four.get("error"));
    assertNull(four.get("continuation"));
@@ -234,6 +238,39 @@ class ReadToolsBoundaryTest {
    assertEquals(List.of(h1),read.apply("read-tools/4",List.of(h1)),"the full ID is an exact match");
    assertEquals(List.of(),read.apply("read-tools/5",List.of("0123456789abcdef")),"unknown 16-hex value selects nothing");
    assertEquals(List.of(h2),read.apply("read-tools/4",List.of(h2,"0123456789abcdef")));
+  }
+ }
+ /** One line of 60 KB with links (an "All known implementing classes" list): read in full through continuations at the default. */
+ @Test void aSingleLongLineWithLinksIsReadInFullAtTheDefault() throws Exception {
+  Path db=temp.resolve("line.sqlite"),lexical=temp.resolve("line-lexical");String id;
+  var text=new StringBuilder();var links=new ArrayList<DocumentationPayload.Link>();
+  var loc=new SourceLocator(SourceLocator.Kind.SOURCE,"l/Widget.html",Optional.empty(),"");
+  for(int i=0;i<4000;i++) { text.append(i==0?"":", ").append("Impl").append(i);if(i%50==0)links.add(new DocumentationPayload.Link("Impl"+i,"t"+i,"1",loc)); }
+  try(var store=new SqliteCatalogStore(db);var graph=new SqliteRelationshipStore(db)) {
+   store.bindManifest(IndexManifest.withDocumentation(BUILD,"1",ContentHashes.runtimeFingerprint()));
+   var tuple=new CatalogRecord("1","l.Widget","TYPE","l.Widget","Widget","l/Widget.html","");id=IdentityFields.recordId(tuple);
+   var record=new KnowledgeRecord(id,"1",KnowledgeRecord.RecordType.API,KnowledgeRecord.KnowledgeKind.AUTHORITATIVE_FACT,Optional.of(SymbolCoordinate.from(tuple)),loc,
+    new KnowledgeRecord.Governance(KnowledgeRecord.Approval.APPROVED,"javadoc","synthetic","source documentation"),new KnowledgeRecord.Applicability("LuciadLightspeed",List.of("1"),List.of()));
+   var sections=List.of(new DocumentationPayload.Section("implementing-classes","All known implementing classes",loc,
+    List.of(new DocumentationPayload.Block(DocumentationPayload.BlockKind.PARAGRAPH,"implementing classes",text.toString(),links))));
+   store.putDocumented(tuple,record,new DocumentationPayload(id,"a".repeat(64),sections,ContentHashes.contentHash(DocumentationPayload.canonicalFields(sections))));
+  }
+  try(var source=new SqliteSymbolSource(db)) { LuceneLexicalIndex.build(lexical,source); }
+  try(var source=new SqliteSymbolSource(db);var index=new LuceneLexicalIndex(lexical,LexicalIndex.Binding.of(source))) {
+   var tools=new ReadTools(source,source,index,new byte[32],false,"Partial ingestion specimen");
+   var joined=new StringBuilder();var seen=new ArrayList<String>();Object cursor=null;int calls=0;
+   do {
+    var input=q("contractVersion","read-tools/5","recordIds",List.of(id),"includeContent",true);if(cursor!=null)input.put("continuation",cursor);
+    var r=tools.call("get_record",input);assertNull(r.get("error"),r.toString());assertTrue(Wire.bytes(r).length<=32768,"response "+Wire.bytes(r).length);
+    var row=Wire.JSON.valueToTree(r).path("data").path("records").get(0);assertEquals("FOUND",row.path("status").asText(),row.toString());
+    for(var section:row.path("sections"))for(var block:section.path("blocks")) {
+     joined.append(block.path("text").asText());
+     for(var link:block.path("links")) { seen.add(link.path("label").asText());assertTrue(block.path("text").asText().contains(link.path("label").asText())); }
+    }
+    cursor=r.get("continuation");assertTrue(++calls<60,"terminates");
+   } while(cursor!=null);
+   assertEquals(text.toString(),joined.toString());assertTrue(calls>1);
+   assertEquals(links.stream().map(DocumentationPayload.Link::label).toList(),seen);
   }
  }
 }
