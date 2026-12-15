@@ -221,10 +221,19 @@
                     "maxItems": 50
                   },
                   "path": {
-                    "description": "read-tools/4: for an EXACT verdict with a selected record, the relative path of that record's source (locator.relativePath): the file of the top-level type, also for members and nested types. Cite it with the member's full name.",
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 2048
+                    "description": "read-tools/4: for an EXACT verdict with a selected record, the relative path of that record's source (locator.relativePath): the file of the top-level type, also for members and nested types. Cite it with the member's full name. read-tools/5 gives a path that two or more verdicts share as its position in data.paths.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2048
+                      },
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 49
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -235,6 +244,16 @@
                   "reason"
                 ],
                 "additionalProperties": false
+              },
+              "maxItems": 50
+            },
+            "paths": {
+              "description": "read-tools/5 only: each path that two or more verdicts share, once, in the order of first use; a verdict's integer path is its position here.",
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
               },
               "maxItems": 50
             }

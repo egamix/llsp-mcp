@@ -204,7 +204,8 @@ for non-guides. Available source kinds depend on the active build.
 - `data.verdicts[]`: `{input, proof, selectedRecordId, candidateRecordIds, reason, qualifiedName, inheritedFrom, modifiers, path, throws, toImplement, usageRules, usageRulesTruncated}`.
 - `path` (`EXACT` verdicts with a record): the file the name is documented in, the file of the top-level
   type also for members and nested types. Cite `path` and the member's full name; do not build a path from
-  a class name.
+  a class name. Under `read-tools/5`, a path that two or more verdicts share is listed once in `data.paths`,
+  and those verdicts give a number: `"path": 0` means `data.paths[0]`.
 - `throws` (`EXACT` methods and constructors with a `throws` clause): the exception types in the clause,
   in order, qualified when the index resolves them, otherwise as written (`E` for a type variable). A
   checked exception must be caught or declared by the caller. Javadoc `@throws` tags outside the clause

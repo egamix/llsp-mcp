@@ -339,6 +339,7 @@ class MvpConnectionTest {
                 assertEquals("read-tools/5",b.get("contractVersion"));
                 Wire.validateAdvertised(tool+".response",b);Wire.validateAdvertised(tool+".response",a);
                 if(tool.equals("search_knowledge"))b=withLinkedDetails(b);
+                if(tool.equals("check_symbols")) { assertTrue(((Map<?,?>)b.get("data")).containsKey("paths"),"p.Store and its member share a path: "+b);b=withPaths(b); }
                 FULL=a;sameValues(a,b,tool,null);
                 assertTrue(Wire.bytes(b).length<Wire.bytes(a).length,tool+": "+Wire.bytes(b).length+" not below "+Wire.bytes(a).length);
             }
@@ -369,6 +370,16 @@ class MvpConnectionTest {
             else assertTrue(((List<Map<String,Object>>)data.get("hits")).stream().anyMatch(h->h.get("recordId").equals(link.get("recordId"))),"no details for "+link);
         }
         assertEquals(table==null?0:table.size(),table==null?0:table.keySet().stream().distinct().count());
+        return copy;
+    }
+    /** Puts each shared path from data.paths back on its verdicts, as read-tools/4 writes them; every listed path is used twice or more. */
+    private static Map<String,Object> withPaths(Map<String,Object> compact) {
+        var copy=(Map<String,Object>)Wire.JSON.convertValue(compact,Map.class);var data=(Map<String,Object>)copy.get("data");
+        var paths=(List<String>)data.remove("paths");
+        if(paths==null)return copy;
+        var uses=new int[paths.size()];
+        for(var verdict:(List<Map<String,Object>>)data.get("verdicts"))if(verdict.get("path") instanceof Integer i) { uses[i]++;verdict.put("path",paths.get(i)); }
+        for(int n:uses)assertTrue(n>1,"a listed path is shared: "+paths);
         return copy;
     }
     /** The full response being compared: a link's locator may be left out when it is that of the section it names. */

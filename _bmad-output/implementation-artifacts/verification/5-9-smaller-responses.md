@@ -140,3 +140,21 @@ Live server `/5` against the check server `/5` (same requests, `limits.responseB
 - `contractVersion` is now optional in the request schemas; the MCP input schemas therefore no longer list it as required.
 - Section cursors issued before this change are refused (`INVALID_CONTINUATION`).
 - Not run: `tools/contracts/verify_contracts.py` (needs the Python `jsonschema` package, not installed).
+
+## Follow-up 2026-12-15: `check_symbols` size with `path`
+
+Part B's target (10 `check_symbols` requests of re-run (c) at least 8% smaller than live) was missed once part D's `path`
+was added; stage 1 was wrongly marked done. Change: under `/5`, a path shared by two or more verdicts is listed once in
+`data.paths` and those verdicts give its position (`CompactResponse.paths`).
+
+Same 10 requests replayed on the live server (8766) and the check server (8767, this branch), `/5`
+(`replay.py`, live run kept in the session scratchpad, check run in `replay-check-paths.json`):
+
+| | Live | Check | Change |
+|---|---:|---:|---:|
+| Before the path list (agent's figures) | — | — | 6.5% larger |
+| With the path list | 108,767 | 110,237 | 1.4% larger |
+
+**Target still missed.** Of 110,240 bytes over 302 verdicts: `usageRules` 20.4%, `input` 18.6%, `toImplement` 10.9%,
+`selectedRecordId` 9.9%, `qualifiedName` 8.7%, `modifiers` 7.6%, `path` 7.2% + `data.paths` 2.5%. Most paths are used by
+one verdict only, so listing them once saves little. Owner decision needed.

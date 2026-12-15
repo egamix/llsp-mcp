@@ -49,6 +49,8 @@ import java.util.regex.Pattern;
  * and {@code locator} when it names a section of the same response with the same locator.</li>
  * <li>{@code documentContentHash}, {@code pageContentHash} and {@code ordered: false} are left out.</li>
  * <li>check_symbols {@code toImplement} is an object: the declaring type's name, then its member signatures.</li>
+ * <li>check_symbols: a {@code path} shared by two or more verdicts is listed once in {@code data.paths}; those verdicts give its
+ * position there.</li>
  * </ul>
  */
 final class CompactResponse {
@@ -169,6 +171,25 @@ final class CompactResponse {
                 if (rule.containsKey("recordId") && rule.get("recordId").equals(verdict.get("selectedRecordId"))) rule.remove("recordId");
             }
         }
+        paths(data, (List<?>) verdicts);
+    }
+
+    /**
+     * check_symbols: a path that two or more verdicts share is listed once in {@code data.paths}, in the order of first use,
+     * and those verdicts give its position there; a path used once stays a string on its verdict.
+     */
+    @SuppressWarnings("unchecked")
+    private static void paths(Map<String, Object> data, List<?> verdicts) {
+        var uses = new LinkedHashMap<String, Integer>();
+        for (Object v : verdicts) if (v instanceof Map<?, ?> m && m.get("path") instanceof String p) uses.merge(p, 1, Integer::sum);
+        var shared = new ArrayList<String>();
+        uses.forEach((p, n) -> { if (n > 1) shared.add(p); });
+        if (shared.isEmpty()) return;
+        for (Object v : verdicts) {
+            var verdict = (Map<String, Object>) v;
+            if (verdict.get("path") instanceof String p && shared.contains(p)) verdict.put("path", shared.indexOf(p));
+        }
+        data.put("paths", shared);
     }
 
     private static final Set<String> LINK_FIELDS = Set.of("recordId", "relation", "direction");

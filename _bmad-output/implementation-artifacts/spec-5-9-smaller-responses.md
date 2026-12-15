@@ -2,7 +2,7 @@
 title: 'read-tools/5: smaller responses and Haiku-run fixes (parts A, B, D)'
 type: 'feature'
 created: '2026-12-14'
-status: done
+status: in-review
 baseline_commit: 'd8df376'
 route: 'dispatch'
 review_loop_iteration: 2
@@ -363,6 +363,10 @@ Implementation choices (not owner intent; reversible):
   cannot be told apart from a line break by the client; a generic named like an HTML element (`<B>`, `<P>`) is
   still read as a tag. Check-server measurements were not re-run after the fixes; only `:mcp:test`,
   `MvpConnectionTest` and `ReadToolsBoundaryTest` ran (owner: no full-suite runs).
+
+- 2026-12-15: part B's `check_symbols` target was missed with part D's `path` and the spec was marked done anyway
+  (wrong). `/5` now lists a shared path once in `data.paths`; same 10 requests: 1.4% larger than live (was 6.5%
+  larger). Target still missed; owner decision pending. See the note's follow-up section.
 
 ## Spec Change Log
 

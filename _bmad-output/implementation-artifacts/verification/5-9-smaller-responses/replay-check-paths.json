@@ -1,0 +1,3422 @@
+{
+ "url": "http://127.0.0.1:8767/mcp",
+ "requests": [
+  {
+   "tool": "get_record",
+   "arguments": {
+    "sourceSdkVersion": "2024.0",
+    "recordIds": [
+     "62882bf956144e5e",
+     "b286400068378ef9",
+     "55d5716d8d9631f0",
+     "8c4584a5ab70abb1",
+     "48827888f8a653e4",
+     "2b53df4869cf59b4"
+    ],
+    "includeContent": true
+   },
+   "/4": {
+    "bytes": 1225,
+    "calls": 1,
+    "largest": 1225,
+    "error": null,
+    "sections": []
+   },
+   "/5": {
+    "bytes": 48605,
+    "calls": 1,
+    "largest": 48605,
+    "error": null,
+    "sections": [
+     [
+      "62882bf956144e5e",
+      "api"
+     ],
+     [
+      "b286400068378ef9",
+      "explanation"
+     ],
+     [
+      "b286400068378ef9",
+      "156c655c371943bf"
+     ],
+     [
+      "b286400068378ef9",
+      "48f9839b72b1ca15"
+     ],
+     [
+      "b286400068378ef9",
+      "3d3029fc901e4523"
+     ],
+     [
+      "b286400068378ef9",
+      "84c4cf60677188f7"
+     ],
+     [
+      "55d5716d8d9631f0",
+      "guide"
+     ],
+     [
+      "8c4584a5ab70abb1",
+      "example"
+     ],
+     [
+      "48827888f8a653e4",
+      "explanation"
+     ],
+     [
+      "48827888f8a653e4",
+      "10fff4bebe7cc1fc"
+     ],
+     [
+      "48827888f8a653e4",
+      "9cdc6833c6583fe4"
+     ],
+     [
+      "48827888f8a653e4",
+      "a9ff1355ebb3d4a1"
+     ],
+     [
+      "48827888f8a653e4",
+      "b7a7eba5c61b4f51"
+     ],
+     [
+      "48827888f8a653e4",
+      "a43b2d5a480eaf7c"
+     ],
+     [
+      "48827888f8a653e4",
+      "d07c5b123abcc3a2"
+     ],
+     [
+      "48827888f8a653e4",
+      "b5e298b547fe9c34"
+     ],
+     [
+      "48827888f8a653e4",
+      "4e345fc0de4da162"
+     ],
+     [
+      "48827888f8a653e4",
+      "1e8a2b3ec4e1e9b1"
+     ],
+     [
+      "2b53df4869cf59b4",
+      "explanation"
+     ],
+     [
+      "2b53df4869cf59b4",
+      "efe842820b14a16a"
+     ],
+     [
+      "2b53df4869cf59b4",
+      "c98b691f472d4a9c"
+     ],
+     [
+      "2b53df4869cf59b4",
+      "3b80c827150051e6"
+     ],
+     [
+      "2b53df4869cf59b4",
+      "b733a695bbb20ca7"
+     ],
+     [
+      "2b53df4869cf59b4",
+      "fd5655d561fcc831"
+     ],
+     [
+      "2b53df4869cf59b4",
+      "c3ad5c91b7e0efef"
+     ],
+     [
+      "2b53df4869cf59b4",
+      "5e007eaaca6f99e9"
+     ],
+     [
+      "2b53df4869cf59b4",
+      "2a02a7c2f9519ff6"
+     ],
+     [
+      "2b53df4869cf59b4",
+      "8499c95b37f1fc07"
+     ]
+    ]
+   },
+   "/5default": {
+    "bytes": 67163,
+    "calls": 4,
+    "largest": 26931,
+    "error": null,
+    "sections": [
+     [
+      "62882bf956144e5e",
+      "api"
+     ],
+     [
+      "b286400068378ef9",
+      "explanation"
+     ],
+     [
+      "b286400068378ef9",
+      "156c655c371943bf"
+     ],
+     [
+      "b286400068378ef9",
+      "48f9839b72b1ca15"
+     ],
+     [
+      "b286400068378ef9",
+      "3d3029fc901e4523"
+     ],
+     [
+      "b286400068378ef9",
+      "84c4cf60677188f7"
+     ],
+     [
+      "55d5716d8d9631f0",
+      "guide"
+     ],
+     [
+      "8c4584a5ab70abb1",
+      "example"
+     ],
+     [
+      "48827888f8a653e4",
+      "explanation"
+     ],
+     [
+      "48827888f8a653e4",
+      "10fff4bebe7cc1fc"
+     ],
+     [
+      "48827888f8a653e4",
+      "9cdc6833c6583fe4"
+     ],
+     [
+      "48827888f8a653e4",
+      "a9ff1355ebb3d4a1"
+     ],
+     [
+      "48827888f8a653e4",
+      "b7a7eba5c61b4f51"
+     ],
+     [
+      "48827888f8a653e4",
+      "a43b2d5a480eaf7c"
+     ],
+     [
+      "48827888f8a653e4",
+      "d07c5b123abcc3a2"
+     ],
+     [
+      "48827888f8a653e4",
+      "b5e298b547fe9c34"
+     ],
+     [
+      "48827888f8a653e4",
+      "4e345fc0de4da162"
+     ],
+     [
+      "48827888f8a653e4",
+      "1e8a2b3ec4e1e9b1"
+     ],
+     [
+      "48827888f8a653e4",
+      "d07c3f39ce10c9aa"
+     ],
+     [
+      "48827888f8a653e4",
+      "65a6dc2cbca2582b"
+     ],
+     [
+      "48827888f8a653e4",
+      "6857f281ca382897"
+     ],
+     [
+      "48827888f8a653e4",
+      "c7a75abcaf65e4d8"
+     ],
+     [
+      "2b53df4869cf59b4",
+      "explanation"
+     ],
+     [
+      "2b53df4869cf59b4",
+      "efe842820b14a16a"
+     ],
+     [
+      "2b53df4869cf59b4",
+      "c98b691f472d4a9c"
+     ],
+     [
+      "2b53df4869cf59b4",
+      "3b80c827150051e6"
+     ],
+     [
+      "2b53df4869cf59b4",
+      "b733a695bbb20ca7"
+     ],
+     [
+      "2b53df4869cf59b4",
+      "fd5655d561fcc831"
+     ],
+     [
+      "2b53df4869cf59b4",
+      "c3ad5c91b7e0efef"
+     ],
+     [
+      "2b53df4869cf59b4",
+      "5e007eaaca6f99e9"
+     ],
+     [
+      "2b53df4869cf59b4",
+      "2a02a7c2f9519ff6"
+     ],
+     [
+      "2b53df4869cf59b4",
+      "8499c95b37f1fc07"
+     ],
+     [
+      "2b53df4869cf59b4",
+      "807dad34a23a90fc"
+     ],
+     [
+      "2b53df4869cf59b4",
+      "4e2863332cf286f8"
+     ],
+     [
+      "2b53df4869cf59b4",
+      "fd2f62d7790e740f"
+     ],
+     [
+      "2b53df4869cf59b4",
+      "24400ce774ffcd36"
+     ],
+     [
+      "2b53df4869cf59b4",
+      "3810f51db7173fb9"
+     ],
+     [
+      "2b53df4869cf59b4",
+      "b6ab024f1dba8a44"
+     ],
+     [
+      "2b53df4869cf59b4",
+      "72685d213c82b60e"
+     ],
+     [
+      "2b53df4869cf59b4",
+      "48f9839b72b1ca15"
+     ],
+     [
+      "2b53df4869cf59b4",
+      "84c4cf60677188f7"
+     ],
+     [
+      "2b53df4869cf59b4",
+      "9722f997ad5eca2b"
+     ],
+     [
+      "2b53df4869cf59b4",
+      "2442910f307c771d"
+     ],
+     [
+      "2b53df4869cf59b4",
+      "41a1d9172b3c0cda"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "get_record",
+   "arguments": {
+    "sourceSdkVersion": "2024.0",
+    "recordIds": [
+     "6d06c3d14a7e6365",
+     "a491a55a5f3be4ee",
+     "a06f3858a5c42ec0",
+     "26e75c566b26ac72",
+     "d7b9f7dce8e59722",
+     "8dadf195644d6688",
+     "29df117482e25e65"
+    ],
+    "includeContent": true
+   },
+   "/4": {
+    "bytes": 1325,
+    "calls": 1,
+    "largest": 1325,
+    "error": null,
+    "sections": []
+   },
+   "/5": {
+    "bytes": 16335,
+    "calls": 1,
+    "largest": 16335,
+    "error": null,
+    "sections": [
+     [
+      "6d06c3d14a7e6365",
+      "api"
+     ],
+     [
+      "a491a55a5f3be4ee",
+      "api"
+     ],
+     [
+      "a06f3858a5c42ec0",
+      "api"
+     ],
+     [
+      "26e75c566b26ac72",
+      "api"
+     ],
+     [
+      "d7b9f7dce8e59722",
+      "api"
+     ],
+     [
+      "8dadf195644d6688",
+      "api"
+     ],
+     [
+      "29df117482e25e65",
+      "guide"
+     ]
+    ]
+   },
+   "/5default": {
+    "bytes": 16335,
+    "calls": 1,
+    "largest": 16335,
+    "error": null,
+    "sections": [
+     [
+      "6d06c3d14a7e6365",
+      "api"
+     ],
+     [
+      "a491a55a5f3be4ee",
+      "api"
+     ],
+     [
+      "a06f3858a5c42ec0",
+      "api"
+     ],
+     [
+      "26e75c566b26ac72",
+      "api"
+     ],
+     [
+      "d7b9f7dce8e59722",
+      "api"
+     ],
+     [
+      "8dadf195644d6688",
+      "api"
+     ],
+     [
+      "29df117482e25e65",
+      "guide"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "get_record",
+   "arguments": {
+    "sourceSdkVersion": "2024.0",
+    "recordIds": [
+     "9d1bf27c4de48da4",
+     "0760f88fc354af77",
+     "f9f41fa7fe83c3fd",
+     "cef8e2bf56a19639",
+     "78cb2d64b8f12451",
+     "6efe808c259185ab"
+    ],
+    "includeContent": true
+   },
+   "/4": {
+    "bytes": 1225,
+    "calls": 1,
+    "largest": 1225,
+    "error": null,
+    "sections": []
+   },
+   "/5": {
+    "bytes": 16290,
+    "calls": 1,
+    "largest": 16290,
+    "error": null,
+    "sections": [
+     [
+      "9d1bf27c4de48da4",
+      "api"
+     ],
+     [
+      "0760f88fc354af77",
+      "guide"
+     ],
+     [
+      "f9f41fa7fe83c3fd",
+      "guide"
+     ],
+     [
+      "cef8e2bf56a19639",
+      "api"
+     ],
+     [
+      "78cb2d64b8f12451",
+      "api"
+     ],
+     [
+      "6efe808c259185ab",
+      "api"
+     ]
+    ]
+   },
+   "/5default": {
+    "bytes": 16290,
+    "calls": 1,
+    "largest": 16290,
+    "error": null,
+    "sections": [
+     [
+      "9d1bf27c4de48da4",
+      "api"
+     ],
+     [
+      "0760f88fc354af77",
+      "guide"
+     ],
+     [
+      "f9f41fa7fe83c3fd",
+      "guide"
+     ],
+     [
+      "cef8e2bf56a19639",
+      "api"
+     ],
+     [
+      "78cb2d64b8f12451",
+      "api"
+     ],
+     [
+      "6efe808c259185ab",
+      "api"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "get_record",
+   "arguments": {
+    "sourceSdkVersion": "2024.0",
+    "recordIds": [
+     "50fdea0fd59afc8b"
+    ],
+    "includeContent": true
+   },
+   "/4": {
+    "bytes": 725,
+    "calls": 1,
+    "largest": 725,
+    "error": null,
+    "sections": []
+   },
+   "/5": {
+    "bytes": 51684,
+    "calls": 1,
+    "largest": 51684,
+    "error": null,
+    "sections": [
+     [
+      "50fdea0fd59afc8b",
+      "example"
+     ]
+    ]
+   },
+   "/5default": {
+    "bytes": 53064,
+    "calls": 2,
+    "largest": 32723,
+    "error": null,
+    "sections": [
+     [
+      "50fdea0fd59afc8b",
+      "example"
+     ],
+     [
+      "50fdea0fd59afc8b",
+      "example"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "get_record",
+   "arguments": {
+    "sourceSdkVersion": "2024.0",
+    "recordIds": [
+     "c8f83b080bbcc28a",
+     "6966b9bd8c38068f",
+     "40842ae9c358302c",
+     "180de7237f9986e8",
+     "e5b68076131f75d6",
+     "edf1c37e2d66f1ee"
+    ],
+    "includeContent": true
+   },
+   "/4": {
+    "bytes": 1225,
+    "calls": 1,
+    "largest": 1225,
+    "error": null,
+    "sections": []
+   },
+   "/5": {
+    "bytes": 70442,
+    "calls": 1,
+    "largest": 70442,
+    "error": null,
+    "sections": [
+     [
+      "c8f83b080bbcc28a",
+      "example"
+     ],
+     [
+      "6966b9bd8c38068f",
+      "example"
+     ],
+     [
+      "40842ae9c358302c",
+      "example"
+     ],
+     [
+      "180de7237f9986e8",
+      "example"
+     ],
+     [
+      "e5b68076131f75d6",
+      "explanation"
+     ],
+     [
+      "e5b68076131f75d6",
+      "36506c539b347dde"
+     ],
+     [
+      "e5b68076131f75d6",
+      "a777bfe7cc1a7a31"
+     ],
+     [
+      "e5b68076131f75d6",
+      "0670ead73ac3e017"
+     ],
+     [
+      "e5b68076131f75d6",
+      "8a3ae44c7b8abfc6"
+     ],
+     [
+      "e5b68076131f75d6",
+      "9a3ba2e56562c40c"
+     ],
+     [
+      "e5b68076131f75d6",
+      "8b3d1fc5674a9122"
+     ],
+     [
+      "e5b68076131f75d6",
+      "d48cc0adfd5292c9"
+     ],
+     [
+      "e5b68076131f75d6",
+      "9d4bd1b432a12912"
+     ],
+     [
+      "e5b68076131f75d6",
+      "57b677d357cf38f5"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "explanation"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "dec5e6719bb649d5"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "14211d21cdd82878"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "28036b1fde53fad6"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "caf53d7512e443e6"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "e92041673b065035"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "d7918f4958447abc"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "d0e6c78fe511d5e8"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "a9ab53db5b2be954"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "2e85ef64d7724036"
+     ]
+    ]
+   },
+   "/5default": {
+    "bytes": 132742,
+    "calls": 7,
+    "largest": 32338,
+    "error": null,
+    "sections": [
+     [
+      "c8f83b080bbcc28a",
+      "example"
+     ],
+     [
+      "6966b9bd8c38068f",
+      "example"
+     ],
+     [
+      "40842ae9c358302c",
+      "example"
+     ],
+     [
+      "180de7237f9986e8",
+      "example"
+     ],
+     [
+      "e5b68076131f75d6",
+      "explanation"
+     ],
+     [
+      "e5b68076131f75d6",
+      "36506c539b347dde"
+     ],
+     [
+      "e5b68076131f75d6",
+      "a777bfe7cc1a7a31"
+     ],
+     [
+      "e5b68076131f75d6",
+      "0670ead73ac3e017"
+     ],
+     [
+      "e5b68076131f75d6",
+      "8a3ae44c7b8abfc6"
+     ],
+     [
+      "e5b68076131f75d6",
+      "9a3ba2e56562c40c"
+     ],
+     [
+      "e5b68076131f75d6",
+      "8b3d1fc5674a9122"
+     ],
+     [
+      "e5b68076131f75d6",
+      "d48cc0adfd5292c9"
+     ],
+     [
+      "e5b68076131f75d6",
+      "9d4bd1b432a12912"
+     ],
+     [
+      "e5b68076131f75d6",
+      "57b677d357cf38f5"
+     ],
+     [
+      "e5b68076131f75d6",
+      "fc28515b4a0ba1b9"
+     ],
+     [
+      "e5b68076131f75d6",
+      "1d31c6995198d30f"
+     ],
+     [
+      "e5b68076131f75d6",
+      "9ff0726f55fd18a9"
+     ],
+     [
+      "e5b68076131f75d6",
+      "42840e5acde2e4f4"
+     ],
+     [
+      "e5b68076131f75d6",
+      "252fa7cf5b424952"
+     ],
+     [
+      "e5b68076131f75d6",
+      "05e1fc7330c15a9c"
+     ],
+     [
+      "e5b68076131f75d6",
+      "d908ebdb934a778b"
+     ],
+     [
+      "e5b68076131f75d6",
+      "e7f79b1d3bcfca5d"
+     ],
+     [
+      "e5b68076131f75d6",
+      "9b6164f3af678d8f"
+     ],
+     [
+      "e5b68076131f75d6",
+      "2dbc4ec2fa6ad7f8"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "explanation"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "dec5e6719bb649d5"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "14211d21cdd82878"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "28036b1fde53fad6"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "caf53d7512e443e6"
+     ],
+     [
+      "e5b68076131f75d6",
+      "00cd9774c729da1b"
+     ],
+     [
+      "e5b68076131f75d6",
+      "5252c8d5431bed42"
+     ],
+     [
+      "e5b68076131f75d6",
+      "a8ac7782c2b069d6"
+     ],
+     [
+      "e5b68076131f75d6",
+      "8bc450b3e867e8e1"
+     ],
+     [
+      "e5b68076131f75d6",
+      "364897def58d26b1"
+     ],
+     [
+      "e5b68076131f75d6",
+      "cc5ea7539b3b5430"
+     ],
+     [
+      "e5b68076131f75d6",
+      "563e424116709872"
+     ],
+     [
+      "e5b68076131f75d6",
+      "6cc7018939484a33"
+     ],
+     [
+      "e5b68076131f75d6",
+      "4c490b06441066a9"
+     ],
+     [
+      "e5b68076131f75d6",
+      "9220e0986cdbac1f"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "e92041673b065035"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "d7918f4958447abc"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "d0e6c78fe511d5e8"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "a9ab53db5b2be954"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "2e85ef64d7724036"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "3afaff8f88c8f36c"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "7b86991ca2b95631"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "2dc46ab589701f01"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "72c76adef696993e"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "35c881e2c8b3e4fe"
+     ],
+     [
+      "e5b68076131f75d6",
+      "83f914b4a10144d7"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "e0f732fc2be4c94d"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "9b7dcb6deb6cb991"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "a58b06caf37c4fda"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "adb022ab5da0490c"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "98c3c11feb1790d8"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "ef6ef370fe01bbca"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "a51a8dbfb691a37e"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "7f1e169193b191c4"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "2810fef28a11e6ce"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "50fe1fabd076fe5f"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "1c92a06a3cbc25fd"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "8081b59105ead8a2"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "681cf9c6d69fca23"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "13a03ed8f4dc0335"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "6b6f33b31140ab8f"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "502dc14c7902f31f"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "620cfce17e11fa45"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "3fb0ee0b791bc589"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "19a08d039e2ff327"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "b841eb45696d85f3"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "bb32eeeb45a7905c"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "be85bac137e2baf8"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "90baafceafb1f9e5"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "3261fd730aef3e07"
+     ],
+     [
+      "edf1c37e2d66f1ee",
+      "85ed33c6e2877e4a"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "get_record",
+   "arguments": {
+    "sourceSdkVersion": "2024.0",
+    "recordIds": [
+     "7cf81b4af5ef04ca",
+     "54bfe1245b936ecd",
+     "06a367a3f976fa57",
+     "7f865d71865c7925"
+    ],
+    "includeContent": true
+   },
+   "/4": {
+    "bytes": 1025,
+    "calls": 1,
+    "largest": 1025,
+    "error": null,
+    "sections": []
+   },
+   "/5": {
+    "bytes": 47373,
+    "calls": 1,
+    "largest": 47373,
+    "error": null,
+    "sections": [
+     [
+      "7cf81b4af5ef04ca",
+      "explanation"
+     ],
+     [
+      "7cf81b4af5ef04ca",
+      "ff65a5cd31e9aecc"
+     ],
+     [
+      "7cf81b4af5ef04ca",
+      "2096fe4eb3ec7b8a"
+     ],
+     [
+      "7cf81b4af5ef04ca",
+      "67ef58bf76f6ef50"
+     ],
+     [
+      "7cf81b4af5ef04ca",
+      "55735adaf7d58c10"
+     ],
+     [
+      "7cf81b4af5ef04ca",
+      "0a6a1ad8572e2f7b"
+     ],
+     [
+      "7cf81b4af5ef04ca",
+      "94d7601107983ddf"
+     ],
+     [
+      "7cf81b4af5ef04ca",
+      "cc0442222521084b"
+     ],
+     [
+      "7cf81b4af5ef04ca",
+      "e8e741ae4a0e022b"
+     ],
+     [
+      "7cf81b4af5ef04ca",
+      "5a1da4318df11ef4"
+     ],
+     [
+      "54bfe1245b936ecd",
+      "explanation"
+     ],
+     [
+      "54bfe1245b936ecd",
+      "3c025bb88b4df4a0"
+     ],
+     [
+      "54bfe1245b936ecd",
+      "bc28c350a9cae693"
+     ],
+     [
+      "54bfe1245b936ecd",
+      "4711c71ac766a4f5"
+     ],
+     [
+      "54bfe1245b936ecd",
+      "7e348772792dc120"
+     ],
+     [
+      "54bfe1245b936ecd",
+      "3048879026023d41"
+     ],
+     [
+      "54bfe1245b936ecd",
+      "30e9f1505af8a139"
+     ],
+     [
+      "54bfe1245b936ecd",
+      "fb3b0ac07f4f9cde"
+     ],
+     [
+      "54bfe1245b936ecd",
+      "7b13eca1948ece1e"
+     ],
+     [
+      "54bfe1245b936ecd",
+      "d86d1d0d3f85ab68"
+     ],
+     [
+      "06a367a3f976fa57",
+      "api"
+     ],
+     [
+      "7f865d71865c7925",
+      "api"
+     ]
+    ]
+   },
+   "/5default": {
+    "bytes": 85539,
+    "calls": 4,
+    "largest": 32305,
+    "error": null,
+    "sections": [
+     [
+      "7cf81b4af5ef04ca",
+      "explanation"
+     ],
+     [
+      "7cf81b4af5ef04ca",
+      "ff65a5cd31e9aecc"
+     ],
+     [
+      "7cf81b4af5ef04ca",
+      "2096fe4eb3ec7b8a"
+     ],
+     [
+      "7cf81b4af5ef04ca",
+      "67ef58bf76f6ef50"
+     ],
+     [
+      "7cf81b4af5ef04ca",
+      "55735adaf7d58c10"
+     ],
+     [
+      "7cf81b4af5ef04ca",
+      "0a6a1ad8572e2f7b"
+     ],
+     [
+      "7cf81b4af5ef04ca",
+      "94d7601107983ddf"
+     ],
+     [
+      "7cf81b4af5ef04ca",
+      "cc0442222521084b"
+     ],
+     [
+      "7cf81b4af5ef04ca",
+      "e8e741ae4a0e022b"
+     ],
+     [
+      "7cf81b4af5ef04ca",
+      "5a1da4318df11ef4"
+     ],
+     [
+      "54bfe1245b936ecd",
+      "explanation"
+     ],
+     [
+      "54bfe1245b936ecd",
+      "3c025bb88b4df4a0"
+     ],
+     [
+      "54bfe1245b936ecd",
+      "bc28c350a9cae693"
+     ],
+     [
+      "54bfe1245b936ecd",
+      "4711c71ac766a4f5"
+     ],
+     [
+      "7cf81b4af5ef04ca",
+      "09cbb9d207159e9e"
+     ],
+     [
+      "7cf81b4af5ef04ca",
+      "a921913292b01e2d"
+     ],
+     [
+      "7cf81b4af5ef04ca",
+      "d69fa71ebb48aae1"
+     ],
+     [
+      "7cf81b4af5ef04ca",
+      "cf5efcd8ca18ba6e"
+     ],
+     [
+      "7cf81b4af5ef04ca",
+      "15f500f6fd3e11c3"
+     ],
+     [
+      "7cf81b4af5ef04ca",
+      "5fdd51f19f5387bc"
+     ],
+     [
+      "7cf81b4af5ef04ca",
+      "e07525d3fe1a283e"
+     ],
+     [
+      "7cf81b4af5ef04ca",
+      "bc1a29419ede9fbc"
+     ],
+     [
+      "7cf81b4af5ef04ca",
+      "d38e33260b37f5d3"
+     ],
+     [
+      "7cf81b4af5ef04ca",
+      "062ff6dd4f8bb58c"
+     ],
+     [
+      "54bfe1245b936ecd",
+      "7e348772792dc120"
+     ],
+     [
+      "54bfe1245b936ecd",
+      "3048879026023d41"
+     ],
+     [
+      "54bfe1245b936ecd",
+      "30e9f1505af8a139"
+     ],
+     [
+      "54bfe1245b936ecd",
+      "fb3b0ac07f4f9cde"
+     ],
+     [
+      "54bfe1245b936ecd",
+      "7b13eca1948ece1e"
+     ],
+     [
+      "54bfe1245b936ecd",
+      "d86d1d0d3f85ab68"
+     ],
+     [
+      "54bfe1245b936ecd",
+      "bb57b6079c96a910"
+     ],
+     [
+      "54bfe1245b936ecd",
+      "037e84e38beb2935"
+     ],
+     [
+      "54bfe1245b936ecd",
+      "054ea585213bae4d"
+     ],
+     [
+      "54bfe1245b936ecd",
+      "a8e08c8e2ba73ca1"
+     ],
+     [
+      "06a367a3f976fa57",
+      "api"
+     ],
+     [
+      "7f865d71865c7925",
+      "api"
+     ],
+     [
+      "7cf81b4af5ef04ca",
+      "3e5ab2bcf15b8ea5"
+     ],
+     [
+      "7cf81b4af5ef04ca",
+      "505477e95e284d75"
+     ],
+     [
+      "7cf81b4af5ef04ca",
+      "ce2c599ab923866b"
+     ],
+     [
+      "7cf81b4af5ef04ca",
+      "dcb15c5b30385935"
+     ],
+     [
+      "7cf81b4af5ef04ca",
+      "34bcf883c55f1897"
+     ],
+     [
+      "7cf81b4af5ef04ca",
+      "fc6ac40b438a09a9"
+     ],
+     [
+      "7cf81b4af5ef04ca",
+      "de8e92ed73ea688f"
+     ],
+     [
+      "7cf81b4af5ef04ca",
+      "8c219d08aa71a0d2"
+     ],
+     [
+      "7cf81b4af5ef04ca",
+      "3e1ce46e802234e9"
+     ],
+     [
+      "7cf81b4af5ef04ca",
+      "4de66cfc324dc72a"
+     ],
+     [
+      "54bfe1245b936ecd",
+      "b18bbe2fca7e6579"
+     ],
+     [
+      "54bfe1245b936ecd",
+      "05b166a25dba14de"
+     ],
+     [
+      "54bfe1245b936ecd",
+      "5597ce04d8af3678"
+     ],
+     [
+      "54bfe1245b936ecd",
+      "c4171db1f718448d"
+     ],
+     [
+      "54bfe1245b936ecd",
+      "db0e0bfc0400d830"
+     ],
+     [
+      "54bfe1245b936ecd",
+      "dd735613143fc7f5"
+     ],
+     [
+      "54bfe1245b936ecd",
+      "98d231c12dde4ec8"
+     ],
+     [
+      "54bfe1245b936ecd",
+      "babd1683d47b5acc"
+     ],
+     [
+      "54bfe1245b936ecd",
+      "44b07964e30e477f"
+     ],
+     [
+      "54bfe1245b936ecd",
+      "e92dd2673fccc14e"
+     ],
+     [
+      "54bfe1245b936ecd",
+      "3b6c4811d1968388"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "get_record",
+   "arguments": {
+    "sourceSdkVersion": "2024.0",
+    "recordIds": [
+     "43cfa97b82681447",
+     "85fed0fc9e1f2867",
+     "8ba6379a803df8f0",
+     "3a393e8548dd52bf"
+    ],
+    "includeContent": true
+   },
+   "/4": {
+    "bytes": 1025,
+    "calls": 1,
+    "largest": 1025,
+    "error": null,
+    "sections": []
+   },
+   "/5": {
+    "bytes": 26303,
+    "calls": 1,
+    "largest": 26303,
+    "error": null,
+    "sections": [
+     [
+      "43cfa97b82681447",
+      "api"
+     ],
+     [
+      "85fed0fc9e1f2867",
+      "guide"
+     ],
+     [
+      "8ba6379a803df8f0",
+      "api"
+     ],
+     [
+      "8ba6379a803df8f0",
+      "subclasses"
+     ],
+     [
+      "3a393e8548dd52bf",
+      "api"
+     ]
+    ]
+   },
+   "/5default": {
+    "bytes": 26303,
+    "calls": 1,
+    "largest": 26303,
+    "error": null,
+    "sections": [
+     [
+      "43cfa97b82681447",
+      "api"
+     ],
+     [
+      "85fed0fc9e1f2867",
+      "guide"
+     ],
+     [
+      "8ba6379a803df8f0",
+      "api"
+     ],
+     [
+      "8ba6379a803df8f0",
+      "subclasses"
+     ],
+     [
+      "3a393e8548dd52bf",
+      "api"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "get_record",
+   "arguments": {
+    "sourceSdkVersion": "2024.0",
+    "recordIds": [
+     "b393ff3b0a3a657d",
+     "d903f9fec091e063",
+     "3627061b49dfb6c8",
+     "a198eafc5ef0eee0",
+     "f64b09f564fbd09d"
+    ],
+    "includeContent": true
+   },
+   "/4": {
+    "bytes": 1125,
+    "calls": 1,
+    "largest": 1125,
+    "error": null,
+    "sections": []
+   },
+   "/5": {
+    "bytes": 12536,
+    "calls": 1,
+    "largest": 12536,
+    "error": null,
+    "sections": [
+     [
+      "b393ff3b0a3a657d",
+      "api"
+     ],
+     [
+      "d903f9fec091e063",
+      "api"
+     ],
+     [
+      "3627061b49dfb6c8",
+      "api"
+     ],
+     [
+      "a198eafc5ef0eee0",
+      "api"
+     ],
+     [
+      "a198eafc5ef0eee0",
+      "subclasses"
+     ],
+     [
+      "f64b09f564fbd09d",
+      "api"
+     ]
+    ]
+   },
+   "/5default": {
+    "bytes": 12536,
+    "calls": 1,
+    "largest": 12536,
+    "error": null,
+    "sections": [
+     [
+      "b393ff3b0a3a657d",
+      "api"
+     ],
+     [
+      "d903f9fec091e063",
+      "api"
+     ],
+     [
+      "3627061b49dfb6c8",
+      "api"
+     ],
+     [
+      "a198eafc5ef0eee0",
+      "api"
+     ],
+     [
+      "a198eafc5ef0eee0",
+      "subclasses"
+     ],
+     [
+      "f64b09f564fbd09d",
+      "api"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "get_record",
+   "arguments": {
+    "sourceSdkVersion": "2024.0",
+    "recordIds": [
+     "3d6c0596059b2268",
+     "8037770bbe14a362",
+     "178b19a4f729fd7e",
+     "cca5839ff00b9f1b",
+     "3f32b6894cf44fb8"
+    ],
+    "includeContent": true
+   },
+   "/4": {
+    "bytes": 1125,
+    "calls": 1,
+    "largest": 1125,
+    "error": null,
+    "sections": []
+   },
+   "/5": {
+    "bytes": 32609,
+    "calls": 1,
+    "largest": 32609,
+    "error": null,
+    "sections": [
+     [
+      "3d6c0596059b2268",
+      "api"
+     ],
+     [
+      "8037770bbe14a362",
+      "api"
+     ],
+     [
+      "178b19a4f729fd7e",
+      "api"
+     ],
+     [
+      "cca5839ff00b9f1b",
+      "explanation"
+     ],
+     [
+      "cca5839ff00b9f1b",
+      "d00d9f36990bd3c2"
+     ],
+     [
+      "cca5839ff00b9f1b",
+      "a035de73649391ac"
+     ],
+     [
+      "cca5839ff00b9f1b",
+      "37b9bcc754445ccd"
+     ],
+     [
+      "cca5839ff00b9f1b",
+      "e4cc35992eaac3cf"
+     ],
+     [
+      "cca5839ff00b9f1b",
+      "ac50d87e5ea9e4ca"
+     ],
+     [
+      "cca5839ff00b9f1b",
+      "4bc9740b84106b65"
+     ],
+     [
+      "cca5839ff00b9f1b",
+      "bae092251bc38645"
+     ],
+     [
+      "cca5839ff00b9f1b",
+      "c11c423f30e9bb4f"
+     ],
+     [
+      "cca5839ff00b9f1b",
+      "e84d347aa788e776"
+     ],
+     [
+      "3f32b6894cf44fb8",
+      "explanation"
+     ],
+     [
+      "3f32b6894cf44fb8",
+      "9cb4b1278f345b98"
+     ],
+     [
+      "3f32b6894cf44fb8",
+      "e35b304e178bf157"
+     ],
+     [
+      "3f32b6894cf44fb8",
+      "8a19f19b9b3430bc"
+     ],
+     [
+      "3f32b6894cf44fb8",
+      "8f8fb5e7fb08810e"
+     ],
+     [
+      "3f32b6894cf44fb8",
+      "35365593393f912f"
+     ],
+     [
+      "3f32b6894cf44fb8",
+      "7ef0721a0336bf9c"
+     ],
+     [
+      "3f32b6894cf44fb8",
+      "ccde70451a69556f"
+     ],
+     [
+      "3f32b6894cf44fb8",
+      "0cc4215da30ca459"
+     ],
+     [
+      "3f32b6894cf44fb8",
+      "e3f166b379ebaf49"
+     ]
+    ]
+   },
+   "/5default": {
+    "bytes": 54060,
+    "calls": 3,
+    "largest": 32609,
+    "error": null,
+    "sections": [
+     [
+      "3d6c0596059b2268",
+      "api"
+     ],
+     [
+      "8037770bbe14a362",
+      "api"
+     ],
+     [
+      "178b19a4f729fd7e",
+      "api"
+     ],
+     [
+      "cca5839ff00b9f1b",
+      "explanation"
+     ],
+     [
+      "cca5839ff00b9f1b",
+      "d00d9f36990bd3c2"
+     ],
+     [
+      "cca5839ff00b9f1b",
+      "a035de73649391ac"
+     ],
+     [
+      "cca5839ff00b9f1b",
+      "37b9bcc754445ccd"
+     ],
+     [
+      "cca5839ff00b9f1b",
+      "e4cc35992eaac3cf"
+     ],
+     [
+      "cca5839ff00b9f1b",
+      "ac50d87e5ea9e4ca"
+     ],
+     [
+      "cca5839ff00b9f1b",
+      "4bc9740b84106b65"
+     ],
+     [
+      "cca5839ff00b9f1b",
+      "bae092251bc38645"
+     ],
+     [
+      "cca5839ff00b9f1b",
+      "c11c423f30e9bb4f"
+     ],
+     [
+      "cca5839ff00b9f1b",
+      "e84d347aa788e776"
+     ],
+     [
+      "3f32b6894cf44fb8",
+      "explanation"
+     ],
+     [
+      "3f32b6894cf44fb8",
+      "9cb4b1278f345b98"
+     ],
+     [
+      "3f32b6894cf44fb8",
+      "e35b304e178bf157"
+     ],
+     [
+      "3f32b6894cf44fb8",
+      "8a19f19b9b3430bc"
+     ],
+     [
+      "3f32b6894cf44fb8",
+      "8f8fb5e7fb08810e"
+     ],
+     [
+      "3f32b6894cf44fb8",
+      "35365593393f912f"
+     ],
+     [
+      "3f32b6894cf44fb8",
+      "7ef0721a0336bf9c"
+     ],
+     [
+      "3f32b6894cf44fb8",
+      "ccde70451a69556f"
+     ],
+     [
+      "3f32b6894cf44fb8",
+      "0cc4215da30ca459"
+     ],
+     [
+      "3f32b6894cf44fb8",
+      "e3f166b379ebaf49"
+     ],
+     [
+      "cca5839ff00b9f1b",
+      "e75892344634b22a"
+     ],
+     [
+      "cca5839ff00b9f1b",
+      "4c56f259a80fa260"
+     ],
+     [
+      "cca5839ff00b9f1b",
+      "e733d71a6d11a2a2"
+     ],
+     [
+      "cca5839ff00b9f1b",
+      "7313c22ee0373ec7"
+     ],
+     [
+      "cca5839ff00b9f1b",
+      "03113c0847d6a018"
+     ],
+     [
+      "3f32b6894cf44fb8",
+      "213cfb4f6b25e7b8"
+     ],
+     [
+      "3f32b6894cf44fb8",
+      "f4c247b21f303394"
+     ],
+     [
+      "3f32b6894cf44fb8",
+      "f787d2a03deaa0b1"
+     ],
+     [
+      "3f32b6894cf44fb8",
+      "81841a8d862a6adf"
+     ],
+     [
+      "3f32b6894cf44fb8",
+      "26550573e0d5b748"
+     ],
+     [
+      "3f32b6894cf44fb8",
+      "29b2bafb5fa9d521"
+     ],
+     [
+      "3f32b6894cf44fb8",
+      "59f9513388f2aabe"
+     ],
+     [
+      "3f32b6894cf44fb8",
+      "6ba08aae81a6078f"
+     ],
+     [
+      "3f32b6894cf44fb8",
+      "7e10effe3fbdca59"
+     ],
+     [
+      "3f32b6894cf44fb8",
+      "242b812005895bd3"
+     ],
+     [
+      "3f32b6894cf44fb8",
+      "c9aff4d1a7264d6d"
+     ],
+     [
+      "3f32b6894cf44fb8",
+      "c4fe4c86d03d7030"
+     ],
+     [
+      "3f32b6894cf44fb8",
+      "682d81411099eb59"
+     ],
+     [
+      "3f32b6894cf44fb8",
+      "29f3b196b487ea3e"
+     ],
+     [
+      "3f32b6894cf44fb8",
+      "f4100ce31dc03931"
+     ],
+     [
+      "3f32b6894cf44fb8",
+      "44650df13858c0ef"
+     ],
+     [
+      "3f32b6894cf44fb8",
+      "2223d27262e2f8cd"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "check_symbols",
+   "arguments": {
+    "sourceSdkVersion": "2024.0",
+    "symbols": [
+     "com.luciad.shape.shape2D.TLcdLonLatPoint#equals(Object)",
+     "com.luciad.shape.shape2D.TLcdLonLatPoint#hashCode()",
+     "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder",
+     "com.luciad.view.lightspeed.ILspView#addModel(ILcdModel)",
+     "com.luciad.view.lightspeed.ILspView#getLayers()",
+     "com.luciad.view.lightspeed.ILspView#addLayeredListener",
+     "com.luciad.view.lightspeed.ILspView#addLayer",
+     "com.luciad.view.lightspeed.editor.TLspEditContext#getGeoObject",
+     "com.luciad.view.lightspeed.editor.TLspEditContext#getObject",
+     "com.luciad.view.lightspeed.editor.TLspEditContext#getLayer",
+     "com.luciad.model.TLcdVectorModel",
+     "com.luciad.model.TLcdModelDescriptor",
+     "com.luciad.lucy.map.ILcyGenericMapComponent#getMainView",
+     "com.luciad.lucy.ILcyLucyEnv#getCombinedMapManager",
+     "com.luciad.lucy.ILcyLucyEnv#getWorkspaceManager",
+     "com.luciad.lucy.ILcyLucyEnv#getService",
+     "com.luciad.lucy.ILcyLucyEnv#addService"
+    ]
+   },
+   "/4": {
+    "bytes": 13971,
+    "calls": 1,
+    "largest": 13971,
+    "error": null
+   },
+   "/5": {
+    "bytes": 7024,
+    "calls": 1,
+    "largest": 7024,
+    "error": null
+   }
+  },
+  {
+   "tool": "check_symbols",
+   "arguments": {
+    "sourceSdkVersion": "2024.0",
+    "symbols": [
+     "com.luciad.lucy.format.ALcyGeneralFormat",
+     "com.luciad.lucy.format.lightspeed.ALcyLspGeneralFormat",
+     "com.luciad.lucy.format.lightspeed.ALcyLspStyleFormat",
+     "com.luciad.lucy.addons.ALcyFormatAddOn",
+     "com.luciad.lucy.addons.lightspeed.ALcyLspFormatAddOn",
+     "com.luciad.lucy.format.TLcySafeGuardFormatWrapper",
+     "com.luciad.lucy.format.lightspeed.TLcyLspSafeGuardFormatWrapper",
+     "com.luciad.lucy.workspace.ALcyWorkspaceObjectCodec",
+     "com.luciad.lucy.addons.ALcyPreferencesAddOn",
+     "com.luciad.lucy.gui.ALcyApplicationPaneTool",
+     "com.luciad.lucy.map.ILcyGenericMapManagerListener",
+     "com.luciad.lucy.workspace.ILcyWorkspaceManagerListener",
+     "com.luciad.lucy.workspace.TLcyWorkspaceManagerEvent#WORKSPACE_ENCODING_STARTED",
+     "com.luciad.lucy.workspace.TLcyWorkspaceManagerEvent#WORKSPACE_ENCODING_ENDED",
+     "com.luciad.lucy.workspace.TLcyWorkspaceManagerEvent#WORKSPACE_DECODING_STARTED",
+     "com.luciad.lucy.workspace.TLcyWorkspaceManagerEvent#WORKSPACE_DECODING_ENDED",
+     "com.luciad.lucy.map.TLcyCombinedMapManager#addMapManagerListener",
+     "com.luciad.lucy.workspace.ALcyWorkspaceCodec#encodeReference",
+     "com.luciad.lucy.workspace.ALcyWorkspaceCodec#decodeReference",
+     "com.luciad.lucy.gui.TLcyActionBarUtil#insertInConfiguredActionBars(ILcyActiveSettable,Object,TLcyActionBarManager,ALcyProperties)",
+     "com.luciad.shape.shape2D.TLcdLonLatPoint#clone()",
+     "com.luciad.tea.TLcdShapeAltitudeContext",
+     "com.luciad.tea.TLcdCoverageAltitudeMode#ABOVE_GROUND_LEVEL",
+     "com.luciad.view.TLcdDomainObjectContext",
+     "com.luciad.view.ILcdSelectionListener",
+     "com.luciad.view.TLcdSelectionChangedEvent",
+     "com.luciad.view.ILcdLayeredListener",
+     "com.luciad.view.TLcdLayeredEvent"
+    ]
+   },
+   "/4": {
+    "bytes": 23034,
+    "calls": 1,
+    "largest": 23034,
+    "error": null
+   },
+   "/5": {
+    "bytes": 10970,
+    "calls": 1,
+    "largest": 10970,
+    "error": null
+   }
+  },
+  {
+   "tool": "get_record",
+   "arguments": {
+    "sourceSdkVersion": "2024.0",
+    "recordIds": [
+     "45ccd3e94e01afa4",
+     "5422dffe2e0e86eb",
+     "96558d608cb8d794",
+     "9d3d8082e43c9673",
+     "7783a448f1e4e3be",
+     "6e823f84ebec2387",
+     "0878beb233fefaa9"
+    ],
+    "includeContent": true
+   },
+   "/4": {
+    "bytes": 1325,
+    "calls": 1,
+    "largest": 1325,
+    "error": null,
+    "sections": []
+   },
+   "/5": {
+    "bytes": 33311,
+    "calls": 1,
+    "largest": 33311,
+    "error": null,
+    "sections": [
+     [
+      "45ccd3e94e01afa4",
+      "api"
+     ],
+     [
+      "5422dffe2e0e86eb",
+      "api"
+     ],
+     [
+      "5422dffe2e0e86eb",
+      "subclasses"
+     ],
+     [
+      "96558d608cb8d794",
+      "api"
+     ],
+     [
+      "96558d608cb8d794",
+      "subclasses"
+     ],
+     [
+      "9d3d8082e43c9673",
+      "api"
+     ],
+     [
+      "7783a448f1e4e3be",
+      "api"
+     ],
+     [
+      "7783a448f1e4e3be",
+      "subclasses"
+     ],
+     [
+      "6e823f84ebec2387",
+      "api"
+     ],
+     [
+      "0878beb233fefaa9",
+      "api"
+     ]
+    ]
+   },
+   "/5default": {
+    "bytes": 36739,
+    "calls": 2,
+    "largest": 31912,
+    "error": null,
+    "sections": [
+     [
+      "45ccd3e94e01afa4",
+      "api"
+     ],
+     [
+      "5422dffe2e0e86eb",
+      "api"
+     ],
+     [
+      "5422dffe2e0e86eb",
+      "subclasses"
+     ],
+     [
+      "96558d608cb8d794",
+      "api"
+     ],
+     [
+      "96558d608cb8d794",
+      "subclasses"
+     ],
+     [
+      "9d3d8082e43c9673",
+      "api"
+     ],
+     [
+      "7783a448f1e4e3be",
+      "api"
+     ],
+     [
+      "7783a448f1e4e3be",
+      "subclasses"
+     ],
+     [
+      "6e823f84ebec2387",
+      "api"
+     ],
+     [
+      "0878beb233fefaa9",
+      "api"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "check_symbols",
+   "arguments": {
+    "sourceSdkVersion": "2024.0",
+    "symbols": [
+     "ILcdSelectionListener",
+     "TLcdSelectionChangedEvent",
+     "ILcdFireEventMode#FIRE_LATER",
+     "TLcdSelectionChangedEvent#getSelection",
+     "ILcdModel#FIRE_LATER",
+     "ILcdModel#fireCollectedModelChanges()",
+     "ILcdModel#elementChanged(Object,int)",
+     "ILcdModel#addElement(Object,int)",
+     "ILcdModel#addModelListener",
+     "ILcdModel#elements()",
+     "TLcdLockUtil#readLock",
+     "TLcdLockUtil#writeLock",
+     "ALcyWorkspaceCodec#encodeReference(Object)",
+     "TLcyWorkspaceManagerEvent#STARTING_WORKSPACE_ENCODING",
+     "TLcyWorkspaceManagerEvent#STARTING_WORKSPACE_DECODING",
+     "TLcyWorkspaceManagerEvent#getID()",
+     "ILcyWorkspaceManager#addWorkspaceManagerListener",
+     "TLcyWorkspaceManager#addWorkspaceManagerListener",
+     "TLcyWorkspaceManager#isDecodingWorkspace()",
+     "TLcyGenericMapManagerEvent#MAP_COMPONENT_ADDED",
+     "TLcyGenericMapManagerEvent#getMapComponent()",
+     "TLcyGenericMapManagerEvent#getId()",
+     "TLcyUserInterfaceManager#getActionBarManager()",
+     "ILcyLucyEnv#getUserInterfaceManager()",
+     "ILcyGenericMapComponent#getMapBackgroundColor",
+     "TLcyCombinedMapManager#getActiveMapComponent()",
+     "ILcyLspMapComponent",
+     "TLcyLspMapManager"
+    ]
+   },
+   "/4": {
+    "bytes": 25706,
+    "calls": 1,
+    "largest": 25706,
+    "error": null
+   },
+   "/5": {
+    "bytes": 12912,
+    "calls": 1,
+    "largest": 12912,
+    "error": null
+   }
+  },
+  {
+   "tool": "get_record",
+   "arguments": {
+    "sourceSdkVersion": "2024.0",
+    "recordIds": [
+     "aba7fd0a5cb401f9",
+     "e997b0a4b55d2fd8",
+     "4afd2cd822324571"
+    ],
+    "includeContent": true
+   },
+   "/4": {
+    "bytes": 925,
+    "calls": 1,
+    "largest": 925,
+    "error": null,
+    "sections": []
+   },
+   "/5": {
+    "bytes": 40790,
+    "calls": 1,
+    "largest": 40790,
+    "error": null,
+    "sections": [
+     [
+      "aba7fd0a5cb401f9",
+      "api"
+     ],
+     [
+      "e997b0a4b55d2fd8",
+      "explanation"
+     ],
+     [
+      "e997b0a4b55d2fd8",
+      "b8cefd1f355ab045"
+     ],
+     [
+      "e997b0a4b55d2fd8",
+      "3e86f4a4b6cea6ad"
+     ],
+     [
+      "e997b0a4b55d2fd8",
+      "8eec6f687e8b4d31"
+     ],
+     [
+      "e997b0a4b55d2fd8",
+      "bbb9094c75a3c8ad"
+     ],
+     [
+      "e997b0a4b55d2fd8",
+      "1d76bb2e5160afba"
+     ],
+     [
+      "e997b0a4b55d2fd8",
+      "b28d3993df112e0a"
+     ],
+     [
+      "e997b0a4b55d2fd8",
+      "a50e59b7fdd55246"
+     ],
+     [
+      "e997b0a4b55d2fd8",
+      "5799a84b7e4d40a7"
+     ],
+     [
+      "e997b0a4b55d2fd8",
+      "afcb2b3419bf19be"
+     ],
+     [
+      "4afd2cd822324571",
+      "api"
+     ]
+    ]
+   },
+   "/5default": {
+    "bytes": 62362,
+    "calls": 3,
+    "largest": 32640,
+    "error": null,
+    "sections": [
+     [
+      "aba7fd0a5cb401f9",
+      "api"
+     ],
+     [
+      "e997b0a4b55d2fd8",
+      "explanation"
+     ],
+     [
+      "e997b0a4b55d2fd8",
+      "b8cefd1f355ab045"
+     ],
+     [
+      "e997b0a4b55d2fd8",
+      "3e86f4a4b6cea6ad"
+     ],
+     [
+      "e997b0a4b55d2fd8",
+      "8eec6f687e8b4d31"
+     ],
+     [
+      "e997b0a4b55d2fd8",
+      "bbb9094c75a3c8ad"
+     ],
+     [
+      "e997b0a4b55d2fd8",
+      "1d76bb2e5160afba"
+     ],
+     [
+      "e997b0a4b55d2fd8",
+      "b28d3993df112e0a"
+     ],
+     [
+      "e997b0a4b55d2fd8",
+      "a50e59b7fdd55246"
+     ],
+     [
+      "e997b0a4b55d2fd8",
+      "5799a84b7e4d40a7"
+     ],
+     [
+      "e997b0a4b55d2fd8",
+      "afcb2b3419bf19be"
+     ],
+     [
+      "e997b0a4b55d2fd8",
+      "67a65bb2673a8b7d"
+     ],
+     [
+      "e997b0a4b55d2fd8",
+      "80b5a8cb0d426bed"
+     ],
+     [
+      "e997b0a4b55d2fd8",
+      "31c875aa003c7dea"
+     ],
+     [
+      "e997b0a4b55d2fd8",
+      "6303e843bc048f4a"
+     ],
+     [
+      "e997b0a4b55d2fd8",
+      "6da42e849c4859a8"
+     ],
+     [
+      "e997b0a4b55d2fd8",
+      "f9586e9e93050341"
+     ],
+     [
+      "e997b0a4b55d2fd8",
+      "9c3910eea500ce2c"
+     ],
+     [
+      "e997b0a4b55d2fd8",
+      "2e974172aa270d53"
+     ],
+     [
+      "e997b0a4b55d2fd8",
+      "33a4e9ba2aaeb3eb"
+     ],
+     [
+      "e997b0a4b55d2fd8",
+      "b788f508f3910331"
+     ],
+     [
+      "4afd2cd822324571",
+      "api"
+     ],
+     [
+      "e997b0a4b55d2fd8",
+      "8e1afbb9482f5dea"
+     ],
+     [
+      "e997b0a4b55d2fd8",
+      "84eff67deb780069"
+     ],
+     [
+      "e997b0a4b55d2fd8",
+      "5a7cd0c34829ac67"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "check_symbols",
+   "arguments": {
+    "sourceSdkVersion": "2024.0",
+    "symbols": [
+     "TLspShapeLayerBuilder#newBuilder()",
+     "TLspShapeLayerBuilder#model(ILcdModel)",
+     "TLspShapeLayerBuilder#label(String)",
+     "TLspShapeLayerBuilder#bodyStyler(TLspPaintState,ILspStyler)",
+     "TLspShapeLayerBuilder#labelStyler(TLspPaintState,ILspStyler)",
+     "TLspShapeLayerBuilder#bodyEditable(boolean)",
+     "TLspShapeLayerBuilder#selectable(boolean)",
+     "TLspShapeLayerBuilder#layerType(ILspLayer.LayerType)",
+     "TLspShapeLayerBuilder#build()",
+     "TLspLabelStyler#newBuilder()",
+     "ALspLabelTextProviderStyle",
+     "TLspTextStyle#newBuilder()",
+     "TLspIconStyle#newBuilder()",
+     "TLcdSymbol",
+     "TLspPaintState#REGULAR",
+     "TLspPaintState#SELECTED",
+     "ALspSingleLayerFactory#canCreateLayers(ILcdModel)",
+     "ALspSingleLayerFactory#createLayer(ILcdModel)",
+     "ILspLayer#selectObject(Object,boolean,int)",
+     "ILspLayer#clearSelection(int)",
+     "ILspLayer#fireCollectedSelectionChanges()",
+     "ILspLayer#getSelectedObjects()",
+     "ILspLayer#getModel()",
+     "ILspLayer#isVisible()",
+     "ILspLayer#setVisible(boolean)",
+     "ILspView#addLayerSelectionListener(ILcdSelectionListener)",
+     "ILcdModelListener",
+     "TLcdModelChangedEvent#getModel()"
+    ]
+   },
+   "/4": {
+    "bytes": 18403,
+    "calls": 1,
+    "largest": 18403,
+    "error": null
+   },
+   "/5": {
+    "bytes": 8537,
+    "calls": 1,
+    "largest": 8537,
+    "error": null
+   }
+  },
+  {
+   "tool": "get_record",
+   "arguments": {
+    "sourceSdkVersion": "2024.0",
+    "recordIds": [
+     "de439ab7943d52f5"
+    ],
+    "includeContent": true
+   },
+   "/4": {
+    "bytes": 725,
+    "calls": 1,
+    "largest": 725,
+    "error": null,
+    "sections": []
+   },
+   "/5": {
+    "bytes": 4521,
+    "calls": 1,
+    "largest": 4521,
+    "error": null,
+    "sections": [
+     [
+      "de439ab7943d52f5",
+      "example"
+     ]
+    ]
+   },
+   "/5default": {
+    "bytes": 4521,
+    "calls": 1,
+    "largest": 4521,
+    "error": null,
+    "sections": [
+     [
+      "de439ab7943d52f5",
+      "example"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "check_symbols",
+   "arguments": {
+    "sourceSdkVersion": "2024.0",
+    "symbols": [
+     "TLspLabelStyler.Builder#styles(ALspStyle[])",
+     "TLspLabelStyler.Builder#build()",
+     "TLspTextStyle.Builder#build()",
+     "TLspIconStyle.Builder#icon(ILcdIcon)",
+     "TLcdSymbol#TLcdSymbol(TLcdSymbol.Symbol,int,java.awt.Color,java.awt.Color)",
+     "TLcdSymbol.Symbol#FILLED_CIRCLE",
+     "TLcdModelDescriptor#TLcdModelDescriptor(String,String,String)",
+     "TLcdVectorModel#TLcdVectorModel(ILcdModelReference,ILcdModelDescriptor)",
+     "TLcdGeodeticReference#TLcdGeodeticReference()",
+     "ILcyModelContentType#POINT",
+     "ALcyFormatAddOn#ALcyFormatAddOn(String,String)",
+     "ALcyLspFormatAddOn#ALcyLspFormatAddOn(String,String)",
+     "ALcyTool#getLongPrefix(Class)",
+     "ALcyTool#getShortPrefix(Class)",
+     "ALcyFormatAddOn#getPreferences()",
+     "ALcyFormatAddOn#getLucyEnv()",
+     "ALcyLspFormatAddOn#getPreferences()",
+     "ALcyLspFormatAddOn#getLucyEnv()",
+     "TLcdDomainObjectContext#TLcdDomainObjectContext(Object,ILcdModel,ILcdLayer,ILcdView)",
+     "TLcdDomainObjectContext#getDomainObject()",
+     "TLcdShapeAltitudeContext#TLcdShapeAltitudeContext(T,TLcdCoverageAltitudeMode)",
+     "TLcdLonLatHeightPoint#TLcdLonLatHeightPoint(double,double,double)",
+     "TLcdLonLatPoint#TLcdLonLatPoint()",
+     "TLcdLonLatPoint#TLcdLonLatPoint(double,double)",
+     "TLcdLonLatPoint#getX()",
+     "ILspView#getRootNode()",
+     "ILspView#removeLayer(ILspLayer)",
+     "ILspView#containsLayer"
+    ]
+   },
+   "/4": {
+    "bytes": 20398,
+    "calls": 1,
+    "largest": 20398,
+    "error": null
+   },
+   "/5": {
+    "bytes": 9968,
+    "calls": 1,
+    "largest": 9968,
+    "error": null
+   }
+  },
+  {
+   "tool": "get_record",
+   "arguments": {
+    "sourceSdkVersion": "2024.0",
+    "recordIds": [
+     "92583fd1701218c3"
+    ],
+    "includeContent": true
+   },
+   "/4": {
+    "bytes": 725,
+    "calls": 1,
+    "largest": 725,
+    "error": null,
+    "sections": []
+   },
+   "/5": {
+    "bytes": 7673,
+    "calls": 1,
+    "largest": 7673,
+    "error": null,
+    "sections": [
+     [
+      "92583fd1701218c3",
+      "api"
+     ]
+    ]
+   },
+   "/5default": {
+    "bytes": 7673,
+    "calls": 1,
+    "largest": 7673,
+    "error": null,
+    "sections": [
+     [
+      "92583fd1701218c3",
+      "api"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "get_record",
+   "arguments": {
+    "sourceSdkVersion": "2024.0",
+    "recordIds": [
+     "45ccd3e94e01afa4",
+     "06a367a3f976fa57"
+    ],
+    "includeContent": true
+   },
+   "/4": {
+    "bytes": 825,
+    "calls": 1,
+    "largest": 825,
+    "error": null,
+    "sections": []
+   },
+   "/5": {
+    "bytes": 14027,
+    "calls": 1,
+    "largest": 14027,
+    "error": null,
+    "sections": [
+     [
+      "45ccd3e94e01afa4",
+      "api"
+     ],
+     [
+      "06a367a3f976fa57",
+      "api"
+     ]
+    ]
+   },
+   "/5default": {
+    "bytes": 14027,
+    "calls": 1,
+    "largest": 14027,
+    "error": null,
+    "sections": [
+     [
+      "45ccd3e94e01afa4",
+      "api"
+     ],
+     [
+      "06a367a3f976fa57",
+      "api"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "get_record",
+   "arguments": {
+    "sourceSdkVersion": "2024.0",
+    "recordIds": [
+     "714d6ce7adfd39ad",
+     "958672fb709e4960",
+     "0cdef0fce5f647b9"
+    ],
+    "includeContent": true
+   },
+   "/4": {
+    "bytes": 925,
+    "calls": 1,
+    "largest": 925,
+    "error": null,
+    "sections": []
+   },
+   "/5": {
+    "bytes": 6846,
+    "calls": 1,
+    "largest": 6846,
+    "error": null,
+    "sections": [
+     [
+      "714d6ce7adfd39ad",
+      "api"
+     ],
+     [
+      "958672fb709e4960",
+      "guide"
+     ],
+     [
+      "0cdef0fce5f647b9",
+      "guide"
+     ]
+    ]
+   },
+   "/5default": {
+    "bytes": 6846,
+    "calls": 1,
+    "largest": 6846,
+    "error": null,
+    "sections": [
+     [
+      "714d6ce7adfd39ad",
+      "api"
+     ],
+     [
+      "958672fb709e4960",
+      "guide"
+     ],
+     [
+      "0cdef0fce5f647b9",
+      "guide"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "get_record",
+   "arguments": {
+    "sourceSdkVersion": "2024.0",
+    "recordIds": [
+     "adb054a33a9a457c",
+     "521ec56eaecd04f4",
+     "a198eafc5ef0eee0",
+     "334801b5c08581f0"
+    ],
+    "includeContent": true
+   },
+   "/4": {
+    "bytes": 1025,
+    "calls": 1,
+    "largest": 1025,
+    "error": null,
+    "sections": []
+   },
+   "/5": {
+    "bytes": 8424,
+    "calls": 1,
+    "largest": 8424,
+    "error": null,
+    "sections": [
+     [
+      "adb054a33a9a457c",
+      "api"
+     ],
+     [
+      "521ec56eaecd04f4",
+      "api"
+     ],
+     [
+      "a198eafc5ef0eee0",
+      "api"
+     ],
+     [
+      "a198eafc5ef0eee0",
+      "subclasses"
+     ],
+     [
+      "334801b5c08581f0",
+      "api"
+     ]
+    ]
+   },
+   "/5default": {
+    "bytes": 8424,
+    "calls": 1,
+    "largest": 8424,
+    "error": null,
+    "sections": [
+     [
+      "adb054a33a9a457c",
+      "api"
+     ],
+     [
+      "521ec56eaecd04f4",
+      "api"
+     ],
+     [
+      "a198eafc5ef0eee0",
+      "api"
+     ],
+     [
+      "a198eafc5ef0eee0",
+      "subclasses"
+     ],
+     [
+      "334801b5c08581f0",
+      "api"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "get_record",
+   "arguments": {
+    "sourceSdkVersion": "2024.0",
+    "recordIds": [
+     "9d1bf27c4de48da4",
+     "8dadf195644d6688"
+    ],
+    "includeContent": true
+   },
+   "/4": {
+    "bytes": 825,
+    "calls": 1,
+    "largest": 825,
+    "error": null,
+    "sections": []
+   },
+   "/5": {
+    "bytes": 8215,
+    "calls": 1,
+    "largest": 8215,
+    "error": null,
+    "sections": [
+     [
+      "9d1bf27c4de48da4",
+      "api"
+     ],
+     [
+      "8dadf195644d6688",
+      "api"
+     ]
+    ]
+   },
+   "/5default": {
+    "bytes": 8215,
+    "calls": 1,
+    "largest": 8215,
+    "error": null,
+    "sections": [
+     [
+      "9d1bf27c4de48da4",
+      "api"
+     ],
+     [
+      "8dadf195644d6688",
+      "api"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "get_record",
+   "arguments": {
+    "sourceSdkVersion": "2024.0",
+    "recordIds": [
+     "6bd89d30cb8b48d0",
+     "8121e9762a6698c2"
+    ],
+    "includeContent": true
+   },
+   "/4": {
+    "bytes": 825,
+    "calls": 1,
+    "largest": 825,
+    "error": null,
+    "sections": []
+   },
+   "/5": {
+    "bytes": 19146,
+    "calls": 1,
+    "largest": 19146,
+    "error": null,
+    "sections": [
+     [
+      "6bd89d30cb8b48d0",
+      "guide"
+     ],
+     [
+      "8121e9762a6698c2",
+      "explanation"
+     ],
+     [
+      "8121e9762a6698c2",
+      "18808d26e506e489"
+     ],
+     [
+      "8121e9762a6698c2",
+      "b1377a5808044c29"
+     ],
+     [
+      "8121e9762a6698c2",
+      "10b9cc0357cafc1e"
+     ],
+     [
+      "8121e9762a6698c2",
+      "2e4f480cfeb7c694"
+     ],
+     [
+      "8121e9762a6698c2",
+      "0eb56a12e05ffa31"
+     ],
+     [
+      "8121e9762a6698c2",
+      "c4db4490c4b8e006"
+     ],
+     [
+      "8121e9762a6698c2",
+      "1af9d5b1dd4629ad"
+     ],
+     [
+      "8121e9762a6698c2",
+      "eb7236cace66238b"
+     ],
+     [
+      "8121e9762a6698c2",
+      "01cd4b8846fc69f3"
+     ]
+    ]
+   },
+   "/5default": {
+    "bytes": 38624,
+    "calls": 3,
+    "largest": 19146,
+    "error": null,
+    "sections": [
+     [
+      "6bd89d30cb8b48d0",
+      "guide"
+     ],
+     [
+      "8121e9762a6698c2",
+      "explanation"
+     ],
+     [
+      "8121e9762a6698c2",
+      "18808d26e506e489"
+     ],
+     [
+      "8121e9762a6698c2",
+      "b1377a5808044c29"
+     ],
+     [
+      "8121e9762a6698c2",
+      "10b9cc0357cafc1e"
+     ],
+     [
+      "8121e9762a6698c2",
+      "2e4f480cfeb7c694"
+     ],
+     [
+      "8121e9762a6698c2",
+      "0eb56a12e05ffa31"
+     ],
+     [
+      "8121e9762a6698c2",
+      "c4db4490c4b8e006"
+     ],
+     [
+      "8121e9762a6698c2",
+      "1af9d5b1dd4629ad"
+     ],
+     [
+      "8121e9762a6698c2",
+      "eb7236cace66238b"
+     ],
+     [
+      "8121e9762a6698c2",
+      "01cd4b8846fc69f3"
+     ],
+     [
+      "8121e9762a6698c2",
+      "9d65c44525c667fa"
+     ],
+     [
+      "8121e9762a6698c2",
+      "ad5155743e44ac5b"
+     ],
+     [
+      "8121e9762a6698c2",
+      "4ee5cb8677201a82"
+     ],
+     [
+      "8121e9762a6698c2",
+      "075f2e1e07599502"
+     ],
+     [
+      "8121e9762a6698c2",
+      "bf8748bfd6fea783"
+     ],
+     [
+      "8121e9762a6698c2",
+      "40c2f82c72d4c9c7"
+     ],
+     [
+      "8121e9762a6698c2",
+      "533e9f4a7cb9266a"
+     ],
+     [
+      "8121e9762a6698c2",
+      "4552b806b6e97bc6"
+     ],
+     [
+      "8121e9762a6698c2",
+      "d8cff27517bea95e"
+     ],
+     [
+      "8121e9762a6698c2",
+      "224f1f935dedb177"
+     ],
+     [
+      "8121e9762a6698c2",
+      "87e5eae2af305786"
+     ],
+     [
+      "8121e9762a6698c2",
+      "b51855add341e9c5"
+     ],
+     [
+      "8121e9762a6698c2",
+      "51ce8a077c070481"
+     ],
+     [
+      "8121e9762a6698c2",
+      "3dfc81c6d0c8e261"
+     ],
+     [
+      "8121e9762a6698c2",
+      "25c58f95ba1d243a"
+     ],
+     [
+      "8121e9762a6698c2",
+      "143b4ae0b17d5de6"
+     ],
+     [
+      "8121e9762a6698c2",
+      "3a4290c4753f44d7"
+     ],
+     [
+      "8121e9762a6698c2",
+      "6c0895d4e1b2b4d7"
+     ],
+     [
+      "8121e9762a6698c2",
+      "e7afa3df16a512ef"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "get_record",
+   "arguments": {
+    "sourceSdkVersion": "2024.0",
+    "recordIds": [
+     "d21d271fc6110957"
+    ],
+    "includeContent": true
+   },
+   "/4": {
+    "bytes": 725,
+    "calls": 1,
+    "largest": 725,
+    "error": null,
+    "sections": []
+   },
+   "/5": {
+    "bytes": 7350,
+    "calls": 1,
+    "largest": 7350,
+    "error": null,
+    "sections": [
+     [
+      "d21d271fc6110957",
+      "api"
+     ]
+    ]
+   },
+   "/5default": {
+    "bytes": 7350,
+    "calls": 1,
+    "largest": 7350,
+    "error": null,
+    "sections": [
+     [
+      "d21d271fc6110957",
+      "api"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "get_record",
+   "arguments": {
+    "sourceSdkVersion": "2024.0",
+    "recordIds": [
+     "3d6c0596059b2268",
+     "8037770bbe14a362",
+     "178b19a4f729fd7e",
+     "43cfa97b82681447",
+     "df47099ff06d70bf",
+     "ec3f054cb3beda6a",
+     "0eb194e3161a3664",
+     "a491a55a5f3be4ee",
+     "a06f3858a5c42ec0",
+     "6d06c3d14a7e6365"
+    ],
+    "includeContent": true
+   },
+   "/4": {
+    "bytes": 1628,
+    "calls": 1,
+    "largest": 1628,
+    "error": null,
+    "sections": []
+   },
+   "/5": {
+    "bytes": 17403,
+    "calls": 1,
+    "largest": 17403,
+    "error": null,
+    "sections": [
+     [
+      "3d6c0596059b2268",
+      "api"
+     ],
+     [
+      "8037770bbe14a362",
+      "api"
+     ],
+     [
+      "178b19a4f729fd7e",
+      "api"
+     ],
+     [
+      "43cfa97b82681447",
+      "api"
+     ],
+     [
+      "df47099ff06d70bf",
+      "api"
+     ],
+     [
+      "ec3f054cb3beda6a",
+      "api"
+     ],
+     [
+      "0eb194e3161a3664",
+      "api"
+     ],
+     [
+      "a491a55a5f3be4ee",
+      "api"
+     ],
+     [
+      "a06f3858a5c42ec0",
+      "api"
+     ],
+     [
+      "6d06c3d14a7e6365",
+      "api"
+     ]
+    ]
+   },
+   "/5default": {
+    "bytes": 17403,
+    "calls": 1,
+    "largest": 17403,
+    "error": null,
+    "sections": [
+     [
+      "3d6c0596059b2268",
+      "api"
+     ],
+     [
+      "8037770bbe14a362",
+      "api"
+     ],
+     [
+      "178b19a4f729fd7e",
+      "api"
+     ],
+     [
+      "43cfa97b82681447",
+      "api"
+     ],
+     [
+      "df47099ff06d70bf",
+      "api"
+     ],
+     [
+      "ec3f054cb3beda6a",
+      "api"
+     ],
+     [
+      "0eb194e3161a3664",
+      "api"
+     ],
+     [
+      "a491a55a5f3be4ee",
+      "api"
+     ],
+     [
+      "a06f3858a5c42ec0",
+      "api"
+     ],
+     [
+      "6d06c3d14a7e6365",
+      "api"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "get_record",
+   "arguments": {
+    "sourceSdkVersion": "2024.0",
+    "recordIds": [
+     "c8f83b080bbcc28a",
+     "6966b9bd8c38068f",
+     "40842ae9c358302c",
+     "180de7237f9986e8"
+    ],
+    "includeContent": true
+   },
+   "/4": {
+    "bytes": 1025,
+    "calls": 1,
+    "largest": 1025,
+    "error": null,
+    "sections": []
+   },
+   "/5": {
+    "bytes": 25376,
+    "calls": 1,
+    "largest": 25376,
+    "error": null,
+    "sections": [
+     [
+      "c8f83b080bbcc28a",
+      "example"
+     ],
+     [
+      "6966b9bd8c38068f",
+      "example"
+     ],
+     [
+      "40842ae9c358302c",
+      "example"
+     ],
+     [
+      "180de7237f9986e8",
+      "example"
+     ]
+    ]
+   },
+   "/5default": {
+    "bytes": 25376,
+    "calls": 1,
+    "largest": 25376,
+    "error": null,
+    "sections": [
+     [
+      "c8f83b080bbcc28a",
+      "example"
+     ],
+     [
+      "6966b9bd8c38068f",
+      "example"
+     ],
+     [
+      "40842ae9c358302c",
+      "example"
+     ],
+     [
+      "180de7237f9986e8",
+      "example"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "get_record",
+   "arguments": {
+    "sourceSdkVersion": "2024.0",
+    "recordIds": [
+     "ee8de5c76164e0e1",
+     "5a7efcf5c478b297",
+     "f64b09f564fbd09d"
+    ],
+    "includeContent": true
+   },
+   "/4": {
+    "bytes": 925,
+    "calls": 1,
+    "largest": 925,
+    "error": null,
+    "sections": []
+   },
+   "/5": {
+    "bytes": 8064,
+    "calls": 1,
+    "largest": 8064,
+    "error": null,
+    "sections": [
+     [
+      "ee8de5c76164e0e1",
+      "api"
+     ],
+     [
+      "5a7efcf5c478b297",
+      "api"
+     ],
+     [
+      "f64b09f564fbd09d",
+      "api"
+     ]
+    ]
+   },
+   "/5default": {
+    "bytes": 8064,
+    "calls": 1,
+    "largest": 8064,
+    "error": null,
+    "sections": [
+     [
+      "ee8de5c76164e0e1",
+      "api"
+     ],
+     [
+      "5a7efcf5c478b297",
+      "api"
+     ],
+     [
+      "f64b09f564fbd09d",
+      "api"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "check_symbols",
+   "arguments": {
+    "sourceSdkVersion": "2024.0",
+    "symbols": [
+     "com.luciad.shape.shape2D.TLcdLonLatPoint#TLcdLonLatPoint(double,double)",
+     "com.luciad.shape.shape2D.TLcdLonLatPoint#getX()",
+     "com.luciad.shape.shape2D.TLcdLonLatPoint#getY()",
+     "com.luciad.shape.shape2D.TLcdLonLatPoint#equals(Object)",
+     "com.luciad.shape.shape2D.TLcdLonLatPoint#hashCode()",
+     "com.luciad.model.TLcdModelDescriptor#TLcdModelDescriptor(String,String,String)",
+     "com.luciad.model.TLcdVectorModel#TLcdVectorModel(ILcdModelReference,ILcdModelDescriptor)",
+     "com.luciad.reference.TLcdGeodeticReference#TLcdGeodeticReference()",
+     "com.luciad.model.ILcdModel#getModelDescriptor()",
+     "com.luciad.model.ILcdModel#elements()",
+     "com.luciad.model.ILcdModel#addElement(Object,int)",
+     "com.luciad.model.ILcdModel#elementChanged(Object,int)",
+     "com.luciad.model.ILcdModel#fireCollectedModelChanges()",
+     "com.luciad.model.ILcdModel#addModelListener(ILcdModelListener)",
+     "com.luciad.model.ILcdModel#removeModelListener(ILcdModelListener)",
+     "com.luciad.model.ILcdModel#NO_EVENT",
+     "com.luciad.model.ILcdModel#FIRE_LATER",
+     "com.luciad.model.ILcdModelListener#modelChanged(TLcdModelChangedEvent)",
+     "com.luciad.model.TLcdModelChangedEvent",
+     "com.luciad.util.concurrent.TLcdLockUtil#readLock(Object)",
+     "com.luciad.util.concurrent.TLcdLockUtil#writeLock(Object)",
+     "com.luciad.util.concurrent.TLcdLockUtil.Lock",
+     "com.luciad.lucy.format.ALcyGeneralFormat#ALcyGeneralFormat(ILcyLucyEnv,String,String,ALcyProperties)",
+     "com.luciad.lucy.format.ALcyGeneralFormat#isModelOfFormat(ILcdModel)",
+     "com.luciad.lucy.format.ALcyGeneralFormat#createModelContentTypeProvider()",
+     "com.luciad.lucy.format.ALcyGeneralFormat#createModelDecoders()",
+     "com.luciad.lucy.format.ALcyGeneralFormat#createModelDecoderFileTypeDescriptors()",
+     "com.luciad.lucy.format.ALcyGeneralFormat#createGXYLayerTypeProvider()",
+     "com.luciad.lucy.format.ALcyGeneralFormat#createGXYLayerFactory()",
+     "com.luciad.lucy.format.ALcyGeneralFormat#createModelWorkspaceCodecs()",
+     "com.luciad.lucy.format.ALcyGeneralFormat#getLongPrefix()",
+     "com.luciad.lucy.model.ILcyModelContentTypeProvider#getModelContentType(ILcdModel)",
+     "com.luciad.lucy.model.ILcyModelContentType#POINT",
+     "com.luciad.lucy.model.ALcyFileTypeDescriptor",
+     "com.luciad.lucy.map.ILcyGXYLayerTypeProvider",
+     "com.luciad.model.ILcdModelDecoder",
+     "com.luciad.view.gxy.ILcdGXYLayerFactory",
+     "com.luciad.lucy.workspace.ALcyWorkspaceObjectCodec#getUID()",
+     "com.luciad.lucy.workspace.ALcyWorkspaceObjectCodec#canEncodeObject(ALcyWorkspaceCodec,Object,Object)",
+     "com.luciad.lucy.workspace.ALcyWorkspaceObjectCodec#encodeObject(ALcyWorkspaceCodec,Object,Object,OutputStream)",
+     "com.luciad.lucy.workspace.ALcyWorkspaceObjectCodec#createObject(ALcyWorkspaceCodec,Object,InputStream)",
+     "com.luciad.lucy.addons.ALcyFormatAddOn#ALcyFormatAddOn(String,String)",
+     "com.luciad.lucy.addons.ALcyFormatAddOn#createBaseFormat()",
+     "com.luciad.lucy.addons.ALcyFormatAddOn#createFormatWrapper(ALcyFormat)",
+     "com.luciad.lucy.addons.ALcyFormatAddOn#getLucyEnv()",
+     "com.luciad.lucy.addons.ALcyFormatAddOn#getPreferences()",
+     "com.luciad.lucy.format.TLcySafeGuardFormatWrapper#TLcySafeGuardFormatWrapper(ALcyFormat)",
+     "com.luciad.lucy.util.ALcyTool#getLongPrefix(Class)",
+     "com.luciad.lucy.util.ALcyTool#getShortPrefix(Class)",
+     "com.luciad.lucy.util.properties.ALcyProperties"
+    ]
+   },
+   "/4": {
+    "bytes": 41418,
+    "calls": 1,
+    "largest": 41418,
+    "error": null
+   },
+   "/5": {
+    "bytes": 18135,
+    "calls": 1,
+    "largest": 18135,
+    "error": null
+   }
+  },
+  {
+   "tool": "check_symbols",
+   "arguments": {
+    "sourceSdkVersion": "2024.0",
+    "symbols": [
+     "com.luciad.lucy.format.lightspeed.ALcyLspGeneralFormat#ALcyLspGeneralFormat(ILcyLucyEnv,String,String,ALcyProperties)",
+     "com.luciad.lucy.format.lightspeed.ALcyLspGeneralFormat#canHandleModel(ILcdModel)",
+     "com.luciad.lucy.format.lightspeed.ALcyLspGeneralFormat#createLayerFactory()",
+     "com.luciad.lucy.addons.lightspeed.ALcyLspFormatAddOn#ALcyLspFormatAddOn(String,String)",
+     "com.luciad.lucy.addons.lightspeed.ALcyLspFormatAddOn#createBaseFormat()",
+     "com.luciad.lucy.addons.lightspeed.ALcyLspFormatAddOn#createFormatWrapper(ALcyLspFormat)",
+     "com.luciad.lucy.addons.lightspeed.ALcyLspFormatAddOn#getLucyEnv()",
+     "com.luciad.lucy.format.lightspeed.ALcyLspFormat",
+     "com.luciad.lucy.format.lightspeed.TLcyLspSafeGuardFormatWrapper#TLcyLspSafeGuardFormatWrapper(ALcyLspFormat)",
+     "com.luciad.view.lightspeed.layer.ALspSingleLayerFactory#createLayer(ILcdModel)",
+     "com.luciad.view.lightspeed.layer.ALspSingleLayerFactory#canCreateLayers(ILcdModel)",
+     "com.luciad.view.lightspeed.layer.ILspLayerFactory",
+     "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#newBuilder()",
+     "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#model(ILcdModel)",
+     "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#label(String)",
+     "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#layerType(ILspLayer.LayerType)",
+     "com.luciad.view.lightspeed.layer.ILspLayer.LayerType#INTERACTIVE",
+     "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#selectable(boolean)",
+     "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#bodyEditable(boolean)",
+     "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#bodyStyles(TLspPaintState,ALspStyle...)",
+     "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#build()",
+     "com.luciad.view.lightspeed.layer.TLspPaintState#REGULAR",
+     "com.luciad.view.lightspeed.layer.TLspPaintState#SELECTED",
+     "com.luciad.view.lightspeed.style.TLspIconStyle#newBuilder()",
+     "com.luciad.view.lightspeed.style.TLspIconStyle.Builder#icon(ILcdIcon)",
+     "com.luciad.view.lightspeed.style.TLspIconStyle.Builder#build()",
+     "com.luciad.gui.TLcdSymbol#TLcdSymbol(int,int,Color)",
+     "com.luciad.gui.TLcdSymbol#FILLED_CIRCLE",
+     "com.luciad.lucy.addons.tea.lineofsight.TLcyLOSAddOn#createCenterPointShapeProvider()",
+     "com.luciad.lucy.addons.tea.lineofsight.TLcyLOSAddOn#TLcyLOSAddOn()",
+     "com.luciad.shape.ILcdPoint",
+     "com.luciad.shape.shape3D.TLcdLonLatHeightPoint#TLcdLonLatHeightPoint(double,double,double)",
+     "com.luciad.tea.TLcdCoverageAltitudeMode#ABOVE_GROUND_LEVEL",
+     "com.luciad.tea.TLcdShapeAltitudeContext#TLcdShapeAltitudeContext(T,TLcdCoverageAltitudeMode)",
+     "com.luciad.view.TLcdDomainObjectContext#TLcdDomainObjectContext(Object,ILcdModel,ILcdLayer,ILcdView)",
+     "com.luciad.view.TLcdDomainObjectContext#getDomainObject()",
+     "com.luciad.view.TLcdDomainObjectContext#getModel()",
+     "com.luciad.view.TLcdDomainObjectContext#getView()",
+     "com.luciad.gui.TLcdAWTUtil#invokeAndWait(Runnable)",
+     "com.luciad.lucy.addons.tea.lineofsight.TLcyLOSDomainObject#getLOSProperties()",
+     "com.luciad.lucy.addons.tea.lineofsight.TLcyLOSDomainObject#setLOSProperties(TLspLOSProperties)",
+     "com.luciad.lucy.addons.tea.lineofsight.TLcyLOSManager#getLOSModel(TLcyLOSDomainObject)",
+     "com.luciad.lucy.addons.tea.lineofsight.TLcyLOSManager#canAddLOSCoverageFor(TLcdDomainObjectContext)",
+     "com.luciad.lucy.addons.tea.lineofsight.TLcyLOSManager#addLOSCoverage(TLcdDomainObjectContext)",
+     "com.luciad.lucy.addons.tea.lineofsight.TLcyLOSManager#removeLOSCoverage(TLcdDomainObjectContext)",
+     "com.luciad.tea.lightspeed.los.TLspLOSProperties#TLspLOSProperties(TLspLOSProperties)",
+     "com.luciad.tea.lightspeed.los.TLspLOSProperties#setRadius(double)",
+     "com.luciad.lucy.ILcyLucyEnv#getService(Class)",
+     "com.luciad.lucy.workspace.ILcyWorkspaceManagerListener#workspaceStatusChanged(TLcyWorkspaceManagerEvent)",
+     "com.luciad.lucy.workspace.TLcyWorkspaceManagerEvent#getID()"
+    ]
+   },
+   "/4": {
+    "bytes": 37995,
+    "calls": 1,
+    "largest": 37995,
+    "error": null
+   },
+   "/5": {
+    "bytes": 14677,
+    "calls": 1,
+    "largest": 14677,
+    "error": null
+   }
+  },
+  {
+   "tool": "check_symbols",
+   "arguments": {
+    "sourceSdkVersion": "2024.0",
+    "symbols": [
+     "com.luciad.lucy.workspace.TLcyWorkspaceManagerEvent#STARTING_WORKSPACE_ENCODING",
+     "com.luciad.lucy.workspace.TLcyWorkspaceManagerEvent#STARTING_WORKSPACE_DECODING",
+     "com.luciad.lucy.workspace.TLcyWorkspaceManagerEvent#WORKSPACE_ENCODING_ENDED",
+     "com.luciad.lucy.workspace.TLcyWorkspaceManagerEvent#WORKSPACE_DECODING_ENDED",
+     "com.luciad.util.ILcdFireEventMode#FIRE_LATER",
+     "com.luciad.util.ILcdSelectionListener#selectionChanged(TLcdSelectionChangedEvent)",
+     "com.luciad.util.TLcdSelectionChangedEvent#getSelection()",
+     "com.luciad.util.ILcdSelection#getSelectedObjects()",
+     "com.luciad.view.ILcdLayer#getModel()",
+     "com.luciad.view.ILcdLayeredListener#layeredStateChanged(TLcdLayeredEvent)",
+     "com.luciad.view.TLcdLayeredEvent",
+     "com.luciad.view.lightspeed.ILspView#addLayerSelectionListener(ILcdSelectionListener)",
+     "com.luciad.view.lightspeed.ILspView#removeLayerSelectionListener(ILcdSelectionListener)",
+     "com.luciad.view.lightspeed.ILspView#addLayeredListener(ILcdLayeredListener)",
+     "com.luciad.view.lightspeed.ILspView#removeLayeredListener(ILcdLayeredListener)",
+     "com.luciad.view.lightspeed.ILspView#addModel(ILcdModel)",
+     "com.luciad.view.lightspeed.ILspView#getLayers()",
+     "com.luciad.view.lightspeed.layer.ILspLayer#getModel()",
+     "com.luciad.view.lightspeed.layer.ILspLayer#setVisible(boolean)",
+     "com.luciad.view.lightspeed.layer.ILspLayer#clearSelection(int)",
+     "com.luciad.view.lightspeed.layer.ILspLayer#selectObject(Object,boolean,int)",
+     "com.luciad.view.lightspeed.layer.ILspLayer#fireCollectedSelectionChanges()",
+     "com.luciad.view.lightspeed.layer.ILspLayer#getSelectedObjects()",
+     "com.luciad.view.lightspeed.layer.ILspInteractivePaintableLayer",
+     "com.luciad.view.lightspeed.controller.manipulation.ALspCreateControllerModel#getLayer(ILspView)",
+     "com.luciad.view.lightspeed.controller.manipulation.ALspCreateControllerModel#create(ILspView,ILspLayer)",
+     "com.luciad.view.lightspeed.controller.manipulation.ALspCreateControllerModel#finished(TLspEditContext)",
+     "com.luciad.view.lightspeed.editor.TLspEditContext#getObject()",
+     "com.luciad.util.ILcdDisposable#dispose()",
+     "com.luciad.lucy.addons.ALcyPreferencesAddOn#ALcyPreferencesAddOn(String,String)",
+     "com.luciad.lucy.addons.ALcyPreferencesAddOn#plugInto(ILcyLucyEnv)",
+     "com.luciad.lucy.addons.ALcyPreferencesAddOn#unplugFrom(ILcyLucyEnv)",
+     "com.luciad.lucy.gui.ALcyApplicationPaneTool#create(ALcyProperties,String,String,Supplier)",
+     "com.luciad.lucy.gui.ALcyApplicationPaneTool#plugInto(ILcyLucyEnv)",
+     "com.luciad.lucy.gui.ALcyApplicationPaneTool#unplugFrom(ILcyLucyEnv)",
+     "com.luciad.lucy.gui.TLcyActionBarUtil#ID_KEY",
+     "com.luciad.lucy.gui.TLcyActionBarUtil#insertInConfiguredActionBars(ILcyActiveSettable,Object,TLcyActionBarManager,ALcyProperties,boolean)",
+     "com.luciad.lucy.gui.TLcyActionBarUtil#removeFromConfiguredActionBars(ILcyActiveSettable,Object,TLcyActionBarManager,ALcyProperties)",
+     "com.luciad.lucy.map.ILcyGenericMapComponent#getMainView()",
+     "com.luciad.lucy.map.lightspeed.ILcyLspMapComponent#getMainView()",
+     "com.luciad.lucy.map.ILcyGenericMapManagerListener#mapManagerChanged(TLcyGenericMapManagerEvent)",
+     "com.luciad.lucy.map.TLcyGenericMapManagerEvent#getMapComponent()",
+     "com.luciad.lucy.map.TLcyGenericMapManagerEvent#getId()",
+     "com.luciad.lucy.map.TLcyGenericMapManagerEvent#MAP_COMPONENT_ADDED",
+     "com.luciad.lucy.map.TLcyGenericMapManagerEvent#MAP_COMPONENT_REMOVED",
+     "com.luciad.lucy.map.action.lightspeed.TLcyLspCreateControllerActiveSettable#createMouseControllerActiveSettable(ALspCreateControllerModel,ILcyLspMapComponent,ILcyLucyEnv)",
+     "com.luciad.lucy.map.action.lightspeed.TLcyLspCreateControllerActiveSettable#putValue(String,Object)"
+    ]
+   },
+   "/4": {
+    "bytes": 36036,
+    "calls": 1,
+    "largest": 36036,
+    "error": null
+   },
+   "/5": {
+    "bytes": 14265,
+    "calls": 1,
+    "largest": 14265,
+    "error": null
+   }
+  },
+  {
+   "tool": "check_symbols",
+   "arguments": {
+    "sourceSdkVersion": "2024.0",
+    "symbols": [
+     "com.luciad.lucy.ILcyLucyEnv#getWorkspaceManager()",
+     "com.luciad.lucy.ILcyLucyEnv#getCombinedMapManager()",
+     "com.luciad.lucy.ILcyLucyEnv#getUserInterfaceManager()",
+     "com.luciad.lucy.gui.TLcyUserInterfaceManager#getActionBarManager()",
+     "com.luciad.lucy.workspace.TLcyWorkspaceManager#addWorkspaceManagerListener(ILcyWorkspaceManagerListener)",
+     "com.luciad.lucy.workspace.TLcyWorkspaceManager#removeWorkspaceManagerListener(ILcyWorkspaceManagerListener)",
+     "com.luciad.lucy.map.TLcyCombinedMapManager#addMapManagerListener(ILcyGenericMapManagerListener,boolean)",
+     "com.luciad.lucy.map.TLcyCombinedMapManager#removeMapManagerListener(ILcyGenericMapManagerListener)",
+     "com.luciad.view.ILcdView",
+     "com.luciad.view.lightspeed.ILspView"
+    ]
+   },
+   "/4": {
+    "bytes": 11360,
+    "calls": 1,
+    "largest": 11360,
+    "error": null
+   },
+   "/5": {
+    "bytes": 4764,
+    "calls": 1,
+    "largest": 4764,
+    "error": null
+   }
+  },
+  {
+   "tool": "check_symbols",
+   "arguments": {
+    "sourceSdkVersion": "2024.0",
+    "symbols": [
+     "com.luciad.lucy.addons.ALcyPreferencesAddOn#getLongPrefix()",
+     "com.luciad.lucy.addons.ALcyPreferencesAddOn#getShortPrefix()",
+     "com.luciad.lucy.addons.ALcyPreferencesAddOn#getPreferences()",
+     "com.luciad.lucy.addons.ALcyFormatAddOn#getLongPrefix()",
+     "com.luciad.lucy.addons.ALcyFormatAddOn#getShortPrefix()",
+     "com.luciad.lucy.addons.lightspeed.ALcyLspFormatAddOn#getLongPrefix()",
+     "com.luciad.lucy.addons.lightspeed.ALcyLspFormatAddOn#getShortPrefix()",
+     "com.luciad.lucy.addons.lightspeed.ALcyLspFormatAddOn#getPreferences()",
+     "com.luciad.lucy.ILcyLucyEnv",
+     "com.luciad.model.ILcdModel",
+     "com.luciad.view.ILcdLayer",
+     "com.luciad.lucy.format.ALcyFormat",
+     "com.luciad.lucy.workspace.ALcyWorkspaceCodec",
+     "com.luciad.lucy.workspace.TLcyWorkspaceManagerEvent",
+     "com.luciad.lucy.map.TLcyGenericMapManagerEvent",
+     "com.luciad.tea.lightspeed.los.TLspLOSProperties"
+    ]
+   },
+   "/4": {
+    "bytes": 18717,
+    "calls": 1,
+    "largest": 18717,
+    "error": null
+   },
+   "/5": {
+    "bytes": 8985,
+    "calls": 1,
+    "largest": 8985,
+    "error": null
+   }
+  }
+ ]
+}

@@ -198,6 +198,24 @@ class CompactResponseTest {
         assertEquals(List.of("p.A", "p.B"), List.copyOf(((Map<String, Object>) out.get("toImplement")).keySet()), "types in the order of their first member");
     }
 
+    @Test @SuppressWarnings("unchecked") void aSharedPathIsListedOnce() {
+        var verdicts = List.of(map("input", "p.A", "proof", "EXACT", "selectedRecordId", A, "path", "p/A.java"),
+                map("input", "p.B", "proof", "EXACT", "selectedRecordId", B, "path", "p/B.java"),
+                map("input", "p.A#a()", "proof", "EXACT", "selectedRecordId", A, "path", "p/A.java"),
+                map("input", "p.Nope", "proof", "UNKNOWN_IN_SCOPE"));
+        var response = map("contractVersion", "read-tools/5", "tool", "check_symbols", "sdkVersion", "2024.0", "buildId", "b-1", "data", map("verdicts", verdicts));
+        var data = (Map<String, Object>) compact(response).get("data");
+        var out = (List<Map<String, Object>>) data.get("verdicts");
+        assertEquals(List.of("p/A.java"), data.get("paths"), "only a path two verdicts share");
+        assertEquals(0, out.get(0).get("path"));
+        assertEquals("p/B.java", out.get(1).get("path"), "a path used once stays a string");
+        assertEquals(0, out.get(2).get("path"));
+        assertFalse(out.get(3).containsKey("path"));
+        var single = map("contractVersion", "read-tools/5", "tool", "check_symbols", "sdkVersion", "2024.0", "buildId", "b-1",
+                "data", map("verdicts", List.of(map("input", "p.A", "proof", "EXACT", "selectedRecordId", A, "path", "p/A.java"))));
+        assertFalse(((Map<String, Object>) compact(single).get("data")).containsKey("paths"), "no shared path, no list");
+    }
+
     @Test @SuppressWarnings("unchecked") void aHitWithASummaryHasNoSnippet() {
         var hits = List.of(map("recordId", A, "recordType", "API", "citations", List.of(), "snippet", "raw window", "summary", "One sentence."),
                 map("recordId", B, "recordType", "API", "citations", List.of(), "snippet", "kept window"));
