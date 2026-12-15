@@ -445,8 +445,10 @@ writes edges, both `stage` and `relinkExplanations`; `ReadTools.java` `fetch` fo
 
 - Search linked records, links on "API mention" notes, a `brief` option for `check_symbols`: they drop information
   (see the findings).
-- A sample's summary from its official description (`DESCRIBES_SAMPLE`) instead of its Javadoc: it needs a graph read
-  per hit. Not in this build.
+- A sample's summary from its official description (`DESCRIBES_SAMPLE`) instead of its Javadoc (owner, 2026-12-15:
+  Javadoc only). On 20 sample queries on the live server, 3 of 47 sample hits had a description (launchers only), and
+  neither source was better: trajectory card better, GeoPackage Javadoc better, highlighting the same. A card
+  describes the whole application, so it is not a file's summary either.
 - The wrong `TLcyXMLAddOnLoader` usage rule: a separate bug.
 
 ## Parked (owner, 2026-12-15): response format from academic and vendor work
