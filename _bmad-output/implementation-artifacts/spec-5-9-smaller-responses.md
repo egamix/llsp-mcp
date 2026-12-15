@@ -2,7 +2,7 @@
 title: 'read-tools/5: smaller responses and Haiku-run fixes (parts A, B, D)'
 type: 'feature'
 created: '2026-12-14'
-status: draft
+status: in-progress
 baseline_commit: 'd8df376'
 route: 'dispatch'
 review_loop_iteration: 1
