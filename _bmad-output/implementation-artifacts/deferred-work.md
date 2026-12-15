@@ -193,3 +193,13 @@ Execution statuses remain backlog; `sprint-status.yaml` uses additive `deferred_
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-8-rerank-hybrid-hits.md`
   summary: When page 1 was fully reranked but the rerank for page 2 stops for time or fails, page 2 is cut from the fused order and can repeat or skip hits relative to page 1 (it carries no further continuation token).
   evidence: `CitedRetrieval.search` re-runs fusion and reranking for every page and the token stores only offset and digest; seen as a remaining gap by the 4.8 review fix. Rare at fp32/256 (no fallback in the 4-client check). Fix would need the token to record the reranked order or page 2 to refuse a fused fallback.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-9-smaller-responses.md`
+  summary: Part E — the reranker also scores the keyword top 10 and vector top 10, not only the fused top 30.
+  evidence: Split 2026-12-15 (owner: stage 1 only); a ranking change checked against the stage 1 baseline; text kept in `spec-5-9-stage-2-ranking-and-applications.md`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-9-smaller-responses.md`
+  summary: Part C — add the direct supertype's first sentence to the search text of a type whose first sentence names it.
+  evidence: Split 2026-12-15 (owner: stage 1 only); an index change with an embed run that needs owner confirmation; text kept in `spec-5-9-stage-2-ranking-and-applications.md`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-9-smaller-responses.md`
+  summary: Part F — serve sample applications as a unit (file list on the sample card, files link to their application).
+  evidence: Split 2026-12-15 (owner: stage 1 only); a new edge type and ingest change; text kept in `spec-5-9-stage-2-ranking-and-applications.md`.
