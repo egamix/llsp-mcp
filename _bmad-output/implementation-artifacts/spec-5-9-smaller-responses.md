@@ -1,8 +1,8 @@
 ---
-title: 'read-tools/5: smaller responses and Haiku-run fixes (parts A, B, D)'
+title: '5.9: smaller read-tools/5 responses, clear errors, better search ranking'
 type: 'feature'
 created: '2026-12-14'
-status: in-review
+status: in-progress
 baseline_commit: 'd8df376'
 route: 'dispatch'
 review_loop_iteration: 2
@@ -11,29 +11,48 @@ context: ['{project-root}/_bmad-output/implementation-artifacts/verification/5-9
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
 
-## Scope and build order
+## Scope: one task, one list
 
-Stage 1 of the 5.9 follow-up (owner, 2026-12-14/15): the `read-tools/5` response pass (`CompactResponse`,
-`ReadTools`) and `check_symbols` fields. Ranking unchanged. Parts E, C and F (stage 2) were split into
-`spec-5-9-stage-2-ranking-and-applications.md` on 2026-12-15 (owner: stage 1 only); their texts are unchanged there.
+Owner, 2026-12-15: "its all the same task". Everything for 5.9 is in this one spec, on branch
+`5-9-smaller-responses`. The separate drafts `spec-5-9-stage-2-ranking-and-applications.md` and
+`spec-5-11-response-cuts-and-error-messages.md` are folded in here, with their texts unchanged, and deleted.
 
-**Gate at the end of stage 1.** On the stage 1 build, the 20 search tasks, the 42 agent queries with names and the
-130 exact names give the same records in the same order as the live server. Those hit lists are then saved as the
-baseline (`verification/5-9-smaller-responses/baseline-hits/`) for stage 2.
+**What is done and what is left, in build order.**
 
-**Terms.** "The note" is `verification/5-9-smaller-responses.md`, where every check writes its results. "Re-run (c)"
-is the Observer sites re-run of 2026-12-14 ([report](verification/rerun-2026-12-14c/report.md)); "the Haiku run" is
-the small Observer task of 2026-12-14 ([report](verification/haiku-small-2026-12-14/report.md)). "Left out" means
-the field is absent from the `/5` response. All checks use the check server on port 8767 with a copy of the live
-index, and every script names its `contractVersion` explicitly.
+| # | Work | State |
+|---|---|---|
+| 1 | Search hit summaries (part A), smaller `get_record` and `check_symbols` (part B), fixes from the 2026-12-14 Haiku run (part D) | Built 2026-12-15, not merged. Open: part B's `check_symbols` target (at least 8% smaller than live) is missed, 1.4% larger; the `get_record` size checks were not re-run after the review fixes; the owner judges the 60-hit summary sample |
+| 2 | More `/5` cuts (part H) | Not built. H5, H6, H9, H10 and H11 also shrink `check_symbols`, 11.3% on the stage 1 Haiku run, which is meant to close item 1's missed target: measure that first |
+| 3 | Error messages that say what is wrong (part G) | Not built |
+| 4 | Rerank each list's own top hits (part E) | Not built |
+| 5 | Parent text for subclass docs that only name their parent (part C) | Not built |
+| 6 | Sample applications as a unit (part F) | Not built |
+
+The branch is merged when the owner accepts. The live server is changed only after that.
+
+**Gate after item 1 (passed 2026-12-15).** On the stage 1 build, the 20 search tasks, the 42 agent queries with
+names and the 130 exact names give the same records in the same order as the live server. Those hit lists are saved
+as the baseline (`verification/5-9-smaller-responses/baseline-hits/`). Items 2 and 3 must keep them unchanged. Item 4
+(E) is checked against them; item 5 (C) on the build with E; item 6 (F) on the build with E and C.
+
+**Terms.** "The stage 1 build" is item 1 as built on the branch. "The note" is
+`verification/5-9-smaller-responses.md`, where every check writes its results. "Re-run (c)" is the Observer sites
+re-run of 2026-12-14 ([report](verification/rerun-2026-12-14c/report.md)); "the Haiku run" is the small Observer
+task of 2026-12-14 ([report](verification/haiku-small-2026-12-14/report.md)); "the stage 1 Haiku run" is the same
+task run by Haiku 5.5 on the stage 1 build on 2026-12-15 (33 MCP calls, 262,527 response bytes, compiled with no
+errors; transcript `local/haiku-2026-12-15/stage1.jsonl`, report `local/haiku-2026-12-15/result.md`). "Left out"
+means the field is absent from the `/5` response. All checks use a check server with a copy of the live index, and
+every script names its `contractVersion` explicitly. Agent-facing text (`tools.md`, `SKILL.md`, server
+instructions) names `read-tools/5` only.
 
 **Never (all parts).** Do not write text with a model. Do not add query- or topic-specific rules. Do not leave out a
-value that cannot be rebuilt from the same response. Do not drop words from cited text. Do not change the live
-server before the owner accepts the checks.
+value that cannot be rebuilt from the same response, except where part H records the owner's decision. Do not drop
+words from cited text, summaries, `usageRules` or `members`. Do not change the live server before the owner accepts
+the checks.
 
 ---
 
-## Part A: one-sentence summary on search hits (stage 1)
+## Part A: one-sentence summary on search hits (built 2026-12-15)
 
 **Problem.** A hit's `snippet` is a raw window of up to 512 characters from the block with the most query words,
 starting 80 characters before the first match (`LuceneLexicalIndex.hit`). It shows where words matched, not what the
@@ -98,7 +117,7 @@ section only: `verify` already reads it.
 
 ---
 
-## Part B: smaller `get_record` and `check_symbols` under `/5` (stage 1)
+## Part B: smaller `get_record` and `check_symbols` under `/5` (built 2026-12-15)
 
 **Problem.** Measured under `/5`:
 - 10 explanation records (314,602 bytes): 64-character section IDs written twice are 3.9%; `source excerpt`
@@ -195,7 +214,7 @@ the stored text is the cited evidence used by search and the projection check.
 
 ---
 
-## Part D: fixes from the Haiku run (stage 1)
+## Part D: fixes from the Haiku run (built 2026-12-15)
 
 **Problem and rule, one per gap.**
 
@@ -252,6 +271,309 @@ declared.
 
 ---
 
+## Part G: error messages that say what is wrong (not built)
+
+**Problem.** Every error's `message` repeats its `code`: `{"code":"INVALID_REQUEST","message":"INVALID_REQUEST"}`
+(`ReadTools.error`, :925). The only exception is an unknown `contractVersion` (:55). The schema validator finds the
+cause and the server throws it away (`Wire.validate`, :78). In the stage 1 Haiku run, `check_symbols` with 60 names (the
+limit is 50) came back as `INVALID_REQUEST`; Haiku guessed the cause and split the call.
+
+Bad requests sent to the stage 1 server on 2026-12-15, all with the code as their message:
+
+| Request | Code |
+|---|---|
+| `check_symbols` with 60 names | `INVALID_REQUEST` |
+| `search_knowledge` with `pageSize: 500` | `INVALID_REQUEST` |
+| `search_knowledge` with an unknown field `maxHits` | `INVALID_REQUEST` |
+| `search_knowledge` with `sourceSdkVersion: "2023.1"` | `UNKNOWN_SDK` |
+| `get_record` with `recordIds: []` | `INVALID_REQUEST` |
+| `get_record` with `continuation: "xyz"` | `INVALID_CONTINUATION` |
+| `resolve_symbol` with `symbol: ""` | `INVALID_REQUEST` |
+| `get_relationships` with `direction: "UP"` | `INVALID_REQUEST` |
+
+**Rule.** `message` says what is wrong and what is allowed, in one or two plain sentences, and names the request
+field and the value sent. `code` and `retryable` are unchanged. Every contract version gets the message.
+
+| Cause | Message |
+|---|---|
+| Schema: too many items | `symbols: 60 items, at most 50 are allowed. Split the request.` |
+| Schema: number out of range | `pageSize: 500 is over the maximum of 50.` |
+| Schema: unknown field | `maxHits is not a field of search_knowledge. Fields: query, mode, pageSize, …` |
+| Schema: value not in a list | `direction: "UP" is not allowed. Allowed: IN, OUT, BOTH.` |
+| Schema: too few items, empty string | `recordIds: at least 1 item is required.`; `symbol: must not be empty.` |
+| Other schema errors | The validator's own message with the field path, at most 3 of them |
+| Request over 8 MB | `The request is 9,100,000 bytes; at most 8,388,608 are allowed.` |
+| Unknown tool | `No tool named "x". Tools: search_knowledge, resolve_symbol, …` |
+| `UNKNOWN_SDK` | `sourceSdkVersion "2023.1" is not served. This server serves 2024.0.` |
+| `BUILD_UNAVAILABLE` (buildId sent) | `buildId "b-…" is not the active build. The active build is b-032ba5ca….` |
+| `INVALID_CONTINUATION` | `This continuation does not belong to this request or build. Send the request again without it.` |
+| `WORK_LIMIT` (too many record IDs) | `recordIds: 1,200 IDs, at most 1,000 (limits.candidates) per call.` |
+| `WORK_LIMIT`, `DEADLINE` (retrieval) | Which limit was reached and its value, and that a narrower request or a higher limit helps |
+| `PAYLOAD_TOO_LARGE` | The byte limit, and that fewer records, `sectionIds` or a higher `limits.responseBytes` helps |
+| `INTERNAL_ERROR` | `The server failed on this request.` No stack trace, class names or file paths. |
+
+The exact wording may differ. Each message names the field and the value sent, and the limit or the allowed values
+where there are any.
+
+**Files.** `ReadTools.java`: `error` (:918) takes a message; each `throw new IllegalArgumentException()` and each
+`error(...)`/`admittedError(...)` call site in `call` and `respond` (:49-141) passes one. `Wire.java`: `validate` (:76)
+and `parse` (:30) put the validator's errors and the size into the exception message. A new small class turns
+validator errors into the sentences above.
+
+**Tasks.**
+- [ ] Messages for every row above, with one test per row
+- [ ] The 8 requests above, sent through `ReadTools.call`, in a test that checks each message names the field and
+  the value sent
+
+**Acceptance.**
+- The 8 requests above: each message names the field and the value sent, and the limit or the allowed values where
+  there are any. The note lists the 8 messages.
+- No message has a stack trace, a Java class name or a file path.
+
+---
+
+## Part H: more `/5` cuts (not built)
+
+**Problem.** In the stage 1 Haiku run, these values repeat or say nothing new. Each was measured by applying the rule to the
+run's 33 responses:
+
+| # | Value | Saves | Why it can go |
+|---|---|---|---|
+| H1 | `get_record` block link `originalTarget` when the link has a `locator` | 11,052 B, 4.2% | It is the raw HTML href (`../../../../gui/ILcdUndoableSource.html`); `locator.relativePath` is the same target resolved |
+| H2 | `citations` on API search hits | 10,584 B, 4.0% | Path and section follow from `symbol`; `get_record` returns the full citation |
+| H3 | `relation` and `direction` on every search link | 9,600 B, 3.7% | Grouped once per pair |
+| H4 | `"kind":"SOURCE"` in locators | 5,360 B, 2.0% | Always the same value |
+| H5 | `input` on `EXACT` verdicts that have `qualifiedName` | 4,705 B, 1.8% | The agent sent it; verdicts are in request order |
+| H6 | `coverage` when it is the build's standing "Partial ingestion coverage" | 3,008 B, 1.1% | The same in every response; `index_status` carries it |
+| H7 | `matchedBy: LEXICAL_AND_VECTOR` | 2,871 B, 1.1% | The usual value; nothing acts on it |
+| H8 | `linkedRecords` API titles past the name | 2,699 B, 1.0% | `public class X extends Y implements …` → `class X` |
+| H9 | `tool` and `contractVersion` | 1,866 B, 0.7% | The agent sent both |
+| H10 | `buildId` given in full | 1,536 B, 0.6% | 16 characters, as record IDs |
+| H11 | `modifiers: ["public","abstract"]` on interface members | 884 B, 0.3% | Always true for an interface member |
+| | **All together** | **about 54 KB, 20.6%** | |
+
+**Decision (owner, 2026-12-15).** Make these cuts. Some of the values cannot be rebuilt from the same response: the
+raw href (H1), the search hit's anchor (H2), the extends and implements list (H8), and the echoed request values
+(H5, H9). Each one is available from the request, from `index_status` or from `get_record`. This relaxes the stage 1
+rule "do not leave out a value that cannot be rebuilt from the same response" for these values only.
+
+**Rules (`/5` only).**
+- **H1.** A block link with a `locator` leaves out `originalTarget` unless it names a section or record of this
+  response (stage 1 keeps those, shortened). A link without a `locator` keeps `originalTarget`.
+- **H2.** A search hit with `recordType: API` and a `symbol` leaves out `citations`. Its page is the `symbol`'s type
+  with `.` replaced by `/` and `.html` added. A nested type keeps the dot before its own name:
+  `com/luciad/view/lightspeed/ILspView.ViewType.html`. `tools.md` says this, and that `get_record` gives the full
+  citation with its anchor. Other record types keep their citations.
+- **H3.** `linked` becomes an object: each key is the relation and the direction joined by a space, and each value
+  is the record IDs in today's order. Keys appear in the order of their first link:
+  `{"CONSTRUCTS OUT":["295191a3e60b1a91","ec51381a6223ce25"],"CALLS OUT":["1bd096d252acde46"]}`.
+  `linkedTruncated` and `data.linkedRecords` are unchanged.
+- **H4.** `kind` is left out of a locator when it is `SOURCE`.
+- **H5.** An `EXACT` verdict that has `qualifiedName` leaves out `input`. Verdicts stay in request order. `tools.md`
+  says so.
+- **H6.** `coverage` is left out when it is incomplete with the same reason `index_status` gives for the build. Any
+  other `coverage` is kept, and `index_status` always keeps its own.
+- **H7.** `matchedBy` is left out when it is `LEXICAL_AND_VECTOR`. `tools.md` says that a hit without `matchedBy`
+  matched by words and meaning.
+- **H8.** An API `title` in `linkedRecords` loses its leading modifiers and everything from ` extends `,
+  ` implements ` or ` permits `. Member titles are unchanged.
+- **H9.** `tool` and `contractVersion` are left out of every response, error responses included.
+- **H10.** `buildId` is given as its first 16 characters after `b-`. A `buildId` sent in a request is matched on
+  those 16 characters as well as in full.
+- **H11.** A member of an interface leaves out `modifiers` when they are exactly `public` and `abstract`. A `static`
+  or `default` interface member keeps them.
+- **Error responses.** Under `/5` an error response holds only `error` and `buildId`. `proof`, `counts`,
+  `coverage`, `emptyReason` and `truncated` are left out.
+- The server still builds the `/4` response, checks it against the full schema, then compacts it, as in stage 1.
+  `MvpConnectionTest.sameValues` expands each cut value back where the response or the request allows (H3, H4, H5,
+  H7, H9, H10) and accepts the others as left out.
+- The changes are listed in `CHANGELOG.md` with the date, as a change to `read-tools/5`. Schemas and examples are
+  updated.
+
+**Files.** `CompactResponse.java` (H1-H11 and the error shape, next to the stage 1 rules). `ReadTools.java`:
+`buildId` match in `respond` (:96). `docs/contracts/*.schema.json` and examples. `tools.md`, `CHANGELOG.md`.
+`tools/response-size/replay.py` covers all six tools, not only `get_record` and `check_symbols`.
+
+**Tasks.**
+- [ ] One unit test per rule H1-H11 and the error shape, each with a case where the rule must not apply
+- [ ] `replay.py` for all six tools; replay the stage 1 Haiku run's 33 requests on the stage 1 build and on this build
+- [ ] Schemas, examples, `CHANGELOG.md`, `tools.md`; `MvpConnectionTest` inverses
+
+**Acceptance.**
+- The stage 1 Haiku run's 33 requests replayed under `/5`: at least 18% fewer response bytes in total than the same
+  requests on the stage 1 build (estimate 20.6%). The note gives bytes per tool for both builds.
+- The same 33 requests: the same hits, records and verdicts in the same order on both builds.
+- A Haiku run of the same task, from a fresh workspace, on this build: compiles, and every class and member in its
+  report is `EXACT` in `check_symbols`. The note compares calls, bytes and time with the stage 1 Haiku run. If it
+  makes more than 20% more `get_record` calls than the stage 1 Haiku run, the owner decides whether to give back H2.
+
+---
+
+## Part E: rerank each list's own top hits (not built)
+
+**Problem.** On 20 everyday-word queries over 10 topics (Haiku report, "The general gap"), keyword search alone
+ranks the answer 1-12 in 5 of them, and the live hybrid search ranks it 8, 10, 30, 33 and 13. Reciprocal rank fusion
+(offset 60) scores a record that both lists rank about 40th above a record that one list ranks first: 2/(60+40) =
+0.020 against 1/(60+1) = 0.016. The reranker moves the answer up on 8 queries (for example 17→8, 25→9), but it
+scores only the fused top 30 (`RERANK_WINDOW`), so an answer fused below 30 never reaches it.
+
+**Decision (owner, 2026-12-15).** The reranker also scores the top 10 of the keyword list and the top 10 of the
+vector list. Prior art: reranking the union of each search method's top results. Fusion is unchanged.
+
+**Rules.**
+- Hybrid search with a reranker only. Exact-symbol hits stay first and are not scored.
+- Candidates: the fused top 30 (without exact hits, as today), then every record in the keyword top 10 or the vector
+  top 10 (after filters, as both lists are filtered inside search) that is not an exact hit and not in the fused top
+  30, in fused order. A record taken from below the top 30 is removed from its fused place. A candidate with no
+  passage is not added. At most 50 candidates.
+- Rank of a candidate for the order rule: its fused rank for the top 30; for an added one, its best rank in the
+  keyword or vector list. Order: today's rule (1/(60 + rank) + 1/(60 + model rank)), ties broken by fused rank. The
+  reranked candidates take the first places after the exact hits; the rest of the fused order follows.
+- Stopping: the top 30 are scored first. If the stop comes before all of them are scored, today's behaviour applies
+  (fused order). If it comes after, the top 30 are ordered as today and added candidates not yet scored go back to
+  their fused places. The trace reports a stop and how many added candidates were scored.
+- Continuations and page offsets apply to the final order; the rerank recipe string (:450) changes, so tokens from
+  the old order are refused.
+
+**Files.** `CitedRetrieval.java`: hybrid flow (:155-156) passes `lexical.hits()` and `near` to `rerank` (:292);
+`RERANK_WINDOW` (:73); order rule (:325-333); `stopped` (:339) keeps per-candidate scores; recipe (:450).
+
+**Tasks.**
+- [ ] `rerank` with the keyword and vector lists; tests: an added keyword-only candidate moves up; a candidate
+  already in the top 30 is not doubled; a candidate from below 30 is not listed twice; exact hits untouched; cap 50;
+  stop before and after the top 30 are scored; a candidate with no passage
+- [ ] Check on port 8767 against the stage 1 baseline; times at 1 and 4 clients as in the reranker check
+
+**Acceptance.**
+- Held out (the gate): the 20 search tasks and the idea questions: judged relevance in the top 10 does not drop
+  (`rerank_trial.py servers`); no record in a task's top 5 leaves its top 10; the 130 exact names keep their first hit.
+- Target set: the 20 everyday-word queries: at least 3 of the 5 buried answers (live 8, 10, 30, 33, 13) move up, and
+  no answer moves down more than 2 places. The note gives every rank before and after.
+- Time: median and 95th percentile at 1 and 4 clients within 20% of today. At 4 clients, added candidates are scored
+  on at least 90% of queries; the note reports the share.
+
+---
+
+## Part C: parent text for subclass docs that only name their parent (not built)
+
+**Problem.** In the Haiku run, across 5 plain phrasings of "let the user click on the map to create an object",
+Lucy's `ALcyLspCreateControllerModel` and `TLcyLspCreateControllerActiveSettable` are not in the top 100 hybrid hits.
+Their docs only refer to their parent ("Extension of ALspCreateControllerModel which has a currentLayer property.");
+the task words are on the parent. It is common: in random samples, 15 of 60 subclasses outside Lucy and 3 of 15 Lucy
+subclasses of Lightspeed classes open with a sentence that names the parent.
+
+**Decision (owner, 2026-12-14).** When a type's first sentence names its direct supertype, add that supertype's first
+sentence to the type's search text (keyword and vector). Responses, snippets and summaries are unchanged. Prior art:
+Javadoc `{@inheritDoc}`; document expansion (adding related text to a document before indexing). The rule uses only
+Java structure, no names or packages.
+
+**Rules.**
+- API `TYPE` records only. Supertypes: the type's `EXTENDS_CLASS`, `EXTENDS_INTERFACE` and `IMPLEMENTS` edges whose
+  target is a resolved SDK record; `java.*` types are not used.
+- The type's first sentence (part A rules) contains the supertype's simple name as a whole word, case-sensitive. Each
+  named supertype is used, in edge order. One level only. A supertype whose first sentence is empty is skipped.
+- Added text: the supertype's first sentence, cut to 240 characters by the part A rule.
+- Keyword index: added to the type's document as text that is not stored, so it never appears in a snippet, excerpt
+  or highlight (`LuceneLexicalIndex.project`). A hit that matched only on added text shows the type's description
+  section as usual.
+- Vector index: appended after the type's own text in the passage that holds its description
+  (`EmbeddingText.prepare`). The passage hash covers the added text, so a changed parent sentence changes the vector.
+  The embedding recipe changes; passages that did not change keep their vectors.
+- Before any embed run, the ingest report gives the number of types with parent text and the number of passages to
+  re-embed, compared with the last manifest; the owner confirms before the run (vector reuse rule).
+
+**Files.** One shared function (type record, supertype edges, first sentences → added text) used by
+`LuceneLexicalIndex.java` `project` (:100) and `EmbeddingText.java` `prepare` (:39), `RECIPE` (:22). Sections come
+from `DocumentationSource`, edges from the relationship store.
+
+**Tasks.**
+- [ ] The shared function; tests: one supertype named, two named, none named, a name inside a longer word, a `java.*`
+  supertype, an unresolved supertype, a supertype that is also thin, cut at 240
+- [ ] Rebuild the port 8767 index copy (keyword index and changed vectors only); run the checks below
+
+**Acceptance.**
+- Held out (the gate): the 20 search tasks and 42 agent queries against the stage 1 + E baseline: the note lists
+  every changed hit list; no record in a task's top 5 leaves its top 10; the 130 exact names keep their first hit.
+  The 20 everyday-word queries of part E: the note lists changed top 10s.
+- Target set: the 5 create phrasings: `ALcyLspCreateControllerModel` or `TLcyLspCreateControllerActiveSettable` in
+  the top 10 on at least 3 (today none in the top 100).
+- 10 types drawn at random (seed 10) from those with parent text; one plain query per type, written from the
+  parent's first sentence and saved before the build (`…/part-c-queries.json`): each type's rank before and after in
+  the note; at least 6 of 10 move up.
+
+**Why.** Search hits already list subclasses as linked records, but only once the parent is a hit; a query in task
+words reaches neither when the subclass has no task words. One level and the first sentence only, so long parent
+docs do not outweigh the subclass's own text. Not in the response: the text is not the subclass's own evidence.
+
+---
+
+## Part F: sample applications as a unit (not built)
+
+**Problem.** A Luciad sample is a whole application (launcher, add-ons, format, controller, configuration), but the
+server returns one class or method per record. The grouping exists: the
+[sample catalogue](analysis/lightspeed-2024.0.07-catalogue/catalogue.md) (2026-11-06) puts all 2,038 Java files in
+218 applications, 34 feature/helper groups and 62 shared-helper groups, and ingest already reads the same membership
+from the analysis batch's context (`SampleDescriptionLinks`: `membership`, `application`, `entryHints`,
+`sharedSourceIds`). Today it only links sample cards to explanations. The 218 sample cards and their "application: …"
+explanations carry no file list, and no file links to its application. The Lucy trajectory sample (14 files: add-on,
+Lightspeed format, create controller model, format bar) is close to the Observer task; all four MCP runs saw its files,
+only re-run (b) used them much, and Haiku used neither its create controller nor its format. An application owns a
+median of 3 files (maximum 84) and uses a median of 212 shared helper files, counting indirect ones (maximum 492).
+Every sample file response starts with the same ~10-line license comment.
+
+**Decision (owner, 2026-12-15).** Serve the existing grouping: each application gets a file list, and each sample
+file links to its application. Prior art: returning the parent document of a matched piece; a repository file tree in
+code search. No whole-application dump: the agent opens the files it needs, with the part D paging.
+
+**Rules.**
+- The application's record is its sample card (the `docs/samples.html` GUIDE record with `DESCRIBES_SAMPLE` to the
+  launcher). Membership comes only from the analysis batch's context; nothing is regrouped. `UNASSIGNED` files get
+  no application.
+- New edge type `APPLICATION_FILE` from the card to the file-level EXAMPLE record (the record of the file's top-level
+  type, `KnowledgeRecord.exampleId(sdk, path, fqn, "")`) of each file the application has: its launcher, its
+  `APPLICATION` members (through `entryHints`, as `ownersByPath` does) and its reused launch-package peers. A file of
+  several applications gets one edge from each card. A file with no file-level record (`package-info.java`, a file
+  with no top-level type) gets no edge; the ingest report counts these. It is a contextual edge like
+  `DESCRIBES_SAMPLE` and comes right after it in `LinkedRecords` order. Ingest deletes existing `APPLICATION_FILE`
+  edges before writing them, also on `--reuse`.
+- `get_record` on a card with `APPLICATION_FILE` edges adds an `application` field: `files`, in path order, each
+  `{path, recordId, role, summary}` with role `LAUNCHER`, `OWN` or `REUSED` and the part A summary cut to 120
+  characters; and `sharedFolders`, each folder of the card's `sharedSourceIds` with its file count
+  (`{"folder": "samples/common/", "files": 42}`), not the files. Built when served from edges and stored records;
+  the card's own content and vectors are unchanged. The card's `linked` list leaves out its `APPLICATION_FILE`
+  edges, which the outline already shows.
+- An EXAMPLE hit or record whose file belongs to an application lists its card(s) in `linked` (relation
+  `APPLICATION_FILE`, direction `IN`), also for method-level records: the file-level record is found by path.
+- `/5`: a `CODE` block whose first line is line 1 of the file and that starts with a block comment containing
+  "Copyright (c)" and "Luciad" leaves that comment out and adds `firstLine` (the locator's first line plus the
+  removed lines). A block that is only the comment is unchanged. `/4` keeps it.
+- `get_relationships` serves `APPLICATION_FILE` in both directions within its existing limits and paging.
+- `tools.md`: from a sample hit, open its application (the linked card) to see which files work together.
+
+**Files.** `RelationshipType.java` (new type, `contextual()`); `LinkedRecords.java` (`ORDER`);
+`SampleDescriptionLinks.java`: `explanationLinks` (:87) already maps files to cards (`ownersByPath`), `write` (:51)
+writes edges, both `stage` and `relinkExplanations`; `ReadTools.java` `fetch` for the outline and `linked`;
+`CompactResponse.java` for the license comment. Check data: `analysis/lightspeed-2024.0.07-catalogue/catalogue.json`.
+
+**Tasks.**
+- [ ] Edge type, ingest writing and deleting, outline, `linked` on files, license comment; tests: launcher, own,
+  reused, a file in two applications, unassigned, no file-level record, method-level hit, card without files,
+  license comment present, absent, and comment-only block
+- [ ] `ingest --reuse` into the port 8767 index copy; compare with `catalogue.json`
+
+**Acceptance.**
+- All 218 cards: `LAUNCHER`, `OWN` and `REUSED` files equal the catalogue's `entryPoints`,
+  `exclusiveMemberSourceIds` and `reusedMemberSourceIds`, except files with no file-level record, which the note
+  lists; the 175 unassigned files have no application.
+- "Lucy trajectory creation": the outline lists its 14 files with roles and summaries; a hit on
+  `TrajectoryCreateControllerModel#create(ILspView,…)` lists the card in `linked`.
+- Outline size under `/5`: median at most 3 KB, the 84-file application under 24 KB; the note gives both.
+- Every sample file fetched in the 14b and 14c re-runs: no license comment in the `/5` code, and `firstLine` is the
+  number of the first line shown.
+- Hit lists (record IDs and order) are identical to the stage 1 + E + C build.
+
+---
+
 ## Done when
 
 - Every acceptance item above passes and is written in the note.
@@ -259,11 +581,15 @@ declared.
   live in `app/retrieval/src/test/…` and `app/mcp/src/test/…/CompactResponseTest.java`.
 - `docs/roadmap.md`, the `5-9-compact-responses.md` note and `sprint-status.yaml` are updated in the same merge.
 
-**Check commands** (port 8767, contract version named in each):
-- Stage 1: `python tools/response-size/measure.py --url http://127.0.0.1:8767/mcp --contract read-tools/5 --out …`;
+**Check commands** (check server, contract version named in each):
+- Item 1: `python tools/response-size/measure.py --url http://127.0.0.1:8767/mcp --contract read-tools/5 --out …`;
   the hit comparison as in `verification/search-names-in-query-2026-12-14` (`tools/compare-search/compare_search.py`),
   saving the baseline files; the replay of
   re-run (c) and Haiku-run requests; `tools/response-size/excerpt_words.py`.
+- Items 2-3: `tools/response-size/replay.py` on the stage 1 Haiku run's 33 requests; the hit comparison against the
+  baseline files.
+- Items 4-6: `rerank_trial.py servers` (E), the everyday-query and part C query scripts against the baseline files,
+  `ingest --reuse` and the catalogue comparison (F).
 
 **Rollback.** The live server is changed only after the owner accepts. The previous image and index stay available
 (`hybrid-runtime` rollback); the `/5` default budget is a setting, not a constant.
@@ -298,7 +624,10 @@ Paths under `app/`. RT = `mcp/.../mcp/ReadTools.java`, CR = `retrieval/.../retri
   always in hand. CR:117-156 search flow: `priority` (exact), `near` (:139-145), `lexical` (:146-153),
   `fuse` (:154), `rerank` (:155-156) — unchanged in stage 1. Tests: `retrieval/src/test/.../CitedRetrievalTest.java`,
   `HybridRetrievalTest.java`.
-- Stage 2 code (`LuceneLexicalIndex`, `EmbeddingText`, `SampleDescriptionLinks`, rerank): see the stage 2 spec.
+- Parts E, C, F code (`LuceneLexicalIndex`, `EmbeddingText`, `SampleDescriptionLinks`, `RelationshipType`,
+  `LinkedRecords`, rerank): map it when those parts are built. Part C reuses `domain/.../RecordSummary.java` for the
+  first-sentence rule.
+- Parts G and H: see their **Files** lines. Errors: `ReadTools.error` builds every message from the code today.
 - Block labels: API `description` (PARAGRAPH), `signature` (CODE); GUIDE `text` (`MarkdownGuideExtractor.java:255`)
   and LIST blocks; sample Java `summary` (`JavaExampleExtractor.java:57,74`) and `source` CODE (:205); config
   `summary` + `source` (`ConfigFileExtractor.java:51-53`); explanation `explanation`, `source excerpt`
@@ -329,8 +658,16 @@ Acceptance is the frozen block's per-part **Acceptance** lists. Execution order,
 - [x] `tools/response-size/excerpt_words.py`, `tools/response-size/replay.py`; stage 1 checks and the baseline
   files -- the gate
 
+**Execution (rest, in the order of the Scope table):**
+- [ ] Part H rules, `replay.py` for all six tools; first measure part B's `check_symbols` target with H applied
+- [ ] Part G messages
+- [ ] Part E
+- [ ] Part C
+- [ ] Part F
+
 **Closing:**
-- [x] `docs/roadmap.md`, `verification/5-9-compact-responses.md`, `sprint-status.yaml` -- closing updates
+- [x] `docs/roadmap.md`, `verification/5-9-compact-responses.md`, `sprint-status.yaml` -- updated for item 1
+- [ ] The same files, updated again when the rest is built
 
 ## Design Notes
 
@@ -390,6 +727,10 @@ Review pass 1 (2026-12-15), one layer (verification-gap). Outcome: all four fixe
   neither source was better: trajectory card better, GeoPackage Javadoc better, highlighting the same. A card
   describes the whole application, so it is not a file's summary either.
 - The wrong `TLcyXMLAddOnLoader` usage rule: a separate bug.
+- `toImplement` (23% of `check_symbols` bytes in the stage 1 Haiku run): it lists every method a class must write,
+  even when the agent only checks that the type exists. Whether to send it only on request is the owner's call.
+- `usageRules` repeated across calls: Haiku checks the same names more than once. The server does not remember
+  earlier calls.
 
 ## Parked (owner, 2026-12-15): response format from academic and vendor work
 

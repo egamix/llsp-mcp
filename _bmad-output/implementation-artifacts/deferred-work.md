@@ -196,10 +196,10 @@ Execution statuses remain backlog; `sprint-status.yaml` uses additive `deferred_
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-9-smaller-responses.md`
   summary: Part E — the reranker also scores the keyword top 10 and vector top 10, not only the fused top 30.
-  evidence: Split 2026-12-15 (owner: stage 1 only); a ranking change checked against the stage 1 baseline; text kept in `spec-5-9-stage-2-ranking-and-applications.md`.
+  evidence: Split 2026-12-15, folded back 2026-12-15 (owner: "its all the same task"); a ranking change checked against the stage 1 baseline; text in the spec's part, in its build order.
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-9-smaller-responses.md`
   summary: Part C — add the direct supertype's first sentence to the search text of a type whose first sentence names it.
-  evidence: Split 2026-12-15 (owner: stage 1 only); an index change with an embed run that needs owner confirmation; text kept in `spec-5-9-stage-2-ranking-and-applications.md`.
+  evidence: Split 2026-12-15, folded back 2026-12-15 (owner: "its all the same task"); an index change with an embed run that needs owner confirmation; text in the spec's part, in its build order.
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-9-smaller-responses.md`
   summary: Part F — serve sample applications as a unit (file list on the sample card, files link to their application).
-  evidence: Split 2026-12-15 (owner: stage 1 only); a new edge type and ingest change; text kept in `spec-5-9-stage-2-ranking-and-applications.md`.
+  evidence: Split 2026-12-15, folded back 2026-12-15 (owner: "its all the same task"); a new edge type and ingest change; text in the spec's part, in its build order.
