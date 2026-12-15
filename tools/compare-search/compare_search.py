@@ -1,7 +1,9 @@
 """Compare keyword-only and hybrid search on committed tasks, through MCP, against a running server.
 
 Usage: python compare_search.py --tasks <tasks.json> --exact <exact-symbols.json> --out <results.json>
-           [--url http://127.0.0.1:8770/mcp] [--pid <server-pid>] [--rounds 5] [--concurrent 4]
+           [--url http://127.0.0.1:8770/mcp] [--contract read-tools/4] [--pid <server-pid>] [--rounds 5] [--concurrent 4]
+
+The contract version is always sent: a request without one is served as read-tools/5.
 
 Every task runs in both modes with pageSize 10 and no filters, modes alternating, so neither mode gets the
 warmer caches. Standard library only; it connects to the given server and nothing else.
@@ -163,15 +165,18 @@ def memory(pid):
 
 
 def main():
+    global CONTRACT
     parser = argparse.ArgumentParser()
     parser.add_argument("--tasks", required=True)
     parser.add_argument("--exact", required=True)
     parser.add_argument("--out", required=True)
     parser.add_argument("--url", default="http://127.0.0.1:8770/mcp")
+    parser.add_argument("--contract", default=CONTRACT)
     parser.add_argument("--pid")
     parser.add_argument("--rounds", type=int, default=5)
     parser.add_argument("--concurrent", type=int, default=4)
     args = parser.parse_args()
+    CONTRACT = args.contract
     tasks = json.loads(Path(args.tasks).read_text(encoding="utf-8"))["tasks"]
     exact = json.loads(Path(args.exact).read_text(encoding="utf-8"))["names"]
     client = Client(args.url)

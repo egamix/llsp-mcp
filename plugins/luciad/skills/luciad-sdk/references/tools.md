@@ -6,7 +6,8 @@ when that is unique in the build (send them back as they are; full IDs are accep
 citation omits the record ID, SDK version and build ID it shares with its hit and the response,
 `applicability`, `governance` and `knowledgeKind` appear only when they are not the default (a
 record's own `proof` too, when it would be `NOT_APPLICABLE`; the response `proof` always stays), and `symbol` is a
-readable name that `resolve_symbol` and `check_symbols` accept. If the server advertises only
+readable name that `resolve_symbol` and `check_symbols` accept. `contractVersion` may be left out: the server then answers as `read-tools/5`. A version it does not know is refused with
+`INVALID_REQUEST`, and the message lists the versions it answers. If the server advertises only
 `read-tools/4`, use it: every field is present. If it advertises only `read-tools/3`, use that version; search is then keyword-only and `HYBRID`
 is rejected. If it advertises only `read-tools/2`, use its version for SDK, sample and guide lookups.
 Check `index_status` for the active build's `approved-explanations` capability.
@@ -17,7 +18,7 @@ Check `index_status` for the active build's `approved-explanations` capability.
 |---|---|
 | `pageSize` | Items per page, 1–50, default 10 |
 | `continuation` | Value from a previous response's `continuation`; send it with an otherwise identical request |
-| `limits` | Defaults: work 5000, candidates 1000, responseBytes 1048576; omitted executionMillis is 5000 for search_knowledge/check_symbols and 1000 for other tools. Maxima: 50000 / 10000 / 5000 ms / 1048576 bytes. Explicit shorter budgets apply unchanged |
+| `limits` | Defaults: work 5000, candidates 1000, responseBytes 1048576 (`get_record` under `read-tools/5`: 32768, see `get_record`); omitted executionMillis is 5000 for search_knowledge/check_symbols and 1000 for other tools. Maxima: 50000 / 10000 / 5000 ms / 1048576 bytes. Explicit shorter budgets apply unchanged |
 | `targetSdkVersion` | The version the user's project uses. Context only: never filters results |
 | `sourceSdkVersion`, `buildId` | Restrict to that served source/build; a mismatch returns an `UNKNOWN_SDK` / `BUILD_UNAVAILABLE` error |
 
@@ -43,7 +44,8 @@ Records (search hits, resolve matches, fetched records) share one shape:
 `recordId`, `recordType` (`API`, `NARRATIVE`, `EXAMPLE`, `GUIDE`, `EXPLANATION`, …), `symbol` (readable name such as
 `com.luciad.model.TLcdVectorModel#addElement(Object,int)` under `read-tools/5`, an encoded coordinate
 under `/4`; absent or null for examples, guides, explanations and narratives), `proof`, `matchedBy` (`COORDINATE`, `ALIAS`, `LEXICAL`, `VECTOR`, `LEXICAL_AND_VECTOR`, …),
-`citations[]` with `locator` = `{relativePath, anchor, lines: {first, last}, section, …}`, and `snippet`.
+`citations[]` with `locator` = `{relativePath, anchor, lines: {first, last}, section, …}`, and (search hits) `summary`
+under `read-tools/5` or `snippet` under `/4`.
 
 `GUIDE` records are one section of an allowlisted guide file under `--guides`: an SDK article
 (`relativePath` plus the heading `anchor` and `section`; the preamble has no anchor) or a converted
@@ -90,7 +92,11 @@ for non-guides. Available source kinds depend on the active build.
   are in `data.linkedRecords` under the same ID (once per response), or it is one of the hits.
   There is no citation: `get_record` gives it. Fetch them with `get_record` when they fit the task. `linkedTruncated: true` means more links may exist; use
   `get_relationships` to list them all. An empty list does not prove nothing is related.
-- `data.hits[]`: records with a `snippet`. Common words make `counts.relation` `LOWER_BOUND`;
+- `data.hits[]`: records with a `summary`: one sentence from the record's own first section (an API's
+  Javadoc sentence or signature, a guide's first paragraph, a sample's Javadoc sentence or first code
+  line, a configuration file's leading comment). It says what the record is, not where the words
+  matched; open the record with `get_record` for the matching passage. A hit without usable text keeps
+  its `snippet` (`read-tools/4` always has the `snippet`). Common words make `counts.relation` `LOWER_BOUND`;
   ranking still covers all matches.
 
 ## resolve_symbol
@@ -113,7 +119,17 @@ for non-guides. Available source kinds depend on the active build.
 ```
 - `recordIds`: IDs from any other tool's results (batch them).
 - `includeContent`: `false` (default) returns section titles only, which is cheap for seeing what records are.
-- `sectionIds`: fetch only these sections.
+- `sectionIds`: fetch only these sections. Under `read-tools/5` a section ID of 64 hex characters is given as
+  its first 16 characters (two sections that would share them keep their full IDs); the 16 characters
+  select the section when passed back.
+- Under `read-tools/5` a `source excerpt` paragraph that held HTML is plain text (tags removed, lists and
+  table rows on their own lines); a block link leaves out `label` when it is the locator's path,
+  `sdkVersion` when it is the response's, and `locator` when the section it names is in the same response.
+- Under `read-tools/5` a response is at most 32,768 bytes unless `limits.responseBytes` says otherwise. When a
+  record, or one section of it, does not fit, the entry carries `sectionContinuation`; send the response's
+  `continuation` with the same request to get the next sections. A section larger than a response comes in
+  pieces cut at line breaks: the same section `id`, the next lines, locator `lines` narrowed to the piece.
+  A record with status `PAYLOAD_TOO_LARGE` and "Response budget taken by earlier records" is answered by the continuation.
 - `data.records[]`: one entry per requested ID, in order, each with a `status`:
   `FOUND`, `NOT_FOUND`, `INAPPLICABLE` (with `reason`), `PAYLOAD_TOO_LARGE`.
   A `FOUND` entry has `record` and `sections[]`, each `{id, title, locator, blocks[]}`. A block is
@@ -185,7 +201,14 @@ for non-guides. Available source kinds depend on the active build.
 {"contractVersion":"read-tools/5","symbols":["TLcdLonLatPoint","ILcdShape#contains2D(double,double)","TLspShapeLayerBuilder#newBuilder()"]}
 ```
 - Up to 50 names per call, in the same formats as `resolve_symbol`.
-- `data.verdicts[]`: `{input, proof, selectedRecordId, candidateRecordIds, reason, qualifiedName, inheritedFrom, modifiers, toImplement, usageRules, usageRulesTruncated}`.
+- `data.verdicts[]`: `{input, proof, selectedRecordId, candidateRecordIds, reason, qualifiedName, inheritedFrom, modifiers, path, throws, toImplement, usageRules, usageRulesTruncated}`.
+- `path` (`EXACT` verdicts with a record): the file the name is documented in, the file of the top-level
+  type also for members and nested types. Cite `path` and the member's full name; do not build a path from
+  a class name.
+- `throws` (`EXACT` methods and constructors with a `throws` clause): the exception types in the clause,
+  in order, qualified when the index resolves them, otherwise as written (`E` for a type variable). A
+  checked exception must be caught or declared by the caller. Javadoc `@throws` tags outside the clause
+  are not listed.
 - `qualifiedName` (read-tools/4 and /5, `EXACT` only): the full name with its package, e.g.
   `com.luciad.gui.swing.TLcdSWAction` for `TLcdSWAction`. Use it for the `import` line. Under `/5` it
   is left out when it equals `input` (you already wrote the full name).
@@ -203,7 +226,9 @@ for non-guides. Available source kinds depend on the active build.
 - `toImplement` (read-tools/4 and /5): for an abstract class or interface, the abstract methods a class
   that extends or implements it must write, from it and its SDK supertypes, as declared keys
   (`ILspSnapper#snap(TLspEditOperation,TLspEditContext)`). Methods a JDK supertype requires are
-  not listed. A reason ending "toImplement is partial" means the list was capped.
+  not listed. A reason ending "toImplement is partial" means the list was capped. Under `/5` it is an
+  object: the declaring type's name, then its member signatures
+  (`{"com.luciad.lucy.format.ALcyFormat": ["createGXYLayerFactory()", "isModelOfFormat(ILcdModel)"]}`).
 - Members inherited from a JDK class (`ILspView.ViewType#name()`, `TLcdSWAction#getKeys()`,
   any `#hashCode()`) are `EXACT` with `selectedRecordId: null`, `qualifiedName` the JDK member
   and `inheritedFrom` the JDK class. They come from the Java runtime, not the SDK index.
