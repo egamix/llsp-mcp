@@ -1,5 +1,5 @@
 ---
-title: 'read-tools/5: search hit summaries, smaller responses, parent text for thin subclass docs, Haiku test fixes'
+title: 'read-tools/5: search hit summaries, smaller responses, parent text for thin subclass docs, Haiku test fixes, rerank each list's top hits'
 type: 'feature'
 created: '2026-12-14'
 status: draft
@@ -13,9 +13,9 @@ context: ['{project-root}/_bmad-output/implementation-artifacts/verification/5-9
 
 ## Intent
 
-Four parts. A, B and D are built together because both change the `read-tools/5` response pass (`CompactResponse`,
-`ReadTools`) and the same `/4`-vs-`/5` check (`MvpConnectionTest`). C changes search text and ranking; it is built
-after A and B are checked, so their identical-hit-list check stays clean (owner, 2026-12-14: one spec).
+Five parts. A, B and D are built together because they change the `read-tools/5` response pass (`CompactResponse`,
+`ReadTools`) and the same `/4`-vs-`/5` check (`MvpConnectionTest`). C and E change ranking; they are built after A,
+B and D are checked, so that identical-hit-list check stays clean (owner, 2026-12-14/15: one spec).
 
 **Part A, problem: search hits do not say what a record is.** A hit's `snippet` is a raw window of up to 512
 characters, taken from the block that holds most query words and starting 80 characters before the first match
@@ -79,6 +79,19 @@ retrieval. The rule uses only Java structure (supertype edges and the doc's firs
 
 **Part D, approach:** fix each at the server, generally: a `/5` default response budget below the spill limit, the
 declared `throws` clause and the record path on `EXACT` verdicts, and a missing `contractVersion` read as the newest.
+
+**Part E, problem: fusion buries good keyword-only hits, and the reranker never sees them.** Measured on 20
+everyday-word queries over 10 topics ([report](verification/haiku-small-2026-12-14/report.md), "The general gap"):
+in 5 of them keyword search alone ranks the answer 1-12 and hybrid search drops it to 7-33 (12→30 for "Lucy let the
+user click on the map to create a point", 10→33 for "Lucy add-on add a layer to the Lightspeed map component").
+Reciprocal rank fusion with offset 60 scores a record found by both lists at middling ranks above one that a single
+list ranks first (2/(60+40) = 0.020 against 1/(60+1) = 0.016). The reranker lifts the answer on 8 queries (17→8,
+25→9, 12→4, 6→3), but it only scores the fused top 30 (`RERANK_WINDOW`), so answers fused past 30 are never shown
+to it.
+
+**Part E, approach (owner, 2026-12-15):** the reranker also scores each list's own top 10: its candidates are the
+fused top 30 plus any record in the keyword top 10 or the vector top 10 that is not already among them. Prior art:
+rerank the union of each retriever's top-k. The fusion itself is unchanged.
 
 **Part B, approach:** more `read-tools/5` compaction rules, in the same style as the existing ones (short record
 IDs, left-out defaults). Nothing is lost: each value left out can be rebuilt from the rest of the response.
@@ -168,6 +181,18 @@ IDs, left-out defaults). Nothing is lost: each value left out can be rebuilt fro
 - `tools.md` (skill reference): `get_record` pages at 32 KB under `/5` and how to read the rest with
   `sectionContinuation`; cite `path` from verdicts; `throws` must be caught or declared.
 
+**Always, part E (rerank candidates):**
+- Hybrid search with a reranker only. Exact-symbol hits stay first and are not scored, as today.
+- Candidates: the fused top 30 (non-exact, as today), then, in fused order, every record of the keyword top 10 and
+  the vector top 10 that is not among them. At most 50 candidates.
+- Order after reranking: today's rule (reciprocal rank of the candidate's place plus reciprocal rank of the model's
+  score, offset 60), where an added candidate's place is its best rank in its own list (keyword or vector), not its
+  fused place. The reranked candidates fill the first places after the exact hits; the rest of the fused order follows
+  unchanged, without the added candidates.
+- Time: the existing stop rule applies; candidates beyond the fused top 30 are scored last, so a stop keeps today's
+  behavior for the top 30. The trace still reports a stopped rerank.
+- The ranking recipe string (`rerank/…`) changes, so cached pages and repeat checks do not mix old and new orders.
+
 **Never:** Model-written text. Query- or topic-specific rules. A summary that is not a substring (after whitespace
 collapse and tag removal) of the record's stored text. In parts A and B: change stored records, the index, ingestion or the build, or
 change search ranking or the projection check
@@ -244,6 +269,8 @@ rebuilt from the same response. Change the live server before the owner accepts 
   (:627) gains `throws` and `path` (the stored signature and `THROWS_TYPE` edges; `facts` already reads edges for the
   selected record); contract version default (:132, `LEGACY_INTERFACE`). `CompactResponse` keeps `path` and `throws`.
   `common.schema.json` / `check_symbols` output schema -- the two fields.
+- Part E: `app/retrieval/.../CitedRetrieval.java` -- hybrid flow (:155-156) passes `lexical.hits()` and `near` to
+  `rerank` (:292); `RERANK_WINDOW` (:73); the order rule (:325-333); recipe (:450).
 - Part C: `app/search-lucene/.../LuceneLexicalIndex.java` -- `project` (:100) adds the parent text as unstored
   `prose`; `app/embeddings-onnx/.../EmbeddingText.java` -- `prepare` (:39) appends it to the description passage,
   `RECIPE` (:22) changes. The shared function needs the type's supertype edges and their first sentences at build
@@ -253,7 +280,7 @@ rebuilt from the same response. Change the live server before the owner accepts 
 
 **Execution:**
 
-Parts A and B first, then part C:
+Parts A, B and D first, then parts C and E:
 - [ ] `RecordSummary.java` with unit tests for every part A matrix row -- the rules
 - [ ] `CitedRetrieval` `Item.summary` from the first section in `verify` -- no extra reads
 - [ ] `ReadTools`: `summary` on search hits; short `sectionIds` in `fetch`; `CompactResponse` leaves out `snippet`
@@ -272,6 +299,11 @@ Parts A and B first, then part C:
 - [ ] Part D: `/5` `get_record` default budget; `throws` and `path` on `EXACT` verdicts (schemas, `/4`-vs-`/5`
   rules, unit tests: method with one checked exception, none, a constructor, a type, an unresolved exception
   type); missing `contractVersion` → newest; `tools.md`
+- [ ] Part E: `CitedRetrieval` -- `rerank` takes the keyword and vector lists; candidates and places as above;
+  unit tests (added keyword-only candidate moves up, added candidate already in top 30 not doubled, exact hits
+  untouched, 50-candidate cap, stop during the added candidates keeps the top-30 order)
+- [ ] Part E check: the 20 everyday-word queries of the report, the 20 search tasks, the idea questions and the 130
+  exact names on port 8767, live index copy; time per query, 4 concurrent clients as in the reranker check
 - [ ] `docs/roadmap.md`, `5-9-compact-responses.md` note, `sprint-status.yaml` -- record
 
 **Acceptance Criteria:**
@@ -302,7 +334,13 @@ Parts A and B first, then part C:
   (c), then every `EXACT` verdict has a `path` equal to its record's `locator.relativePath`, and the note gives the
   size change.
 - Part D: given `index_status` with no `contractVersion`, then it answers as `read-tools/5`.
-- Given the A+B+D build, before part C, the identical-hit-list check above passes.
+- Given the A+B+D build, before parts C and E, the identical-hit-list check above passes.
+- Part E: given the 20 everyday-word queries, then none ranks its answer lower than today's live rank, and at least 3
+  of the 5 buried answers (live 8, 10, 30, 33, 13) improve; the note gives every rank before and after.
+- Part E: given the 20 search tasks and the idea questions, then judged relevance in the top 10 does not drop (as in
+  the reranker check, `rerank_trial.py servers`); the 130 exact names keep the same first hit.
+- Part E: median and 95th-percentile search time, 1 and 4 clients, within 20% of today's; the stop rate of the
+  reranker is reported.
 - Part C: given the 5 create phrasings of the Haiku report, then `ALcyLspCreateControllerModel` or
   `TLcyLspCreateControllerActiveSettable` reaches the top 10 on at least 3 of them (today: none in the top 100).
 - Part C: given 10 types drawn at random (fixed seed) from those that got parent text, each with one plain query
