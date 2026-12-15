@@ -48,8 +48,8 @@ public final class CitedRetrieval {
     public enum Matched { LEXICAL, VECTOR, LEXICAL_AND_VECTOR }
     public record Item(KnowledgeRecord record,SymbolSourceBinding source,String sectionId,SourceLocator locator,Optional<DocumentationPayload.Citation> citation,
             String label,String snippet,List<LexicalIndex.Span> highlights,float score,boolean exactIdentity,
-            boolean snippetTruncated,Matched matched) {
-        public Item { highlights=List.copyOf(highlights); }
+            boolean snippetTruncated,Matched matched,Optional<String> summary) {
+        public Item { highlights=List.copyOf(highlights);Objects.requireNonNull(summary); }
     }
     public enum CountRelation { EXACT, LOWER_BOUND, UNKNOWN }
     public enum Outcome { MATCHES, NO_MATCH, FILTERED_CONTENT, INSUFFICIENT_EVIDENCE }
@@ -384,11 +384,14 @@ public final class CitedRetrieval {
     private Item verify(KnowledgeRecord record,LexicalIndex.Hit hit,boolean exact,Matched matched,Budget budget) {
         if(record.locator().kind()!=SourceLocator.Kind.SOURCE)throw error(Failure.INVALID_CONTENT,"content citation requires source locator");
         if(hit.excerpt().isEmpty() || hit.excerpt().length()>512 || !Float.isFinite(hit.score()))throw error(Failure.INVALID_CONTENT,"invalid excerpt");
+        Optional<String> summary=Optional.empty();
         for(int offset=0;offset<DocumentationPayload.MAX_SECTIONS;offset++) {
             budget.charge(1);var sections=content.sections(record.id(),offset,1);
             if(sections.isEmpty())break;
             if(sections.size()!=1)throw error(Failure.INVALID_CONTENT,"unbounded section response");
             var section=sections.getFirst();
+            // The first section is always read before the cited one: one sentence from it says what the record is.
+            if(offset==0)summary=RecordSummary.of(record,section);
             if(record.recordType()==KnowledgeRecord.RecordType.EXPLANATION ? section.citation().isEmpty() : !section.locator().equals(record.locator()))
                 throw error(Failure.INVALID_CONTENT,"foreign section locator");
             if(!section.id().equals(hit.sectionId()))continue;
@@ -399,7 +402,7 @@ public final class CitedRetrieval {
             }
             if(projection==null)throw error(Failure.INVALID_CONTENT,"excerpt is not from cited section");
             if(hit.highlights().size()>32 || hit.highlights().stream().anyMatch(s->s.end()>hit.excerpt().length()))throw error(Failure.INVALID_CONTENT,"invalid highlights");
-            return new Item(record,binding.source(),section.id(),section.locator(),section.citation(),hit.label(),hit.excerpt(),hit.highlights(),hit.score(),exact,projection.length()>hit.excerpt().length(),matched);
+            return new Item(record,binding.source(),section.id(),section.locator(),section.citation(),hit.label(),hit.excerpt(),hit.highlights(),hit.score(),exact,projection.length()>hit.excerpt().length(),matched,summary);
         }
         throw error(Failure.INVALID_CONTENT,"missing cited section");
     }

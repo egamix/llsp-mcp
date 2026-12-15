@@ -453,6 +453,12 @@
             }
           ]
         },
+        "summary": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 240,
+          "description": "Search hits only: one sentence from the record's own first section. read-tools/5 sends it instead of the snippet."
+        },
         "sourceKind": {
           "enum": [
             "guide",
