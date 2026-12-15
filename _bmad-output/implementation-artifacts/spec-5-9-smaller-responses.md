@@ -2,7 +2,7 @@
 title: 'read-tools/5: smaller responses and Haiku-run fixes (parts A, B, D)'
 type: 'feature'
 created: '2026-12-14'
-status: in-review
+status: done
 baseline_commit: 'd8df376'
 route: 'dispatch'
 review_loop_iteration: 2
@@ -358,11 +358,17 @@ Implementation choices (not owner intent; reversible):
 
 ## Implementation Notes
 
+- 2026-12-15: review fixes in `273b82e` (all four findings). Lines over 2,000 characters are cut after ", ", then at
+  a space, then hard; links go with the fragment that holds their label. Known limits: a hard cut inside a line
+  cannot be told apart from a line break by the client; a generic named like an HTML element (`<B>`, `<P>`) is
+  still read as a tag. Check-server measurements were not re-run after the fixes; only `:mcp:test`,
+  `MvpConnectionTest` and `ReadToolsBoundaryTest` ran (owner: no full-suite runs).
+
 ## Spec Change Log
 
 ## Review Triage Log
 
-Review pass 1 (2026-12-15), one layer (verification-gap):
+Review pass 1 (2026-12-15), one layer (verification-gap). Outcome: all four fixed in `273b82e`.
 
 | # | Finding | Verdict | Evidence | Route |
 |---|---|---|---|---|
