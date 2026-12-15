@@ -446,3 +446,21 @@ option for `check_symbols`. The wrong `TLcyXMLAddOnLoader` usage rule is a separ
 - `python tools/response-size/measure.py --url http://127.0.0.1:8767/mcp --contract read-tools/5 --out …` -- expected: average search size reported, below 8,321 bytes
 - old/new hit comparison as in `verification/search-names-in-query-2026-12-14` -- expected: identical hit lists
 - replay and size script against port 8767 -- expected: part B acceptance numbers
+
+## Parked (owner, 2026-12-15): response format from academic and vendor work
+
+Not part of this build. Measure and test before any spec.
+- **Per-node graph text** for `linked` lists and `get_relationships`: each record followed by its neighbours,
+  instead of one JSON object per edge. Google Research, "Talk like a Graph" (ICLR 2024,
+  [arXiv 2310.04560](https://arxiv.org/abs/2310.04560)): the graph encoding changed results by 4.8-61.8%; the
+  "incident" (per-node) encoding did best on most tasks.
+- **Table form for uniform lists** (search hits, `check_symbols` verdicts). Microsoft Research, "Table Meets LLM"
+  (WSDM 2024, [arXiv 2305.13062](https://arxiv.org/abs/2305.13062v4)): accuracy depends on the table format.
+- **Field selection** (as GraphQL / OData `$select`): the agent asks only for the fields it reads.
+- Already done in this spec or `/5`: listing linked records once by ID (as JSON:API compound documents), and an
+  extractive one-sentence summary (part A, the RECOMP kind of compression). Not suitable: word-dropping compression
+  such as Microsoft's LLMLingua, which would change cited text.
+- Test on Haiku as well as Sonnet: He et al., "Does Prompt Formatting Have Any Impact on LLM Performance?"
+  ([arXiv 2411.10541](https://arxiv.org/abs/2411.10541)) found no format best everywhere, with smaller models
+  swinging up to 40%.
+- First step when picked up: size savings of the first two on the re-run (c) responses, offline.
