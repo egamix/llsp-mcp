@@ -5,7 +5,7 @@ final class AgentGuidance {
     private AgentGuidance() { }
 
     static final String INSTRUCTIONS = """
-        Use contractVersion "read-tools/5": short record IDs, readable symbol names, no repeated or default fields; "read-tools/4" gives the same answers with every field. "read-tools/3" has keyword-only search; "read-tools/2" serves source records and the SDK graph only. Retrieve Luciad evidence with search_knowledge, resolve_symbol for exact APIs, get_record for documents and sample code, get_relationships for graph links, check_symbols to verify API names, and index_status for the served SDK/build. Verify generated code with the SDK when available.
+        Use contractVersion "read-tools/5" (or leave it out): short record IDs, readable symbol names, no repeated or default fields. Retrieve Luciad evidence with search_knowledge, resolve_symbol for exact APIs, get_record for documents and sample code, get_relationships for graph links, check_symbols to verify API names, and index_status for the served SDK/build. Verify generated code with the SDK when available.
 
         Preserve returned citations: record IDs, actual source SDK/build, relative paths and existing anchors; never invent anchors or claim a path is an accessible URL. Honor ambiguity, unresolved symbols, missing records, partial coverage, truncation and errors. Missing evidence is not proof an API does not exist. If tools/service are unavailable, report that limitation rather than inventing Luciad-specific API details from memory; ordinary general programming knowledge remains usable.
 

@@ -14,7 +14,7 @@ or code on what they return, and cite it.
 
 Use `"contractVersion": "read-tools/5"` for the requests below. It returns short record IDs
 (16 characters, accepted everywhere a record ID goes) and readable `symbol` names, and leaves out
-null, empty and repeated fields. If the server advertises only `read-tools/4`, `/3` or `/2`, use that version. `index_status` shows whether the active
+null, empty and repeated fields. `index_status` shows whether the active
 build has the `approved-explanations` capability.
 
 ## Tools
