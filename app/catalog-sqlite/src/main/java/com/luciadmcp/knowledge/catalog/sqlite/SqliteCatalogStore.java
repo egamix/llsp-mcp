@@ -257,15 +257,17 @@ public final class SqliteCatalogStore implements CatalogStore {
                     java.util.List.of(com.luciadmcp.knowledge.domain.BuildValidator.Reason.INVALID_IDENTITY));
         }
     }
-    /** Passed checks of catalog files in this process, keyed by file, size, modification time, build and validator. */
+    /** Passed checks of catalog files in this process, keyed by file, size, modification time, change counter, build and validator. */
     private static final java.util.Map<String,com.luciadmcp.knowledge.domain.BuildValidator.Result> PASSED =
             java.util.Collections.synchronizedMap(new java.util.LinkedHashMap<>(16,0.75f,true) {
                 @Override protected boolean removeEldestEntry(java.util.Map.Entry<String,com.luciadmcp.knowledge.domain.BuildValidator.Result> e) { return size()>16; }
             });
 
     /**
-     * The file a connection reads, as path, size and modification time; empty for an in-memory database or while a
-     * rollback journal shows a write in progress. A write changes the size or the modification time.
+     * The file a connection reads, as path, size, modification time and SQLite's file change counter (header bytes 24 to
+     * 27, raised by every committed write in rollback-journal mode); empty for an in-memory database or while a
+     * rollback journal shows a write in progress. A write that keeps the size within one tick of the file clock still
+     * changes the counter.
      */
     private static java.util.Optional<String> fileState(Connection db) {
         try (Statement s=db.createStatement(); ResultSet r=s.executeQuery("PRAGMA database_list")) {
@@ -276,7 +278,10 @@ public final class SqliteCatalogStore implements CatalogStore {
                 Path path=Path.of(file);
                 if (Files.exists(Path.of(file+"-journal")) || Files.exists(Path.of(file+"-wal"))) return java.util.Optional.empty();
                 var attributes=Files.readAttributes(path,java.nio.file.attribute.BasicFileAttributes.class);
-                return java.util.Optional.of(path.toRealPath()+"|"+attributes.size()+"|"+attributes.lastModifiedTime().toInstant());
+                byte[] header=new byte[28];
+                try (var in=Files.newInputStream(path)) { if (in.readNBytes(header,0,28)<28) return java.util.Optional.empty(); }
+                int counter=java.nio.ByteBuffer.wrap(header,24,4).getInt();
+                return java.util.Optional.of(path.toRealPath()+"|"+attributes.size()+"|"+attributes.lastModifiedTime().toInstant()+"|"+counter);
             }
         } catch (SQLException | IOException | RuntimeException e) { return java.util.Optional.empty(); }
         return java.util.Optional.empty();
