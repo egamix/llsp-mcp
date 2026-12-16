@@ -83,8 +83,15 @@ class ApplicationOutlineTest {
                 var graphResponse = tools.call("get_relationships", map("contractVersion", "read-tools/4", "seed", direction.equals("OUT") ? card : helper,
                         "family", "CONTEXTUAL", "direction", direction, "types", List.of("APPLICATION_FILE")));
                 assertNull(graphResponse.get("error"), graphResponse.toString());
-                assertTrue(graphResponse.toString().contains("APPLICATION_FILE"), graphResponse.toString());
+                var edges = (List<Map<String, Object>>) ((Map<String, Object>) graphResponse.get("data")).get("edges");
+                // The two shared-folder notes on the launcher link are not edges.
+                assertEquals(direction.equals("OUT") ? List.of(helper, main).stream().sorted().toList() : List.of(helper),
+                        edges.stream().map(e -> (String) (direction.equals("OUT") ? e.get("targetId") : e.get("targetId"))).sorted().toList(), graphResponse.toString());
+                assertTrue(edges.stream().allMatch(e -> e.get("type").equals("APPLICATION_FILE")));
             }
+            var launcherIn = (List<Map<String, Object>>) ((Map<String, Object>) tools.call("get_relationships", map("contractVersion", "read-tools/4", "seed", main,
+                    "family", "CONTEXTUAL", "direction", "IN", "types", List.of("APPLICATION_FILE"))).get("data")).get("edges");
+            assertEquals(1, launcherIn.size(), launcherIn.toString());
         }
     }
 

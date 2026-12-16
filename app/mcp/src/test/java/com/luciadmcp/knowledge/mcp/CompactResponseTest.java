@@ -177,6 +177,18 @@ class CompactResponseTest {
         assertEquals("1 < 2 &nope; &#0; ok", excerpt("<b>1 &lt; 2 &nope; &#0; ok</b>", "PARAGRAPH"));
     }
 
+    @SuppressWarnings("unchecked")
+    @Test void excerptsOfConfigurationFilesKeepTheirTags() {
+        String text = "<param name=\"map\" value=\"2\"/><script>keep()</script> TLcyMapAddOn.foo=<p>bar";
+        for (String path : List.of("config/lucy/map/map_addon.cfg", "build/setup.xml")) {
+            var b = block("source excerpt", text, List.of());
+            var loc = map("kind", "SOURCE", "relativePath", path, "lines", map("first", 3, "last", 9));
+            var response = fetched(List.of(map("id", "explanation", "title", "T", "locator", loc, "blocks", List.of(b))));
+            assertEquals(text, blocksOf(sectionsOf(compact(response)).getFirst()).getFirst().get("text"), path);
+        }
+        assertEquals("keep this", excerpt("<script>x</script>keep this", "PARAGRAPH"));
+    }
+
     @Test void genericsAreNotTagsButRealTagsAroundThemAre() {
         assertEquals("TLcdDimensionInterval<TLcdMapScale> scaleRange", excerpt("TLcdDimensionInterval<TLcdMapScale> scaleRange", "PARAGRAPH"));
         assertEquals("List<String> names", excerpt("List<String> names", "PARAGRAPH"));

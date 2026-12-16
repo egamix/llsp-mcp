@@ -44,7 +44,7 @@ import java.util.regex.Pattern;
  * <li>A 64-hex section ID ({@code sections[].id}, {@code sectionId}, a link's {@code originalTarget} naming a section of its
  * record) and the hashes {@code sourceSha256}, {@code notesBaselineSha256} and a picture's {@code sha256} are given by their
  * first 16 characters; sections of a response that would share 16 characters keep their full IDs.</li>
- * <li>A {@code source excerpt} paragraph that holds HTML tags is given as plain text ({@link HtmlText}).</li>
+ * <li>A {@code source excerpt} paragraph of an HTML page that holds HTML tags is given as plain text ({@link HtmlText}).</li>
  * <li>A block link leaves out {@code label} when it equals the locator's path, {@code sdkVersion} when it equals the response's,
  * and {@code locator} when it names a section of the same response with the same locator.</li>
  * <li>{@code documentContentHash}, {@code pageContentHash} and {@code ordered: false} are left out.</li>
@@ -75,6 +75,8 @@ final class CompactResponse {
     private final Set<String> clashing = new java.util.HashSet<>();
     /** Per fetched record (by identity of its item): the full section IDs of the response and their locators. */
     private final java.util.IdentityHashMap<Object, Map<String, Object>> sectionLocators = new java.util.IdentityHashMap<>();
+    /** Whether the section being mapped cites an HTML page; only then is a {@code source excerpt} read as HTML. */
+    private boolean htmlSection = true;
 
     private final Context context;
 
@@ -297,9 +299,17 @@ final class CompactResponse {
     }
 
     private Map<String, Object> map(Map<?, ?> in, String key, Map<?, ?> record) {
+        boolean outerHtml = htmlSection;
+        try { return mapFields(in, key, record); } finally { htmlSection = outerHtml; }
+    }
+
+    private Map<String, Object> mapFields(Map<?, ?> in, String key, Map<?, ?> record) {
         if (in.containsKey("recordId") && in.containsKey("citations")) record = in;
         else if (in.get("record") instanceof Map<?, ?> fetched && fetched.containsKey("citations")) record = fetched; // get_record: sections sit beside it
-        if ("sections".equals(key) && in.get("blocks") instanceof List<?> blocks) in = withoutLicense(in, blocks, record);
+        if ("sections".equals(key) && in.get("blocks") instanceof List<?> blocks) {
+            in = withoutLicense(in, blocks, record);
+            htmlSection = htmlPage(in.containsKey("locator") ? in.get("locator") : record == null ? null : firstLocator(record));
+        }
         boolean link = "links".equals(key) && in.containsKey("originalTarget");
         if (link) in = link(in, record);
         boolean excerpt = "blocks".equals(key) && "PARAGRAPH".equals(in.get("kind")) && "source excerpt".equals(in.get("label"));
@@ -331,7 +341,7 @@ final class CompactResponse {
                 if (HASH_FIELDS.contains(field)) { out.put(field, hex.substring(0, SHORT_ID)); continue; }
             }
             if (link && field.equals("originalTarget")) { out.put(field, value); continue; }
-            if (excerpt && field.equals("text") && value instanceof String html && HtmlText.hasTag(html)) {
+            if (excerpt && htmlSection && field.equals("text") && value instanceof String html && HtmlText.hasTag(html)) {
                 String plain = HtmlText.plain(html);
                 out.put(field, plain.isEmpty() ? html : plain);
                 continue;
@@ -434,6 +444,13 @@ final class CompactResponse {
     private boolean defaultApplicability(Object value) {
         return value instanceof Map<?, ?> a && PRODUCT.equals(a.get("product")) && List.of(Objects.requireNonNullElse(sdkVersion, "")).equals(a.get("sdkVersions"))
                 && (a.get("conditions") == null || a.get("conditions") instanceof List<?> c && c.isEmpty()) && "VERSION_SCOPED".equals(a.get("scope"));
+    }
+
+    /** An excerpt of a configuration or XML file keeps its text as stored: tags such as {@code <param>} are its content. */
+    private static boolean htmlPage(Object locator) {
+        if (!(locator instanceof Map<?, ?> l) || !((l.containsKey("relativePath") ? l.get("relativePath") : l.get("path")) instanceof String path)) return true;
+        String lower = path.toLowerCase(java.util.Locale.ROOT);
+        return lower.endsWith(".html") || lower.endsWith(".htm");
     }
 
     private static Object firstLocator(Map<?, ?> record) {

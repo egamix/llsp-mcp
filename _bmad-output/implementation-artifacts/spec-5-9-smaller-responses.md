@@ -2,7 +2,7 @@
 title: '5.9: smaller read-tools/5 responses, clear errors, better search ranking'
 type: 'feature'
 created: '2026-12-14'
-status: in-progress
+status: in-review
 baseline_commit: 'd8df376'
 route: 'dispatch'
 review_loop_iteration: 2
@@ -736,6 +736,13 @@ Review pass 1 (2026-12-15), one layer (verification-gap). Outcome: all four fixe
 | 2 | `MvpConnectionTest.sameValues` accepts any omitted link `locator` (`path.contains("sections")` clause first) and any omitted link `sdkVersion`; `plain` accepts any string when conversion is empty | low | Confirmed at `MvpConnectionTest.java:394-402`; the test cannot fail on these link rules | patch |
 | 3 | Under the `/5` default, a section whose big block cannot be cut at line breaks is refused (`One section exceeds response budget`, no continuation), although `/4` answers it | high | Check index: 53 API sections are single PARAGRAPHs over 24 KB ("All known implementing classes", subinterfaces, subclasses of large interfaces) — one line with links, so `SectionPieces` keeps it whole; a `/5` default get_record with content stops there. Frozen part D says pieces are cut at line boundaries and that the default never refuses what 1 MiB answers; the two conflict for these blocks | intent_gap; owner decided 2026-12-15: cut long lines after ", " or at spaces (recorded in part D) |
 | 4 | The "answer what fits" path drops already-finished records from `data.records` on a continuation call | medium | `fetch`: `answered=open` keeps only IDs with offset != -1, so entries no longer line up with `recordIds` (contract: one entry per requested ID, in order) | patch |
+
+Review pass 2 (2026-12-16, parts E, C, F and H; diff since `d8df376`), one layer (verification-gap, Sonnet as the owner set for this run). Outcome: both patched.
+
+| # | Finding | Verdict | Evidence | Route |
+|---|---|---|---|---|
+| 1 | `get_relationships` returns each `SHARED_FOLDER` note on a card's launcher link as one more `APPLICATION_FILE` edge (same source and target, no evidence shown); they also use up the 50-edge window | medium | Confirmed: `BoundedRelationshipTraversal.adjacencySql` filters only by type; the C build has 8,376 `APPLICATION_FILE` rows for 1,214 card-file pairs. `ApplicationOutlineTest` only checked that the type appears | patch: traversal leaves out evidence `SHARED_FOLDER %`; the test asserts the exact edges both ways and one IN edge on the launcher |
+| 2 | Under `/5` a `source excerpt` of a `.cfg` or `.xml` file that holds an element named like HTML (`<param>`, `<script>`, `<option>`) is converted as HTML and loses tags or text | medium | Confirmed: `CompactResponse` converts any excerpt with a tag; `local/config` has 11 `<param` and 1 `<option>` in `.cfg`/`.xml` files that explanations may cite | patch: only excerpts of sections whose locator is an `.html`/`.htm` page are converted; test with `.cfg` and `.xml` locators |
 
 ## Left out of this build
 
