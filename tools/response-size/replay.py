@@ -7,7 +7,7 @@ A transcript is a Claude Code session file. Every distinct `tool_use` of the six
 (an id appears on several lines; each call is counted once). `--tools` limits the tools replayed. Arguments written as JSON strings (`"recordIds":
 "[\"a\"]"`) are parsed. Each request runs with every contract version named here, the version always explicit:
 
-  /4         read-tools/4 as recorded
+  /4         read-tools/4 as recorded (earlier result files only: servers since 2026-12-16 answer read-tools/5 only)
   /5         read-tools/5 with limits.responseBytes 1048576 (the old default)
   /5default  read-tools/5 without limits; get_record follows `continuation` to the end
 
@@ -114,7 +114,7 @@ def keys_of(tool, response):
 
 
 def run(client, tool, arguments, version):
-    arguments = {**arguments, "contractVersion": "read-tools/4" if version == "/4" else "read-tools/5"}
+    arguments = {**arguments, "contractVersion": "read-tools/5"}
     if version == "/5":
         arguments["limits"] = {**arguments.get("limits", {}), "responseBytes": 1048576}
     first, size = client.call(tool, arguments)
@@ -182,7 +182,7 @@ def main():
     out = {"url": args.url, "requests": []}
     for tool, arguments in requests_in(args.files, args.tools):
         row = {"tool": tool, "arguments": arguments}
-        for version in ("/4", "/5", "/5default") if tool == "get_record" else ("/4", "/5"):
+        for version in ("/5", "/5default") if tool == "get_record" else ("/5",):
             row[version] = run(client, tool, arguments, version)
         out["requests"].append(row)
         print(tool, {v: (row[v]["bytes"], row[v]["calls"]) for v in row if v.startswith("/")})

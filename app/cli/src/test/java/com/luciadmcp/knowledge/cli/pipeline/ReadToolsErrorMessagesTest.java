@@ -167,6 +167,7 @@ class ReadToolsErrorMessagesTest {
   var bound=tools.call("get_record",q("recordIds",List.of(id),"continuation","xyz"));
   assertEquals(List.of("error","buildId"),List.copyOf(bound.keySet()));assertEquals("b-"+"a".repeat(16),bound.get("buildId"));
   var unbound=tools.call("resolve_symbol",q("symbol",""));assertEquals(List.of("error"),List.copyOf(unbound.keySet()));
+  var refused=tools.call("resolve_symbol",q("contractVersion","read-tools/4","symbol","p.Widget"));assertEquals(List.of("error"),List.copyOf(refused.keySet()),"a refused version is an error like any other");
   var old=tools.uncompacted("get_record",q("recordIds",List.of(id),"continuation","xyz"));
   assertTrue(old.containsKey("tool") && old.containsKey("proof") && old.containsKey("counts") && old.containsKey("coverage"));
  }); }

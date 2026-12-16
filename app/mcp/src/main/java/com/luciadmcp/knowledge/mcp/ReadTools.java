@@ -57,7 +57,8 @@ public final class ReadTools {
         // A request without a version, or with null, is served as read-tools/5; any other version is refused.
         if(input.get("contractVersion")==null) { input=new LinkedHashMap<>(input);input.put("contractVersion",VERSION); }
         else if(input.get("contractVersion") instanceof String v && !VERSION.equals(v)) {
-            return error(name,input,"INVALID_REQUEST","contractVersion: "+RequestErrors.quote(v)+" is not supported. Supported: "+VERSION+". Leaving it out means "+VERSION+".");
+            var refused=error(name,input,"INVALID_REQUEST","contractVersion: "+RequestErrors.quote(v)+" is not supported. Supported: "+VERSION+". Leaving it out means "+VERSION+".");
+            return compact?CompactResponse.of(refused,memo(this::shortId),new CompactResponse.Context(complete?null:coverageReason,Set.of())):refused;
         }
         // Short record IDs in, the response with repeated and default values left out.
         var full=new LinkedHashMap<String,Object>(input);

@@ -324,3 +324,21 @@ to its launcher's file, with evidence `SHARED_FOLDER <count> <folder>` (the edge
 | License comment | 3 unit cases and the 2 "does not apply" groups in `CompactResponseTest`. Real sample files fetched through the server were not compared with the 14b and 14c re-runs. |
 | Hit lists identical to the stage 1 + E + C build | not run; F does not touch ranking, `linked` of search hits is the only search change. |
 | `ingest --reuse` into an index copy | Run 2026-12-16 (`part-c/reuse-f.sh`): the live bundle `b-032ba5ca` reused by this branch gives the same build ID as the full ingest (`b-b2348036`), and every catalog table is identical row for row (`part-c/reuse-f-compare.txt`). 218 cards link 1,214 distinct files (the catalogue's 1,216 less the 2 `package-info.java` files), plus 7,162 shared-folder links. Pass. |
+
+## 2026-12-16: read-tools/5 only, on the real build
+
+Check server 8767 from this branch (commit `3b4c93e` plus the refusal fix below) on the part C index copy (build
+`b-b2348036`, parts E, C and F, hybrid with CPU reranker). No re-ingest: the change is in the server code only.
+Results in `5-9-smaller-responses/v5-only/`.
+
+| Check | Result |
+|---|---|
+| 192 hit lists (`hit_lists.py`, `/5`) against the same build's run under `/4` (`part-c/hits-c.json`) | 0 differ. Pass |
+| `get_record` and `check_symbols` of re-run (c) (`replay.py`, 22 + 10 requests) against the part H check run | records and verdicts the same, 54 of 54. `get_record` `/5` (1 MiB) 469,369 bytes: 29.7% smaller than live's 668,012 (target 15%). `check_symbols` 97,340 bytes: 10.5% smaller than live's 108,767 (target 8%). Pass |
+| Default 32 KB budget, the same 22 requests, following `continuation` | largest response 32,745 bytes; every section of the 1 MiB answer reached (0 missing); 40 calls. Pass |
+| The stage 1 Haiku run's 33 requests (`replay.py`) against the part H check run | `get_record`, `check_symbols`, `resolve_symbol`, `index_status` the same; 7 of 11 searches differ, the rank changes of parts E and C already in the gate above. Largest default `get_record` response 23,715 bytes. Pass |
+| `read-tools/4` over MCP | refused, `INVALID_REQUEST`, "Supported: read-tools/5". Pass |
+
+Found and fixed: the refusal of another version came back as the full long-form envelope; it is now compacted like
+every other `/5` error (only `error`; test in `ReadToolsErrorMessagesTest`). The server log has no error.
+
