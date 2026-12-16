@@ -24,7 +24,7 @@ final class SampleDescriptionLinks {
             var units = context.analysis().map(batch -> batch.context().context().units()).orElseGet(List::of);
             links = prepare(context.sdkVersion(), descriptions, units, source, failures);
         }
-        write(context, links, failures);
+        write(context, links, failures, true);
     }
 
     /**
@@ -35,27 +35,56 @@ final class SampleDescriptionLinks {
         if (context.sdkVersion().equals(IngestPipelineRunner.STUB_SDK_VERSION)) return;
         List<Link> links;
         try (var source = new SqliteSymbolSource(context.catalogDbPath(), BuildValidator.Operation.CLI)) {
-            var byLauncher = new HashMap<String, String>();
-            for (var described : source.describedSamples()) {
-                String launcher = described.evidence().substring(described.evidence().lastIndexOf(' ') + 1);
-                if (byLauncher.put(launcher, described.source()) != null)
-                    throw new IllegalStateException("SAMPLE_DESCRIBED_TWICE: " + launcher);
-            }
+            var byLauncher = describedLaunchers(source);
             if (byLauncher.isEmpty()) return;
             var units = context.analysis().map(batch -> batch.context().context().units()).orElseGet(List::of);
-            links = new ArrayList<>(explanationLinks(units, byLauncher, source));
-            links.addAll(applicationLinks(context.sdkVersion(), units, byLauncher, source, failures));
+            links = explanationLinks(units, byLauncher, source);
         }
-        write(context, links, failures);
+        write(context, links, failures, false);
     }
 
-    private static void write(BuildContext context, List<Link> links, Consumer<StageFailure> failures) {
+    /**
+     * Writes the {@code APPLICATION_FILE} links of the sample cards of a reused catalog again: the old ones are deleted
+     * first, so a changed context leaves no stale file. They come from the frozen context alone, so every reuse does this.
+     */
+    static void relinkApplications(BuildContext context, Consumer<StageFailure> failures) {
+        // Without the frozen context there is nothing to write from, and the copied links stay as they are.
+        if (context.sdkVersion().equals(IngestPipelineRunner.STUB_SDK_VERSION) || context.analysis().isEmpty()) return;
+        relinkApplications(context.catalogDbPath(), context.sdkVersion(), context.analysis().get().context().context().units(), failures);
+    }
+
+    /** As {@link #relinkApplications(BuildContext, Consumer)}, on a catalog file and the units of a frozen context. */
+    static void relinkApplications(java.nio.file.Path catalogDb, String sdkVersion, List<PreparationContext.Unit> units, Consumer<StageFailure> failures) {
+        List<Link> links;
+        try (var source = new SqliteSymbolSource(catalogDb, BuildValidator.Operation.CLI)) {
+            var byLauncher = describedLaunchers(source);
+            links = byLauncher.isEmpty() ? List.of() : applicationLinks(sdkVersion, units, byLauncher, source, failures);
+        }
+        write(catalogDb, sdkVersion, links, failures, true);
+    }
+
+    /** Launcher class name to the record of the card that describes it, from the DESCRIBES_SAMPLE links of the catalog. */
+    private static HashMap<String, String> describedLaunchers(SqliteSymbolSource source) {
+        var byLauncher = new HashMap<String, String>();
+        for (var described : source.describedSamples()) {
+            String launcher = described.evidence().substring(described.evidence().lastIndexOf(' ') + 1);
+            if (byLauncher.put(launcher, described.source()) != null)
+                throw new IllegalStateException("SAMPLE_DESCRIBED_TWICE: " + launcher);
+        }
+        return byLauncher;
+    }
+
+    private static void write(BuildContext context, List<Link> links, Consumer<StageFailure> failures, boolean applications) {
+        write(context.catalogDbPath(), context.sdkVersion(), links, failures, applications);
+    }
+
+    private static void write(java.nio.file.Path catalogDb, String sdkVersion, List<Link> links, Consumer<StageFailure> failures, boolean applications) {
         // Release the read snapshot before opening the batched writer on this SQLite file.
-        try (var graph = SqliteRelationshipStore.batchedWriter(context.catalogDbPath())) {
-            // Application links come from the context alone: written again every time, also on --reuse.
-            graph.deleteRecordLinks(context.sdkVersion(), RelationshipType.APPLICATION_FILE);
+        try (var graph = SqliteRelationshipStore.batchedWriter(catalogDb)) {
+            // Application links come from the context alone: deleted before they are written again, also on --reuse.
+            if (applications) graph.deleteRecordLinks(sdkVersion, RelationshipType.APPLICATION_FILE);
             for (var link : links) {
-                if (graph.putRecordLink(context.sdkVersion(), link.description(), link.type(),
+                if (graph.putRecordLink(sdkVersion, link.description(), link.type(),
                         link.target(), link.evidence()).status() == RelationshipStore.PutStatus.IDENTITY_CLASH) {
                     failures.accept(StageFailure.of(PipelineStage.EXAMPLES_WORKFLOWS,
                             FailureSeverity.BUILD_INVALIDATING, "Sample description link identity clash: " + link.evidence()));

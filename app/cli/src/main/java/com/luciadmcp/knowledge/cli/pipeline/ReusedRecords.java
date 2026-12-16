@@ -68,6 +68,16 @@ final class ReusedRecords {
         }
     }
 
+    /** Writes the sample applications' file links into the copied catalog; they are replaced every time. */
+    static void linkApplications(BuildContext context, java.util.function.Consumer<StageFailure> failures) {
+        try {
+            SampleDescriptionLinks.relinkApplications(context, failures);
+        } catch (RuntimeException e) {
+            failures.accept(StageFailure.of(PipelineStage.EXAMPLES_WORKFLOWS, FailureSeverity.BUILD_INVALIDATING,
+                    "APPLICATION_FILE_LINKS_FAILED: " + e));
+        }
+    }
+
     List<StageFailure> failures(PipelineStage stage) {
         return marker.failures().stream().filter(f -> f.stage() == stage).map(f -> new StageFailure(stage, FailureSeverity.RECOVERABLE,
                 Optional.ofNullable(f.file()).map(Path::of), f.message())).toList();

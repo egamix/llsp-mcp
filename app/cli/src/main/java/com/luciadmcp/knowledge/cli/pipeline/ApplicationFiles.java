@@ -13,9 +13,9 @@ import java.util.TreeMap;
 /**
  * The files of each sample application, from the frozen analysis context alone (Work Item 5.9, part F); nothing is
  * regrouped. A card's launcher is its entry point. Its own files are the Java files of {@code APPLICATION}
- * membership whose single entry hint is that launcher (as {@code SampleDescriptionLinks.explanationLinks} finds an
- * owner). A launcher that is itself a shared file reuses its launch package: the shared Java files of exactly that
- * package. Shared helper files the application uses, directly or through other helpers, are only counted by folder.
+ * membership that belong to the same frozen application as the launcher ({@code Unit.application}, the ownership the
+ * sample catalogue keeps; a file's entry hints can name several launchers, so they do not decide). A launcher that is
+ * itself a shared file reuses its launch package: the shared Java files of exactly that package. Shared helper files the application uses, directly or through other helpers, are only counted by folder.
  */
 final class ApplicationFiles {
     private ApplicationFiles() {}
@@ -46,7 +46,8 @@ final class ApplicationFiles {
             var files = new LinkedHashMap<String, Role>();
             for (var unit : units) {
                 if (unit.kind() != PreparationContext.Kind.JAVA) continue;
-                boolean own = unit.membership() == PreparationContext.Membership.APPLICATION && unit.entryHints().size() == 1 && unit.entryHints().getFirst().equals(launcher);
+                boolean own = entry.membership() == PreparationContext.Membership.APPLICATION && unit.membership() == PreparationContext.Membership.APPLICATION
+                        && unit.application().equals(entry.application());
                 boolean reused = entry.membership() == PreparationContext.Membership.SHARED && unit.membership() == PreparationContext.Membership.SHARED
                         && unit.packageName().equals(entry.packageName());
                 if (own) files.put(path(unit), Role.OWN);

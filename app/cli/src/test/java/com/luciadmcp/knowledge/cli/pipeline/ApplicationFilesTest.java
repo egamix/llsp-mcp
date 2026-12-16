@@ -14,7 +14,7 @@ class ApplicationFilesTest {
 
     private static PreparationContext.Unit unit(String path, String pkg, Membership membership, List<String> hints, List<String> shared) {
         return new PreparationContext.Unit("id:" + path, path, HASH, 10, 1, PreparationContext.Kind.JAVA, pkg, List.of(), List.of(), membership,
-                membership == Membership.APPLICATION ? "app:" + hints : "", shared, hints, PreparationContext.Descriptor.file());
+                membership == Membership.APPLICATION ? "app:" + hints.stream().findFirst().orElse("") : "", shared, hints, PreparationContext.Descriptor.file());
     }
     private static List<ApplicationFiles.File> files(List<ApplicationFiles.Application> apps, String card) {
         return apps.stream().filter(a -> a.card().equals(card)).findFirst().orElseThrow().files();

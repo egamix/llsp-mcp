@@ -58,6 +58,36 @@ public final class VectorCache implements AutoCloseable {
         return new VectorCache(file(out, fingerprint), fingerprint.model().dimension(), true);
     }
 
+    /**
+     * Starts the text vectors of {@code fingerprint} from the vectors another folder saved for the same producer (runtime, name,
+     * version and model files) when this identity has none yet. Vectors are keyed by the SHA-256 of the exact model input, so a
+     * change of the text recipe, which moves the identity, leaves every vector of an unchanged passage valid; only passages whose
+     * input changed are missing afterwards. Returns whether a folder was copied. Picture vectors are never copied.
+     */
+    public static boolean seedFromSameProducer(Path out, EmbeddingFingerprint fingerprint) {
+        Path target = file(out, fingerprint);
+        if (Files.isRegularFile(target)) return false;
+        Path root = out.resolve(DIRECTORY);
+        if (!Files.isDirectory(root)) return false;
+        var producer = fingerprint.producer();
+        long record = HASH + (long) fingerprint.model().dimension() * Float.BYTES + Integer.BYTES;
+        try (var folders = Files.list(root)) {
+            for (Path folder : folders.sorted().toList()) {
+                Path vectors = folder.resolve(FILE), identity = folder.resolve(IDENTITY);
+                if (folder.equals(target.getParent()) || !Files.isRegularFile(vectors) || !Files.isRegularFile(identity) || Files.size(vectors) == 0) continue;
+                var node = com.luciadmcp.knowledge.mcp.Wire.parse(Files.readAllBytes(identity), 65536);
+                if (!node.path("kind").asText().equals("text") || !node.path("runtime").asText().equals(producer.runtime().name())
+                        || !node.path("name").asText().equals(producer.name()) || !node.path("version").asText().equals(producer.version())
+                        || !node.path("modelDigest").asText().equals(producer.modelDigest()) || Files.size(vectors) % record != 0) continue;
+                Files.createDirectories(target.getParent());
+                Files.copy(vectors, target);
+                Files.copy(identity, target.resolveSibling(IDENTITY), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                return true;
+            }
+            return false;
+        } catch (IOException | RuntimeException e) { throw new IllegalStateException("VECTOR_CACHE_UNAVAILABLE: " + root, e); }
+    }
+
     /** Whether text vectors of exactly this identity were ever saved here. */
     public static boolean exists(Path out, EmbeddingFingerprint fingerprint) { return Files.isRegularFile(file(out, fingerprint)); }
 

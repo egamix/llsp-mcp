@@ -73,4 +73,31 @@ class VectorCacheTest {
         assertEquals(valid.digest(), new EmbeddingFingerprint(valid.model(), valid.producer(), 1).digest());
         assertNotEquals(valid.digest(), fingerprint("2").digest());
     }
+
+    private static EmbeddingFingerprint otherRecipe(String version, String recipe) {
+        var model = new Model("a".repeat(64), "b".repeat(64), recipe, 3);
+        return new EmbeddingFingerprint(model, new Producer(EmbeddingFingerprint.Runtime.OLLAMA, "m", "c".repeat(64), version, "d".repeat(64)), 0.9995);
+    }
+
+    @Test void aChangedTextRecipeStartsFromTheVectorsOfTheSameProducer() {
+        try (var cache = VectorCache.writer(out, fingerprint("1"))) { cache.append(KEYS, VECTORS); }
+        var changed = otherRecipe("1", "recipe;parent-text/1");
+        assertNotEquals(fingerprint("1").textDigest(), changed.textDigest());
+        assertFalse(VectorCache.exists(out, changed));
+        assertTrue(VectorCache.seedFromSameProducer(out, changed));
+        try (var cache = VectorCache.writer(out, changed)) {
+            assertEquals(2, cache.size());
+            assertArrayEquals(VECTORS.get(0), cache.get(KEYS.get(0)));
+            cache.append(List.of(VectorCache.key("three")), List.of(new float[] {0, 1, 0}));
+        }
+        // The first folder is not touched, and a second seed does nothing.
+        try (var cache = VectorCache.reader(out, fingerprint("1"))) { assertEquals(2, cache.size()); }
+        assertFalse(VectorCache.seedFromSameProducer(out, changed));
+    }
+
+    @Test void vectorsOfAnotherProducerVersionAreNotCopied() {
+        try (var cache = VectorCache.writer(out, fingerprint("1"))) { cache.append(KEYS, VECTORS); }
+        assertFalse(VectorCache.seedFromSameProducer(out, otherRecipe("2", "recipe;parent-text/1")));
+        assertFalse(VectorCache.exists(out, otherRecipe("2", "recipe;parent-text/1")));
+    }
 }
