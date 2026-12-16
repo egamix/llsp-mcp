@@ -195,6 +195,9 @@ cli ingest --javadoc ... --out <staging-dir> --sdk-version 2024.0 --model <model
   are saved (for example after an Ollama update), `embed` stops with `TEXT_VECTORS_NOT_REUSED`, names
   both, and embeds nothing, because it would redo every passage (about 45 minutes for the full SDK).
   Use the same version, or pass `--new-text-vectors` to embed them again.
+- A run that would embed more than 5,000 passages stops with `TEXT_VECTORS_LARGE_RUN` before it saves
+  anything, for example in an empty `--out` folder. Copy saved vectors into `<out>/.vectors` first, so
+  only changed passages are embedded, or pass `--new-text-vectors` to embed them all.
 - The second `ingest` skips finished stages and builds the vector index from the saved vectors.
   `ingest` never calls a model.
 
