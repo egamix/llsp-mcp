@@ -43,12 +43,12 @@ class MvpConnectionTest {
     /** An interface whose class description, member text and implementer notes state rules. */
     static final String STORE="<html><body class=\"class-declaration-page\"><h1 class=\"title\">Interface Store</h1><section class=\"class-description\" id=\"type-doc\">"
         +"<div class=\"type-signature\">public interface Store</div><div class=\"block\"><p>A store of items. When you change a store, you must take a write lock. "
-        +"Implementations must keep insertion order. The put method must not block. Computed sizes must be cached.</p></div></section>"
+        +"Implementations must keep insertion order.</p></div></section>"
         +"<section class=\"method-details\"><section class=\"detail\" id=\"addItem(java.lang.Object,int)\"><h3>addItem</h3>"
         +"<div class=\"member-signature\">void addItem(Object aItem, int aMode)</div><div class=\"block\"><p>Adds an item. This method must only be called from the event dispatch thread. "
         +"aItem must not be null. aMode must be between 0 and 2.</p></div>"
         +"<dl class=\"notes\"><dt>Implementation Requirements:</dt><dd>The default must copy the item.</dd><dt>Parameters:</dt><dd><code>aItem</code> - the item; it must be bounded</dd></dl></section></section></body></html>";
-    /** A concrete class implementing Store: its own rules, and Store's sentences that name the member, reach its members (5.10). */
+    /** A concrete class implementing Store: its members point to its class rules and Store's (5.10). */
     static final String ARRAY_STORE="<html><body class=\"class-declaration-page\"><h1 class=\"title\">Class ArrayStore</h1><section class=\"class-description\" id=\"type-doc\">"
         +"<div class=\"type-signature\">public class ArrayStore implements <a href=\"Store.html\">Store</a></div><div class=\"block\"><p>An array store. "
         +"For read-write access, external locking must be used.</p></div></section>"
@@ -96,7 +96,16 @@ class MvpConnectionTest {
             +"<dl class=\"notes\"><dt>Direct Known Subclasses:</dt><dd><code><a href=\"HugeChild.html\">HugeChild</a></code></dd></dl></section>"
             +"<section class=\"field-details\" id=\"field-detail\">"+field("Huge","ONLY")+"</section></body></html>";
     }
-    PipelineResult ingest(Path root) throws Exception {
+    /** A class page p/{name}.html with the given class description and members; {@code parent} may be null. */
+    static String page(String name,String parent,String text,String... methods) {
+        var members=new StringBuilder();
+        for(String m:methods)members.append("<section class=\"detail\" id=\""+m+"()\"><h3>"+m+"</h3><div class=\"member-signature\">public void "+m+"()</div><div class=\"block\"><p>Does "+m+".</p></div></section>");
+        return "<html><body class=\"class-declaration-page\"><h1 class=\"title\">Class "+name+"</h1><section class=\"class-description\" id=\"type-doc\">"
+            +"<div class=\"type-signature\">public class "+name+(parent==null?"":" extends <a href=\""+parent+".html\">"+parent+"</a>")+"</div>"
+            +"<div class=\"block\"><p>"+text+"</p></div></section><section class=\"method-details\">"+members+"</section></body></html>";
+    }
+    PipelineResult ingest(Path root) throws Exception { return ingest(root,Map.of()); }
+    PipelineResult ingest(Path root,Map<String,String> more) throws Exception {
         var args=StructuredDocumentationRoundtripTest.args(root);
         StructuredDocumentationRoundtripTest.copy(StructuredDocumentationRoundtripTest.fixtures().resolve("modern"),args.javadoc());
         Files.writeString(args.javadoc().resolve("p/U.html"),SUBTYPE);
@@ -113,6 +122,7 @@ class MvpConnectionTest {
         Files.writeString(args.javadoc().resolve("p/Huge.html"),huge());
         Files.writeString(args.javadoc().resolve("p/HugeChild.html"),"<html><body class=\"class-declaration-page\"><h1 class=\"title\">Class HugeChild</h1><section class=\"class-description\" id=\"type-doc\">"
             +"<div class=\"type-signature\">public class HugeChild extends <a href=\"Huge.html\">Huge</a></div><div class=\"block\"><p>A child.</p></div></section></body></html>");
+        for(var e:more.entrySet())Files.writeString(args.javadoc().resolve("p/"+e.getKey()+".html"),e.getValue());
         Files.createDirectories(args.samples().resolve("demo"));
         Files.writeString(args.samples().resolve("demo/Spinner.java"),"package demo;\nimport p.T;\n/** Spins a widget. */\npublic class Spinner {\n  void spinWidget(T t) {\n    t.run();\n    t.run();\n  }\n}\n");
         // This clean protocol specimen has no empty link target; separate test covers the stored/wire gap.
@@ -608,31 +618,36 @@ class MvpConnectionTest {
             assertEquals(List.of(),v.get(5).get("candidateRecordIds"),v.get(5).toString());assertEquals("No symbol with this name in source 1",v.get(5).get("reason"));
             for(var verdict:v)assertNull(verdict.get("usageRules"));
 
-            // Usage rules: the member's own sentences, then its type's; parameter-value notes dropped; each sentence once per response.
+            // Usage rules: the name's own sentences on the verdict, its classes' once in classRules; parameter-value notes dropped.
             var rules=request("symbols",List.of("p.Store#addItem(Object,int)","p.Store","p.Mode#ABOVE_GROUND_LEVEL"));
             var ruled=tools.uncompacted("check_symbols",rules);
             assertNull(ruled.get("error"),ruled.toString());Wire.validate("check_symbols.response",ruled);
             var r=(List<Map<String,Object>>)((Map<?,?>)ruled.get("data")).get("verdicts");
             var first=(List<Map<String,Object>>)r.get(0).get("usageRules");
             // Rules for callers come before rules for implementers.
-            assertEquals(List.of("This method must only be called from the event dispatch thread.","When you change a store, you must take a write lock.",
-                "The put method must not block.","Computed sizes must be cached.",
-                "The default must copy the item.","Implementations must keep insertion order."),first.stream().map(x->x.get("text")).toList(),first.toString());
-            assertEquals(List.of(false,false,false,false,true,true),first.stream().map(x->x.get("forImplementers")).toList());
-            assertEquals(id.apply("p.Store#addItem(Object,int)"),first.getFirst().get("recordId"));assertEquals(id.apply("p.Store"),first.get(1).get("recordId"));
-            assertEquals(List.of(),r.get(1).get("usageRules"),"the type's sentences were already returned");
-            assertEquals(List.of(),r.get(2).get("usageRules"));
+            assertEquals(List.of("This method must only be called from the event dispatch thread.","The default must copy the item."),texts(first),first.toString());
+            assertEquals(List.of(false,true),first.stream().map(x->x.get("forImplementers")).toList());
+            assertEquals(id.apply("p.Store#addItem(Object,int)"),first.getFirst().get("recordId"));
+            assertEquals(List.of("p.Store"),r.get(0).get("ruleClasses"));
+            // The type's own class description is its usageRules; a class without rules is in neither field.
+            assertEquals(List.of("When you change a store, you must take a write lock.","Implementations must keep insertion order."),texts(r.get(1).get("usageRules")));
+            assertEquals(List.of(),r.get(1).get("ruleClasses"));
+            assertEquals(List.of(),r.get(2).get("usageRules"));assertEquals(List.of(),r.get(2).get("ruleClasses"));
             for(var verdict:r)assertEquals(false,verdict.get("usageRulesTruncated"));
+            var classes=(Map<String,Map<String,Object>>)((Map<?,?>)ruled.get("data")).get("classRules");
+            assertEquals(List.of("p.Store"),List.copyOf(classes.keySet()));
+            assertEquals(List.of("When you change a store, you must take a write lock.","Implementations must keep insertion order."),texts(classes.get("p.Store").get("rules")));
+            assertFalse(classes.get("p.Store").containsKey("truncated"));
 
-            // A concrete class: its member's rule ("do not"), its own class rule, then the interface's sentences that name the member.
+            // A concrete class: its member's rule ("do not") on the verdict, its class and the interface in classRules.
             var concrete=request("symbols",List.of("p.ArrayStore#put(Object)","p.Strict"));
             var con=tools.uncompacted("check_symbols",concrete);
             assertNull(con.get("error"),con.toString());Wire.validate("check_symbols.response",con);
             var c=(List<Map<String,Object>>)((Map<?,?>)con.get("data")).get("verdicts");
             var put=(List<Map<String,Object>>)c.get(0).get("usageRules");
-            assertEquals(List.of("Do not call this while iterating.","For read-write access, external locking must be used.",
-                "The put method must not block."),put.stream().map(x->x.get("text")).toList(),put.toString());
-            assertEquals(List.of(id.apply("p.ArrayStore#put(Object)"),id.apply("p.ArrayStore"),id.apply("p.Store")),put.stream().map(x->x.get("recordId")).toList());
+            assertEquals(List.of("Do not call this while iterating."),texts(put),put.toString());
+            assertEquals(List.of("p.ArrayStore","p.Store"),c.get(0).get("ruleClasses"));
+            assertEquals(List.of("p.ArrayStore","p.Store"),List.copyOf(((Map<String,Object>)((Map<?,?>)con.get("data")).get("classRules")).keySet()));
             assertEquals(false,c.get(0).get("usageRulesTruncated"));
             // More rules than the cap: 8 returned and the cut is reported.
             var strict=(List<Map<String,Object>>)c.get(1).get("usageRules");
@@ -645,42 +660,79 @@ class MvpConnectionTest {
             var starved=tools.uncompacted("check_symbols",one);
             assertNull(starved.get("error"),starved.toString());Wire.validate("check_symbols.response",starved);
             var s=((List<Map<String,Object>>)((Map<?,?>)starved.get("data")).get("verdicts")).getFirst();
-            assertEquals("EXACT",s.get("proof"));assertNull(s.get("usageRules"),s.toString());
+            assertEquals("EXACT",s.get("proof"));assertNull(s.get("usageRules"),s.toString());assertNull(s.get("ruleClasses"),s.toString());
+            assertFalse(((Map<?,?>)starved.get("data")).containsKey("classRules"),starved.toString());
             assertTrue(((String)s.get("reason")).endsWith("; usageRules not computed within the request budget"),s.toString());
             assertNotNull(s.get("modifiers"));
         }
     }
 
-    /** Which class descriptions give a name its rules (5.10); one name per call, so no sentence is held back. */
-    @Test void usageRulesOfMembersAndTypes() throws Exception {
-        var result=ingest(temp.resolve("input"));var context=result.buildContext();byte[] key=new byte[32];
+    static List<Object> texts(Object rules) { return ((List<Map<String,Object>>)rules).stream().map(x->x.get("text")).toList(); }
+    /** ruleClasses and classRules (5.10): which classes a name points to, listed once, with their limits. */
+    @Test void ruleClassesAndClassRules() throws Exception {
+        // Link0 to Link11, each with a rule except Link5; Many with more rules than one class lists.
+        var more=new LinkedHashMap<String,String>();
+        more.put("Link0",page("Link0",null,"Link 0 must hold.","go"));
+        for(int i=1;i<11;i++)more.put("Link"+i,page("Link"+i,"Link"+(i-1),i==5?"Link 5 holds.":"Link "+i+" must hold."));
+        more.put("Link11",page("Link11","Link10","Link 11 must hold.","stay"));
+        var many=new StringBuilder("Implementations must sort.");for(int i=1;i<=31;i++)many.append(" Item ").append(i).append(" must hold.");
+        more.put("Many",page("Many",null,many.toString()));
+        more.put("ManyChild",page("ManyChild","Many","A child."));
+        var result=ingest(temp.resolve("input"),more);var context=result.buildContext();byte[] key=new byte[32];
         try(var source=new com.luciadmcp.knowledge.catalog.sqlite.SqliteSymbolSource(context.catalogDbPath());
             var index=new com.luciadmcp.knowledge.search.lucene.LuceneLexicalIndex(context.lexicalIndexPath(),com.luciadmcp.knowledge.domain.LexicalIndex.Binding.of(source));
             var graph=new com.luciadmcp.knowledge.catalog.sqlite.SqliteRelationshipStore(context.catalogDbPath(),result.manifest().buildId(),new com.luciadmcp.knowledge.domain.RelationshipScope("1"),key)) {
             var tools=new ReadTools(source,source,index,graph,null,key,false,"Synthetic usage rule specimen");
-            java.util.function.Function<String,List<Object>> rules=name->{
-                var checked=tools.uncompacted("check_symbols",request("symbols",List.of(name)));
-                assertNull(checked.get("error"),checked.toString());
-                var verdict=((List<Map<String,Object>>)((Map<?,?>)checked.get("data")).get("verdicts")).getFirst();
-                assertEquals("EXACT",verdict.get("proof"),verdict.toString());
-                return ((List<Map<String,Object>>)verdict.get("usageRules")).stream().map(x->x.get("text")).toList();
+            java.util.function.Function<List<String>,Map<String,Object>> check=names->{
+                var checked=tools.uncompacted("check_symbols",request("symbols",names));
+                assertNull(checked.get("error"),checked.toString());Wire.validate("check_symbols.response",checked);
+                return (Map<String,Object>)checked.get("data");
             };
-            String lock="When you change a store, you must take a write lock.",order="Implementations must keep insertion order.",
-                named="The put method must not block.",computed="Computed sizes must be cached.",
-                external="For read-write access, external locking must be used.",level="Shelves must be level.",flush="Each put must be followed by a flush.";
-            // A member of the type that declares it: its own Javadoc and that type's whole class description.
-            assertEquals(List.of("This method must only be called from the event dispatch thread.",lock,named,computed,"The default must copy the item.",order),
-                rules.apply("p.Store#addItem(Object,int)"));
-            // A supertype's sentence counts only when it names the member; "put" inside "Computed" does not count.
-            assertEquals(List.of("Do not call this while iterating.",external,named),rules.apply("p.ArrayStore#put(Object)"));
-            assertEquals(List.of(external),rules.apply("p.ArrayStore#addItem(Object,int)"));
-            // Checked through a subtype: the declaring type's rules stay; the named type gives only sentences naming the member.
-            assertEquals(List.of("Do not call this while iterating.",flush,external,named),rules.apply("p.Shelf#put(Object)"));
-            assertEquals(List.of(external),rules.apply("p.Shelf#addItem(Object,int)"));
-            // A type name keeps its own class description and its supertypes'.
-            assertEquals(List.of(level,flush,external,lock,named,computed,order),rules.apply("p.Shelf"));
+            java.util.function.BiFunction<Map<String,Object>,Integer,Map<String,Object>> verdict=(data,i)->{
+                var v=((List<Map<String,Object>>)data.get("verdicts")).get(i);
+                assertEquals("EXACT",v.get("proof"),v.toString());return v;
+            };
+
+            // Inherited member: the named type, the declaring type, its supertypes. Declared member and type name alike.
+            var data=check.apply(List.of("p.Shelf#put(Object)","p.ArrayStore#put(Object)","p.ArrayStore","p.Shelf"));
+            assertEquals(List.of("p.Shelf","p.ArrayStore","p.Store"),verdict.apply(data,0).get("ruleClasses"));
+            assertEquals(List.of("p.ArrayStore","p.Store"),verdict.apply(data,1).get("ruleClasses"));
+            assertEquals(List.of("p.Store"),verdict.apply(data,2).get("ruleClasses"));
+            assertEquals(List.of("p.ArrayStore","p.Store"),verdict.apply(data,3).get("ruleClasses"));
+            // usageRules holds only the record's own sentences, for a member and for a type name.
+            assertEquals(List.of("Do not call this while iterating."),texts(verdict.apply(data,0).get("usageRules")));
+            assertEquals(List.of(),verdict.apply(data,1).get("usageRules"),"already returned for the first name");
+            assertEquals(List.of("For read-write access, external locking must be used."),texts(verdict.apply(data,2).get("usageRules")));
+            assertEquals(List.of("Shelves must be level.","Each put must be followed by a flush."),texts(verdict.apply(data,3).get("usageRules")));
+            // One entry per class, also for a class whose sentences are a verdict's own usageRules.
+            var classes=(Map<String,Map<String,Object>>)data.get("classRules");
+            assertEquals(List.of("p.Shelf","p.ArrayStore","p.Store"),List.copyOf(classes.keySet()));
+            assertEquals(List.of("For read-write access, external locking must be used."),texts(classes.get("p.ArrayStore").get("rules")));
+
+            // At most 10 types: a declared member reads its own class first, a type name starts at its superclass.
+            data=check.apply(List.of("p.Link11#stay()","p.Link11","p.Link11#go()"));
+            assertEquals(links(11,10,9,8,7,6,4,3,2),verdict.apply(data,0).get("ruleClasses"));
+            assertEquals(links(10,9,8,7,6,4,3,2,1),verdict.apply(data,1).get("ruleClasses"));
+            assertEquals(links(11,0),verdict.apply(data,2).get("ruleClasses"));
+            assertFalse(((Map<?,?>)data.get("classRules")).containsKey("p.Link5"),"a class without rules is absent");
+
+            // A class with more than 30 rule sentences: 30 listed, callers' first, and truncated says so.
+            data=check.apply(List.of("p.ManyChild"));
+            var entry=((Map<String,Map<String,Object>>)data.get("classRules")).get("p.Many");
+            assertEquals(30,((List<?>)entry.get("rules")).size());assertEquals(true,entry.get("truncated"));
+            assertEquals("Item 1 must hold.",texts(entry.get("rules")).getFirst());
+            assertFalse(texts(entry.get("rules")).contains("Implementations must sort."));
+
+            // As the client reads it: false flags and an empty ruleClasses are left out.
+            var compact=tools.call("check_symbols",request("symbols",List.of("p.ArrayStore#put(Object)","p.Store")));
+            Wire.validateAdvertised("check_symbols.response",compact);
+            var out=(Map<String,Object>)compact.get("data");
+            assertFalse(((List<Map<String,Object>>)out.get("verdicts")).get(1).containsKey("ruleClasses"),compact.toString());
+            var store=((Map<String,Map<String,Object>>)out.get("classRules")).get("p.Store");
+            assertEquals(Map.of("text","When you change a store, you must take a write lock."),((List<?>)store.get("rules")).getFirst());
         }
     }
+    private static List<String> links(int... numbers) { return java.util.Arrays.stream(numbers).mapToObj(n->"p.Link"+n).toList(); }
 
     /** The member list gives way to the response budget: halved until it fits, left out when even an empty list does not fit. */
     @Test void memberListFitsTheResponseBudget() throws Exception {

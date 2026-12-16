@@ -15,12 +15,14 @@ final class MemberFacts {
     static final int MAX_MEMBERS = 200;
     /** Most near names suggested for one unknown member. */
     static final int MAX_NEAR = 5;
-    /** Most rule sentences returned for one name. */
+    /** Most rule sentences of a name's own Javadoc returned on its verdict. */
     static final int MAX_RULES = 8;
     /** Longest rule sentence returned, in code points. */
     static final int RULE_CAP = 1000;
     /** Most types (the declaring type and its nearest SDK supertypes) whose class descriptions give rules for one name. */
     static final int MAX_RULE_TYPES = 10;
+    /** Most rule sentences of one class description listed in a response. */
+    static final int MAX_CLASS_RULES = 30;
 
     private MemberFacts() {}
 
@@ -173,11 +175,6 @@ final class MemberFacts {
 
     private static void flatten(List<DocumentationPayload.ListItem> items, List<String> out) {
         for (var i : items) { out.add(i.text()); flatten(i.children(), out); }
-    }
-
-    /** Whether the sentence names the member: its simple name as a whole identifier, case-sensitive. */
-    static boolean names(String sentence, String member) {
-        return Pattern.compile("(?<![\\p{L}\\p{N}_$])" + Pattern.quote(member) + "(?![\\p{L}\\p{N}_$])").matcher(sentence).find();
     }
 
     /**

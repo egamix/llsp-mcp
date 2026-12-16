@@ -90,15 +90,6 @@ class MemberFactsTest {
         assertEquals(List.of(new MemberFacts.Rule("The addon must be loaded first.", false)), MemberFacts.rules(blocks));
     }
 
-    @Test void aMemberIsNamedByItsWholeNameOnly() {
-        assertTrue(MemberFacts.names("The paint method must not block.", "paint"));
-        assertTrue(MemberFacts.names("Call ILcdGXYPainter#paint(Graphics) first.", "paint"));
-        assertFalse(MemberFacts.names("The painted area must be cleared.", "paint"));
-        assertFalse(MemberFacts.names("A repaint must follow.", "paint"));
-        assertFalse(MemberFacts.names("Paint must be set.", "paint"), "case-sensitive");
-        assertFalse(MemberFacts.names("The paint_mode value must be set.", "paint"));
-    }
-
     @Test void parameterNamesComeFromTheSignature() {
         assertEquals(List.of("aElement", "aEventMode"), MemberFacts.parameterNames("void addElement(Object aElement, int aEventMode)"));
         assertEquals(List.of("aMap"), MemberFacts.parameterNames("<T> void put(Map<String, T> aMap)"));

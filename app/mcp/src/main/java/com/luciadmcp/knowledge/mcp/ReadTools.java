@@ -761,6 +761,7 @@ public final class ReadTools {
         boolean withCandidates=!Boolean.FALSE.equals(q.get("includeCandidates")),truncated=false;
         var verdicts=new ArrayList<Map<String,Object>>();var proofs=new HashSet<String>();
         var facts=new ArrayList<Map.Entry<Map<String,Object>,String>>();
+        var classRules=new LinkedHashMap<String,Object>();
         for(String s:strings(q,"symbols")) {
             int remaining=budget.max-budget.used;
             if(remaining<1 || System.nanoTime()>budget.deadline) {
@@ -843,6 +844,7 @@ public final class ReadTools {
             verdict.put("toImplement",proof.equals("EXACT")?toImplement:null);
             verdict.put("usageRules",null);
             verdict.put("usageRulesTruncated",null);
+            verdict.put("ruleClasses",null);
             // The file the exact name is cited from: the page of its top-level type, also for members and nested types.
             if(selected)content.knowledgeRecord(ids.getFirst()).map(r->r.locator().relativePath()).filter(v->!v.isBlank()).ifPresent(v->verdict.put("path",v));
             if(selected && relationships!=null)facts.add(Map.entry(verdict,ids.getFirst()));
@@ -871,62 +873,67 @@ public final class ReadTools {
                     break;
                 }
             }
-            usageRules(facts,reader,budget);
+            usageRules(facts,reader,budget,classRules);
         }
         String proof=proofs.equals(Set.of("EXACT"))?"EXACT":proofs.contains("INCOMPLETE_EVIDENCE")?"INCOMPLETE_EVIDENCE":proofs.contains("UNKNOWN_IN_SCOPE")?"UNKNOWN_IN_SCOPE":"AMBIGUOUS";
-        var r=envelope("check_symbols",q,proof,map("verdicts",verdicts));
+        var data=map("verdicts",verdicts);
+        if(!classRules.isEmpty())data.put("classRules",classRules);
+        var r=envelope("check_symbols",q,proof,data);
         finish(r,verdicts.size(),"EXACT",Math.min(50000,budget.used),verdicts.size(),truncated,"",null,List.of());
         return trace(r,String.join(", ",strings(q,"symbols")));
     }
     /**
-     * read-tools/4: the Javadoc rule sentences of each exact name. A type name gets its own class description, then
-     * those of its nearest SDK supertypes. A member gets its own documentation and the class description of the type
-     * that declares it; from the class description of the type the input names (when the member is inherited) and of
-     * the declaring type's supertypes, only the sentences that name the member. At most
-     * {@link MemberFacts#MAX_RULE_TYPES} types are read and at most {@link MemberFacts#MAX_RULES} rules returned per
-     * name, rules for callers before rules for implementers. A sentence already returned for an earlier name is not
-     * repeated; usageRulesTruncated says whether the cap left rules out. Runs last, from the budget left; names it
-     * cannot reach keep null and say so.
+     * The Javadoc rule sentences of each exact name. A verdict's {@code usageRules} are those of the record's own
+     * documentation: at most {@link MemberFacts#MAX_RULES}, rules for callers before rules for implementers, and a
+     * sentence already returned for an earlier name is not repeated. Its {@code ruleClasses} name the classes whose
+     * class-description rules apply, nearest first: the type the input names (when the member is inherited), the
+     * declaring type and its nearest SDK supertypes ({@link MemberFacts#MAX_RULE_TYPES} types at most; a type with no
+     * rule sentence is left out). Each of those classes is listed once in {@code classRules}. Nothing is chosen per
+     * name. Runs last, from the budget left; names it cannot reach keep null and say so.
      */
-    private void usageRules(List<Map.Entry<Map<String,Object>,String>> facts,TypeFacts reader,Budget budget) {
+    private void usageRules(List<Map.Entry<Map<String,Object>,String>> facts,TypeFacts reader,Budget budget,Map<String,Object> classRules) {
         var seen=new HashSet<String>();var typeRules=new HashMap<String,List<MemberFacts.Rule>>();var lineages=new HashMap<String,List<String>>();
         for(int i=0;i<facts.size();i++) {
             var verdict=facts.get(i).getKey();
             try {
                 var record=symbols.byRecordId(facts.get(i).getValue()).orElseThrow();
-                var found=new ArrayList<Map.Entry<String,MemberFacts.Rule>>();
-                for(var rule:reader.rulesOf(record.recordId()))found.add(Map.entry(record.recordId(),rule));
+                var own=new ArrayList<>(reader.rulesOf(record.recordId()));
                 var types=new LinkedHashSet<String>();
                 if(verdict.get("inheritedFrom")!=null)memberOwner((String)verdict.get("input"),budget).ifPresent(t->types.add(t.recordId()));
                 String declaring=record.record().kind().equals("TYPE")?record.recordId()
                     :symbols.canonical(record.record().typeFqn()).map(StoredCatalogRecord::recordId).orElse(null);
                 if(declaring!=null)types.addAll(lineages.computeIfAbsent(declaring,reader::lineage));
                 types.remove(record.recordId());
-                boolean member=!record.record().kind().equals("TYPE");
+                var applying=new LinkedHashMap<String,List<MemberFacts.Rule>>();
                 int n=0;
                 for(String id:types) {
                     if(n++==MemberFacts.MAX_RULE_TYPES)break;
-                    // A member takes every rule of the type that declares it; of other types, the sentences naming it.
-                    boolean whole=!member || id.equals(declaring);
-                    for(var rule:typeRules.computeIfAbsent(id,reader::rulesOf))
-                        if(whole || MemberFacts.names(rule.text(),record.record().simpleName()))found.add(Map.entry(id,rule));
+                    var rules=typeRules.computeIfAbsent(id,reader::rulesOf);
+                    if(!rules.isEmpty())symbols.byRecordId(id).ifPresent(t->applying.put(t.record().canonicalKey(),rules));
                 }
-                // Rules for callers first, then those for implementers; nearest source first within each.
-                found.sort(Comparator.comparing(e->e.getValue().forImplementers()));
+                own.sort(Comparator.comparing(MemberFacts.Rule::forImplementers));
                 var rules=new ArrayList<Map<String,Object>>();boolean cut=false;
-                for(var e:found) {
-                    var rule=e.getValue();
+                for(var rule:own) {
                     if(seen.contains(rule.text()))continue;
                     if(rules.size()==MemberFacts.MAX_RULES) { cut=true;break; }
-                    seen.add(rule.text());rules.add(map("text",rule.text(),"recordId",e.getKey(),"forImplementers",rule.forImplementers()));
+                    seen.add(rule.text());rules.add(map("text",rule.text(),"recordId",record.recordId(),"forImplementers",rule.forImplementers()));
                 }
                 verdict.put("usageRules",rules);
                 verdict.put("usageRulesTruncated",cut);
+                verdict.put("ruleClasses",List.copyOf(applying.keySet()));
+                applying.forEach((name,of)->classRules.computeIfAbsent(name,k->classEntry(of)));
             } catch(Limit e) {
                 for(int j=i;j<facts.size();j++)facts.get(j).getKey().put("reason",cap(facts.get(j).getKey().get("reason")+"; usageRules not computed within the request budget",2048));
                 break;
             }
         }
+    }
+    /** One class of {@code classRules}: its rule sentences, callers' first; {@code truncated} only when some are left out. */
+    private static Map<String,Object> classEntry(List<MemberFacts.Rule> rules) {
+        var entry=map("rules",rules.stream().sorted(Comparator.comparing(MemberFacts.Rule::forImplementers)).limit(MemberFacts.MAX_CLASS_RULES)
+            .map(r->map("text",r.text(),"forImplementers",r.forImplementers())).toList());
+        if(rules.size()>MemberFacts.MAX_CLASS_RULES)entry.put("truncated",true);
+        return entry;
     }
     private Map<String,Object> status(Map<String,Object> q) {
         var b=content.binding();

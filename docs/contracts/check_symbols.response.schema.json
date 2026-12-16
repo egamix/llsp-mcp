@@ -163,7 +163,7 @@
                     ]
                   },
                   "usageRules": {
-                    "description": "read-tools/4: for an EXACT name with a selected record, the rule sentences of its own Javadoc, then of the class description of the type the input names (when the member is inherited), of the declaring type and of up to 10 of the declaring type's nearest SDK supertypes (wording such as must, never, do not, only be called, write lock), at most 8, rules for callers before rules for implementers; usageRulesTruncated says whether more were left out. A sentence already returned for an earlier name in the response is not repeated. Notes on the value of a parameter (null or a range, with a parameter name or value word) are left out. forImplementers marks sentences that apply only when implementing or overriding the API. Null otherwise, or when the request budget ran out (the reason says so).",
+                    "description": "For an EXACT name with a selected record, the rule sentences of its own Javadoc (a type name: its own class description; wording such as must, never, do not, only be called, write lock), at most 8, rules for callers before rules for implementers; usageRulesTruncated says whether more were left out. A sentence already returned in the usageRules of an earlier name in the response is not repeated. Notes on the value of a parameter (null or a range, with a parameter name or value word) are left out. forImplementers marks sentences that apply only when implementing or overriding the API. Null otherwise, or when the request budget ran out (the reason says so).",
                     "anyOf": [
                       {
                         "type": "array",
@@ -205,6 +205,23 @@
                       "null"
                     ]
                   },
+                  "ruleClasses": {
+                    "description": "The classes whose class-description rules apply to this name, nearest first, by name: for a member, the type the input names (when the member is inherited), the declaring type and its nearest SDK supertypes; for a type name, its nearest SDK supertypes. At most 10 types are read and those without rule sentences are left out. Their sentences are in data.classRules. Null when usageRules is null.",
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2048
+                        },
+                        "maxItems": 10
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "throws": {
                     "description": "read-tools/4: for an EXACT method or constructor with a throws clause, the exception types it declares, in order: the qualified name when a stored THROWS_TYPE edge resolves it, otherwise as written (a type variable stays as written). Callers must catch or declare checked ones. Left out when the clause is empty.",
                     "type": "array",
@@ -241,6 +258,45 @@
                 "additionalProperties": false
               },
               "maxItems": 50
+            },
+            "classRules": {
+              "description": "Each class named in a verdict's ruleClasses, once, keyed by its name: the rule sentences of its class description, rules for callers before rules for implementers, at most 30; truncated when more were left out. Left out when no verdict lists a class.",
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "rules": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "forImplementers": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "text"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "maxItems": 30
+                  },
+                  "truncated": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "rules"
+                ],
+                "additionalProperties": false
+              },
+              "maxProperties": 500
             },
             "paths": {
               "description": "read-tools/5 only: each path that two or more verdicts share, once, in the order of first use; a verdict's integer path is its position here.",

@@ -33,6 +33,23 @@ class CompactResponseTest {
         Wire.validateAdvertised("search_knowledge.response", Map.of("contractVersion", "read-tools/5", "tool", "search_knowledge", "data", data));
     }
 
+    /** check_symbols: class rules keep their text and only a true flag; an empty ruleClasses goes. */
+    @Test @SuppressWarnings("unchecked") void classRulesStayAndEmptyRuleClassesGo() {
+        var verdicts = List.of(
+                map("input", "p.T#m()", "proof", "EXACT", "selectedRecordId", A, "reason", "x", "ruleClasses", List.of("p.T")),
+                map("input", "p.I", "proof", "EXACT", "selectedRecordId", C, "reason", "x", "ruleClasses", List.of()));
+        var classRules = map("p.T", map("rules", List.of(map("text", "Take a write lock.", "forImplementers", false),
+                map("text", "Call super.", "forImplementers", true)), "truncated", true));
+        var response = map("contractVersion", "read-tools/5", "tool", "check_symbols", "sdkVersion", "2024.0", "buildId", "b-1",
+                "data", map("verdicts", verdicts, "classRules", classRules));
+        var data = (Map<String, Object>) CompactResponse.of(response, id -> id.substring(0, CompactResponse.SHORT_ID)).get("data");
+        var out = (List<Map<String, Object>>) data.get("verdicts");
+        assertEquals(List.of("p.T"), out.get(0).get("ruleClasses"));
+        assertFalse(out.get(1).containsKey("ruleClasses"));
+        assertEquals(Map.of("p.T", Map.of("rules", List.of(Map.of("text", "Take a write lock."), Map.of("text", "Call super.", "forImplementers", true)),
+                "truncated", true)), data.get("classRules"));
+    }
+
     /** check_symbols: the standard EXACT reason, a qualifiedName equal to the input, false flags and the verdict's own rule record go. */
     @Test @SuppressWarnings("unchecked") void exactVerdictsLeaveOutWhatTheyRepeat() {
         var rules = List.of(map("text", "Take a write lock.", "recordId", A, "forImplementers", false),

@@ -38,8 +38,8 @@ import java.util.regex.Pattern;
  * (not for records that are hits themselves); each link keeps its record ID, relation and direction.</li>
  * <li>check_symbols: an {@code EXACT} verdict leaves out the standard reason "Exact match in source …" (a note after it,
  * such as "toImplement is partial", stays as the reason), and {@code qualifiedName} when it equals {@code input}.
- * {@code usageRulesTruncated} is left out when false; a usage rule leaves out {@code forImplementers} when false and
- * {@code recordId} when it equals the verdict's {@code selectedRecordId}.</li>
+ * {@code usageRulesTruncated} is left out when false; a usage rule, also one of {@code data.classRules}, leaves out
+ * {@code forImplementers} when false, and a verdict's rule {@code recordId} when it equals its {@code selectedRecordId}.</li>
  * <li>Search hits leave out {@code snippet} when they carry a {@code summary}.</li>
  * <li>A 64-hex section ID ({@code sections[].id}, {@code sectionId}, a link's {@code originalTarget} naming a section of its
  * record) and the hashes {@code sourceSha256}, {@code notesBaselineSha256} and a picture's {@code sha256} are given by their
@@ -218,6 +218,9 @@ final class CompactResponse {
                 if (rule.containsKey("recordId") && rule.get("recordId").equals(verdict.get("recordId"))) rule.remove("recordId");
             }
         }
+        if (data.get("classRules") instanceof Map<?, ?> classes) for (Object of : classes.values())
+            if (of instanceof Map<?, ?> entry && entry.get("rules") instanceof List<?> rules)
+                for (Object r : rules) if (Boolean.FALSE.equals(((Map<?, ?>) r).get("forImplementers"))) ((Map<?, ?>) r).remove("forImplementers");
         paths(data, (List<?>) verdicts);
     }
 

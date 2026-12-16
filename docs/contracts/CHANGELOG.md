@@ -1,5 +1,14 @@
 # Contract changes
 
+## 2026-12-16 — `check_symbols`: own rules per name, class rules once per response (Work Item 5.10)
+
+A change within `read-tools/5` (only the newest version is served). No request change, no reingestion.
+
+- A verdict's `usageRules` holds only the rule sentences of the record's own Javadoc (a type name: its own class description). It no longer holds the class-description rules of other types.
+- A verdict's new `ruleClasses` names the classes whose class-description rules apply, nearest first: for a member, the input-named type (when inherited), the declaring type and its nearest SDK supertypes; for a type name, its nearest SDK supertypes. At most 10 types are read; one without rule sentences is left out.
+- The new `data.classRules` lists each of those classes once, keyed by name: `{"rules": [{"text", "forImplementers"}], "truncated": true}`, callers' rules first, at most 30 sentences; `truncated` only when some are left out, `forImplementers` only when true.
+- "need to be" / "needs to be" alone no longer makes a sentence a rule.
+
 ## 2026-12-16 — `read-tools/5` only (Work Item 5.9, owner decision)
 
 The server answers `read-tools/5` only. A request without `contractVersion`, or with null, is served as `/5`; `read-tools/2`, `/3` and `/4` are refused with `INVALID_REQUEST` ("Supported: read-tools/5"). Every request schema's `contractVersion` is `read-tools/5` or null; every response schema's is `read-tools/5`. Behaviour that only the older versions had is gone: keyword-only search by default and the `AUTHORITATIVE_FACT` kind filter (`/2`, `/3`), explanation records refused by `get_record` (`/2`), exact names without constructor forms, inherited members and single-overload matches (`/2`, `/3`), and the 1 MiB `get_record` default (`/4`; the default is now 32,768 bytes). The long form the schemas describe is still built and checked before it is compacted; entries below that name `/4` describe that long form.
