@@ -311,9 +311,10 @@ request without a version is served as `/5`. Built on branch `5-9-smaller-respon
 form the server checks before compacting ([contract notes](contracts/CHANGELOG.md)).
 
 **No backwards compatibility in dev (owner, 2026-12-16).** "Going forward, whatever changes are just the latest
-version. Don't need to care about backwards compatibility. For DEV!" While in development, every contract, schema
-or format change is made in the current version (`read-tools/5`) in place: no new version number, no old version kept,
-no compatibility branch. This replaces the 2026-12-11 rule above for dev; versioning returns when a release is planned.
+version. Don't need to care about backwards compatibility. For DEV!" and "You can still have versions. But don't hold
+on to them as if it were prod." While in development, a breaking change may still get a new version number, but the
+server serves only the newest: the previous version is dropped in the same change, with no compatibility branch, and
+tests, scripts and docs move to the new one. Keeping old versions served returns with a production release.
 
 **Coding rules, one plan (owner, 2026-12-11).** The server returns the rules an API's Javadoc states
 with each confirmed name (5.10). Rules that no single API states would become approved practices,
