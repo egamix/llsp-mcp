@@ -4,6 +4,7 @@ import com.luciadmcp.knowledge.domain.DocumentationPayload;
 import com.luciadmcp.knowledge.domain.DocumentationSource;
 import com.luciadmcp.knowledge.domain.EmbeddingPassage;
 import com.luciadmcp.knowledge.domain.KnowledgeRecord;
+import com.luciadmcp.knowledge.domain.ParentText;
 import com.luciadmcp.knowledge.domain.PicturePassages;
 import com.luciadmcp.knowledge.domain.VectorIndex;
 import com.luciadmcp.knowledge.embeddings.onnx.EmbeddingText;
@@ -16,20 +17,19 @@ import java.util.function.BiFunction;
 
 /** Matches a build's prepared passages to saved vectors. Reads files only. */
 public final class SavedVectors {
-    private static final EmbeddingText TEXT = new EmbeddingText();
-
     private SavedVectors() { }
 
     /** Record and passage counts of one build; {@code missing} maps the key of each unsaved passage to its input. */
     public record Coverage(long embedded, Map<EmbeddingPassage.Skip, Long> skipped, long passages, Map<String, String> missing) { }
 
     public static Coverage coverage(DocumentationSource source, VectorCache cache) {
+        var text = new EmbeddingText(ParentText.from(source));
         long[] counts = new long[2];
         var skipped = new EnumMap<EmbeddingPassage.Skip, Long>(EmbeddingPassage.Skip.class);
         for (var skip : EmbeddingPassage.Skip.values()) skipped.put(skip, 0L);
         var missing = new HashMap<String, String>();
         source.forEachRecord((record, sections) -> {
-            var prepared = TEXT.prepare(record, sections);
+            var prepared = text.prepare(record, sections);
             if (prepared.skipped() != null) { skipped.merge(prepared.skipped(), 1L, Long::sum); return; }
             counts[0]++;
             for (var passage : prepared.passages()) {
@@ -62,15 +62,16 @@ public final class SavedVectors {
     }
 
     /** Supplies index entries; fails on the first passage without a saved vector. */
-    public static BiFunction<KnowledgeRecord, List<DocumentationPayload.Section>, List<VectorIndex.Entry>> entries(VectorCache cache) {
-        return entries(cache, null);
+    public static BiFunction<KnowledgeRecord, List<DocumentationPayload.Section>, List<VectorIndex.Entry>> entries(DocumentationSource source, VectorCache cache) {
+        return entries(source, cache, null);
     }
 
-    /** As {@link #entries(VectorCache)}, followed by one entry per picture when {@code pictures} is given. */
-    public static BiFunction<KnowledgeRecord, List<DocumentationPayload.Section>, List<VectorIndex.Entry>> entries(VectorCache cache, VectorCache pictures) {
+    /** As {@link #entries(DocumentationSource, VectorCache)}, followed by one entry per picture when {@code pictures} is given. */
+    public static BiFunction<KnowledgeRecord, List<DocumentationPayload.Section>, List<VectorIndex.Entry>> entries(DocumentationSource source, VectorCache cache, VectorCache pictures) {
+        var text = new EmbeddingText(ParentText.from(source));
         return (record, sections) -> {
             var result = new ArrayList<VectorIndex.Entry>();
-            for (var passage : TEXT.prepare(record, sections).passages())
+            for (var passage : text.prepare(record, sections).passages())
                 result.add(new VectorIndex.Entry(passage, cache.get(VectorCache.key(passage.input()))));
             if (pictures != null) for (var p : PicturePassages.of(record, sections))
                 result.add(new VectorIndex.Entry(p.passage(), pictures.get(VectorCache.key(p.passage().input()))));

@@ -4,6 +4,7 @@ import com.luciadmcp.knowledge.domain.DocumentationPayload;
 import com.luciadmcp.knowledge.domain.DocumentationText;
 import com.luciadmcp.knowledge.domain.EmbeddingPassage;
 import com.luciadmcp.knowledge.domain.KnowledgeRecord;
+import com.luciadmcp.knowledge.domain.ParentText;
 import com.luciadmcp.knowledge.domain.SymbolCoordinate;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,12 +21,19 @@ public final class EmbeddingText implements EmbeddingPassage.Preparation {
     static final String QUERY_PREFIX = "task: search result | query: ";
     /** Hashed into the fingerprint with the model files. */
     public static final String RECIPE = "embedding-text/1;passage=" + PASSAGE_CHARS + ";query=" + QUERY_PREFIX
-            + ";document=title: {title} | text: {text}";
+            + ";document=title: {title} | text: {text};parent-text/1";
 
     /** Links to other records, with no text of their own. */
     private static final Set<String> OMITTED = Set.of("specified by", "overrides", "see also", "context");
     /** Kept with a body, but not worth a passage alone. */
     private static final Set<String> NOT_BODY = Set.of("signature", "since", "luciad imports");
+
+    private final ParentText.Source parents;
+
+    public EmbeddingText() { this(ParentText.Source.NONE); }
+
+    /** @param parents supertypes of type records; a type's description passage gets the parent text of {@link ParentText} */
+    public EmbeddingText(ParentText.Source parents) { this.parents = java.util.Objects.requireNonNull(parents); }
 
     /** Exact model input for a query. */
     public static String query(String text) { return QUERY_PREFIX + text.strip(); }
@@ -53,9 +61,27 @@ public final class EmbeddingText implements EmbeddingPassage.Preparation {
             }
             if (body) split(section, title(record, section), pieces, passages);
         }
+        addParentText(record, sections, passages);
         return new EmbeddingPassage.Prepared(passages, !passages.isEmpty() ? null
                 : signature ? EmbeddingPassage.Skip.SIGNATURE_ONLY
                 : navigation ? EmbeddingPassage.Skip.NAVIGATION : EmbeddingPassage.Skip.EMPTY);
+    }
+
+    /**
+     * Appends the parent text of a type after its own text in the first passage that starts a description block of its
+     * first section. The passage hash covers the input, so a changed parent sentence changes the vector; the excerpt
+     * stays the type's own text. A type without a description passage gets nothing.
+     */
+    private void addParentText(KnowledgeRecord record, List<DocumentationPayload.Section> sections, List<EmbeddingPassage> passages) {
+        if (sections.isEmpty() || passages.isEmpty()) return;
+        var added = ParentText.of(record, sections.getFirst(), parents);
+        if (added.isEmpty()) return;
+        for (int i = 0; i < passages.size(); i++) {
+            var passage = passages.get(i);
+            if (!passage.sectionId().equals(sections.getFirst().id()) || !passage.label().equalsIgnoreCase("description")) continue;
+            passages.set(i, new EmbeddingPassage(passage.sectionId(), passage.label(), passage.excerpt(), passage.input() + "\n" + added.get()));
+            return;
+        }
     }
 
     private static boolean navigation(KnowledgeRecord record, String label) {

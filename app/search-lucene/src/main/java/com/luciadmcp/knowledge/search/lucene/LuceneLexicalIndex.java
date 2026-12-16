@@ -70,8 +70,13 @@ public final class LuceneLexicalIndex implements LexicalIndex {
         }
     }
     /** CREATE commits atomically; rollback leaves any prior committed generation intact. */
-    public static void build(Path path, DocumentationSource source) {
-        Objects.requireNonNull(source);Binding binding=Binding.of(source);
+    public static void build(Path path, DocumentationSource source) { build(path,source,ParentText.Source.NONE); }
+    /**
+     * As {@link #build(Path,DocumentationSource)}; a type whose first sentence names a direct supertype also gets that
+     * supertype's first sentence as search text that is not stored ({@link ParentText}).
+     */
+    public static void build(Path path, DocumentationSource source, ParentText.Source parents) {
+        Objects.requireNonNull(source);Objects.requireNonNull(parents);Binding binding=Binding.of(source);
         try(var directory=FSDirectory.open(path);var analyzer=new PerFieldAnalyzerWrapper(new StandardAnalyzer(),Map.of(TOPIC,topicAnalyzer()))) {
             var config=new IndexWriterConfig(analyzer).setOpenMode(IndexWriterConfig.OpenMode.CREATE).setCommitOnClose(false);
             config.setSimilarity(new BM25Similarity());
@@ -85,7 +90,7 @@ public final class LuceneLexicalIndex implements LexicalIndex {
                         if(id.compareTo(cursor)<=0)throw new IllegalStateException("SOURCE_CURSOR_ORDER");
                         var record=source.knowledgeRecord(id).orElseThrow(()->new IllegalStateException("MISSING_METADATA"));
                         if(!record.id().equals(id) || !record.sdkVersion().equals(binding.source().sdkVersion()))throw new IllegalStateException("FOREIGN_SOURCE_RECORD");
-                        writer.addDocument(project(record,source));cursor=id;
+                        writer.addDocument(project(record,source,parents));cursor=id;
                     }
                     if(ids.size()<ID_BATCH)break;
                 }
@@ -97,7 +102,7 @@ public final class LuceneLexicalIndex implements LexicalIndex {
             } finally { writer.close(); }
         } catch(IOException e) { throw new UncheckedIOException("LEXICAL_BUILD_FAILED",e); }
     }
-    private static Document project(KnowledgeRecord r,DocumentationSource source) {
+    private static Document project(KnowledgeRecord r,DocumentationSource source,ParentText.Source parents) {
         var d=new Document();RecordFields.add(d,r);
         r.symbol().ifPresent(s->{
             boolean callable=s.elementKind().equals("METHOD")||s.elementKind().equals("CONSTRUCTOR");
@@ -110,10 +115,11 @@ public final class LuceneLexicalIndex implements LexicalIndex {
                 d.add(new TextField("prose",name,Field.Store.NO));
             }
         });
-        int offset=0,totalBytes=0;boolean deprecated=false;
+        int offset=0,totalBytes=0;boolean deprecated=false;DocumentationPayload.Section first=null;
         while(true) {
             var sections=source.sections(r.id(),offset,SECTION_BATCH);
             if(sections.size()>SECTION_BATCH || offset+sections.size()>DocumentationPayload.MAX_SECTIONS)throw new IllegalStateException("SOURCE_SECTION_LIMIT");
+            if(first==null && !sections.isEmpty())first=sections.getFirst();
             for(var section:sections) {
                 if (r.recordType()==KnowledgeRecord.RecordType.EXPLANATION && !section.id().equals("explanation")) continue;
                 addSegment(d,section.id(),"title",section.title());
@@ -139,6 +145,8 @@ public final class LuceneLexicalIndex implements LexicalIndex {
             offset+=sections.size();if(sections.size()<SECTION_BATCH)break;
         }
         if(offset==0)throw new IllegalStateException("MISSING_CONTENT");
+        // Words of the parent's first sentence help a subclass doc that only names its parent; never stored, so never shown.
+        ParentText.of(r,first,parents).ifPresent(text->d.add(new TextField("prose",text,Field.Store.NO)));
         exact(d,"deprecated",Boolean.toString(deprecated));return d;
     }
     private static void addSegment(Document d,String id,String label,String text) {
