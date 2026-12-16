@@ -2,7 +2,7 @@
 title: '5.9: smaller read-tools/5 responses, clear errors, better search ranking'
 type: 'feature'
 created: '2026-12-14'
-status: in-review
+status: done
 baseline_commit: 'd8df376'
 route: 'dispatch'
 review_loop_iteration: 2
