@@ -24,9 +24,9 @@ Owner, 2026-12-15: "its all the same task". Everything for 5.9 is in this one sp
 | 1 | Search hit summaries (part A), smaller `get_record` and `check_symbols` (part B), fixes from the 2026-12-14 Haiku run (part D) | Built 2026-12-15, not merged. Open: part B's `check_symbols` target (at least 8% smaller than live) was missed, 1.4% larger, and is met with part H (10.5%); the `get_record` size checks were not re-run after the review fixes; the owner judges the 60-hit summary sample |
 | 2 | More `/5` cuts (part H) | Built 2026-12-15, not merged. The stage 1 Haiku run's 33 requests 22.8% smaller (target 20%); part B's `check_symbols` target now met (10.5%, target 8%). Haiku run on this build 2026-12-16: compiles first try, 63 of 63 names `EXACT`, 34 calls, 27% fewer bytes, 7 `get_record` calls against 6 (H2 stays) |
 | 3 | Error messages that say what is wrong (part G) | Built 2026-12-15, not merged |
-| 4 | Rerank each list's own top hits (part E) | Not built |
-| 5 | Parent text for subclass docs that only name their parent (part C) | Not built |
-| 6 | Sample applications as a unit (part F) | Not built |
+| 4 | Rerank each list's own top hits (part E) | Built 2026-12-16, not merged. Gate and time checks pass; **target missed**: 1 of 5 buried answers moved up (needs 3), see the note. Owner decides |
+| 5 | Parent text for subclass docs that only name their parent (part C) | Built 2026-12-16, not merged. Not finished: 1,253 changed passages are not embedded (owner confirms the run first), so the hybrid checks did not run |
+| 6 | Sample applications as a unit (part F) | Built 2026-12-16, not merged. Passes on the real context and a copy of the live catalog; `ingest --reuse` into an index copy waits for the embeddings of part C |
 
 The branch is merged when the owner accepts. The live server is changed only after that.
 
@@ -671,13 +671,13 @@ Acceptance is the frozen block's per-part **Acceptance** lists. Execution order,
 **Execution (rest, in the order of the Scope table):**
 - [x] Part H rules, `replay.py` for all six tools; first measure part B's `check_symbols` target with H applied (2026-12-15; Haiku run on this build 2026-12-16, pass)
 - [x] Part G messages (2026-12-15)
-- [ ] Part E
-- [ ] Part C
-- [ ] Part F
+- [x] Part E (2026-12-16; target missed, see the note)
+- [ ] Part C (code and unit tests 2026-12-16; embeddings and hybrid checks not run)
+- [x] Part F (2026-12-16; ingest --reuse into an index copy not run)
 
 **Closing:**
 - [x] `docs/roadmap.md`, `verification/5-9-compact-responses.md`, `sprint-status.yaml` -- updated for item 1
-- [ ] The same files, updated again when the rest is built
+- [x] The same files, updated again when the rest is built (2026-12-16: roadmap, tracker, note, contract CHANGELOG, `tools.md`)
 
 ## Design Notes
 
@@ -721,6 +721,8 @@ Implementation choices (not owner intent; reversible):
   save at most 7.4% of the part H Haiku run's bytes.
 
 - 2026-12-15 (parts G and H built, `37d3bd0`, `545a121`): choices. (1) The unknown-`contractVersion` message still lists every supported version (kept, the earlier test and design note ask for it). (2) `continuation` message names the value sent, which the table's sentence did not. (3) H6: coverage is dropped when incomplete with the reason `ReadTools` was built with, for every tool but `index_status`. (4) H8 reads a title as a type's when, after modifiers and annotations, it starts with class, interface, enum, record or @interface and a name; anything else (members) is unchanged. (5) H10 shortens the top-level `buildId` only; `index_status` `data.buildId` stays full. (6) H11 uses a per-call set of interface member record IDs filled in `check`. (7) Response schemas given to clients list both old and new names of the four renamed keys (added in `Wire.advertisedSchemaMap`); the schema files got `linked` as array or object, and `required` on two `if` conditions so an absent `kind` or `contractVersion` no longer matches them. (8) A graph edge keeps its own `type`; only record `recordType` became `type`. (9) The unit-test inverse of `MvpConnectionTest` still checks `/4` against `/5`; `tools.md` examples are unchanged, no `/5` example files exist.
+
+- 2026-12-16 (parts E, C, F built): choices. (1) E: the first 10 hits of each list are taken after exact hits are removed; an added candidate's rank is its best rank in its own list; a stop after the last batch still keeps the fused order, as before. The rerank recipe string is `rerank/30+10+10/60`. (2) C: the type's own first sentence is the part A summary, so a type whose only text is its signature (which names its parent) also gets parent text in the keyword index; the passage side only changes a passage that starts with a `description` block (305 of the 1,558 types have none). `LexicalIndex.RECIPE` and `EmbeddingText.RECIPE` end in `parent-text/1`. The embedding recipe moves the text vector identity, so `embed` copies the saved text vectors of the same producer into the new folder first (`VectorCache.seedFromSameProducer`), which keeps "passages that did not change keep their vectors". The reranker's passage text has no parent text. Supertypes are read by `DocumentationSource.directSupertypeIds` (a query on the `edges` table of the catalog), not through the relationship store. (3) F: a card's own files are the Java files of the launcher's frozen `application`, not those whose single entry hint is the launcher (20 of 218 cards differ from the catalogue with the hint rule); reused files are the shared Java files of the launch package of a shared launcher. Shared folders are stored as extra `APPLICATION_FILE` edges to the launcher's file with evidence `SHARED_FOLDER <count> <folder>`. A reuse run writes the application links again only when it has the frozen context. `APPLICATION_FILE` is added to the request and response schemas; the `application` outline and `firstLine` are in `get_record.response.schema.json`.
 
 ## Spec Change Log
 

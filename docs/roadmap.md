@@ -382,8 +382,12 @@ practices) is open. [Fixes plan](../_bmad-output/planning-artifacts/mvp-check-20
   Parts H (more `/5` cuts) and G (error messages that name the field and the value) built 2026-12-15 on the same branch:
   the stage 1 Haiku run's requests 22.8% smaller, the `check_symbols` target met (10.5%). Haiku run of the same task on
   this build 2026-12-16: compiles first try, every cited name `EXACT`, 34 calls, 27% fewer bytes, 351 s against 401 s.
-  Not built, in the same spec (one task, owner 2026-12-15), in build order: rerank each list's top 10 (E), parent text for subclass docs that only name their parent (C), sample
-  applications as a unit (F). Sample summaries come from Javadoc only. Response-format ideas from research are parked
+  Parts E, C and F built 2026-12-16 on the same branch (not merged, live server unchanged): rerank each list's top 10 (E),
+  parent text for subclass docs that only name their parent (C), sample applications as a unit (F). Checks in the
+  [note](../_bmad-output/implementation-artifacts/verification/5-9-smaller-responses.md): F passes (218 of 218 cards equal the catalogue,
+  outline median 2.6 KB, largest 18.6 KB). **E missed its target**: 1 of 5 buried answers moved up (needs 3); its gate and time checks pass.
+  **C is not finished**: the vector side needs 1,253 changed passages embedded (1,558 types get parent text), which waits for the owner's
+  confirmation; keyword-only checks moved 10 of 10 drawn types up, but not the 5 "create" phrasings. Sample summaries come from Javadoc only. Response-format ideas from research are parked
   at the end of the spec.
 
 - **MVP check 2026-12-11 (Lucy add-on, compile only).** The agent built all five parts and compiled
