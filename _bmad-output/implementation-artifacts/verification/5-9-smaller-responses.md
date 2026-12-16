@@ -22,8 +22,8 @@ Both lists are saved: `5-9-smaller-responses/live-hits.json` and `baseline-hits/
   (19.2% smaller). Other tools in the same run: get_record 3,759 to 3,585, check_symbols 6,425 to 5,078, get_relationships 3,990 to 3,990.
 - `get_record` calls baseline for the later 20% rule: re-run (c) made 22 `get_record` calls in its one task; the Haiku run made 10.
 - Sample of 60 hits (seed 59) from the 20 tasks and 42 queries, below. Three of the 60 do not say what the record is, by my
-  reading: 7 and 33 ("Description copied from interface: ..." is Javadoc's own placeholder, the first sentence of that
-  description block) and 12 (a sample class whose Javadoc sentence is about its behaviour). The owner judges.
+  reading: 8 and 34 ("Description copied from interface: ..." is Javadoc's own placeholder, the first sentence of that
+  description block) and 13 (a sample class whose Javadoc sentence is about its behaviour). The owner judges.
 
 | # | Type | Old snippet | New summary |
 |---|---|---|---|
@@ -38,14 +38,11 @@ Both lists are saved: `5-9-smaller-responses/live-hits.json` and `baseline-hits/
 | 9 | API | public ALcdTerrainElevationProvider getTerrainElevationProvider() ALcdTerrainElevationProvider | Gets the elevation provider to use for getting the terrain elevation. |
 | 10 | GUIDE | Adding support for a new data format to Lucy involves multiple concepts: | Adding support for a new data format to Lucy involves multiple concepts: |
 | 11 | API | Sets the icon size in meters. This size only affects the style if the scaling mode is set to ScalingMode.WORL… | Sets the icon size in meters. |
-| 12 | EXAMPLE | Returns the preview layer created for the model of <code>aPreparationLayer</code>. The layer is
- also added t… | Returns the preview layer created for the model of aPreparationLayer. |
+| 12 | EXAMPLE | Returns the preview layer created for the model of <code>aPreparationLayer</code>. The layer is also added t… | Returns the preview layer created for the model of aPreparationLayer. |
 | 13 | EXAMPLE | import com.luciad.gui.TLcdAWTUtil; import com.luciad.lucy.ILcyLucyEnv; import com.luciad.lucy.util.context.TL… | Showing a table view might trigger lazy-loading of the model data. |
 | 14 | API | Returns the inline feature associated with this user-defined layer. | Returns the inline feature associated with this user-defined layer. |
 | 15 | API | public TLspNVGLayerBuilder labelStyler(TLspPaintState aPaintState, ILspStyler aLabelStyler) TLspNVGLayerBuild… | Sets the given label styler for the given paint state. |
-| 16 | EXAMPLE | A decoder that decodes a directory with SHP files (recursively, with subdirectories).
- <p/>
- The directory st… | A decoder that decodes a directory with SHP files (recursively, with subdirectories). |
+| 16 | EXAMPLE | A decoder that decodes a directory with SHP files (recursively, with subdirectories). <p/> The directory st… | A decoder that decodes a directory with SHP files (recursively, with subdirectories). |
 | 17 | EXAMPLE | Example samples.decoder.gdf.view.gxy.GDFRenderingSettings | Contains configurable GDF rendering settings. |
 | 18 | API | This class provides the basic support facilities for adding another data format to Lucy. It defines factory m… | This class provides the basic support facilities for adding another data format to Lucy. |
 | 19 | API | <ul>  <li>The decoder supports tiled images. Tiling can greatly improve access times and reduce memory usage,… | This model decoder decodes GeoTIFF files, or more generally, georeferenced TIFF files. |
