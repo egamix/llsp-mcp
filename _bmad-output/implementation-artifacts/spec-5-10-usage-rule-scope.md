@@ -2,15 +2,15 @@
 title: '5.10: usage rules only where they apply'
 type: 'bugfix'
 created: '2026-12-16'
-status: ready (attempt 2)
+status: blocked
 baseline_commit: 'b39a74d'
 context: ['{project-root}/_bmad-output/implementation-artifacts/verification/rerun-2026-12-14/rules.md', '{project-root}/_bmad-output/implementation-artifacts/verification/5-10-7-3.md', '{project-root}/_bmad-output/planning-artifacts/response-cost-findings-2026-12-14.md']
 ---
 
 # 5.10: usage rules only where they apply
 
-Branch `5-10-usage-rule-scope`. Built on the branch (2026-12-16), not merged: acceptance 1 failed (43 `ILcdModel` sentence occurrences missing in 9
-of 67 replayed requests); acceptance 3 passed. Results: `verification/5-10-usage-rule-scope.md`. Waits for the owner.
+Branch `5-10-usage-rule-scope`. Attempt 2 built (2026-12-16), not merged: acceptance 3 failed (`check_symbols` bytes
++5.9% on the 67 requests); 1, 2 and 4 passed. Results: `verification/5-10-usage-rule-scope.md`. Waits for the owner.
 
 ## Problem
 

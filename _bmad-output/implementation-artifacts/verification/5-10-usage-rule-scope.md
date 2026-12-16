@@ -1,5 +1,9 @@
 # 5.10 usage rule scope: verification (2026-12-16)
 
+Two attempts, both failed: [attempt 2](#attempt-2-2026-12-16-class-rules-labelled-not-filtered) is at the end.
+
+## Attempt 1 (2026-12-16): class rules filtered per member
+
 **Result: failed. Acceptance 1 is missed, so the build stops. Nothing is merged.** Items 2-4 are measured below.
 
 Old code: `b39a74d` (master). New code: `e865c02` (branch `5-10-usage-rule-scope`). Same index
@@ -8,11 +12,11 @@ gives the same figures as the spec's live sample (41 of 150 names with rules, 71
 
 Raw files in `5-10-usage-rule-scope/`: `rules-old.json`, `rules-new.json` (every verdict's rules),
 `rules-sample-old.jsonl`, `rules-sample-new.jsonl`, `compare.txt` (full output). Rerun:
-`tools/usage-rules/compare_rules.py`.
+`tools/usage-rules/compare_rules.py` as of commit `619e153`.
 
 Tests: `app/gradlew -p app test` passes (711 tests, 0 failures, 9 skipped).
 
-## 1. Needed rules still arrive: FAILED
+### 1. Needed rules still arrive: FAILED
 
 67 recorded `check_symbols` requests (re-run of 2026-12-14 luciad-mcp arm 19, re-run (b) 13, re-run (c) 10, Haiku
 2026-12-14 10, Haiku 2026-12-15 11, Haiku 2026-12-16 4; the spec says two Haiku runs, all three recorded ones are
@@ -33,7 +37,7 @@ in implementing classes are not covered. None of the 9 requests checks the `ILcd
 In each of the six sessions every one of these sentences still arrives on some other request of the same session.
 That is weaker than the acceptance, which is per request.
 
-## 2. Sentences that leave a member verdict (owner judges)
+### 2. Sentences that leave a member verdict (owner judges)
 
 138 member names of the 150, each checked alone and after its class name. With at least one rule when checked
 alone: 40 old, 20 new. (name, sentence) pairs that left a member verdict: 111; still on the class verdict 73,
@@ -63,7 +67,7 @@ One type verdict also changed, from removing "need(s) to be" (`TLcdVPFPointListP
 properties are not taken into account when an object needs to be painted in the paint mode POINT or POLYLINE."
 and the freed place goes to "The constants indicating whether the object must be painted as selected or not are:".
 
-## 3. Reported cases: passed
+### 3. Reported cases: passed
 
 | Name | Old | New |
 |---|---|---|
@@ -72,7 +76,7 @@ and the freed place goes to "The constants indicating whether the object must be
 | `ILcdModel#addModelListener`, `#fireCollectedModelChanges` | 5 lock rules | the same 5 |
 | `ILcd2DBoundsIndexedModel#addModelListener` (inherited from `ILcdModel`) | 5 lock rules | the same 5 |
 
-## 4. Size on the 67 replayed requests
+### 4. Size on the 67 replayed requests
 
 | | Old | New |
 |---|---:|---:|
@@ -84,3 +88,77 @@ and the freed place goes to "The constants indicating whether the object must be
 
 One recorded request (57 names) is refused by both builds (50 allowed). 44 exact names have no rules computed
 within the request budget in both builds.
+
+## Attempt 2 (2026-12-16): class rules labelled, not filtered
+
+**Result: failed. Acceptance 3 is missed (`check_symbols` bytes up 5.9%), so the build stops. Nothing is merged.**
+Acceptance 1, 2 and 4 pass; 5 is measured.
+
+Old code: `b39a74d` (the answers recorded for attempt 1, `rules-old.json`). New code: `cc8273e`. Same index, same 67
+requests and 150-name sample as attempt 1. Raw files: `rules-attempt2.json`, `rules-sample-attempt2.jsonl`,
+`compare-attempt2.txt`. Rerun: `tools/usage-rules/compare_rules.py`. Tests: `app/gradlew -p app test
+checkDependencyDirection` passes (711 tests, 0 failures, 9 skipped). The contract example validates against the
+schema. `tools/contracts/verify_contracts.py` was not run (needs the Python `jsonschema` package, not installed).
+
+A verdict's `usageRules` holds only the record's own Javadoc rules; `ruleClasses` names the classes whose class rules
+apply; `data.classRules` lists each once. The attempt 1 filter is removed. A class rule carries no record ID now (the
+spec lists `text` and `forImplementers`); the class is named.
+
+### 1. Nothing lost per request: passed
+
+798 (request, sentence) pairs in the old answers. Missing for another reason than the removed wording: **0**. Lost
+because they matched only through "need(s) to be": 11 sentences, 77 occurrences:
+
+- (32 requests) "The default frontend uses the TLcyXMLAddOnLoader, which reads an XML file to determine which addons need to be loaded and what their configuration source names are."
+- (24 requests) "Implementations need to be a subclass of java.awt.Container (or one of its subclasses, e.g. JPanel) because a map needs to be displayed to a user."
+- (8 requests) "Exporting a model however can be done to a different place and can involve a conversion from the model's contents if it is exported to another format than the one it originated from (for example, a model decoded from a SHP file will need to be converted when exported by a GML encoder)."
+- (3 requests) "Whenever file/directory names need to be encoded/decoded by any ALcyWorkspaceCodecDelegate or ALcyWorkspaceObjectCodec, it is advised to use encodePath(String) and decodePath(String)."
+- (2 requests) "For example, for "Undo {0}" it needs to be able to translate "Undo {0}" itself and "Create object", but not "Undo Create object"."
+- (2 requests) "If references need to be stored to an object, an ALcyWorkspaceObjectCodec for that type of object is required."
+- (2 requests) "The ILcdStringTranslator needs to be able to translate what is passed in {0}, but not the entire formatted String."
+- (1 request) "In order to be able to create cyclic dependencies between data models, multiple data models need to be created at the same time."
+- (1 request) "The layer determines asynchronously what objects need to be painted."
+- (1 request) "When a map is removed, it needs to be removed from the TLcyGenericMapManager."
+- (1 request) "Whenever a new ILcyGenericMapComponent is created, it needs to be added to the TLcyGenericMapManager."
+
+### 2. Reported cases: passed
+
+In 360 answers (replay, sample, cases) neither the `TLcyXMLAddOnLoader` sentence nor the layer-node sentence is in a
+member's `usageRules`. The `TLcyXMLAddOnLoader` sentence is nowhere (it matched only through "need(s) to be"). The
+layer-node sentence is only under `ILcdTreeLayered` in `classRules`; `ILspView#getXYZWorldReference()` lists that
+class in `ruleClasses`. `ILcdModel#addElement` and `#addModelListener` (also through
+`ILcd2DBoundsIndexedModel`) point to the 5 `ILcdModel` lock rules.
+
+### 3. Not larger: FAILED
+
+`check_symbols` bytes on the 67 requests: **old 529,435, new 560,597 (+5.9%)**. Larger in all six sessions
+(+4.1% to +8.2%).
+
+| Rule fields in the answers, bytes | Old | New |
+|---|---:|---:|
+| `usageRules` | 117,507 | 29,973 |
+| `classRules` | — | 87,406 |
+| `ruleClasses` (668 class names, without the field name) | — | 27,526 |
+
+The rule text is about the same size as before (117,379 against 117,507): the removed "need to be" sentences offset
+class sentences the old code's 8-per-name cap never returned (20 occurrences, 2,009 bytes). The growth is the class
+names in `ruleClasses`, repeated on every verdict that has them.
+
+### 4. Sample: passed
+
+Sentences lost for a name (alone or after its class name): only "need(s) to be" ones, 9 sentences:
+
+- "The default frontend uses the TLcyXMLAddOnLoader, which reads an XML file to determine which addons need to be loaded and what their configuration source names are." — `TLcyLspDEMFormatAddOn#TLcyLspDEMFormatAddOn()`, `TLcyVisibilityAddOn#QUALITY_DESCRIPTIONS_KEY`
+- "If items needs to be added from for example another add-on, it might be convenient to use TLcyActionBarUtil with action bar id DRAWING_TOOL_BAR_ID." — `ALcyDrawingToolBarFactory#NEW_LAYER_ACTION`
+- "In other words, although the tiles on each detail level form a regular grid, not all cells in this grid need to be populated." — `ILcdEarthTileSet#produceTile()`
+- "The bounds returned by the ILcdGXYLabelPainter2 need to be independent of the location of the label for this algorithm to work well." — `TLcdContinuousDeclutteringLabelPainter#isTraceOn()`
+- "When the preferences need to be saved, to the workspace or to the user or system preferences of the TLcyPreferencesManager, this TLcyPreferencesTool uses its TLcyCompositePropertyConverter to convert these values to Strings." — `TLcyPreferencesTool#TLcyPreferencesTool()`
+- "the current color, normal or texture coordinates) do not need to be reverted." — `TLspShapePainter#registerLayer()`
+- "These cached values need to be recomputed whenever the fields that were used to compute the value have changed." — `TLcdGML32MultiPoint#addShapes()`
+- "These properties are not taken into account when an object needs to be painted in the paint mode POINT or POLYLINE." — `TLcdVPFPointListPainter`
+- "When an object (parent) is composited of multiple other objects (children) which are mutable themselves, and the parent object cannot register itself as a listener to its children, the parent object won't have a mechanism to know when its cached values need to be invalidated." — `TLcdGML32MultiPoint#addShapes()`
+
+### 5. Cap of 30 per class
+
+Largest class: 14 rule sentences (`ILcdGXYPainter`), then 7 (`TLcdLockUtil`) and 6. No class of the whole catalog
+is over 30 (7,432 types, 704 with rules), so nothing is truncated. The answers list 69 classes.

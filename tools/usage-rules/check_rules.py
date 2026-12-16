@@ -3,7 +3,7 @@
   python tools/usage-rules/check_rules.py names   <url> <name> ...       rules per name, as check_symbols returns them
   python tools/usage-rules/check_rules.py sample  <url> <catalog.sqlite> <n> <seed>
       checks n random API member and type names one per call and prints every distinct rule
-      sentence as JSON lines (text, recordId, forImplementers, name), for manual classification.
+      sentence as JSON lines (text, forImplementers, name, and recordId or class), for manual classification.
 
 Only the standard library is used. The server must serve read-tools/5.
 """
@@ -43,18 +43,22 @@ class Client:
         return out["result"]
 
     def check(self, names):
-        verdicts, _, error = self.call({"symbols": names, "limits": {"work": 50000, "executionMillis": 5000}})
+        verdicts, _, error, classes = self.call({"symbols": names, "limits": {"work": 50000, "executionMillis": 5000}})
         if error:
             raise RuntimeError(error)
-        return verdicts
+        return verdicts, classes
 
     def call(self, arguments):
-        """One check_symbols call: its verdicts in full form, the bytes of the text the client reads and the error."""
+        """One check_symbols call: its verdicts in full form, the bytes of the text the client reads, the error and
+        data.classRules (empty for a server without it)."""
         res = self.rpc("tools/call", {"name": "check_symbols", "arguments": {**arguments, "contractVersion": "read-tools/5"}})
         text = "".join(c.get("text", "") for c in res.get("content", []) if c.get("type") == "text")
         body = json.loads(text) if text else res["structuredContent"]
         error = body.get("error") or None
-        return [full(v) for v in (body.get("data") or {}).get("verdicts", [])], len(text.encode("utf-8")), error
+        data = body.get("data") or {}
+        classes = {name: {**entry, "rules": [{"text": r["text"], "forImplementers": r.get("forImplementers", False)}
+                                             for r in entry["rules"]]} for name, entry in data.get("classRules", {}).items()}
+        return [full(v) for v in data.get("verdicts", [])], len(text.encode("utf-8")), error, classes
 
 
 def full(v):
@@ -63,7 +67,8 @@ def full(v):
     """
     record = v.get("recordId") or v.get("selectedRecordId")
     out = {"name": v.get("qualifiedName") or v.get("input"), "proof": v.get("proof"), "recordId": record,
-           "usageRulesTruncated": v.get("usageRulesTruncated", False), "usageRules": None}
+           "usageRulesTruncated": v.get("usageRulesTruncated", False), "usageRules": None,
+           "ruleClasses": v.get("ruleClasses", [])}
     if record and "usageRules not computed" not in v.get("reason", ""):
         out["usageRules"] = [{"text": r["text"], "recordId": r.get("recordId", record),
                               "forImplementers": r.get("forImplementers", False)} for r in v.get("usageRules") or []]
@@ -72,10 +77,15 @@ def full(v):
 
 def names(url, symbols):
     c = Client(url)
-    for v in c.check(symbols):
-        print(f"\n{v['name']}  {v['proof']}  truncated={v['usageRulesTruncated']}")
+    verdicts, classes = c.check(symbols)
+    for v in verdicts:
+        print(f"\n{v['name']}  {v['proof']}  truncated={v['usageRulesTruncated']}  ruleClasses={v['ruleClasses']}")
         for r in v.get("usageRules") or []:
             print(f"  [{r['recordId'][:8]}{' impl' if r['forImplementers'] else ''}] {r['text']}")
+    for name, entry in classes.items():
+        print(f"\n{name}  truncated={entry.get('truncated', False)}")
+        for r in entry["rules"]:
+            print(f"  [{'impl' if r['forImplementers'] else 'call'}] {r['text']}")
 
 
 def sample_names(catalog, seed):
@@ -90,12 +100,14 @@ def sample(url, catalog, n, seed):
     keys = sample_names(catalog, seed)
     c, seen, counts, cut = Client(url), set(), [], 0
     for i in range(n):  # one name per call, so no sentence is held back as already returned
-        for v in c.check(keys[i:i + 1]):
+        verdicts, classes = c.check(keys[i:i + 1])
+        for v in verdicts:
             if v["usageRules"] is None:
                 continue
-            counts.append(len(v["usageRules"]))
-            cut += bool(v["usageRulesTruncated"])
-            for r in v["usageRules"]:
+            rules = v["usageRules"] + [{**r, "class": name} for name in v["ruleClasses"] for r in classes[name]["rules"]]
+            counts.append(len(rules))
+            cut += bool(v["usageRulesTruncated"]) or any(classes[n].get("truncated", False) for n in v["ruleClasses"])
+            for r in rules:
                 if r["text"] not in seen:
                     seen.add(r["text"])
                     print(json.dumps({"name": v["name"], **r}))
