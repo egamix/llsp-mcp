@@ -26,7 +26,7 @@ Owner, 2026-12-15: "its all the same task". Everything for 5.9 is in this one sp
 | 3 | Error messages that say what is wrong (part G) | Built 2026-12-15, not merged |
 | 4 | Rerank each list's own top hits (part E) | Built 2026-12-16, not merged. Gate and time checks pass; **target missed**: 1 of 5 buried answers moved up (needs 3), see the note. Re-judged 2026-12-16 (314 pairs): no gain or loss in judged relevance with any reranker. **Owner kept E 2026-12-16 despite the missed target** |
 | 5 | Parent text for subclass docs that only name their parent (part C) | Built 2026-12-16, not merged. Embedded 2026-12-16 (build `b-b2348036`, 1,253 passages). **Target missed**: 1 of 5 create phrasings in the hybrid top 10 (needs 3); gate fails on 1 name query; no change in judged relevance. **Owner kept C 2026-12-16 despite the missed target and the gate** |
-| 6 | Sample applications as a unit (part F) | Built 2026-12-16, not merged. Passes on the real context and a copy of the live catalog; `ingest --reuse` into an index copy waits for the embeddings of part C |
+| 6 | Sample applications as a unit (part F) | Built 2026-12-16, not merged. Passes on the real context and a copy of the live catalog; `ingest --reuse` of the live bundle gives a catalog identical to the full ingest (2026-12-16) |
 
 The branch is merged when the owner accepts. The live server is changed only after that.
 
@@ -569,7 +569,7 @@ writes edges, both `stage` and `relinkExplanations`; `ReadTools.java` `fetch` fo
 - [ ] Edge type, ingest writing and deleting, outline, `linked` on files, license comment; tests: launcher, own,
   reused, a file in two applications, unassigned, no file-level record, method-level hit, card without files,
   license comment present, absent, and comment-only block
-- [ ] `ingest --reuse` into the port 8767 index copy; compare with `catalogue.json`
+- [x] `ingest --reuse` into the port 8767 index copy; compare with `catalogue.json` (2026-12-16: identical to the full ingest, 218 cards, 1,214 files)
 
 **Acceptance.**
 - All 218 cards: `LAUNCHER`, `OWN` and `REUSED` files equal the catalogue's `entryPoints`,
