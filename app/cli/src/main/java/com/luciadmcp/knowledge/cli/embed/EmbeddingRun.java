@@ -26,7 +26,8 @@ public final class EmbeddingRun {
     /**
      * @param reference      embeds exact inputs with the in-app model, for the equivalence probe
      * @param newTextVectors allows starting text vectors of a new identity (another model, runtime or Ollama
-     *                       version) when vectors of another identity are saved; re-embedding takes long
+     *                       version) when vectors of another identity are saved, and a run that embeds more than
+     *                       {@link #LARGE_RUN} passages; re-embedding takes long
      */
     public static EmbeddingFingerprint execute(Path out, Path stagingDir, DocumentationSource source, EmbeddingFingerprint.Model model,
             PassageEmbedder embedder, Function<List<String>, List<float[]>> reference, boolean newTextVectors, PrintStream log) {
@@ -44,6 +45,7 @@ public final class EmbeddingRun {
         try (var cache = VectorCache.writer(out, fingerprint)) {
             var coverage = SavedVectors.coverage(source, cache);
             log.printf("Passages: %d in %d records, %d to embed%n", coverage.passages(), coverage.embedded(), coverage.missing().size());
+            refuseLargeRun(coverage.missing().size(), coverage.passages(), newTextVectors);
             long mark = cache.mark();
             embedMissing(cache, new ArrayList<>(coverage.missing().entrySet().stream().map(e -> new Text(e.getKey(), e.getValue())).toList()), embedder, log);
             try { embedder.verifyUnchanged(); }
@@ -51,6 +53,21 @@ public final class EmbeddingRun {
         }
         EmbeddingSelection.write(stagingDir, fingerprint);
         return fingerprint;
+    }
+
+    /** Most passages one run embeds unless told to embed them all: a changed recipe or new sources stay below it. */
+    static final int LARGE_RUN = 5000;
+
+    /**
+     * Stops, before any vector is saved, a run that would embed more than {@link #LARGE_RUN} passages without
+     * {@code --new-text-vectors}: for example an empty {@code --out} folder, where no saved vectors of another identity
+     * would stop it. The full SDK takes about 45 minutes.
+     */
+    static void refuseLargeRun(long missing, long passages, boolean newTextVectors) {
+        if (newTextVectors || missing <= LARGE_RUN) return;
+        throw new IllegalStateException("TEXT_VECTORS_LARGE_RUN: this run would embed " + missing + " of " + passages
+                + " passages, which takes long. Copy saved vectors into <out>/.vectors first (for example the .vectors folder of the staging folder"
+                + " the live build came from), so only changed passages are embedded; or pass --new-text-vectors to embed them all");
     }
 
     private record Text(String key, String input) { }
