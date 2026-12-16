@@ -2,7 +2,7 @@
 title: '5.10: usage rules only where they apply'
 type: 'bugfix'
 created: '2026-12-16'
-status: blocked
+status: dropped
 baseline_commit: 'b39a74d'
 context: ['{project-root}/_bmad-output/implementation-artifacts/verification/rerun-2026-12-14/rules.md', '{project-root}/_bmad-output/implementation-artifacts/verification/5-10-7-3.md', '{project-root}/_bmad-output/planning-artifacts/response-cost-findings-2026-12-14.md']
 ---
@@ -42,6 +42,12 @@ Saved: `verification/5-10-usage-rule-scope/rules-sample-live.jsonl`.
 
 Some class rules matter: the `ILcdModel` lock rules (R1-R5 in `rerun-2026-12-14/rules.md`) are why rules were added
 (2026-12-11 mistakes 3 and 4). The fix must keep them reaching the agent.
+
+## Dropped (owner, 2026-12-16)
+
+Three attempts, none merged. Attempt 2b loses no rule but makes `check_symbols` 11% larger, and the `TLcyXMLAddOnLoader`
+sentence still reaches `unplugFrom` as an `ALcyAddOn` class rule. No test run has shown a wrong rule causing a
+mistake. Left for a later agent: [problem statement](../planning-artifacts/problem-usage-rule-attribution-2026-12-16.md).
 
 ## Attempt 1 (failed, 2026-12-16)
 
