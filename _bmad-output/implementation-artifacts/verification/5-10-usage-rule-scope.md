@@ -144,6 +144,9 @@ The rule text is about the same size as before (117,379 against 117,507): the re
 class sentences the old code's 8-per-name cap never returned (20 occurrences, 2,009 bytes). The growth is the class
 names in `ruleClasses`, repeated on every verdict that has them.
 
+Estimate from the recorded answers, not built: 478 verdicts have `ruleClasses`. Giving positions in a list instead
+of names would be about 534,908 bytes, still 1.0% over; no `ruleClasses` field at all would be 525,901.
+
 ### 4. Sample: passed
 
 Sentences lost for a name (alone or after its class name): only "need(s) to be" ones, 9 sentences:
