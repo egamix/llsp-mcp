@@ -191,10 +191,12 @@ cli ingest --javadoc ... --out <staging-dir> --sdk-version 2024.0 --model <model
   (`--ollama-url`, default `http://127.0.0.1:11434`). Without it, the in-app model runs on the CPU
   (`--workers` sets how many at once). Ollama is accepted only when fixed probe texts embedded both
   ways reach cosine 0.999.
-- Saved text vectors belong to one model, runtime and Ollama version. When only vectors of another one
-  are saved (for example after an Ollama update), `embed` stops with `TEXT_VECTORS_NOT_REUSED`, names
-  both, and embeds nothing, because it would redo every passage (about 45 minutes for the full SDK).
-  Use the same version, or pass `--new-text-vectors` to embed them again.
+- Saved text vectors belong to one model, runtime and Ollama release. A patch update (0.40.21 to
+  0.40.22) reuses them: `embed` copies them under the new version and embeds only changed passages;
+  the probe still checks the new version against the in-app model. After a minor or major update
+  (0.40 to 0.41), `embed` stops with `TEXT_VECTORS_NOT_REUSED`, names both, and embeds nothing,
+  because it would redo every passage (about 45 minutes for the full SDK). Use the same release, or
+  pass `--new-text-vectors` to embed them again.
 - The second `ingest` skips finished stages and builds the vector index from the saved vectors.
   `ingest` never calls a model.
 

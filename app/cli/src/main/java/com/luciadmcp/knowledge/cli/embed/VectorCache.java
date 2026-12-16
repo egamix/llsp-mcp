@@ -60,9 +60,12 @@ public final class VectorCache implements AutoCloseable {
 
     /**
      * Starts the text vectors of {@code fingerprint} from the vectors another folder saved for the same producer (runtime, name,
-     * version and model files) when this identity has none yet. Vectors are keyed by the SHA-256 of the exact model input, so a
-     * change of the text recipe, which moves the identity, leaves every vector of an unchanged passage valid; only passages whose
-     * input changed are missing afterwards. Returns whether a folder was copied. Picture vectors are never copied.
+     * model files, and a version of the same release: equal, or differing only in its last number, as {@code 0.40.21} and
+     * {@code 0.40.22}) when this identity has none yet. A folder of the exact version is preferred. Vectors are keyed by the
+     * SHA-256 of the exact model input, so a change of the text recipe or of the producer's patch version, which moves the
+     * identity, leaves every vector of an unchanged passage valid; only passages whose input changed are missing afterwards.
+     * The embedding probe still compares the producer with the in-app model on every run. The copied folder's identity names the
+     * new version. Returns whether a folder was copied. Picture vectors are never copied.
      */
     public static boolean seedFromSameProducer(Path out, EmbeddingFingerprint fingerprint) {
         Path target = file(out, fingerprint);
@@ -72,20 +75,38 @@ public final class VectorCache implements AutoCloseable {
         var producer = fingerprint.producer();
         long record = HASH + (long) fingerprint.model().dimension() * Float.BYTES + Integer.BYTES;
         try (var folders = Files.list(root)) {
+            Path exact = null, release = null;
             for (Path folder : folders.sorted().toList()) {
                 Path vectors = folder.resolve(FILE), identity = folder.resolve(IDENTITY);
                 if (folder.equals(target.getParent()) || !Files.isRegularFile(vectors) || !Files.isRegularFile(identity) || Files.size(vectors) == 0) continue;
                 var node = com.luciadmcp.knowledge.mcp.Wire.parse(Files.readAllBytes(identity), 65536);
+                String version = node.path("version").asText();
                 if (!node.path("kind").asText().equals("text") || !node.path("runtime").asText().equals(producer.runtime().name())
-                        || !node.path("name").asText().equals(producer.name()) || !node.path("version").asText().equals(producer.version())
+                        || !node.path("name").asText().equals(producer.name()) || !sameRelease(version, producer.version())
                         || !node.path("modelDigest").asText().equals(producer.modelDigest()) || Files.size(vectors) % record != 0) continue;
-                Files.createDirectories(target.getParent());
-                Files.copy(vectors, target);
-                Files.copy(identity, target.resolveSibling(IDENTITY), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                return true;
+                if (version.equals(producer.version())) { if (exact == null) exact = folder; }
+                else if (release == null) release = folder;
             }
-            return false;
+            Path from = exact != null ? exact : release;
+            if (from == null) return false;
+            Files.createDirectories(target.getParent());
+            Files.copy(from.resolve(FILE), target);
+            identify(target, "text", producer);
+            return true;
         } catch (IOException | RuntimeException e) { throw new IllegalStateException("VECTOR_CACHE_UNAVAILABLE: " + root, e); }
+    }
+
+    /** Equal versions, or dotted versions of at least three numbers that differ only in the last one ({@code 0.40.21}, {@code 0.40.22}). */
+    static boolean sameRelease(String a, String b) {
+        if (a.equals(b)) return true;
+        var x = a.split("\\.", -1);
+        var y = b.split("\\.", -1);
+        if (x.length < 3 || x.length != y.length) return false;
+        for (int i = 0; i < x.length; i++) {
+            if (x[i].isEmpty() || y[i].isEmpty() || !x[i].chars().allMatch(Character::isDigit) || !y[i].chars().allMatch(Character::isDigit)) return false;
+            if (i < x.length - 1 && !x[i].equals(y[i])) return false;
+        }
+        return true;
     }
 
     /** Whether text vectors of exactly this identity were ever saved here. */
