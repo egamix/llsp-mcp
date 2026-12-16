@@ -390,7 +390,9 @@ practices) is open. [Fixes plan](../_bmad-output/planning-artifacts/mvp-check-20
   Parts E, C and F built 2026-12-16 on the same branch (not merged, live server unchanged): rerank each list's top 10 (E),
   parent text for subclass docs that only name their parent (C), sample applications as a unit (F). Checks in the
   [note](../_bmad-output/implementation-artifacts/verification/5-9-smaller-responses.md): F passes (218 of 218 cards equal the catalogue,
-  outline median 2.6 KB, largest 18.6 KB). **E missed its target**: 1 of 5 buried answers moved up (needs 3); its gate and time checks pass.
+  outline median 2.6 KB, largest 18.6 KB). **E missed its target**: 1 of 5 buried answers moved up (needs 3); its gate and time checks pass. Re-judged over every
+  top-10 record (314 pairs, [diagnosis](../_bmad-output/implementation-artifacts/verification/5-9-smaller-responses/rerank-diagnosis/README.md)): no gain or loss in judged relevance
+  with any reranker; bigger rerankers not shown better. **Owner kept E on 2026-12-16 despite the missed target.**
   **C is not finished**: the vector side needs 1,253 changed passages embedded (1,558 types get parent text), which waits for the owner's
   confirmation; keyword-only checks moved 10 of 10 drawn types up, but not the 5 "create" phrasings. Sample summaries come from Javadoc only. Response-format ideas from research are parked
   at the end of the spec.
