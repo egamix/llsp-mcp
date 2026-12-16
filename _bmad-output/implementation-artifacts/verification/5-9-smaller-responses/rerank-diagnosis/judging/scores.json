@@ -1,0 +1,345 @@
+{
+ "pairs": 314,
+ "agreement": 0.806,
+ "kappa": 0.825,
+ "open": [],
+ "gradeCounts": {
+  "0": 192,
+  "1": 82,
+  "2": 40
+ },
+ "runs": {
+  "gte-256-E": {
+   "ndcg": 0.508,
+   "rel1": 4.4,
+   "rel2": 1.45,
+   "rr2": 0.323
+  },
+  "gte-256": {
+   "ndcg": 0.512,
+   "rel1": 4.45,
+   "rel2": 1.45,
+   "rr2": 0.323
+  },
+  "gte-512-E": {
+   "ndcg": 0.543,
+   "rel1": 4.5,
+   "rel2": 1.6,
+   "rr2": 0.352
+  },
+  "gte-512": {
+   "ndcg": 0.554,
+   "rel1": 4.55,
+   "rel2": 1.7,
+   "rr2": 0.358
+  },
+  "minilm-256-E": {
+   "ndcg": 0.539,
+   "rel1": 4.05,
+   "rel2": 1.4,
+   "rr2": 0.353
+  },
+  "minilm-256": {
+   "ndcg": 0.54,
+   "rel1": 4.0,
+   "rel2": 1.4,
+   "rr2": 0.353
+  },
+  "minilm-512-E": {
+   "ndcg": 0.545,
+   "rel1": 4.0,
+   "rel2": 1.4,
+   "rr2": 0.379
+  },
+  "minilm-512": {
+   "ndcg": 0.549,
+   "rel1": 4.0,
+   "rel2": 1.45,
+   "rr2": 0.379
+  },
+  "mxbai-256": {
+   "ndcg": 0.528,
+   "rel1": 4.2,
+   "rel2": 1.55,
+   "rr2": 0.31
+  },
+  "mxbai-512-E": {
+   "ndcg": 0.564,
+   "rel1": 4.4,
+   "rel2": 1.55,
+   "rr2": 0.404
+  },
+  "mxbai-512": {
+   "ndcg": 0.563,
+   "rel1": 4.35,
+   "rel2": 1.55,
+   "rr2": 0.405
+  },
+  "none": {
+   "ndcg": 0.47,
+   "rel1": 4.0,
+   "rel2": 1.2,
+   "rr2": 0.309
+  }
+ },
+ "vsLive": {
+  "gte-256-E": {
+   "ndcg": {
+    "diff": -0.032,
+    "low": -0.127,
+    "high": 0.068,
+    "better": 8,
+    "worse": 12
+   },
+   "rel2": {
+    "diff": 0.05,
+    "low": -0.25,
+    "high": 0.4,
+    "better": 2,
+    "worse": 3
+   }
+  },
+  "gte-256": {
+   "ndcg": {
+    "diff": -0.028,
+    "low": -0.125,
+    "high": 0.076,
+    "better": 9,
+    "worse": 11
+   },
+   "rel2": {
+    "diff": 0.05,
+    "low": -0.25,
+    "high": 0.4,
+    "better": 2,
+    "worse": 3
+   }
+  },
+  "gte-512-E": {
+   "ndcg": {
+    "diff": 0.003,
+    "low": -0.103,
+    "high": 0.11,
+    "better": 8,
+    "worse": 12
+   },
+   "rel2": {
+    "diff": 0.2,
+    "low": -0.1,
+    "high": 0.55,
+    "better": 4,
+    "worse": 2
+   }
+  },
+  "gte-512": {
+   "ndcg": {
+    "diff": 0.014,
+    "low": -0.096,
+    "high": 0.126,
+    "better": 8,
+    "worse": 12
+   },
+   "rel2": {
+    "diff": 0.3,
+    "low": 0.0,
+    "high": 0.65,
+    "better": 5,
+    "worse": 1
+   }
+  },
+  "minilm-256-E": {
+   "ndcg": {
+    "diff": -0.0,
+    "low": -0.007,
+    "high": 0.006,
+    "better": 1,
+    "worse": 2
+   },
+   "rel2": {
+    "diff": 0.0,
+    "low": 0.0,
+    "high": 0.0,
+    "better": 0,
+    "worse": 0
+   }
+  },
+  "minilm-512-E": {
+   "ndcg": {
+    "diff": 0.005,
+    "low": -0.049,
+    "high": 0.054,
+    "better": 10,
+    "worse": 7
+   },
+   "rel2": {
+    "diff": 0.0,
+    "low": -0.2,
+    "high": 0.2,
+    "better": 2,
+    "worse": 2
+   }
+  },
+  "minilm-512": {
+   "ndcg": {
+    "diff": 0.009,
+    "low": -0.044,
+    "high": 0.057,
+    "better": 11,
+    "worse": 6
+   },
+   "rel2": {
+    "diff": 0.05,
+    "low": -0.1,
+    "high": 0.2,
+    "better": 2,
+    "worse": 1
+   }
+  },
+  "mxbai-256": {
+   "ndcg": {
+    "diff": -0.012,
+    "low": -0.066,
+    "high": 0.041,
+    "better": 9,
+    "worse": 9
+   },
+   "rel2": {
+    "diff": 0.15,
+    "low": -0.05,
+    "high": 0.35,
+    "better": 4,
+    "worse": 1
+   }
+  },
+  "mxbai-512-E": {
+   "ndcg": {
+    "diff": 0.024,
+    "low": -0.055,
+    "high": 0.104,
+    "better": 9,
+    "worse": 10
+   },
+   "rel2": {
+    "diff": 0.15,
+    "low": -0.2,
+    "high": 0.5,
+    "better": 4,
+    "worse": 3
+   }
+  },
+  "mxbai-512": {
+   "ndcg": {
+    "diff": 0.023,
+    "low": -0.055,
+    "high": 0.102,
+    "better": 10,
+    "worse": 9
+   },
+   "rel2": {
+    "diff": 0.15,
+    "low": -0.2,
+    "high": 0.5,
+    "better": 4,
+    "worse": 3
+   }
+  },
+  "none": {
+   "ndcg": {
+    "diff": -0.07,
+    "low": -0.141,
+    "high": 0.003,
+    "better": 5,
+    "worse": 14
+   },
+   "rel2": {
+    "diff": -0.2,
+    "low": -0.6,
+    "high": 0.25,
+    "better": 2,
+    "worse": 6
+   }
+  }
+ },
+ "eVsNoE": {
+  "gte-256": {
+   "ndcg": {
+    "diff": -0.004,
+    "low": -0.011,
+    "high": 0.0,
+    "better": 1,
+    "worse": 2
+   },
+   "rel2": {
+    "diff": 0.0,
+    "low": 0.0,
+    "high": 0.0,
+    "better": 0,
+    "worse": 0
+   }
+  },
+  "gte-512": {
+   "ndcg": {
+    "diff": -0.012,
+    "low": -0.024,
+    "high": 0.0,
+    "better": 0,
+    "worse": 3
+   },
+   "rel2": {
+    "diff": -0.1,
+    "low": -0.25,
+    "high": 0.0,
+    "better": 0,
+    "worse": 2
+   }
+  },
+  "minilm-256": {
+   "ndcg": {
+    "diff": -0.0,
+    "low": -0.007,
+    "high": 0.006,
+    "better": 1,
+    "worse": 2
+   },
+   "rel2": {
+    "diff": 0.0,
+    "low": 0.0,
+    "high": 0.0,
+    "better": 0,
+    "worse": 0
+   }
+  },
+  "minilm-512": {
+   "ndcg": {
+    "diff": -0.004,
+    "low": -0.012,
+    "high": 0.0,
+    "better": 0,
+    "worse": 1
+   },
+   "rel2": {
+    "diff": -0.05,
+    "low": -0.15,
+    "high": 0.0,
+    "better": 0,
+    "worse": 1
+   }
+  },
+  "mxbai-512": {
+   "ndcg": {
+    "diff": 0.0,
+    "low": -0.005,
+    "high": 0.006,
+    "better": 1,
+    "worse": 1
+   },
+   "rel2": {
+    "diff": 0.0,
+    "low": 0.0,
+    "high": 0.0,
+    "better": 0,
+    "worse": 0
+   }
+  }
+ }
+}

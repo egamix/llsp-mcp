@@ -1,0 +1,792 @@
+[
+ {
+  "pair": "q11-01",
+  "grade": 1,
+  "reason": "Lightspeed terrain ruler calculateDistance override; terrain-aware variant, code piece rather than the plain two-point measuring recipe."
+ },
+ {
+  "pair": "q11-02",
+  "grade": 1,
+  "reason": "calculateDistance of the GXY touch ruler: meters between two points, but a protected hook, not how to offer measuring."
+ },
+ {
+  "pair": "q11-03",
+  "grade": 1,
+  "reason": "MEASURE_GEODETIC constant of TLspRulerController.MeasureMode; one setting needed for a ruler, not the whole task."
+ },
+ {
+  "pair": "q11-04",
+  "grade": 0,
+  "reason": "getDistance on a vertical-profile terrain model by point index; profile panel axis, not map measuring."
+ },
+ {
+  "pair": "q11-05",
+  "grade": 1,
+  "reason": "TLcdTerrainRulerController.calculateDistance adds terrain elevation; specialised GXY ruler method, partial for plain distance."
+ },
+ {
+  "pair": "q11-06",
+  "grade": 1,
+  "reason": "TLspRulerController.calculateDistance explains geodetic, rhumb and cartesian segment distance; right Lightspeed class but overridable hook only."
+ },
+ {
+  "pair": "q11-07",
+  "grade": 0,
+  "reason": "ALcdVVModel.getDistance gives distance along a vertical profile by index, unrelated to a map ruler."
+ },
+ {
+  "pair": "q11-08",
+  "grade": 2,
+  "reason": "Lightspeed sample: activate the terrain ruler, click points on the map and see the distance; directly implements measuring."
+ },
+ {
+  "pair": "q11-09",
+  "grade": 2,
+  "reason": "Lightspeed Measurement Controller sample configures ruler measure mode, units and editing of measurements; directly the feature."
+ },
+ {
+  "pair": "q11-10",
+  "grade": 2,
+  "reason": "GXY sample where the terrain ruler is clicked on the map and shows distance along the path."
+ },
+ {
+  "pair": "q11-11",
+  "grade": 0,
+  "reason": "ILcdVVModel.getDistance is the vertical view model's X-axis distance by index; not a map measurement."
+ },
+ {
+  "pair": "q11-12",
+  "grade": 1,
+  "reason": "setMeasureMode on the GXY touch ruler lists geodetic, rhumbline, projection plane; a setting, not the full recipe."
+ },
+ {
+  "pair": "q11-13",
+  "grade": 1,
+  "reason": "Developer guide section on TLcdTerrainRulerController over terrain; explains a ruler but terrain-specific."
+ },
+ {
+  "pair": "q11-14",
+  "grade": 1,
+  "reason": "Describes the GXY terrain ruler sample measuring along elevation between picked points; short and terrain-specific."
+ },
+ {
+  "pair": "q11-15",
+  "grade": 1,
+  "reason": "TLcdAdvancedMapRulerController.calculateDistance returns meters between two points; base ruler hook, partial."
+ },
+ {
+  "pair": "q11-16",
+  "grade": 1,
+  "reason": "Lucy user guide Working with maps lists measuring distances among many topics; overview that only points toward the answer."
+ },
+ {
+  "pair": "q12-01",
+  "grade": 1,
+  "reason": "drawDistance paints the shortest-path distance between two points on screen; shows a distance label but not click-driven."
+ },
+ {
+  "pair": "q12-02",
+  "grade": 0,
+  "reason": "Euclidean distance function for cross-country routing graphs, no clicks or map display involved."
+ },
+ {
+  "pair": "q12-03",
+  "grade": 0,
+  "reason": "First GXY map tutorial covering model, view and default controller; no distance between clicked locations."
+ },
+ {
+  "pair": "q12-04",
+  "grade": 0,
+  "reason": "getFar returns the far clipping plane distance of a camera transformation, not distance between locations."
+ },
+ {
+  "pair": "q12-05",
+  "grade": 0,
+  "reason": "Lucy config file listing ASTERIX sensor coordinates; data, not a distance feature."
+ },
+ {
+  "pair": "q12-06",
+  "grade": 0,
+  "reason": "Euclidean distance function class for routing heuristics; no clicked locations or display."
+ },
+ {
+  "pair": "q12-07",
+  "grade": 0,
+  "reason": "getFar of 3D camera frustum; unrelated to distance between two points."
+ },
+ {
+  "pair": "q12-08",
+  "grade": 0,
+  "reason": "CartesianDistanceFunction for network graph edges; no clicks or map display."
+ },
+ {
+  "pair": "q12-09",
+  "grade": 0,
+  "reason": "getDistance in Lucy search results from view focus to a result; geodesic code but not for clicked points."
+ },
+ {
+  "pair": "q12-10",
+  "grade": 0,
+  "reason": "ILcdCrossCountryDistanceFunction.computeDistance is a routing interface; not about showing click distance."
+ },
+ {
+  "pair": "q12-11",
+  "grade": 0,
+  "reason": "DayNightStyler draws sun and twilight circles; no distance between locations."
+ },
+ {
+  "pair": "q12-12",
+  "grade": 1,
+  "reason": "DistanceUtil.calculateDistance gives meters between two ILcdPoint in a model reference; usable computation, no click or display."
+ },
+ {
+  "pair": "q12-13",
+  "grade": 1,
+  "reason": "TLcdMapRulerController.calculateDistance gives meters between two screen positions; ruler hook that serves the task partly."
+ },
+ {
+  "pair": "q12-14",
+  "grade": 0,
+  "reason": "getDistance for a search result from the view focus; unrelated to clicked locations."
+ },
+ {
+  "pair": "q12-15",
+  "grade": 0,
+  "reason": "Terrain visualization guide on elevation layers and height providers; no distance between locations."
+ },
+ {
+  "pair": "q12-16",
+  "grade": 0,
+  "reason": "Lightspeed labeling guide on label stylers and placement; not distance."
+ },
+ {
+  "pair": "q12-17",
+  "grade": 0,
+  "reason": "setFar sets the far plane of the 2D camera transformation; unrelated."
+ },
+ {
+  "pair": "q13-01",
+  "grade": 0,
+  "reason": "Training exercise printing selected navaid details to the console, with labels and leader lines; no popup next to the object."
+ },
+ {
+  "pair": "q13-02",
+  "grade": 0,
+  "reason": "Lucy status message telling how many clicks creation needs; not details of an object."
+ },
+ {
+  "pair": "q13-03",
+  "grade": 0,
+  "reason": "Lucy StatusMessageDisplayer pop-up shows status messages on the map, not object details."
+ },
+ {
+  "pair": "q13-04",
+  "grade": 0,
+  "reason": "Selection chooser pop-up lists overlapping layers after alt-click; picks objects, does not show their details."
+ },
+ {
+  "pair": "q13-05",
+  "grade": 1,
+  "reason": "Mentions TLspBalloonManager showing a popup about an object with ILcdBalloonContentProvider, but the page is about military grids."
+ },
+ {
+  "pair": "q13-06",
+  "grade": 0,
+  "reason": "setPopupMenu of the Lucy map component is a context menu, not a detail popup."
+ },
+ {
+  "pair": "q13-07",
+  "grade": 0,
+  "reason": "ILcyPopupMenu.show displays a menu at x,y; menu, not an object details popup."
+ },
+ {
+  "pair": "q13-08",
+  "grade": 0,
+  "reason": "setPopupMenu on the Lucy Lightspeed map component; context menu, not object details."
+ },
+ {
+  "pair": "q13-09",
+  "grade": 0,
+  "reason": "Bean editor popup menu show method; edits a bean, not map object details."
+ },
+ {
+  "pair": "q13-10",
+  "grade": 1,
+  "reason": "GXY sample shows tooltips with object properties on hover; close idea but a tooltip, not a popup next to the object."
+ },
+ {
+  "pair": "q13-11",
+  "grade": 1,
+  "reason": "JavaFX balloon sample ties balloons to selected objects; right mechanism but for TLspFXView, not the common Swing view."
+ },
+ {
+  "pair": "q13-12",
+  "grade": 1,
+  "reason": "Bonus exercise shows details of selected navaids in a label on the view overlay, not a popup beside the object."
+ },
+ {
+  "pair": "q13-13",
+  "grade": 2,
+  "reason": "Lightspeed Balloon sample: balloon with an arrow appears at a selected object and shows its content."
+ },
+ {
+  "pair": "q13-14",
+  "grade": 2,
+  "reason": "Balloons how-to defines a balloon as a popup with an arrow pointing to a location, shown for an element."
+ },
+ {
+  "pair": "q13-15",
+  "grade": 2,
+  "reason": "Explains TLspBalloonManager, content provider and anchored balloon descriptors that point at a model element."
+ },
+ {
+  "pair": "q13-16",
+  "grade": 0,
+  "reason": "OpenStreetMap PostGIS data loading tutorial; nothing about popups."
+ },
+ {
+  "pair": "q14-01",
+  "grade": 0,
+  "reason": "Map overview sample puts a second view in the overlay; not attached to a feature."
+ },
+ {
+  "pair": "q14-02",
+  "grade": 0,
+  "reason": "Opens the WFS connection dialog in Lucy; unrelated to a window at a map feature."
+ },
+ {
+  "pair": "q14-03",
+  "grade": 0,
+  "reason": "Count of feature themes in a GDF theme map; unrelated."
+ },
+ {
+  "pair": "q14-04",
+  "grade": 0,
+  "reason": "Lucy StatusMessageDisplayer class shows status messages on the map, not at a feature."
+ },
+ {
+  "pair": "q14-05",
+  "grade": 2,
+  "reason": "Balloon how-to: small popup window with an arrow pointing at an element in the view."
+ },
+ {
+  "pair": "q14-06",
+  "grade": 0,
+  "reason": "Describes mounting a map overview in the overlay; not tied to a feature."
+ },
+ {
+  "pair": "q14-07",
+  "grade": 0,
+  "reason": "Opens the WMS connection dialog; unrelated."
+ },
+ {
+  "pair": "q14-08",
+  "grade": 0,
+  "reason": "Steps to find Lucy action IDs with the debug add-on; unrelated."
+ },
+ {
+  "pair": "q14-09",
+  "grade": 0,
+  "reason": "NetCDF and GRIB sample with value readout; no window at a feature."
+ },
+ {
+  "pair": "q14-10",
+  "grade": 0,
+  "reason": "KML GroundOverlay open property; refers to a KML element, not a window."
+ },
+ {
+  "pair": "q14-11",
+  "grade": 0,
+  "reason": "getOpen of KML GroundOverlay; KML folder state, not a window."
+ },
+ {
+  "pair": "q14-12",
+  "grade": 0,
+  "reason": "openSourceOnMap opens a data file; not a window at a feature."
+ },
+ {
+  "pair": "q14-13",
+  "grade": 0,
+  "reason": "Checks whether a modal dialog is parented to the main window; onboarding helper, unrelated."
+ },
+ {
+  "pair": "q14-14",
+  "grade": 0,
+  "reason": "Lucy config adding a toolbar action to open a mission preview; not attached to a feature."
+ },
+ {
+  "pair": "q14-15",
+  "grade": 0,
+  "reason": "Sets the onboarding help window bounds over the main window; not a feature popup."
+ },
+ {
+  "pair": "q14-16",
+  "grade": 0,
+  "reason": "Hot key that shows an onboarding help overlay; not attached to a map feature."
+ },
+ {
+  "pair": "q14-17",
+  "grade": 0,
+  "reason": ".NET integration tutorial hosting a Java frame; unrelated."
+ },
+ {
+  "pair": "q14-18",
+  "grade": 1,
+  "reason": "Sample overlays a JInternalFrame with a second map on the view; small window on the map but not attached to a feature."
+ },
+ {
+  "pair": "q15-01",
+  "grade": 0,
+  "reason": "Overview of controllers; only a passing mention of a tooltip chain, nothing on changing look on hover."
+ },
+ {
+  "pair": "q15-02",
+  "grade": 0,
+  "reason": "JavaFX mouse location label readout; no change to an object's look."
+ },
+ {
+  "pair": "q15-03",
+  "grade": 0,
+  "reason": "ALcdGXYNewControllerModel2.edit is about creating objects; unrelated."
+ },
+ {
+  "pair": "q15-04",
+  "grade": 2,
+  "reason": "GXY sample where hovering a city or state changes its color through a highlight controller and layer."
+ },
+ {
+  "pair": "q15-05",
+  "grade": 0,
+  "reason": "Touch controller sample showing attributes and fitting the view; no hover appearance."
+ },
+ {
+  "pair": "q15-06",
+  "grade": 0,
+  "reason": "Changes the view cursor over selected objects, not the object's look."
+ },
+ {
+  "pair": "q15-07",
+  "grade": 0,
+  "reason": "ILcdGXYPainter TRANSLATING constant, a paint mode for editing; not hover."
+ },
+ {
+  "pair": "q15-08",
+  "grade": 1,
+  "reason": "ILspInteractivePaintableLayer.query finds objects at a screen location; needed to detect the hovered object."
+ },
+ {
+  "pair": "q15-09",
+  "grade": 0,
+  "reason": "TLcdMouseOverGroup lights up navigation control panels; not map objects."
+ },
+ {
+  "pair": "q15-10",
+  "grade": 1,
+  "reason": "setActivateOnObjectHover starts label interaction on object hover; changes label behavior, not the object's look."
+ },
+ {
+  "pair": "q15-11",
+  "grade": 0,
+  "reason": "General GXY painting and editing article; no hover appearance content shown."
+ },
+ {
+  "pair": "q15-12",
+  "grade": 1,
+  "reason": "Deprecated interactive label on mouse over for GXY labels; hover related but about labels, and deprecated."
+ },
+ {
+  "pair": "q15-13",
+  "grade": 0,
+  "reason": "TLcdGXYEllipsePainter paints ellipses; no hover behavior."
+ },
+ {
+  "pair": "q15-14",
+  "grade": 0,
+  "reason": "Terrain visualization guide; unrelated."
+ },
+ {
+  "pair": "q15-15",
+  "grade": 0,
+  "reason": "Compass navigation control component; unrelated to objects."
+ },
+ {
+  "pair": "q15-16",
+  "grade": 0,
+  "reason": "mouseMovedOrDragged of GXY new controller visualizes creation; not hover of existing objects."
+ },
+ {
+  "pair": "q15-17",
+  "grade": 1,
+  "reason": "Tooltip controller finds the topmost object under the mouse and shows a tooltip; hit-test idea, not a changed look."
+ },
+ {
+  "pair": "q16-01",
+  "grade": 1,
+  "reason": "OnHoverHighlightListener reacts to hover on track labels; hover highlighting hook, but object part is empty."
+ },
+ {
+  "pair": "q16-02",
+  "grade": 0,
+  "reason": "AIXM aircraft stand type getter; unrelated."
+ },
+ {
+  "pair": "q16-03",
+  "grade": 0,
+  "reason": "Getter for hovered label state; storage only."
+ },
+ {
+  "pair": "q16-04",
+  "grade": 0,
+  "reason": "getFeatureScale for printing; unrelated."
+ },
+ {
+  "pair": "q16-05",
+  "grade": 0,
+  "reason": "setFeatureScale for printing; unrelated."
+ },
+ {
+  "pair": "q16-06",
+  "grade": 0,
+  "reason": "Menu item hover in selection pop-up adds hovered object to selection; menu hover, not feature emphasis."
+ },
+ {
+  "pair": "q16-07",
+  "grade": 2,
+  "reason": "Highlight controller with a separate highlight painter per layer changes hover appearance independently of normal styling."
+ },
+ {
+  "pair": "q16-08",
+  "grade": 0,
+  "reason": "getFeatureScale for printing; unrelated."
+ },
+ {
+  "pair": "q16-09",
+  "grade": 0,
+  "reason": "objectHighlighted override with empty body; no code that emphasizes a feature."
+ },
+ {
+  "pair": "q16-10",
+  "grade": 0,
+  "reason": "mouseEntered sets a flag on a border in a HANA UI; not map features."
+ },
+ {
+  "pair": "q16-11",
+  "grade": 0,
+  "reason": "setFeatureScale for printing; unrelated."
+ },
+ {
+  "pair": "q16-12",
+  "grade": 0,
+  "reason": "Constructor of the hovered-label change listener; only calls super."
+ },
+ {
+  "pair": "q16-13",
+  "grade": 1,
+  "reason": "Listener refreshes labels on hover so they get another background color; label-only emphasis on hover."
+ },
+ {
+  "pair": "q16-14",
+  "grade": 0,
+  "reason": "AIXM decode and encode guide; unrelated."
+ },
+ {
+  "pair": "q16-15",
+  "grade": 0,
+  "reason": "getFeatureScale for printing; unrelated."
+ },
+ {
+  "pair": "q16-16",
+  "grade": 1,
+  "reason": "labelHighlighted stores or clears the hovered label so the styler can restyle; part of the hover chain."
+ },
+ {
+  "pair": "q17-01",
+  "grade": 1,
+  "reason": "Sample computes visibility from a shape to a polyline or polygon; shape-to-shape, close to what is seen from a point."
+ },
+ {
+  "pair": "q17-02",
+  "grade": 0,
+  "reason": "getGeodeticVisibleArea is the area visible in the camera; explicitly ignores terrain."
+ },
+ {
+  "pair": "q17-03",
+  "grade": 2,
+  "reason": "Viewsheds guide: computes which parts of the 3D scene with terrain are visible to an observer."
+ },
+ {
+  "pair": "q17-04",
+  "grade": 0,
+  "reason": "Terrain visualization guide on elevation layers; no visibility analysis."
+ },
+ {
+  "pair": "q17-05",
+  "grade": 0,
+  "reason": "Profile view showing a terrain cross-section; not an area visible from a point."
+ },
+ {
+  "pair": "q17-06",
+  "grade": 2,
+  "reason": "Visibility guide answers whether areas are visible from a point using shape-to-shape computation."
+ },
+ {
+  "pair": "q17-07",
+  "grade": 1,
+  "reason": "LOS propagation function giving VISIBLE or INVISIBLE per point around a center; a building block of coverage."
+ },
+ {
+  "pair": "q17-08",
+  "grade": 0,
+  "reason": "getPointOnTerrain intersects a view point with terrain; no visibility area."
+ },
+ {
+  "pair": "q17-09",
+  "grade": 0,
+  "reason": "getTerrainDepth helper of a highlight sample; unrelated to visibility."
+ },
+ {
+  "pair": "q17-10",
+  "grade": 2,
+  "reason": "LOS coverage tutorial: shows visibility of objects in the area around a central observation point with elevation data."
+ },
+ {
+  "pair": "q17-11",
+  "grade": 0,
+  "reason": "Intersects a ray with terrain to find a point; not an area visible from a point."
+ },
+ {
+  "pair": "q17-12",
+  "grade": 1,
+  "reason": "Overview naming TLspLOSCalculator and visibility classes among several terrain topics; points to the answer."
+ },
+ {
+  "pair": "q17-13",
+  "grade": 2,
+  "reason": "Same LOS coverage explanation (Lucy variant): visibility around an observation point; query does not name Lucy."
+ },
+ {
+  "pair": "q17-14",
+  "grade": 1,
+  "reason": "Describes the Lightspeed shape-to-shape visibility sample; short, and shape-based rather than a point's area."
+ },
+ {
+  "pair": "q17-15",
+  "grade": 2,
+  "reason": "Explains TLspLOSCalculator and painting the LOS matrix, with a sample showing the area the observer cannot see."
+ },
+ {
+  "pair": "q17-16",
+  "grade": 0,
+  "reason": "getGeodeticVisibleArea of 3D camera; ignores terrain, no visibility analysis."
+ },
+ {
+  "pair": "q17-17",
+  "grade": 0,
+  "reason": "getGeodeticVisibleArea of the camera base class; ignores terrain."
+ },
+ {
+  "pair": "q18-01",
+  "grade": 0,
+  "reason": "Hill shading shader computes sun lighting on terrain; not observer visibility."
+ },
+ {
+  "pair": "q18-02",
+  "grade": 2,
+  "reason": "Explains how LOS coverage is built from terrain heights around the observation point (Lucy page)."
+ },
+ {
+  "pair": "q18-03",
+  "grade": 2,
+  "reason": "Explains how LOS coverage is built from terrain heights around the observation point."
+ },
+ {
+  "pair": "q18-04",
+  "grade": 2,
+  "reason": "Creating a viewshed: observer classes, ILcdViewshed and factories for what an observer sees."
+ },
+ {
+  "pair": "q18-05",
+  "grade": 2,
+  "reason": "GXY positional viewshed sample: set observer position and eye height, calculate visibility over terrain."
+ },
+ {
+  "pair": "q18-06",
+  "grade": 2,
+  "reason": "TLcdPositionalViewshedObserver models a viewing position such as a helicopter; determines what it can see."
+ },
+ {
+  "pair": "q18-07",
+  "grade": 2,
+  "reason": "Lightspeed positional viewshed sample with observer position, eye height and hidden areas shown."
+ },
+ {
+  "pair": "q18-08",
+  "grade": 1,
+  "reason": "ILcdViewshed interface answers whether a point is visible; result type, needs observer and factory too."
+ },
+ {
+  "pair": "q18-09",
+  "grade": 0,
+  "reason": "Directional observer models sun shadows, not an observer on a hill."
+ },
+ {
+  "pair": "q18-10",
+  "grade": 2,
+  "reason": "Viewsheds guide: which parts of a 3D scene are visible to an observer given terrain and buildings."
+ },
+ {
+  "pair": "q18-11",
+  "grade": 1,
+  "reason": "Lucy shape visibility modes (regular or sky-in-background); configuration detail of Lucy visibility."
+ },
+ {
+  "pair": "q18-12",
+  "grade": 1,
+  "reason": "Line-of-sight guide intro: point to point and point to environment computations; short overview pointing to the answer."
+ },
+ {
+  "pair": "q18-13",
+  "grade": 1,
+  "reason": "TLcyShapeObserver observer point for Lucy visibility calculations; accessor, partial."
+ },
+ {
+  "pair": "q18-14",
+  "grade": 1,
+  "reason": "Lucy how-to adjusting observer and observee shapes in point-to-shape visibility; customization, partial."
+ },
+ {
+  "pair": "q19-01",
+  "grade": 2,
+  "reason": "GXY Grids sample displays Lon Lat grid layers with refinement levels."
+ },
+ {
+  "pair": "q19-02",
+  "grade": 0,
+  "reason": "Simple rectangular projection class; projection, not grid lines."
+ },
+ {
+  "pair": "q19-03",
+  "grade": 0,
+  "reason": "Training exercise hints on creating a view; the grid layer appears only in a screenshot."
+ },
+ {
+  "pair": "q19-04",
+  "grade": 0,
+  "reason": "TLcdProjectionPen paints shapes in geodetic coordinates; not a lat/lon grid."
+ },
+ {
+  "pair": "q19-05",
+  "grade": 0,
+  "reason": "Training slide on model-to-world transformation; grid only in a picture."
+ },
+ {
+  "pair": "q19-06",
+  "grade": 0,
+  "reason": "Training goal slide for creating a view; grid visible only in a picture."
+ },
+ {
+  "pair": "q19-07",
+  "grade": 0,
+  "reason": "Ellipsoidal equidistant cylindrical projection class; not grid drawing."
+ },
+ {
+  "pair": "q19-08",
+  "grade": 1,
+  "reason": "Lucy user guide mentions adding and removing grids on the map; overview, Lucy menu level."
+ },
+ {
+  "pair": "q19-09",
+  "grade": 0,
+  "reason": "Training Exercise 3.1 about creating a Lightspeed view and switching 2D/3D; grid only in a screenshot."
+ },
+ {
+  "pair": "q19-10",
+  "grade": 0,
+  "reason": "Lucy guide on drawing shapes; not latitude longitude lines."
+ },
+ {
+  "pair": "q19-11",
+  "grade": 2,
+  "reason": "Lightspeed Grids sample shows Lon Lat grid layers with styling options."
+ },
+ {
+  "pair": "q19-12",
+  "grade": 0,
+  "reason": "Equidistant cylindrical projection class; not grid lines."
+ },
+ {
+  "pair": "q19-13",
+  "grade": 1,
+  "reason": "Lucy dynamic lon lat grid layer class, but marked do not use and subject to change."
+ },
+ {
+  "pair": "q19-14",
+  "grade": 0,
+  "reason": "TLcdGeodeticPen paints geodetic lines; not a graticule."
+ },
+ {
+  "pair": "q20-01",
+  "grade": 0,
+  "reason": "Grid systems sample converts a point between datums and grid references; not a graticule layer."
+ },
+ {
+  "pair": "q20-02",
+  "grade": 0,
+  "reason": "Training exercise hints on creating a view; graticule appears only in a screenshot."
+ },
+ {
+  "pair": "q20-03",
+  "grade": 0,
+  "reason": "Convolution image operator; unrelated."
+ },
+ {
+  "pair": "q20-04",
+  "grade": 1,
+  "reason": "Lucy user guide mentions adding grids to the map; overview only."
+ },
+ {
+  "pair": "q20-05",
+  "grade": 0,
+  "reason": "CGRS grid label content constant; label option of a military grid, not a graticule."
+ },
+ {
+  "pair": "q20-06",
+  "grade": 0,
+  "reason": "Training goal slide; graticule visible only in a picture."
+ },
+ {
+  "pair": "q20-07",
+  "grade": 0,
+  "reason": "Exercise about showing formatted mouse coordinates; no graticule drawing."
+ },
+ {
+  "pair": "q20-08",
+  "grade": 0,
+  "reason": "Georef grid label content constant; a label option only."
+ },
+ {
+  "pair": "q20-09",
+  "grade": 0,
+  "reason": "GARS grid label content constant; a label option only."
+ },
+ {
+  "pair": "q20-10",
+  "grade": 0,
+  "reason": "MGRS grid label content constant; a label option only."
+ },
+ {
+  "pair": "q20-11",
+  "grade": 0,
+  "reason": "Training Exercise 3.1 on creating a view; grid only in a screenshot."
+ },
+ {
+  "pair": "q20-12",
+  "grade": 0,
+  "reason": "MGRS grid label content constant; a label option only."
+ },
+ {
+  "pair": "q20-13",
+  "grade": 1,
+  "reason": "Military grid how-to with layer builders and styles; coordinate grid layer, but MGRS rather than lat/lon graticule."
+ }
+]

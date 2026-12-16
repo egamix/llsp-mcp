@@ -48,3 +48,44 @@ layer to the Lightspeed map component" `TLcyLspGridAddOn`.
    with every acceptable record, before it can decide reranking changes.
 
 Raw results: `results/*.json` (and server logs), `results/pure-gte-512.json`.
+
+## Re-judged everyday queries (2026-12-16, owner: "re-judge, then decide")
+
+The 5-answer target measured one record per query. Instead, every record in any run's top 10 was judged: 314 query and
+record pairs over the 20 queries (`judging/pool.py`; shuffled, no rank or run label). Rules written before judging
+(`judging/judging-guide.md`): 2 directly answers, 1 useful but partial (also: the right mechanism without Lucy for a
+query naming Lucy), 0 not useful. Two independent Sonnet judges graded every pair from the record's text only. Two of
+the four halves were sent back once (stock reasons, one judge read only 400 characters) and redone pair by pair.
+Agreement: 80.6% exact, quadratic-weighted kappa 0.82. Final grade: the shared grade, or the lower one when they differ
+by 1; no pair differed by 2. Grades: 40 at 2, 82 at 1, 192 at 0. Queries 2, 6, 12 and 20 have no record at 2 in any
+run's top 10. Of the old answers, q2's and q8's are graded 1; q1's, q4's and q19's are in no run's top 10.
+
+`judging/score.py`, means over the 20 queries; differences by paired bootstrap over queries (10,000 resamples, 95%):
+
+| Run | nDCG@10 | Grade >= 1 in top 10 | Grade 2 in top 10 | 1 / rank of first grade 2 |
+|---|---:|---:|---:|---:|
+| mxbai-512 + E | 0.564 | 4.40 | 1.55 | 0.404 |
+| mxbai-512 | 0.563 | 4.35 | 1.55 | 0.405 |
+| gte-512 | 0.554 | 4.55 | 1.70 | 0.358 |
+| MiniLM-512 | 0.549 | 4.00 | 1.45 | 0.379 |
+| MiniLM-512 + E | 0.545 | 4.00 | 1.40 | 0.379 |
+| gte-512 + E | 0.543 | 4.50 | 1.60 | 0.352 |
+| **MiniLM-256 (live)** | 0.540 | 4.00 | 1.40 | 0.353 |
+| MiniLM-256 + E | 0.539 | 4.05 | 1.40 | 0.353 |
+| mxbai-256 | 0.528 | 4.20 | 1.55 | 0.310 |
+| gte-256 | 0.512 | 4.45 | 1.45 | 0.323 |
+| gte-256 + E | 0.508 | 4.40 | 1.45 | 0.323 |
+| Reranker off | 0.470 | 4.00 | 1.20 | 0.309 |
+
+- **Part E against no E**, nDCG@10: MiniLM-256 -0.000 [-0.007, +0.006]; MiniLM-512 -0.004 [-0.012, 0]; mxbai-512
+  +0.000 [-0.005, +0.006]; gte-256 -0.004 [-0.011, 0]; gte-512 -0.012 [-0.024, 0] (0 queries better, 3 worse). With
+  every reranker, E changes judged relevance by at most about 0.01, and never for the better.
+- **Rerankers against the live one**, nDCG@10: mxbai-512 +0.023 [-0.055, +0.102], gte-512 +0.014 [-0.096, +0.126],
+  MiniLM-512 +0.009 [-0.044, +0.057]. No interval excludes 0; on 20 queries none is shown to be better, at 3 to 6
+  times the time.
+- **Reranker off against the live one**: -0.070 [-0.141, +0.003], 5 queries better and 14 worse. The reranker earns
+  its place.
+
+**Conclusion.** Part E shows no benefit on judged relevance with any reranker and costs time at the 95th percentile.
+A bigger reranker or 512 tokens is not shown to help on this set. The 314 judged pairs are kept (`judging/`); they are
+a start on the judged set the parked "fusion weighted by measured reliability" idea needs.

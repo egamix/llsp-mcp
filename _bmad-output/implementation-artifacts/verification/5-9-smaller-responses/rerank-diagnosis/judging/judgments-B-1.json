@@ -1,0 +1,782 @@
+[
+ {
+  "pair": "q1-01",
+  "grade": 1,
+  "reason": "Drawing add-on guide: users draw points via format bar; but text covers adding shape suppliers, not how to click-create a point."
+ },
+ {
+  "pair": "q1-02",
+  "grade": 0,
+  "reason": "TLcyLspMapAddOn creates Lightspeed map components and factories; nothing about click-to-create objects."
+ },
+ {
+  "pair": "q1-03",
+  "grade": 0,
+  "reason": "Customizer panel guide covers editing properties through ILcyCustomizerPanel, not creating objects by clicking."
+ },
+ {
+  "pair": "q1-04",
+  "grade": 1,
+  "reason": "showStatusMessage reports how many map clicks object creation needs; only a status message, not the creation controller."
+ },
+ {
+  "pair": "q1-05",
+  "grade": 1,
+  "reason": "ELspCreationMode.CLICK creates point lists by clicking; right mechanism but Lightspeed editor API without Lucy."
+ },
+ {
+  "pair": "q1-06",
+  "grade": 0,
+  "reason": "Frontend choice tutorial (dockable vs map-centric); unrelated to creating a point by click."
+ },
+ {
+  "pair": "q1-07",
+  "grade": 1,
+  "reason": "One-line drawing add-on intro: draws points and other shapes on map; no how-to detail."
+ },
+ {
+  "pair": "q1-08",
+  "grade": 1,
+  "reason": "Active settable sample enables a custom controller from toolbar button; tooltip controller, not point creation."
+ },
+ {
+  "pair": "q1-09",
+  "grade": 0,
+  "reason": "Map manager guide: tracks map components and listeners; no click-to-create content."
+ },
+ {
+  "pair": "q1-10",
+  "grade": 2,
+  "reason": "Training exercise 7.1: Lucy toolbar controller button integrates Navaid object creation on the map."
+ },
+ {
+  "pair": "q1-11",
+  "grade": 0,
+  "reason": "TLcyMapAddOn creates maps and layer customizer wiring; nothing on creating points by click."
+ },
+ {
+  "pair": "q1-12",
+  "grade": 1,
+  "reason": "Exercise 7.1 goal: active settable to create objects on map; only the goal line, no steps."
+ },
+ {
+  "pair": "q1-13",
+  "grade": 1,
+  "reason": "User guide drawing section: end-user steps to draw points in a drawing layer; not developer API."
+ },
+ {
+  "pair": "q1-14",
+  "grade": 0,
+  "reason": "ALcyCreateLayersAction constructor adds layers to a map component; not object creation by click."
+ },
+ {
+  "pair": "q1-15",
+  "grade": 0,
+  "reason": "Getting started user guide: installing and starting Lucy; irrelevant to point creation."
+ },
+ {
+  "pair": "q1-16",
+  "grade": 0,
+  "reason": "Drawing sample customizes circle label painting during creation; not creating a point by clicking."
+ },
+ {
+  "pair": "q2-01",
+  "grade": 0,
+  "reason": "Config file turning the Lightspeed view into a 3D-only map with a New 3D Map menu item; no object creation."
+ },
+ {
+  "pair": "q2-02",
+  "grade": 0,
+  "reason": "TLcyCombinedMapManager lists maps and active map events; says nothing about creating objects on click."
+ },
+ {
+  "pair": "q2-03",
+  "grade": 0,
+  "reason": "TLcyLspMapAddOn describes Lightspeed map back-end and factory; not click-to-create objects."
+ },
+ {
+  "pair": "q2-04",
+  "grade": 0,
+  "reason": "Getting started user guide about installing and starting Lucy; irrelevant to creating objects on click."
+ },
+ {
+  "pair": "q2-05",
+  "grade": 0,
+  "reason": "Terrain Analysis Engine hypsometry layers in Lucy; unrelated to creating an object by clicking."
+ },
+ {
+  "pair": "q2-06",
+  "grade": 2,
+  "reason": "States Lucy's default controller cannot create objects; the format needs its own ILspController and format bar to create them."
+ },
+ {
+  "pair": "q2-07",
+  "grade": 1,
+  "reason": "User guide Drawing shapes: end users draw points in a drawing layer; ready-made feature, not developer API."
+ },
+ {
+  "pair": "q2-08",
+  "grade": 1,
+  "reason": "Add-on overview says ALcyLspStyleFormat adds creation of objects and TLcyDrawingFormat gives drawn shapes; only points to the answer."
+ },
+ {
+  "pair": "q2-09",
+  "grade": 0,
+  "reason": "Application pane tutorial about ALcyApplicationPaneTool panels and preferences; no click creation."
+ },
+ {
+  "pair": "q2-10",
+  "grade": 0,
+  "reason": "TLcyMapAddOn creates maps and layer customizer wiring; nothing on creating objects by click."
+ },
+ {
+  "pair": "q2-11",
+  "grade": 0,
+  "reason": "Exercise 4.1 listens to the map manager and shows status for map components; not object creation."
+ },
+ {
+  "pair": "q2-12",
+  "grade": 1,
+  "reason": "showStatusMessage tells user how many map clicks creating a symbol needs; only the message, not the creation."
+ },
+ {
+  "pair": "q2-13",
+  "grade": 0,
+  "reason": "User guide Working with maps covers projection, scale and grids; no object creation."
+ },
+ {
+  "pair": "q2-14",
+  "grade": 1,
+  "reason": "Exercise 7.1 goal: active settable to create objects on the map; only the goal line, no steps."
+ },
+ {
+  "pair": "q2-15",
+  "grade": 0,
+  "reason": "Map manager tutorial: tracks maps, fires new-map events; not about clicking to create objects."
+ },
+ {
+  "pair": "q2-16",
+  "grade": 0,
+  "reason": "SHPFormatAddOn.plugInto activates a Lightspeed map and loads a shapefile layer at start-up; no click creation."
+ },
+ {
+  "pair": "q2-17",
+  "grade": 0,
+  "reason": "Workspace guide on saving and restoring Lucy state; not about clicking the map to create an object."
+ },
+ {
+  "pair": "q2-18",
+  "grade": 0,
+  "reason": "Map component guide: map managers, listeners for added maps; no object creation on click."
+ },
+ {
+  "pair": "q3-01",
+  "grade": 1,
+  "reason": "User guide Working with data: end-user File|Open and drag-drop loading; not the developer API for adding own data."
+ },
+ {
+  "pair": "q3-02",
+  "grade": 1,
+  "reason": "Type-provider guide: ILcyModelContentTypeProvider sets where a new layer goes; ordering only, not adding the layer."
+ },
+ {
+  "pair": "q3-03",
+  "grade": 2,
+  "reason": "Editable format tutorial: ALcyLspStyleFormat, layer factory, File|New|Layer model factory, format bar; adds own-data layers in Lucy."
+ },
+ {
+  "pair": "q3-04",
+  "grade": 0,
+  "reason": "Getting started guide on installing and starting Lucy; nothing on adding layers of own data."
+ },
+ {
+  "pair": "q3-05",
+  "grade": 1,
+  "reason": "How-to adds WMS data to start-up Lightspeed map through configuration files; startup config only, WMS not own data."
+ },
+ {
+  "pair": "q3-06",
+  "grade": 2,
+  "reason": "Generated data sample: ALcyFormat plus addGeneratedDataToEveryMap adds a self-built ILcdModel as layer to all maps."
+ },
+ {
+  "pair": "q3-07",
+  "grade": 1,
+  "reason": "plugInto uses MapComponentUtil.addDataSourceAndFit to add a layer at start-up; main subject is a line-style customizer."
+ },
+ {
+  "pair": "q3-08",
+  "grade": 1,
+  "reason": "Add-on guide explains plugInto and addons.xml loading; needed to host the code, but not how to add a layer."
+ },
+ {
+  "pair": "q3-09",
+  "grade": 0,
+  "reason": "User guide drawing section creates drawing layers for shapes; not for adding own data."
+ },
+ {
+  "pair": "q3-10",
+  "grade": 1,
+  "reason": "Format building blocks guide: ALcyLspFormat, ALcyLspFormatAddOn, waypoint format; overview pointing to adding own data format."
+ },
+ {
+  "pair": "q3-11",
+  "grade": 2,
+  "reason": "Static format tutorial: adds custom waypoint data to Lucy with drag-drop, File|Open and layer properties for free."
+ },
+ {
+  "pair": "q3-12",
+  "grade": 0,
+  "reason": "TLcyMapAddOn creates maps and loads configured data; no API to add a layer of own data."
+ },
+ {
+  "pair": "q3-13",
+  "grade": 2,
+  "reason": "Tutorial section registers an action that creates a new waypoints layer on every map via plugInto and map-added listener."
+ },
+ {
+  "pair": "q3-14",
+  "grade": 1,
+  "reason": "Full WayPointModelAddOn code extending ALcyFormatAddOn; part of the own-data format tutorial, but just one piece."
+ },
+ {
+  "pair": "q3-15",
+  "grade": 1,
+  "reason": "Map manager guide: onMapAdded listener runs code for every map, needed to add a layer; not the add itself."
+ },
+ {
+  "pair": "q3-16",
+  "grade": 2,
+  "reason": "Code creates a TLcdWMTSDataSource and calls TLcyDataFormatManager.handleDataSources to put the layer on the map component."
+ },
+ {
+  "pair": "q3-17",
+  "grade": 1,
+  "reason": "Custom map UI sample overrides the GUI factory and adds an extra layer; layer addition is incidental."
+ },
+ {
+  "pair": "q3-18",
+  "grade": 0,
+  "reason": "How-to changes map component look (logo) through configuration or GUI factory; not adding layers."
+ },
+ {
+  "pair": "q3-19",
+  "grade": 1,
+  "reason": "Add-on overview: ALcyFormat for new data formats, ALcyLspStyleFormat for editable layers; only points to the answer."
+ },
+ {
+  "pair": "q4-01",
+  "grade": 1,
+  "reason": "Add-on overview: ALcyAddOn plugInto, ALcyLspFormat for Lightspeed maps; points to the pieces but shows no layer addition."
+ },
+ {
+  "pair": "q4-02",
+  "grade": 0,
+  "reason": "TLcyLspMapOverviewAddOn only makes the map overview work with Lightspeed components; no layer addition."
+ },
+ {
+  "pair": "q4-03",
+  "grade": 1,
+  "reason": "Class doc says the add-on creates a Lightspeed map at start-up and adds a trajectories layer; main subject is a line-style customizer."
+ },
+ {
+  "pair": "q4-04",
+  "grade": 1,
+  "reason": "Custom map UI sample overrides the map add-on GUI factory and adds an extra layer; layer addition is only a side effect."
+ },
+ {
+  "pair": "q4-05",
+  "grade": 0,
+  "reason": "Package summary: add-on making the map overview work with Lightspeed map components; no layer addition."
+ },
+ {
+  "pair": "q4-06",
+  "grade": 1,
+  "reason": "TLcyLspXYGridAddOn adds an XY grid layer to every Lightspeed map; shows what such an add-on does, no code."
+ },
+ {
+  "pair": "q4-07",
+  "grade": 0,
+  "reason": "Mission map sample defines two map component types kept in sync; not about adding a layer."
+ },
+ {
+  "pair": "q4-08",
+  "grade": 1,
+  "reason": "Map manager guide: onMapAdded(ILspView.class) listener runs code for every Lightspeed map; the hook needed, not the layer add."
+ },
+ {
+  "pair": "q4-09",
+  "grade": 0,
+  "reason": "Layer styling guide covers customizable stylers and layer style providers; not adding a layer to the map."
+ },
+ {
+  "pair": "q4-10",
+  "grade": 1,
+  "reason": "TLcyLspHypsometryAddOn adds actions creating and inserting hypsometry layers into a Lightspeed map component; one-line description only."
+ },
+ {
+  "pair": "q4-11",
+  "grade": 0,
+  "reason": "Frontend ideas list (factories, logo, printing, terrain add-ons); nothing on adding a layer."
+ },
+ {
+  "pair": "q4-12",
+  "grade": 1,
+  "reason": "Grid package summary: add-on adds a grid layer to each new Lightspeed map and an action to add it manually."
+ },
+ {
+  "pair": "q4-13",
+  "grade": 1,
+  "reason": "TLcyLspGridAddOn adds a lon-lat grid layer to every Lightspeed map via ALcyLspFormatAddOn; description only, no code."
+ },
+ {
+  "pair": "q4-14",
+  "grade": 1,
+  "reason": "TLcyLspGeorefGridAddOn adds a Georef grid layer to every Lightspeed map via ALcyLspFormatAddOn; description only."
+ },
+ {
+  "pair": "q4-15",
+  "grade": 2,
+  "reason": "plugInto activates a Lightspeed map with MapComponentUtil.activateLightspeedMap and adds a data source layer with addDataSourceAndFit."
+ },
+ {
+  "pair": "q4-16",
+  "grade": 2,
+  "reason": "SHPFormatAddOn.plugInto activates a Lightspeed map and adds a cities shapefile layer with addDataSourceAndFit."
+ },
+ {
+  "pair": "q4-17",
+  "grade": 1,
+  "reason": "TLcyLspMapAddOn is the Lightspeed map add-on with map manager and factory; context, not how to add a layer."
+ },
+ {
+  "pair": "q4-18",
+  "grade": 0,
+  "reason": "How-to modifies map component logo and GUI factory through configuration; does not add layers."
+ },
+ {
+  "pair": "q5-01",
+  "grade": 2,
+  "reason": "Training slide on workspace preferences: in-memory ALcyProperties stored when a workspace is saved and re-stored when opened."
+ },
+ {
+  "pair": "q5-02",
+  "grade": 1,
+  "reason": "Add-on overview names ALcyProperties preferences and ALcyWorkspaceCodec but gives no steps for saving add-on state."
+ },
+ {
+  "pair": "q5-03",
+  "grade": 1,
+  "reason": "Concept page: workspace restores GUI layout, maps and layers on reload; user-level, nothing on add-on state."
+ },
+ {
+  "pair": "q5-04",
+  "grade": 0,
+  "reason": "Persisting GXY layer style with ILcdGXYLayerEncoder; about layer properties, not an add-on's own state."
+ },
+ {
+  "pair": "q5-05",
+  "grade": 2,
+  "reason": "Section on workspace support for your own add-ons: TLcyPreferencesTool for preferences, ALcyLspStyleFormat for layers, extra steps for GXY."
+ },
+ {
+  "pair": "q5-06",
+  "grade": 1,
+  "reason": "Workspace guide intro: promises guidelines for workspace support in your own developments; only the opening, no mechanism."
+ },
+ {
+  "pair": "q5-07",
+  "grade": 1,
+  "reason": "encodeUserPreferences saves user preferences at exit; persistent user preferences, not per-session workspace state."
+ },
+ {
+  "pair": "q5-08",
+  "grade": 0,
+  "reason": "ALfnEngine.addSessionHandler registers a vector failure handler; unrelated to Lucy sessions."
+ },
+ {
+  "pair": "q5-09",
+  "grade": 1,
+  "reason": "Application pane tutorial: workspace support for pane visibility and TLcyPreferencesTool system, user and workspace preferences."
+ },
+ {
+  "pair": "q5-10",
+  "grade": 1,
+  "reason": "Workspace encode flow: ALcyWorkspaceCodec.encodeWorkspace, codec delegate and object codec; background for custom state saving."
+ },
+ {
+  "pair": "q5-11",
+  "grade": 2,
+  "reason": "Says add-ons are permanent objects whose state is stored via ALcyWorkspaceCodecDelegate; TLcyPreferencesTool and ALcyApplicationPaneTool give support."
+ },
+ {
+  "pair": "q6-01",
+  "grade": 1,
+  "reason": "Application pane tutorial: TLcyPreferencesTool saves user and workspace preferences; applies, but the pane focus is off-topic."
+ },
+ {
+  "pair": "q6-02",
+  "grade": 0,
+  "reason": "Drawing add-on architecture: shape suppliers and GML file format; not remembering add-on setup at start."
+ },
+ {
+  "pair": "q6-03",
+  "grade": 0,
+  "reason": "Config file only includes ms2525baddon.cfg; no state saving."
+ },
+ {
+  "pair": "q6-04",
+  "grade": 1,
+  "reason": "TLcyWorkspaceAddon: loads a fallback or user-chosen workspace at start-up; mechanism to reload, but not add-on state."
+ },
+ {
+  "pair": "q6-05",
+  "grade": 1,
+  "reason": "Add-on overview mentions ALcyProperties preferences and ALcyWorkspaceCodec; points toward the answer without steps."
+ },
+ {
+  "pair": "q6-06",
+  "grade": 0,
+  "reason": "Training slide on includeConfig to override add-on configuration files; not saving user state."
+ },
+ {
+  "pair": "q6-07",
+  "grade": 0,
+  "reason": "Config file for a readme add-on; unrelated."
+ },
+ {
+  "pair": "q6-08",
+  "grade": 1,
+  "reason": "TLcyPersistentPreferencesAddOn config: loadPreferencesFromPersistentStoreOnStartup restores stored user preferences at start-up."
+ },
+ {
+  "pair": "q6-09",
+  "grade": 0,
+  "reason": "Frontend customization list (logo, printing, tool bars); not about remembering user setup."
+ },
+ {
+  "pair": "q6-10",
+  "grade": 0,
+  "reason": "Training slide on custom addons.xml and lucy.cfg; not saved user state."
+ },
+ {
+  "pair": "q6-11",
+  "grade": 0,
+  "reason": "addons_data.xml lists decoder add-ons; unrelated."
+ },
+ {
+  "pair": "q6-12",
+  "grade": 0,
+  "reason": "APP6A Lightspeed add-on config includes another config file; unrelated."
+ },
+ {
+  "pair": "q6-13",
+  "grade": 2,
+  "reason": "Workspace guide: add-ons are permanent objects that get their state back; TLcyPreferencesTool and utility classes give workspace support."
+ },
+ {
+  "pair": "q6-14",
+  "grade": 0,
+  "reason": "Extreme point add-on menu and pane configuration; unrelated to remembering state."
+ },
+ {
+  "pair": "q6-15",
+  "grade": 0,
+  "reason": "Workspace menu item configuration (open, save, recent); no add-on state API."
+ },
+ {
+  "pair": "q7-01",
+  "grade": 2,
+  "reason": "Customizer panel guide: ILcyCustomizerPanel lets users edit layer properties; points to writing and adding your own panel."
+ },
+ {
+  "pair": "q7-02",
+  "grade": 1,
+  "reason": "TLcyGXYAsynchronousLayerCustomizerPanel wraps a customizer panel for asynchronously painted GXY layers; helper, not the panel itself."
+ },
+ {
+  "pair": "q7-03",
+  "grade": 2,
+  "reason": "Layer Property Editor sample shows the layer panel via ILcyCustomizerPanelFactory; code in LayerPropertyEditor#createCustomizerPanelForContext."
+ },
+ {
+  "pair": "q7-04",
+  "grade": 1,
+  "reason": "Layer styling guide: TLcyLspLayerCustomizerAddOn builds a layer properties panel from customizable styles; focused on styling."
+ },
+ {
+  "pair": "q7-05",
+  "grade": 1,
+  "reason": "TLcyLspStyledLayerCustomizerPanelFactory creates the Lightspeed layer settings and style panel; existing factory, not how to build your own."
+ },
+ {
+  "pair": "q7-06",
+  "grade": 2,
+  "reason": "LayerPropertyEditorActiveSettable adds a panel to show and modify properties of the selected layer in Lucy."
+ },
+ {
+  "pair": "q7-07",
+  "grade": 2,
+  "reason": "Explains ALcyCustomizerPanel: setObject, applyChangesImpl, setChangesPending and TLcyLayerContext for layer panels."
+ },
+ {
+  "pair": "q7-08",
+  "grade": 0,
+  "reason": "LayerNameAndIconListener only updates a panel name and icon on property change in the table view sample."
+ },
+ {
+  "pair": "q7-09",
+  "grade": 1,
+  "reason": "Describes the existing Layer Properties panel and how its action is created in TLcyLspMapLayerControlFactory; user-facing view."
+ },
+ {
+  "pair": "q7-10",
+  "grade": 1,
+  "reason": "Layer styling intro: Lucy style integration with ILspStyler per layer; styling background rather than a settings panel."
+ },
+ {
+  "pair": "q7-11",
+  "grade": 1,
+  "reason": "Constructor of the async wrapper panel with read-write locking for layer or model objects; supporting detail only."
+ },
+ {
+  "pair": "q7-12",
+  "grade": 1,
+  "reason": "TLcyLspLayerCustomizerAddOn already shows a Layer properties panel for each Lightspeed layer; refers to the developer guide."
+ },
+ {
+  "pair": "q7-13",
+  "grade": 2,
+  "reason": "New Icon Style sample overrides createLayerCustomizerPanelFactories to give a custom layer properties panel with general settings and icon."
+ },
+ {
+  "pair": "q7-14",
+  "grade": 2,
+  "reason": "Training slide: lifecycle of a layer customizer panel, setObject, canSetObject, changesPending and property change events."
+ },
+ {
+  "pair": "q8-01",
+  "grade": 2,
+  "reason": "LayerPropertyEditorActiveSettable adds a panel showing and modifying properties of the selected layer."
+ },
+ {
+  "pair": "q8-02",
+  "grade": 0,
+  "reason": "User guide Working with data on loading files and drag-drop; no layer properties dialog."
+ },
+ {
+  "pair": "q8-03",
+  "grade": 2,
+  "reason": "LayerPropertyEditorAddOn creates an ILcyCustomizerPanel from registered factories with a TLcyLayerContext for the selected layer."
+ },
+ {
+  "pair": "q8-04",
+  "grade": 2,
+  "reason": "LayerPropertyEditor panel shows the customizer panel for the selected layer using TLcyLayerContext and the composite factory."
+ },
+ {
+  "pair": "q8-05",
+  "grade": 1,
+  "reason": "Describes the Layer Properties dialog opened by the layer control action created in TLcyLspMapLayerControlFactory; user-facing."
+ },
+ {
+  "pair": "q8-06",
+  "grade": 1,
+  "reason": "Launcher for the layer property editor sample; only says it shows layer properties in a pane, not a dialog."
+ },
+ {
+  "pair": "q8-07",
+  "grade": 1,
+  "reason": "TLcyLspLayerCustomizerAddOn lets the Layer properties action show a panel for Lightspeed layers; existing feature description."
+ },
+ {
+  "pair": "q8-08",
+  "grade": 0,
+  "reason": "Layer control configuration for selection and group priorities; no properties dialog content."
+ },
+ {
+  "pair": "q8-09",
+  "grade": 1,
+  "reason": "Sample config adds the menu item Map, Show layer properties; small piece of the sample."
+ },
+ {
+  "pair": "q8-10",
+  "grade": 0,
+  "reason": "Constructor only stores env and map component and sets the name; no properties logic."
+ },
+ {
+  "pair": "q8-11",
+  "grade": 1,
+  "reason": "Customizer panel guide: layer properties edited through ILcyCustomizerPanel with TLcyLayerContext; general background for the dialog."
+ },
+ {
+  "pair": "q8-12",
+  "grade": 2,
+  "reason": "Sample guide: shows Layer Properties panel for the selected layer using ILcyCustomizerPanelFactory, code in createCustomizerPanelForContext."
+ },
+ {
+  "pair": "q8-13",
+  "grade": 2,
+  "reason": "TLcyMapLayerControlFactory.LAYER_PROPERTIES_ACTION is the action showing properties of the selected layers via customizer panel factories."
+ },
+ {
+  "pair": "q8-14",
+  "grade": 0,
+  "reason": "ALcyGXYNewControllerModel selects the layer being drawn on and creates layers; not a properties dialog."
+ },
+ {
+  "pair": "q8-15",
+  "grade": 0,
+  "reason": "Layer styling guide on ILspStyler and style providers; mentions the layer properties factory only in passing."
+ },
+ {
+  "pair": "q9-01",
+  "grade": 0,
+  "reason": "Tutorial on using a fixed property as label text with ALspLabelTextProviderStyle; about label content, not overlap."
+ },
+ {
+  "pair": "q9-02",
+  "grade": 1,
+  "reason": "TLspContinuousLabelingAlgorithm REDUCED_MOVEMENT repels labels only when they overlap; one setting of a real-time algorithm."
+ },
+ {
+  "pair": "q9-03",
+  "grade": 1,
+  "reason": "Refreshes the track layer so the continuous labeling algorithm moves labels away before overlap; a small refresh step, GXY only."
+ },
+ {
+  "pair": "q9-04",
+  "grade": 0,
+  "reason": "GXY tutorial installing TLcdGXYDataObjectLabelPainter for country names; no overlap handling."
+ },
+ {
+  "pair": "q9-05",
+  "grade": 1,
+  "reason": "TLcdGXYContinuousLabelingAlgorithm REDUCED_MOVEMENT repels labels only when they overlap; one setting, GXY view."
+ },
+ {
+  "pair": "q9-06",
+  "grade": 2,
+  "reason": "Lightspeed decluttering guide: views keep labels from overlapping; TLspLabelConflictChecker per placement group and obstacle providers."
+ },
+ {
+  "pair": "q9-07",
+  "grade": 1,
+  "reason": "InvalidateLabelsActionListener refreshes track labels so decluttering moves them apart; a piece of a continuous labeling setup."
+ },
+ {
+  "pair": "q9-08",
+  "grade": 2,
+  "reason": "OverlappingLabelsRemovalWrapper drops overlapping labels and labels overlapping obstacles in a GXY labeling algorithm."
+ },
+ {
+  "pair": "q9-09",
+  "grade": 1,
+  "reason": "Lucy GXY label placement guide: label groups are placed together and typically do not overlap; Lucy and GXY specific."
+ },
+ {
+  "pair": "q9-10",
+  "grade": 1,
+  "reason": "Lightspeed labeling guide: all labels decluttered together by default, declutter groups and conflict checkers; mostly about label content and position."
+ },
+ {
+  "pair": "q9-11",
+  "grade": 0,
+  "reason": "Visible text covers map projections; only the intro mentions enabling label decluttering as a user action."
+ },
+ {
+  "pair": "q9-12",
+  "grade": 0,
+  "reason": "makeLabelsNonSticky resets sticky labels after editing; not about overlap avoidance."
+ },
+ {
+  "pair": "q9-13",
+  "grade": 1,
+  "reason": "Label placement sample: notes layer order and zoom affect how many labels fit without overlap; no decluttering API shown."
+ },
+ {
+  "pair": "q9-14",
+  "grade": 0,
+  "reason": "Visual guide to label looks and placement relative to objects; no overlap handling."
+ },
+ {
+  "pair": "q10-01",
+  "grade": 1,
+  "reason": "Obstacle providers keep labels out of marked screen areas in a declutter group; not label-to-label collision hiding."
+ },
+ {
+  "pair": "q10-02",
+  "grade": 0,
+  "reason": "How-to hides data properties from table and label filtering tool; not about colliding labels."
+ },
+ {
+  "pair": "q10-03",
+  "grade": 0,
+  "reason": "TLcdGXYDependantLabelsRemovalWrapper removes labels dependent on a removed label; dependency, not collision."
+ },
+ {
+  "pair": "q10-04",
+  "grade": 0,
+  "reason": "TLspLabelPainter.setOverlayLabels draws labels above transparent objects; unrelated to collisions."
+ },
+ {
+  "pair": "q10-05",
+  "grade": 0,
+  "reason": "setMakeLabelsStickyOnEdit stops decluttering from moving edited labels; opposite concern, airspace painter."
+ },
+ {
+  "pair": "q10-06",
+  "grade": 0,
+  "reason": "getDependingLabels collects sublabels of the same label index; dependency helper, not collision hiding."
+ },
+ {
+  "pair": "q10-07",
+  "grade": 0,
+  "reason": "paintLabels draws collected placed labels in reverse order; painting utility, no collision handling."
+ },
+ {
+  "pair": "q10-08",
+  "grade": 0,
+  "reason": "MixedLabelingAlgorithmProvider chooses algorithms and priorities per polyline, arc and point labels; no collision hiding stated."
+ },
+ {
+  "pair": "q10-09",
+  "grade": 0,
+  "reason": "setLabels on an APP6A military symbol style sets label text; unrelated to collisions."
+ },
+ {
+  "pair": "q10-10",
+  "grade": 0,
+  "reason": "MINIMAL_MOVEMENT moves labels only when they overlap and keeps them afterwards; moves rather than hides labels."
+ },
+ {
+  "pair": "q10-11",
+  "grade": 0,
+  "reason": "Tutorial on label text from a fixed property with ALspLabelTextProviderStyle; no collision handling."
+ },
+ {
+  "pair": "q10-12",
+  "grade": 0,
+  "reason": "AIXM51 airspace label painter setMakeLabelsStickyOnEdit keeps edited labels from being moved; not hiding collisions."
+ },
+ {
+  "pair": "q10-13",
+  "grade": 2,
+  "reason": "Decluttering guide: TLspLabelConflictChecker keeps labels from overlapping per declutter group; TLspNoDeclutterLabelConflictChecker turns it off."
+ },
+ {
+  "pair": "q10-14",
+  "grade": 2,
+  "reason": "computeLabelPlacements re-adds only labels without conflicts through the ILcdLabelConflictChecker, dropping colliding labels."
+ },
+ {
+  "pair": "q10-15",
+  "grade": 2,
+  "reason": "OverlappingLabelsRemovalWrapper removes all overlapping labels and those overlapping an obstacle, plus child labels."
+ },
+ {
+  "pair": "q10-16",
+  "grade": 1,
+  "reason": "Lightspeed decluttering with TLspContinuousLabelingAlgorithm: padding and movement options; moves labels apart rather than hiding."
+ }
+]
