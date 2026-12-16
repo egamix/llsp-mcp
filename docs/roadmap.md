@@ -373,7 +373,10 @@ practices) is open. [Fixes plan](../_bmad-output/planning-artifacts/mvp-check-20
   and `check_symbols` (B), fixes from the Haiku test (D: 32 KB `get_record` pages with sections in pieces, `throws` and
   `path` on verdicts, `read-tools/5` when no version is sent). Same hits as the live server on 192 queries; search 19% smaller,
   `get_record` 22-42% smaller, `check_symbols` 8.9% smaller before `path` and `throws`.
-  Not built, in the same spec (one task, owner 2026-12-15), in build order: more `/5` cuts that also close the missed `check_symbols` target (H), error messages that name the field, value and limit (G), rerank each list's top 10 (E), parent text for subclass docs that only name their parent (C), sample
+  Parts H (more `/5` cuts) and G (error messages that name the field and the value) built 2026-12-15 on the same branch:
+  the stage 1 Haiku run's requests 22.8% smaller, the `check_symbols` target met (10.5%). Haiku run of the same task on
+  this build 2026-12-16: compiles first try, every cited name `EXACT`, 34 calls, 27% fewer bytes, 351 s against 401 s.
+  Not built, in the same spec (one task, owner 2026-12-15), in build order: rerank each list's top 10 (E), parent text for subclass docs that only name their parent (C), sample
   applications as a unit (F). Sample summaries come from Javadoc only. Response-format ideas from research are parked
   at the end of the spec.
 

@@ -21,9 +21,9 @@ Owner, 2026-12-15: "its all the same task". Everything for 5.9 is in this one sp
 
 | # | Work | State |
 |---|---|---|
-| 1 | Search hit summaries (part A), smaller `get_record` and `check_symbols` (part B), fixes from the 2026-12-14 Haiku run (part D) | Built 2026-12-15, not merged. Open: part B's `check_symbols` target (at least 8% smaller than live) is missed, 1.4% larger; the `get_record` size checks were not re-run after the review fixes; the owner judges the 60-hit summary sample |
-| 2 | More `/5` cuts (part H) | Not built. H5, H6, H9, H10 and H11 also shrink `check_symbols`, 11.3% on the stage 1 Haiku run, which is meant to close item 1's missed target: measure that first |
-| 3 | Error messages that say what is wrong (part G) | Not built |
+| 1 | Search hit summaries (part A), smaller `get_record` and `check_symbols` (part B), fixes from the 2026-12-14 Haiku run (part D) | Built 2026-12-15, not merged. Open: part B's `check_symbols` target (at least 8% smaller than live) was missed, 1.4% larger, and is met with part H (10.5%); the `get_record` size checks were not re-run after the review fixes; the owner judges the 60-hit summary sample |
+| 2 | More `/5` cuts (part H) | Built 2026-12-15, not merged. The stage 1 Haiku run's 33 requests 22.8% smaller (target 20%); part B's `check_symbols` target now met (10.5%, target 8%). Haiku run on this build 2026-12-16: compiles first try, 63 of 63 names `EXACT`, 34 calls, 27% fewer bytes, 7 `get_record` calls against 6 (H2 stays) |
+| 3 | Error messages that say what is wrong (part G) | Built 2026-12-15, not merged |
 | 4 | Rerank each list's own top hits (part E) | Not built |
 | 5 | Parent text for subclass docs that only name their parent (part C) | Not built |
 | 6 | Sample applications as a unit (part F) | Not built |
@@ -669,7 +669,7 @@ Acceptance is the frozen block's per-part **Acceptance** lists. Execution order,
   files -- the gate
 
 **Execution (rest, in the order of the Scope table):**
-- [x] Part H rules, `replay.py` for all six tools; first measure part B's `check_symbols` target with H applied (2026-12-15; Haiku run on this build not made)
+- [x] Part H rules, `replay.py` for all six tools; first measure part B's `check_symbols` target with H applied (2026-12-15; Haiku run on this build 2026-12-16, pass)
 - [x] Part G messages (2026-12-15)
 - [ ] Part E
 - [ ] Part C

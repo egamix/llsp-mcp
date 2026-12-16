@@ -189,7 +189,42 @@ All figures from `tools/response-size/replay.py` (now all six tools, with `keys`
 
 (No `get_relationships` call in this run. `/4` bytes differ by 46 only, one longer error message.)
 Same hits, records and verdicts in the same order: 72 request-versions the same, 0 differ (`replay.py --compare`).
-The Haiku run of the same task on this build (part H acceptance, third item) was not made.
+**Part H, Haiku run of the same task on this build** (2026-12-16; acceptance, third item). Haiku 5.5 started from a
+fresh clone of the Lucy base (commit `2bbd520`) at `D:\tmp\haiku-2026-12-16\obs-mcp`, with the same TASK.md and the
+same brief as the stage 1 run. Server: this build (jars of commit `545a121`) on 8766, with the plugin unchanged; the
+live container was stopped. Transcript `local/haiku-2026-12-16/part-h.jsonl`, the agent's report
+`local/haiku-2026-12-16/result.md` (both git-ignored). Result: pass.
+
+| | Stage 1 run (2026-12-15) | This build (2026-12-16) |
+|---|---:|---:|
+| Compiles | yes, first try | yes, first try (re-checked here: `javac` exit 0) |
+| Time (agent's clock) | 401 s | 351 s |
+| MCP calls | 33 | 34 |
+| `search_knowledge` | 11 | 14 |
+| `get_record` | 6 | 7 (+17%; the H2 limit is +20%) |
+| `resolve_symbol` | 4 | 5 |
+| `check_symbols` | 11 | 4 |
+| `get_relationships` | 0 | 3 |
+| `index_status` | 1 | 1 |
+| MCP result bytes | 262,527 | 191,868 (27% fewer) |
+| Tool errors | 1 (`check_symbols` over 50 names) | 0 |
+| Cache-read input tokens | 8.29 M | 6.37 M |
+| Context compactions | 0 | 0 |
+
+Bytes by tool in this run: search 64,894, get_record 92,650, check_symbols 27,741, get_relationships 3,431,
+resolve_symbol 1,942, index_status 1,210. Calls and bytes are counted from the transcript, one per tool-use ID.
+
+- **Citations.** The report lists 63 classes and members with record IDs. All 63 were sent to `check_symbols` on
+  this build: 63 `EXACT`, each with the record ID the report gives. `removeFromConfiguredActionBars(...)` is
+  `AMBIGUOUS` as the report writes it; with the overload the code calls (`ILcdAction` first) it is `EXACT`,
+  `1d131425c460193e`.
+- **H2 stays.** `get_record` calls went up by one (6 to 7), under the 20% that would send H2 back to the owner.
+- **Code, pre-check (owner to confirm).** Same design as the stage 1 run: `TLspCreateController` with an
+  `ALspCreateControllerModel` and a `TLspShapeLayerBuilder` layer, not Lucy's create-controller support. New in this
+  run: sites are data objects (`TLcdDataModelBuilder`, a `TLcdHasGeometryAnnotation` on the geometry), and maps are
+  found with `ILcyGenericMapManagerListener.onMapAdded`. On unplug it restores the controller, removes the action
+  and the layers, but drops the model without `dispose()`. Layers of a map removed while the add-on runs are not
+  cleaned up (the agent says so in its report).
 
 **Part B `check_symbols` target, re-run (c)**, 10 requests, `/5`, live baseline `replay-live-14c.json`: live 108,767 bytes,
 this build 97,340 bytes, 10.5% smaller (target 8%). Result: pass. (`get_record` on the same file: 668,012 to 480,466, 28.1% smaller.)
