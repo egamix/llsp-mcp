@@ -58,12 +58,37 @@ preparation per row, small transactions and default PRAGMAs. None of these was c
   (`TEXT_VECTORS_LARGE_RUN`), and `AGENTS.md` states the embed rule for every session.
 - The spec was added to the session's task list while it was already running. It should have come first.
 
-## Not done
+## Not done: every improvement found so far
 
-- Spec `spec-ingest-parallel.md` (profile, plan, rule that output stays identical, time targets).
-- Faster catalog writes (prepared-statement reuse, larger transactions, PRAGMAs).
-- Parallel Lucene indexing, relationships, guides and samples stages: not profiled one by one.
-- The Ollama parallel setting: not measured.
+Ingest, largest first:
+
+1. **Catalog writes (SQLite), about 75 s on the one writer thread.** Reuse prepared statements instead of preparing
+   the same SQL per row (`prepare_utf8`, about 15 s), write in large transactions, set PRAGMAs (journal_mode,
+   synchronous, cache_size) for the build, create indexes after the bulk load. Writes stay on one thread.
+2. **Time per stage.** About half the main thread's samples carry no stage, because the stack depth was too short.
+   Rerun with stage timers or `-XX:FlightRecorderOptions=stackdepth=256` before choosing the next stage.
+3. **Lucene index build** (keyword and vector): one indexing thread; Lucene allows several writers into one index.
+4. **Relationship resolution, samples and guides parsing:** single loops, not profiled one by one.
+5. **Rebuild after a code change.** The same files are parsed again whenever the code changes the build ID.
+   `ingest --reuse` copies records and links and rebuilds the indexes (checked equal in 5.9 part F); a second run
+   in the same folder took 75 s against 241 s. Which stages a code change really invalidates is not worked out.
+
+Embed:
+
+6. **Ollama handles one text at a time** (`n_seq_max = 1`). Try `OLLAMA_NUM_PARALLEL` on the Ollama server and
+   measure on about 2,000 passages. A correction: `embed` already sends 4 requests at once (`--workers`, default 4);
+   it was wrongly said on 2026-12-16 to send one at a time, so more client requests alone will not help.
+
+Found on the same day, outside ingest:
+
+7. **Server catalog reads take turns:** `SqliteSymbolSource` has one connection and every method is `synchronized`.
+   Fine for 5 users (about 1 ms a read); a connection per thread if load grows.
+8. **`read-tools/5` page budget** is counted on the long `/4` form before compacting, so a `/5` page carries about
+   half the records it could (`ReadTools.java:112`).
+
+Process:
+
+- Spec `spec-ingest-parallel.md` for items 1 to 6, with the rule that output stays identical and time targets.
 - Owner review and merge of the 2 commits.
 
 ## Scratch left in `D:/tmp/ingest-speedup`
