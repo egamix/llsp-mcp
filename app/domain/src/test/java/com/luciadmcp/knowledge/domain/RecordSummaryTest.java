@@ -38,6 +38,32 @@ class RecordSummaryTest {
                         para("description", "This class provides the basic support facilities for adding Lightspeed visualization for some data format to Lucy. Second sentence.")));
     }
 
+    /** Javadoc's "Description copied from interface: X" note: its only link goes to the same member on another page. */
+    @Test void apiSkipsTheCopiedFromNote() {
+        String anchor = "addLayeredListener(com.luciad.view.ILcdLayeredListener)";
+        var member = new KnowledgeRecord("r", "2024.0", KnowledgeRecord.RecordType.API, KnowledgeRecord.KnowledgeKind.AUTHORITATIVE_FACT, Optional.empty(),
+                new SourceLocator(SourceLocator.Kind.SOURCE, "com/luciad/view/lightspeed/layer/TLspLayerTreeNode.html", Optional.of(anchor), ""), GOV, APP);
+        var parent = new DocumentationPayload.Link("ILcdLayerTreeNode", "../../ILcdLayerTreeNode.html#" + anchor, "2024.0",
+                new SourceLocator(SourceLocator.Kind.SOURCE, "com/luciad/view/ILcdLayerTreeNode.html", Optional.of(anchor), ""));
+        var note = new DocumentationPayload.Block(DocumentationPayload.BlockKind.PARAGRAPH, "description", "Description copied from interface: ILcdLayerTreeNode", List.of(parent));
+        var text = para("description", "Registers the given ILcdLayeredListener to be notified when layers are added, removed or moved.");
+        assertEquals(Optional.of("Registers the given ILcdLayeredListener to be notified when layers are added, removed or moved."),
+                RecordSummary.of(member, section(code("signature", "public void addLayeredListener(ILcdLayeredListener aListener)"), note, text)));
+        // A JDK parent: the link is external, the anchor is read from the target.
+        String url = "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Object.html#" + anchor;
+        var jdk = new DocumentationPayload.Link("Object", url, "2024.0", new SourceLocator(SourceLocator.Kind.EXTERNAL, url, Optional.empty(), "external href; not fetched"));
+        var jdkNote = new DocumentationPayload.Block(DocumentationPayload.BlockKind.PARAGRAPH, "description", "Description copied from class: Object", List.of(jdk));
+        assertEquals(Optional.of("Registers the given ILcdLayeredListener to be notified when layers are added, removed or moved."), RecordSummary.of(member, section(jdkNote, text)));
+        // A description whose one link goes to another member, or to this member on this page, is kept.
+        var other = new DocumentationPayload.Link("x", "../../ILcdLayerTreeNode.html#removeLayeredListener(com.luciad.view.ILcdLayeredListener)", "2024.0",
+                new SourceLocator(SourceLocator.Kind.SOURCE, "com/luciad/view/ILcdLayerTreeNode.html", Optional.of("removeLayeredListener(com.luciad.view.ILcdLayeredListener)"), ""));
+        var self = new DocumentationPayload.Link("y", "#" + anchor, "2024.0",
+                new SourceLocator(SourceLocator.Kind.SOURCE, "com/luciad/view/lightspeed/layer/TLspLayerTreeNode.html", Optional.of(anchor), ""));
+        for (var link : List.of(other, self))
+            assertEquals(Optional.of("Adds the listener."), RecordSummary.of(member, section(
+                    new DocumentationPayload.Block(DocumentationPayload.BlockKind.PARAGRAPH, "description", "Adds the listener.", List.of(link)), text)));
+    }
+
     @Test void apiWithoutDescriptionTakesTheSignature() {
         assertEquals(Optional.of("public void foo(int a)"), of(KnowledgeRecord.RecordType.API, "api/A.html", code("signature", "public void foo(int a)")));
     }

@@ -2,8 +2,8 @@
 
 Usage: python summary_check.py --url http://127.0.0.1:8767/mcp --out <result.json> [--sample 60] [--seed 59]
 
-Runs the 20 search tasks and the 42 name queries (default search, 10 hits, read-tools/4, so a hit has both `snippet` and
-`summary`). Each hit's record is read with get_record (includeContent). The check, per hit with a summary:
+Runs the 20 search tasks and the 42 name queries (default search, 10 hits, read-tools/5; a hit has a `summary`, and a
+`snippet` only when it has no summary, so the old snippet column of the 2026-12 note comes from its read-tools/4 run). Each hit's record is read with get_record (includeContent). The check, per hit with a summary:
   - at most 240 characters;
   - the summary without a trailing "…" is a substring of the normalised text of one block of the record's first section
     (or of the section title), where normalising is RecordSummary.normalise: HTML tags removed, {@link}/{@code} replaced by
@@ -78,7 +78,7 @@ def main():
     parser.add_argument("--sample", type=int, default=60)
     parser.add_argument("--seed", type=int, default=59)
     args = parser.parse_args()
-    compare_search.CONTRACT = "read-tools/4"
+    compare_search.CONTRACT = "read-tools/5"
     client = compare_search.Client(args.url)
     hits, cache = [], {}
     for label_, query in queries().items():
@@ -86,8 +86,8 @@ def main():
             continue
         response, _ = client.call("search_knowledge", query=query, pageSize=10)
         for rank, hit in enumerate(response["data"]["hits"], 1):
-            hits.append({"query": label_, "rank": rank, "recordId": hit["recordId"], "recordType": hit["recordType"],
-                         "path": hit["citations"][0]["locator"]["relativePath"], "snippet": hit["snippet"], "summary": hit.get("summary")})
+            hits.append({"query": label_, "rank": rank, "recordId": hit["recordId"], "recordType": hit["type"],
+                         "path": compare_search.citation_paths(hit)[0], "snippet": hit.get("snippet"), "summary": hit.get("summary")})
     result = {"hits": len(hits), "withSummary": 0, "withoutSummary": [], "tooLong": [], "notInText": []}
     for hit in hits:
         summary = hit["summary"]

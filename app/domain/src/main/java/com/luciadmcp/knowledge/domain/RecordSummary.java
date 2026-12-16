@@ -30,7 +30,7 @@ public final class RecordSummary {
      */
     public static Optional<String> of(KnowledgeRecord record, DocumentationPayload.Section first) {
         String text = switch (record.recordType()) {
-            case API -> or(block(first, "description"), () -> block(first, "signature"));
+            case API -> or(description(record, first), () -> block(first, "signature"));
             case GUIDE -> guide(first);
             case EXAMPLE -> example(record, first);
             case EXPLANATION -> block(first, "explanation");
@@ -93,6 +93,31 @@ public final class RecordSummary {
     private static String firstParagraph(DocumentationPayload.Section first) {
         for (var b : first.blocks()) if (b.kind() == DocumentationPayload.BlockKind.PARAGRAPH && !b.text().isBlank()) return b.text();
         return null;
+    }
+
+    /**
+     * The first description block of an API record that is not Javadoc's "Description copied from interface: X" note.
+     * The note is found by its link, not its words: its only link goes to the same member (the same anchor) on another
+     * page; the copied text follows it.
+     */
+    private static String description(KnowledgeRecord record, DocumentationPayload.Section first) {
+        var own = record.locator().anchor();
+        for (var b : first.blocks()) {
+            if (!b.label().equals("description") || b.text().isBlank()) continue;
+            if (own.isPresent() && copiedFromNote(b, own.get(), record.locator().relativePath())) continue;
+            return b.text();
+        }
+        return null;
+    }
+
+    static boolean copiedFromNote(DocumentationPayload.Block block, String ownAnchor, String ownPath) {
+        if (block.links().size() != 1) return false;
+        var link = block.links().getFirst();
+        String target = link.originalTarget();
+        int hash = target.indexOf('#');
+        String anchor = link.locator().anchor().orElse(hash < 0 ? null : target.substring(hash + 1));
+        String path = link.locator().relativePath().isEmpty() ? (hash < 0 ? target : target.substring(0, hash)) : link.locator().relativePath();
+        return ownAnchor.equals(anchor) && !path.isEmpty() && !path.equals(ownPath);
     }
 
     private static String block(DocumentationPayload.Section section, String label) {

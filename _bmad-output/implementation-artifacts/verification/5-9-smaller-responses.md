@@ -24,6 +24,13 @@ Both lists are saved: `5-9-smaller-responses/live-hits.json` and `baseline-hits/
 - Sample of 60 hits (seed 59) from the 20 tasks and 42 queries, below. Three of the 60 do not say what the record is, by my
   reading: 8 and 34 ("Description copied from interface: ..." is Javadoc's own placeholder, the first sentence of that
   description block) and 13 (a sample class whose Javadoc sentence is about its behaviour). The owner judges.
+- 2026-12-16, owner: skip the "Description copied from" note. The summary of an API record now skips a description
+  block whose only link goes to the same member anchor on another page (Javadoc's "Description copied from
+  interface/class: X" note; found by the link, not the words) and takes the next one. Row 8 is now "Registers the given
+  ILcdLayeredListener to be notified when layers are added, removed or moved." On the check server (`read-tools/5`,
+  `summary_check.py`): 619 hits, 618 with a summary, 0 over 240, 0 not a substring, 0 that start with "Description
+  copied from" (was 2 in this sample). Saved: `5-9-smaller-responses/v5-only/summary-check-copied-from.json`. Its
+  sample draw differs from the table, because parts C and E changed the hit lists after this table was made.
 
 | # | Type | Old snippet | New summary |
 |---|---|---|---|
