@@ -140,8 +140,9 @@ class in `ruleClasses`. `ILcdModel#addElement` and `#addModelListener` (also thr
 | `classRules` | — | 87,406 |
 | `ruleClasses` (668 class names, without the field name) | — | 27,526 |
 
-The rule text is about the same size as before (117,379 against 117,507): the removed "need to be" sentences offset
-class sentences the old code's 8-per-name cap never returned (20 occurrences, 2,009 bytes). The growth is the class
+`usageRules` and `classRules` together are about the same size as the old `usageRules` (117,379 against 117,507
+bytes): the removed "need to be" sentences offset the class names, repeats and newly returned sentences in
+`classRules`. The growth is the class
 names in `ruleClasses`, repeated on every verdict that has them.
 
 Estimate from the recorded answers, not built: 478 verdicts have `ruleClasses`. Giving positions in a list instead
@@ -198,7 +199,10 @@ Size, against attempt 2:
 | `classRules` | — | 102,394 |
 | `ruleClasses` (836 class names, without the field name) | — | 33,920 |
 
-Both parts grow. The rule text is now 135,241 bytes against 117,507: class rules return 20 (request, sentence)
-pairs (2,009 bytes of text) that the old code's 8-per-name cap never returned. The class names add 33,920 bytes on
+Both parts grow. `usageRules` and `classRules` together are 135,241 bytes against 117,507. The sentence text in them
+grows from 89,594 to 100,149 bytes: the same sentence under two classes (90 times, 4,770 bytes), the same sentence in
+`usageRules` and in `classRules` (35 times, 3,776 bytes; the spec keeps both), and 20 (request, sentence) pairs the
+old code's 8-per-name cap never returned (2,009 bytes). The rest is the class names and structure in `classRules`.
+`ruleClasses` adds 33,920 bytes on
 634 verdicts. Estimates from the recorded answers, not built: positions instead of names about 555,856 bytes (+5.0%);
 no `ruleClasses` field at all 543,987 (+2.8%). Neither would pass acceptance 3.
