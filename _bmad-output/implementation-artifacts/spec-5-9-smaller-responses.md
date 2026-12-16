@@ -25,7 +25,7 @@ Owner, 2026-12-15: "its all the same task". Everything for 5.9 is in this one sp
 | 2 | More `/5` cuts (part H) | Built 2026-12-15, not merged. The stage 1 Haiku run's 33 requests 22.8% smaller (target 20%); part B's `check_symbols` target now met (10.5%, target 8%). Haiku run on this build 2026-12-16: compiles first try, 63 of 63 names `EXACT`, 34 calls, 27% fewer bytes, 7 `get_record` calls against 6 (H2 stays) |
 | 3 | Error messages that say what is wrong (part G) | Built 2026-12-15, not merged |
 | 4 | Rerank each list's own top hits (part E) | Built 2026-12-16, not merged. Gate and time checks pass; **target missed**: 1 of 5 buried answers moved up (needs 3), see the note. Re-judged 2026-12-16 (314 pairs): no gain or loss in judged relevance with any reranker. **Owner kept E 2026-12-16 despite the missed target** |
-| 5 | Parent text for subclass docs that only name their parent (part C) | Built 2026-12-16, not merged. Not finished: 1,253 changed passages are not embedded (owner confirms the run first), so the hybrid checks did not run |
+| 5 | Parent text for subclass docs that only name their parent (part C) | Built 2026-12-16, not merged. Embedded 2026-12-16 (build `b-b2348036`, 1,253 passages). **Target missed**: 1 of 5 create phrasings in the hybrid top 10 (needs 3); gate fails on 1 name query; no change in judged relevance. **Owner kept C 2026-12-16 despite the missed target and the gate** |
 | 6 | Sample applications as a unit (part F) | Built 2026-12-16, not merged. Passes on the real context and a copy of the live catalog; `ingest --reuse` into an index copy waits for the embeddings of part C |
 
 The branch is merged when the owner accepts. The live server is changed only after that.
