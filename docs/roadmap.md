@@ -333,6 +333,15 @@ practices) is open. [Fixes plan](../_bmad-output/planning-artifacts/mvp-check-20
   grouping also assume Luciad names and the Lucy launch format. The product would become a build setting.
   Check by ingesting one other library (for example JTS). Resume only on a diagnosed need and owner
   approval. File locations are in the [deferred-work log](../_bmad-output/implementation-artifacts/deferred-work.md).
+- **JDK Swing and AWT Javadoc (parked 2026-12-16, owner).** The index has Swing usage but no Swing API
+  reference. 193 of 218 sample apps use Swing in their own files or the helpers they use (the other 25 are
+  headless exporters, converters and servers); 626 of 2,038 sample files import `javax.swing`, and only 4 apps
+  use JavaFX. Luciad's own Swing types (87, such as `TLspSwingView` and `com.luciad.gui.swing`) and its
+  threading rules are indexed. There are no `javax.swing` or `java.awt` records, so `check_symbols` cannot
+  verify those names. Not added because Swing is stable and models know it well, and the 2026-12-14 to
+  2026-12-16 Haiku and re-run transcripts show no compile error naming a Swing or AWT class. Resume when a
+  test run shows an agent getting a Swing call wrong; then ingest only `javax.swing` and `java.awt` through
+  the Javadoc importer as a second source. That hits the hard-coded product name described in the item above.
 - **7.3 hook for IntelliJ MCP edits (deferred 2026-12-14, owner).** The `.java` edit hook matches only
   Claude Code's Edit/Write/MultiEdit and reads `file_path`, so edits made through the IntelliJ MCP server
   (`replace_text_in_file`, `create_new_file`) do not trigger it. There the IDE already flags wrong names, but
