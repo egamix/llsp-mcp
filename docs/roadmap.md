@@ -365,6 +365,11 @@ practices) is open. [Fixes plan](../_bmad-output/planning-artifacts/mvp-check-20
   the package, finds inherited members and accepts `Type#<init>(...)` constructors. Sonnet runs
   that follow the skill went from 2–3 compiles to 1. [Verification](../_bmad-output/implementation-artifacts/verification/CHECK-SYMBOLS-FIXES-VERIFICATION.md)
 
+- **Searches in everyday task words miss the right records (open, 2026-12-16).** Without API names, search ranks the
+  records that solve a task low; for 4 of 20 judged queries no tested setup has a directly answering record in its top
+  10. Part E, bigger rerankers and 512-token passages did not help. Problem, evidence, failed attempts and how to
+  measure a fix: [problem statement](../_bmad-output/planning-artifacts/problem-everyday-words-search-2026-12-16.md).
+
 - **Response size (5.9, built and live 2026-12-14; owner review pending).** `read-tools/5` answers as `/4`
   without null, empty and repeated fields, with 16-character record IDs where unique and readable symbol
   names; search lists linked records once, without citations; implied defaults and `trace` left out; check_symbols
