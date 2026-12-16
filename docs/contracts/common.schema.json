@@ -805,6 +805,7 @@
           "enum": [
             "EXPLAINS_API",
             "DESCRIBES_SAMPLE",
+            "APPLICATION_FILE",
             "RELATED_EXPLANATION",
             "IDEA_NARROWER",
             "IDEA_RELATED",

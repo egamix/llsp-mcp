@@ -1,5 +1,13 @@
 # Contract changes
 
+## 2026-12-16 — Search ranking, sample applications (Work Item 5.9, parts E, C and F)
+
+No change to a request. Search ranking, search text and the shapes below change; they apply to every contract version unless noted. Tokens of earlier searches are refused (`INVALID_CONTINUATION`) because the order changes.
+
+- **Part E, reranking.** Hybrid search with a reranker also scores the first 10 keyword hits and the first 10 vector hits that are not in the fused top 30 (exact hits are never scored; at most 50 candidates). The order rule is the one of the top 30; an added candidate's rank is its best rank in its own list. No shape change.
+- **Part C, parent text.** A type whose first sentence names a direct supertype (whole word, case-sensitive; SDK types only, one level) gets that supertype's first sentence as search text, in the keyword index (not stored, so never in a snippet or excerpt) and in the passage that holds its description (so its vector changes). No shape change; needs a new keyword index and the changed vectors (the embedding recipe changes).
+- **Part F, sample applications.** New relationship type `APPLICATION_FILE` (family `CONTEXTUAL`) from a sample card to each file-level example record of its application (`LAUNCHER`, `OWN`, `REUSED`; the evidence names the role). `get_record` (`/4` and `/5`) on a card adds `application`: `files` (`{path, recordId, role, summary}`, path order, summary at most 120 characters) and `sharedFolders` (`{folder, files}`). A search hit for an example file or one of its methods lists the card in `linked` (relation `APPLICATION_FILE`, direction `IN`); the card's own `linked` leaves out its files. `get_relationships` serves the type in both directions. `read-tools/5` only: a `CODE` block that starts at line 1 of a file with a Luciad copyright block comment leaves the comment out and gives `firstLine`, the number of its first remaining line. Needs a new ingest (or `--reuse`) to write the edges.
+
 ## 2026-12-15 — More `read-tools/5` cuts (Work Item 5.9, part H)
 
 Changes to `read-tools/5` only; `/2` to `/4` are unchanged. The server still builds the `/4` response, checks it against the full schema, then compacts it. The response schema given to MCP clients lists both the old and the new names of the four renamed keys, and a locator without `kind` is read as `SOURCE`. No reingestion.

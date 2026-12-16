@@ -17,7 +17,7 @@ public final class LinkedRecords {
 
     /** Most telling first. Types already visible in a signature (parameter, return, field, throws) are left out. */
     private static final List<RelationshipType> ORDER = List.of(
-            RelationshipType.EXPLAINS_API, RelationshipType.DESCRIBES_SAMPLE, RelationshipType.RELATED_EXPLANATION,
+            RelationshipType.EXPLAINS_API, RelationshipType.DESCRIBES_SAMPLE, RelationshipType.APPLICATION_FILE, RelationshipType.RELATED_EXPLANATION,
             RelationshipType.IDEA_NARROWER, RelationshipType.IDEA_RELATED, RelationshipType.IDEA_MEMBER, RelationshipType.CITES_SAMPLE, RelationshipType.IDEA_PICTURE, RelationshipType.CONSTRUCTS, RelationshipType.CALLS, RelationshipType.USES_TYPE,
             RelationshipType.IMPLEMENTS, RelationshipType.EXTENDS_CLASS, RelationshipType.EXTENDS_INTERFACE,
             RelationshipType.IMPLEMENTED_BY, RelationshipType.DIRECT_SUBCLASS, RelationshipType.SPECIFIED_BY,
@@ -33,7 +33,8 @@ public final class LinkedRecords {
     public static List<Neighbor> ranked(List<Neighbor> neighbors) {
         var best = new LinkedHashMap<String, Neighbor>();
         for (var neighbor : neighbors)
-            if (TYPES.contains(neighbor.type())) best.merge(neighbor.recordId(), neighbor, (a, b) -> edge(a) <= edge(b) ? a : b);
+            // A sample card's own files are listed in its application outline; only the card of a file is linked.
+            if (TYPES.contains(neighbor.type()) && !(neighbor.type() == RelationshipType.APPLICATION_FILE && neighbor.outgoing())) best.merge(neighbor.recordId(), neighbor, (a, b) -> edge(a) <= edge(b) ? a : b);
         var queues = new ArrayList<ArrayDeque<Neighbor>>();
         for (var kind : KINDS) {
             var sorted = best.values().stream().filter(n -> n.recordType() == kind)

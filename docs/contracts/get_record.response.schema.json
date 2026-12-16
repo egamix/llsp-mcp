@@ -185,6 +185,11 @@
                                   "ordered": {
                                     "type": "boolean"
                                   },
+                                  "firstLine": {
+                                    "description": "read-tools/5: the number of the first line of a code block whose license comment at the top of the file was left out.",
+                                    "type": "integer",
+                                    "minimum": 1
+                                  },
                                   "picture": {
                                     "anyOf": [
                                       {
@@ -317,6 +322,77 @@
                       "membersTruncated": {
                         "description": "read-tools/4: true when the type has more declared members than members lists, or the request work or response size budget cut the list.",
                         "type": "boolean"
+                      },
+                      "application": {
+                        "description": "read-tools/4: on the first page of a sample card, the files of the sample application it describes, in path order, and the folders of the shared helper files it uses. Absent on other records.",
+                        "type": "object",
+                        "properties": {
+                          "files": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "path": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 2048
+                                },
+                                "recordId": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 2048
+                                },
+                                "role": {
+                                  "enum": [
+                                    "LAUNCHER",
+                                    "OWN",
+                                    "REUSED"
+                                  ]
+                                },
+                                "summary": {
+                                  "description": "One sentence from the file's own first section, at most 120 characters.",
+                                  "type": "string",
+                                  "maxLength": 240
+                                }
+                              },
+                              "required": [
+                                "path",
+                                "recordId",
+                                "role"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "maxItems": 1000
+                          },
+                          "sharedFolders": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "folder": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 2048
+                                },
+                                "files": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                }
+                              },
+                              "required": [
+                                "folder",
+                                "files"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "maxItems": 1000
+                          }
+                        },
+                        "required": [
+                          "files",
+                          "sharedFolders"
+                        ],
+                        "additionalProperties": false
                       }
                     },
                     "dependentRequired": {

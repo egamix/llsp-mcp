@@ -187,6 +187,21 @@ public final class RecordSummary {
         return cut.stripTrailing() + "…";
     }
 
+    /**
+     * A summary of at most {@code max} characters: the summary itself when it fits, otherwise cut at a word boundary with
+     * a closing ellipsis counted in the length (the part A rule for a shorter limit).
+     */
+    public static String cut(String summary, int max) {
+        if (summary.length() <= max) return summary;
+        String base = summary.endsWith("…") ? summary.substring(0, summary.length() - 1) : summary;
+        int limit = max - 1;
+        if (limit > 0 && Character.isHighSurrogate(base.charAt(limit - 1))) limit--;
+        String cut = base.substring(0, Math.min(limit, base.length()));
+        int space = cut.lastIndexOf(' ');
+        if (space > 0) cut = cut.substring(0, space);
+        return cut.stripTrailing() + "…";
+    }
+
     private static boolean abbreviation(String sentence) {
         String lower = sentence.toLowerCase(Locale.ROOT);
         for (String a : ABBREVIATIONS)

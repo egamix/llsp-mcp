@@ -179,6 +179,7 @@
                   "EXPLAINS_API",
                   "CITES_SAMPLE",
                   "DESCRIBES_SAMPLE",
+                  "APPLICATION_FILE",
                   "RELATED_EXPLANATION",
                   "IDEA_MEMBER",
                   "IDEA_PICTURE",

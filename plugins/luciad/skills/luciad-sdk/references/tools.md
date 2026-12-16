@@ -100,6 +100,9 @@ for non-guides. Available source kinds depend on the active build.
   matched; open the record with `get_record` for the matching passage. A hit without usable text has
   a `snippet` instead. Common words make `counts.relation` `LOWER_BOUND`;
   ranking still covers all matches.
+- A sample file hit lists the sample card of its application in `linked` (`"APPLICATION_FILE IN"`), also for a
+  method in the file. Open the card with `get_record` to see which files of the application work together
+  (see `application` under `get_record`).
 
 ## resolve_symbol
 
@@ -121,6 +124,12 @@ for non-guides. Available source kinds depend on the active build.
 ```
 - `recordIds`: IDs from any other tool's results (batch them).
 - `includeContent`: `false` (default) returns section titles only, which is cheap for seeing what records are.
+- A sample card (a `docs/samples.html` record) has `application` on its first page: `files`, in path order, each
+  `{path, recordId, role, summary}` with role `LAUNCHER` (the entry point), `OWN` (files only this application owns) or
+  `REUSED` (files of a shared launch package), and `sharedFolders`, the folders of the shared helper files the
+  application uses, each `{folder, files}` (counted, not listed). Fetch the files you need with `get_record`.
+  Under `read-tools/5` a sample file's code starts after the license comment: `firstLine` is the number of its
+  first line.
 - `sectionIds`: fetch only these sections. Under `read-tools/5` a section ID of 64 hex characters is given as
   its first 16 characters (two sections that would share them keep their full IDs); the 16 characters
   select the section when passed back.
@@ -174,6 +183,8 @@ for non-guides. Available source kinds depend on the active build.
   - Guides: `SEE_ALSO` from a guide record ID to each catalog symbol the section names exactly
     (a Javadoc link, a fully qualified name, or a simple name only one type has). Ambiguous and
     unknown names get no edge.
+- `APPLICATION_FILE` leads OUT from a sample card to each file of its application and IN from a file to its
+  card or cards (a file can belong to several applications).
 - For `family: "CONTEXTUAL"` use `EXPLAINS_API` and `CITES_SAMPLE`. Use `direction: "IN"`
   from an API or example to find explanations, or `direction: "OUT"` from an explanation.
 - From an official sample description (`docs/samples.html`), use `direction: "OUT"` with

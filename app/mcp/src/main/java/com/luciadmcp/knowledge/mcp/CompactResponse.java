@@ -48,6 +48,9 @@ import java.util.regex.Pattern;
  * <li>A block link leaves out {@code label} when it equals the locator's path, {@code sdkVersion} when it equals the response's,
  * and {@code locator} when it names a section of the same response with the same locator.</li>
  * <li>{@code documentContentHash}, {@code pageContentHash} and {@code ordered: false} are left out.</li>
+ * <li>A {@code CODE} block that starts at line 1 of a file with a block comment holding "Copyright (c)" and "Luciad" leaves
+ * that comment out and gives {@code firstLine}, the number of its first remaining line; a block that is only the comment
+ * is unchanged.</li>
  * <li>check_symbols {@code toImplement} is an object: the declaring type's name, then its member signatures.</li>
  * <li>check_symbols: a {@code path} shared by two or more verdicts is listed once in {@code data.paths}; those verdicts give its
  * position there.</li>
@@ -296,6 +299,7 @@ final class CompactResponse {
     private Map<String, Object> map(Map<?, ?> in, String key, Map<?, ?> record) {
         if (in.containsKey("recordId") && in.containsKey("citations")) record = in;
         else if (in.get("record") instanceof Map<?, ?> fetched && fetched.containsKey("citations")) record = fetched; // get_record: sections sit beside it
+        if ("sections".equals(key) && in.get("blocks") instanceof List<?> blocks) in = withoutLicense(in, blocks, record);
         boolean link = "links".equals(key) && in.containsKey("originalTarget");
         if (link) in = link(in, record);
         boolean excerpt = "blocks".equals(key) && "PARAGRAPH".equals(in.get("kind")) && "source excerpt".equals(in.get("label"));
@@ -341,6 +345,63 @@ final class CompactResponse {
             out.put(field, compacted);
         }
         return renamed(out);
+    }
+
+    /**
+     * The section with the license comment taken off its first code block, when the block starts at line 1 of the file.
+     * The section's locator is the one it holds or, when left out, its record's first citation locator.
+     */
+    private static Map<?, ?> withoutLicense(Map<?, ?> section, List<?> blocks, Map<?, ?> record) {
+        Object locator = section.containsKey("locator") ? section.get("locator") : record == null ? null : firstLocator(record);
+        if (!(locator instanceof Map<?, ?> l) || !(l.get("lines") instanceof Map<?, ?> lines) || !(lines.get("first") instanceof Number first) || first.intValue() != 1) return section;
+        var out = new ArrayList<Object>(blocks.size());
+        boolean changed = false;
+        for (Object block : blocks) {
+            if (!changed && block instanceof Map<?, ?> b && "CODE".equals(b.get("kind")) && b.get("text") instanceof String text) {
+                int removed = licenseLines(text);
+                if (removed > 0) {
+                    var copy = new LinkedHashMap<Object, Object>(b);
+                    copy.put("text", text.substring(licenseEnd(text)));
+                    copy.put("firstLine", first.intValue() + removed);
+                    out.add(copy);
+                    changed = true;
+                    continue;
+                }
+            }
+            out.add(block);
+        }
+        if (!changed) return section;
+        var copy = new LinkedHashMap<Object, Object>(section);
+        copy.put("blocks", out);
+        return copy;
+    }
+
+    /** Where the code after a leading license comment starts, or 0 when the text has no such comment or nothing after it. */
+    private static int licenseEnd(String text) {
+        if (!text.startsWith("/*")) return 0;
+        int close = text.indexOf("*/");
+        if (close < 0) return 0;
+        String comment = text.substring(0, close + 2);
+        if (!comment.contains("Copyright (c)") || !comment.contains("Luciad")) return 0;
+        int end = close + 2, n = text.length();
+        // The rest of the comment's last line goes with it when it is blank, then the blank lines after it.
+        int p = end;
+        while (p < n && (text.charAt(p) == ' ' || text.charAt(p) == '\t' || text.charAt(p) == '\r')) p++;
+        if (p < n && text.charAt(p) == '\n') {
+            end = p + 1;
+            while (true) {
+                int q = end;
+                while (q < n && (text.charAt(q) == ' ' || text.charAt(q) == '\t' || text.charAt(q) == '\r')) q++;
+                if (q < n && text.charAt(q) == '\n') end = q + 1; else break;
+            }
+        }
+        return text.substring(end).isBlank() ? 0 : end;
+    }
+
+    /** The number of lines {@link #licenseEnd} removes; 0 when the comment stays. */
+    private static int licenseLines(String text) {
+        int end = licenseEnd(text);
+        return end == 0 ? 0 : (int) text.substring(0, end).chars().filter(c -> c == '\n').count();
     }
 
     /** Four long key names are given as plain shorter words wherever they appear. */

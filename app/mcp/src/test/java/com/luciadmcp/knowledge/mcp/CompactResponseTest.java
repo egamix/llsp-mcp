@@ -418,4 +418,31 @@ class CompactResponseTest {
         assertEquals("EXACT", ok.get("proof"));
         assertTrue(ok.containsKey("counts"));
     }
+
+    private static final String LICENSE = "/*\n * Copyright (c) 1999-2024 Luciad. All rights reserved.\n * More license text.\n */\n";
+
+    private static Map<String, Object> source(Map<String, Object> locator, String text, String kind) {
+        var b = block("source", text, List.of());
+        b.put("kind", kind);
+        var response = fetched(List.of(map("id", "explanation", "title", "T", "locator", locator, "blocks", List.of(b))));
+        return blocksOf(sectionsOf(compact(response)).getFirst()).getFirst();
+    }
+    private static final Map<String, Object> FILE = map("kind", "SOURCE", "relativePath", "samples/A.java", "lines", map("first", 1, "last", 40));
+
+    @Test void aLicenseCommentAtLineOneIsLeftOutAndTheFirstLineGiven() {
+        var out = source(FILE, LICENSE + "\npackage samples;\n\nclass A {}", "CODE");
+        assertEquals("package samples;\n\nclass A {}", out.get("text"));
+        assertEquals(6, out.get("firstLine"), "4 comment lines and the blank line follow line 1");
+    }
+
+    @Test void aLicenseCommentIsKeptWhenItDoesNotApply() {
+        // Not at line 1 of the file, not a Luciad copyright, only the comment, not CODE, or a method record.
+        assertEquals(LICENSE + "class A {}", source(map("kind", "SOURCE", "relativePath", "samples/A.java", "lines", map("first", 5, "last", 40)), LICENSE + "class A {}", "CODE").get("text"));
+        assertEquals("/* Copyright (c) 2020 Other */\nclass A {}", source(FILE, "/* Copyright (c) 2020 Other */\nclass A {}", "CODE").get("text"));
+        assertEquals(LICENSE, source(FILE, LICENSE, "CODE").get("text"), "a block that is only the comment is unchanged");
+        assertEquals(LICENSE + "class A {}", source(FILE, LICENSE + "class A {}", "PARAGRAPH").get("text"));
+        assertEquals("class A {}", source(FILE, "class A {}", "CODE").get("text"));
+        assertFalse(source(FILE, "class A {}", "CODE").containsKey("firstLine"));
+        assertFalse(source(FILE, LICENSE, "CODE").containsKey("firstLine"));
+    }
 }

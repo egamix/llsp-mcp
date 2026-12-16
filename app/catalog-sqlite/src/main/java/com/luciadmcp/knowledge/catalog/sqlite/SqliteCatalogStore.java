@@ -363,7 +363,7 @@ public final class SqliteCatalogStore implements CatalogStore {
                                  : explanationIds.contains(r.getString(3)) ? com.luciadmcp.knowledge.domain.RelationshipStore.EXPLANATION_TYPES.contains(type) && !r.getString(6).isEmpty()
                                 : !type.contextual() && recordIds.contains(r.getString(3));
                         boolean target = switch (type) {
-                            case CITES_SAMPLE, DESCRIBES_SAMPLE -> exampleIds.contains(r.getString(5));
+                            case CITES_SAMPLE, DESCRIBES_SAMPLE, APPLICATION_FILE -> exampleIds.contains(r.getString(5));
                             case RELATED_EXPLANATION, IDEA_NARROWER, IDEA_RELATED -> explanationIds.contains(r.getString(5));
                             case IDEA_MEMBER -> exampleIds.contains(r.getString(5)) || guideIds.contains(r.getString(5));
                             case IDEA_PICTURE -> exampleIds.contains(r.getString(5)) || guideIds.contains(r.getString(5)) || recordIds.contains(r.getString(5));

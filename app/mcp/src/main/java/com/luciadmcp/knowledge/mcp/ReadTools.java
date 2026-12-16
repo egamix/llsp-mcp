@@ -271,7 +271,9 @@ public final class ReadTools {
             budget.charge();
             if(relationships.servingBinding().filter(symbols.binding()::equals).isEmpty())throw new IllegalStateException("foreign relationship handle");
             var found=relationships.neighbors((String)hit.get("recordId"),LinkedRecords.TYPES,LINKED_EDGES);truncated=!found.complete();
-            for(var n:LinkedRecords.ranked(found.items())) {
+            var neighbors=new ArrayList<>(found.items());
+            neighbors.addAll(applicationCards((String)hit.get("recordId"),hit,budget));
+            for(var n:LinkedRecords.ranked(neighbors)) {
                 if(linked.size()==LINKED_PER_HIT || examined++==LINKED_EXAMINED) { truncated=true;break; }
                 budget.charge();var record=content.knowledgeRecord(n.recordId()).orElseThrow(()->new IllegalStateException("MISSING_CONTENT"));
                 if(!served(record) || !kinds.isEmpty() && !kinds.contains(record.knowledgeKind().name()))continue;
@@ -282,6 +284,20 @@ public final class ReadTools {
             }
         }catch(Limit e) { if(e.code.equals("CANCELLED"))throw e;truncated=true; }
         hit.put("linked",linked);hit.put("linkedTruncated",truncated);
+    }
+    /**
+     * The sample cards whose application holds the file of an example hit, as incoming {@code APPLICATION_FILE} neighbors.
+     * A method-level record has none of its own: the file-level record is the one of the top-level type, named by the path.
+     */
+    private List<RelationshipStore.Neighbor> applicationCards(String recordId,Map<String,Object> hit,Budget budget) {
+        if(!"EXAMPLE".equals(hit.get("recordType")))return List.of();
+        budget.charge();var example=content.knowledgeRecord(recordId);
+        if(example.isEmpty() || !example.get().locator().relativePath().endsWith(".java"))return List.of();
+        String path=example.get().locator().relativePath();
+        String fileRecord=KnowledgeRecord.exampleId(example.get().sdkVersion(),path,path.replaceFirst("\\.java$","").replace('/','.'),"");
+        if(fileRecord.equals(recordId))return List.of();
+        budget.charge();
+        return relationships.neighbors(fileRecord,Set.of(RelationshipType.APPLICATION_FILE),LINKED_EDGES).items().stream().filter(n->!n.outgoing()).toList();
     }
     private static boolean served(KnowledgeRecord r) {
         return r.governance().approval()==KnowledgeRecord.Approval.APPROVED && r.knowledgeKind()!=KnowledgeRecord.KnowledgeKind.CANDIDATE_LEARNING;
@@ -416,7 +432,7 @@ public final class ReadTools {
                     offsets.put(id,-1);truncated=true;continue;
                 }
                 // read-tools/4: a type's first page lists its declared members, in the room the sections left.
-                if(first && currentVersion(q))withMembers(found,record,used,bytes,budget);
+                if(first && currentVersion(q)) { withMembers(found,record,used,bytes,budget);withApplication(found,record,used,bytes,budget); }
                 offsets.put(id,more?next:-1);
                 var specimen=envelope("get_record",q,"NOT_APPLICABLE",map("records",List.of(found)));
                 try { Wire.validate("get_record.response",specimen); }
@@ -493,6 +509,48 @@ public final class ReadTools {
             members=members.subList(0,members.size()/2);truncated=true;
         }
     }
+    /** Longest summary of an application file in the outline. */
+    static final int APPLICATION_SUMMARY=120;
+    /**
+     * Adds {@code application} to a sample card's FOUND record: its files, each with role and a one-sentence summary, in
+     * path order, and the folders of the shared helper files it uses with their file counts. Read from the card's
+     * {@code APPLICATION_FILE} edges and the files' stored records. Best effort, as {@link #withMembers}: summaries go
+     * first when the response is too large, then the whole field. Other records are unchanged.
+     */
+    private void withApplication(Map<String,Object> found,KnowledgeRecord record,long used,int bytes,Budget budget) {
+        if(record.recordType()!=KnowledgeRecord.RecordType.GUIDE || relationships==null)return;
+        var files=new TreeMap<String,Map<String,Object>>();var folders=new TreeMap<String,Integer>();
+        try {
+            budget.charge();
+            if(relationships.servingBinding().filter(symbols.binding()::equals).isEmpty())return;
+            var edges=relationships.neighbors(record.id(),Set.of(RelationshipType.APPLICATION_FILE),LINKED_EDGES);
+            for(var n:edges.items()) {
+                if(!n.outgoing())continue;
+                String evidence=n.evidence();
+                if(evidence.startsWith(SHARED_FOLDER+" ")) {
+                    String[] parts=evidence.split(" ",3);
+                    if(parts.length==3)folders.put(parts[2],Integer.parseInt(parts[1]));
+                    continue;
+                }
+                files.put(n.path()+" "+n.recordId(),map("path",n.path(),"recordId",n.recordId(),"role",evidence.substring(0,Math.max(0,evidence.indexOf(' ')))));
+            }
+            if(files.isEmpty())return;
+            for(var file:files.values()) {
+                budget.charge();var example=content.knowledgeRecord((String)file.get("recordId"));
+                if(example.isEmpty())continue;
+                budget.charge();var first=content.sections(example.get().id(),0,1);
+                if(!first.isEmpty())RecordSummary.of(example.get(),first.getFirst()).ifPresent(s->file.put("summary",RecordSummary.cut(s,APPLICATION_SUMMARY)));
+            }
+        }catch(Limit e) { if(e.code.equals("CANCELLED"))throw e; }
+        if(files.isEmpty())return;
+        var outline=map("files",new ArrayList<>(files.values()),"sharedFolders",folders.entrySet().stream().map(e->map("folder",e.getKey(),"files",e.getValue())).toList());
+        found.put("application",outline);
+        if(used+size(budget,found)<=bytes)return;
+        files.values().forEach(f->f.remove("summary"));
+        if(used+size(budget,found)>bytes)found.remove("application");
+    }
+    /** Evidence prefix of an {@code APPLICATION_FILE} link that records a shared folder (written at ingest). */
+    static final String SHARED_FOLDER="SHARED_FOLDER";
     /** The response fetch sizes against before reading anything: every record as its largest verdict, every cursor at its longest. */
     private Map<String,Object> reservation(Map<String,Object> q,List<String> ids,int work,java.util.function.Function<String,Map<String,Object>> slot) { return reservation(q,ids,work,slot,ids); }
     /** @param asked every record ID of the request: the cursor holds a position for each, whichever are answered */

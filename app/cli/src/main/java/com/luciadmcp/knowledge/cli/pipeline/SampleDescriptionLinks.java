@@ -43,7 +43,8 @@ final class SampleDescriptionLinks {
             }
             if (byLauncher.isEmpty()) return;
             var units = context.analysis().map(batch -> batch.context().context().units()).orElseGet(List::of);
-            links = explanationLinks(units, byLauncher, source);
+            links = new ArrayList<>(explanationLinks(units, byLauncher, source));
+            links.addAll(applicationLinks(context.sdkVersion(), units, byLauncher, source, failures));
         }
         write(context, links, failures);
     }
@@ -51,6 +52,8 @@ final class SampleDescriptionLinks {
     private static void write(BuildContext context, List<Link> links, Consumer<StageFailure> failures) {
         // Release the read snapshot before opening the batched writer on this SQLite file.
         try (var graph = SqliteRelationshipStore.batchedWriter(context.catalogDbPath())) {
+            // Application links come from the context alone: written again every time, also on --reuse.
+            graph.deleteRecordLinks(context.sdkVersion(), RelationshipType.APPLICATION_FILE);
             for (var link : links) {
                 if (graph.putRecordLink(context.sdkVersion(), link.description(), link.type(),
                         link.target(), link.evidence()).status() == RelationshipStore.PutStatus.IDENTITY_CLASH) {
@@ -81,6 +84,33 @@ final class SampleDescriptionLinks {
             byLauncher.put(launcher, id);
         }
         links.addAll(explanationLinks(units, byLauncher, source));
+        links.addAll(applicationLinks(sdk, units, byLauncher, source, failures));
+        return links;
+    }
+
+    /**
+     * The application files of each sample card as {@code APPLICATION_FILE} links to the file-level example records
+     * ({@link ApplicationFiles}). A file with no file-level record gets no link; one failure message counts them.
+     */
+    private static List<Link> applicationLinks(String sdk, List<PreparationContext.Unit> units, java.util.Map<String, String> byLauncher,
+            SqliteSymbolSource source, Consumer<StageFailure> failures) {
+        var links = new ArrayList<Link>();
+        var missing = new ArrayList<String>();
+        for (var application : ApplicationFiles.of(units, byLauncher)) {
+            String launcherId = null;
+            for (var file : application.files()) {
+                String id = KnowledgeRecord.exampleId(sdk, file.path(), ApplicationFiles.typeName(file.path()), "");
+                if (source.knowledgeRecord(id).isEmpty()) { missing.add(file.path()); continue; }
+                if (file.role() == ApplicationFiles.Role.LAUNCHER) launcherId = id;
+                links.add(new Link(application.card(), RelationshipType.APPLICATION_FILE, id, file.role().name() + " " + file.path()));
+            }
+            // Shared folders are served from the evidence of links to the launcher's file; there is no other place to keep them.
+            final String launcherTarget = launcherId;
+            if (launcherTarget != null) application.sharedFolders().forEach((folder, count) ->
+                    links.add(new Link(application.card(), RelationshipType.APPLICATION_FILE, launcherTarget, ApplicationFiles.SHARED_FOLDER + " " + count + " " + folder)));
+        }
+        if (!missing.isEmpty()) failures.accept(StageFailure.of(PipelineStage.EXAMPLES_WORKFLOWS, FailureSeverity.RECOVERABLE,
+                "APPLICATION_FILE: " + missing.size() + " application files have no file-level example record and no link: " + missing.stream().limit(20).toList()));
         return links;
     }
 
