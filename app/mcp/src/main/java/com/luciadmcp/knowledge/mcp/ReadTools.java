@@ -42,19 +42,24 @@ public final class ReadTools {
         this.relationships=relationships;this.status=status;
         this.search=new CitedRetrieval(content,symbols,index,vectors,reranker,key);
     }
-    /** The contract versions this server answers, newest first; listed in the error for any other value. */
-    static final List<String> VERSIONS=List.of(ContractVersions.COMPACT_INTERFACE,ContractVersions.INTERFACE,ContractVersions.CONTEXTUAL_INTERFACE,ContractVersions.LEGACY_INTERFACE);
+    /** The only contract version this server answers; any other value is refused. */
+    static final String VERSION=ContractVersions.COMPACT_INTERFACE;
     /** 32,768 bytes: under the size at which a client writes a tool result to a file instead of showing it (36.5 KB seen). */
     static final int COMPACT_RESPONSE_BYTES=32768;
-    public Map<String,Object> call(String name,Map<String,Object> request) {
+    public Map<String,Object> call(String name,Map<String,Object> request) { return call(name,request,true); }
+    /**
+     * The response before repeated and default values are left out and IDs are shortened: the long form the server checks
+     * against the full schema. Not served; tests compare it with {@link #call}.
+     */
+    public Map<String,Object> uncompacted(String name,Map<String,Object> request) { return call(name,request,false); }
+    private Map<String,Object> call(String name,Map<String,Object> request,boolean compact) {
         var input=request==null?new LinkedHashMap<String,Object>():request;
-        // A request without a version, or with null, is served as read-tools/5; an unknown version is refused.
-        if(input.get("contractVersion")==null) { input=new LinkedHashMap<>(input);input.put("contractVersion",ContractVersions.COMPACT_INTERFACE); }
-        else if(input.get("contractVersion") instanceof String v && !VERSIONS.contains(v)) {
-            return error(name,input,"INVALID_REQUEST","contractVersion: "+RequestErrors.quote(v)+" is not supported. Supported: "+String.join(", ",VERSIONS)+". Leaving it out means "+ContractVersions.COMPACT_INTERFACE+".");
+        // A request without a version, or with null, is served as read-tools/5; any other version is refused.
+        if(input.get("contractVersion")==null) { input=new LinkedHashMap<>(input);input.put("contractVersion",VERSION); }
+        else if(input.get("contractVersion") instanceof String v && !VERSION.equals(v)) {
+            return error(name,input,"INVALID_REQUEST","contractVersion: "+RequestErrors.quote(v)+" is not supported. Supported: "+VERSION+". Leaving it out means "+VERSION+".");
         }
-        if(!compactVersion(input))return respond(name,input,null);
-        // read-tools/5: short record IDs in, the same response with repeated and default values left out.
+        // Short record IDs in, the response with repeated and default values left out.
         var full=new LinkedHashMap<String,Object>(input);
         // A build is named by its first 16 characters after "b-", as responses give it, or in full.
         if(full.get("buildId") instanceof String build && SHORT_BUILD.matcher(build).matches()) {
@@ -64,6 +69,7 @@ public final class ReadTools {
         if(full.get("recordIds") instanceof List<?> ids)full.put("recordIds",ids.stream().map(v->v instanceof String s?fullId(s):v).toList());
         if(full.get("seed") instanceof String seed)full.put("seed",fullId(seed));
         var interfaceMembers=new HashSet<String>();
+        if(!compact)return respond(name,full,interfaceMembers);
         return CompactResponse.of(respond(name,full,interfaceMembers),memo(this::shortId),
             new CompactResponse.Context(complete?null:coverageReason,interfaceMembers));
     }
@@ -106,18 +112,18 @@ public final class ReadTools {
             if(q.hasNonNull("buildId") && !q.path("buildId").asText().equals(binding.buildId()))return error(name,input,"BUILD_UNAVAILABLE",unknownBuild(input,binding.buildId()));
             bound=true;
             int page=q.path("pageSize").asInt(10),work=q.path("limits").path("work").asInt(5000),candidates=q.path("limits").path("candidates").asInt(1000);
-            // read-tools/5 sizes get_record by the bytes the client receives, and by default keeps each result under what a client
+            // get_record is sized by the bytes the client receives, and by default keeps each result under what a client
             // shows in place of writing it to a file.
-            boolean compactSizing=name.equals("get_record") && compactVersion(input),defaultBytes=!q.path("limits").hasNonNull("responseBytes");
-            int millis=q.path("limits").path("executionMillis").asInt(defaultExecutionMillis(name)),bytes=q.path("limits").path("responseBytes").asInt(compactSizing?COMPACT_RESPONSE_BYTES:1048576);
+            boolean defaultBytes=!q.path("limits").hasNonNull("responseBytes");
+            int millis=q.path("limits").path("executionMillis").asInt(defaultExecutionMillis(name)),bytes=q.path("limits").path("responseBytes").asInt(name.equals("get_record")?COMPACT_RESPONSE_BYTES:1048576);
             Budget budget=new Budget(work,millis);
-            budget.compact=compactSizing;budget.defaultBytes=defaultBytes;budget.shorten=memo(this::shortId);budget.interfaceMembers=interfaceMembers;
+            budget.defaultBytes=defaultBytes;budget.shorten=memo(this::shortId);budget.interfaceMembers=interfaceMembers;
             if(name.equals("get_record")) {
                 if(strings(input,"recordIds").size()>candidates)return admittedError(name,input,"WORK_LIMIT",true,
                     "recordIds: "+count(strings(input,"recordIds").size(),"ID")+", at most "+RequestErrors.number(candidates)+" (limits.candidates) per call.");
                 // Admit only when fetch's reservation leaves at least 8 KiB for content; fetch repeats this once records are known.
-                // Under the default read-tools/5 budget fetch instead answers the records that fit and continues the rest.
-                if(measure(budget,reservation(input,strings(input,"recordIds"),work,ReadTools::placeholder))>bytes-8192 && !(compactSizing && defaultBytes))
+                // Under the default budget fetch instead answers the records that fit and continues the rest.
+                if(measure(budget,reservation(input,strings(input,"recordIds"),work,ReadTools::placeholder))>bytes-8192 && !defaultBytes)
                     return admittedError(name,input,"PAYLOAD_TOO_LARGE",true,tooLarge(name,bytes));
             }
             result=switch(name) {
@@ -159,7 +165,7 @@ public final class ReadTools {
         return "sourceSdkVersion "+RequestErrors.quote(text(q,"sourceSdkVersion",""))+" is not served. This server serves "+served+".";
     }
     private String unknownBuild(Map<String,Object> q,String active) {
-        String shown=compactVersion(q)?CompactResponse.shortBuild(active):active;
+        String shown=CompactResponse.shortBuild(active);
         return "buildId "+RequestErrors.quote(text(q,"buildId",""))+" is not the active build. The active build is "+shown+".";
     }
     private static String tooLarge(String name,int bytes) {
@@ -174,7 +180,7 @@ public final class ReadTools {
         return switch(code) {
             case "WORK_LIMIT" -> "limits.work: the work limit of "+RequestErrors.number(limit(q,"work",5000))+" was reached. A narrower request or a higher limits.work helps.";
             case "DEADLINE" -> "limits.executionMillis: the time limit of "+RequestErrors.number(limit(q,"executionMillis",defaultExecutionMillis(name)))+" ms was reached. A narrower request or a higher limits.executionMillis helps.";
-            case "PAYLOAD_TOO_LARGE" -> tooLarge(name,limit(q,"responseBytes",name.equals("get_record") && compactVersion(q)?COMPACT_RESPONSE_BYTES:1048576));
+            case "PAYLOAD_TOO_LARGE" -> tooLarge(name,limit(q,"responseBytes",name.equals("get_record")?COMPACT_RESPONSE_BYTES:1048576));
             case "INVALID_CONTINUATION" -> continuation(q);
             case "CANCELLED" -> "The request was cancelled.";
             case "BUILD_UNAVAILABLE" -> "This build cannot answer this request: a part of it is not available.";
@@ -198,31 +204,17 @@ public final class ReadTools {
             default -> "This build cannot answer this request.";
         };
     }
-    private static boolean contextualVersion(Map<String,Object> request) {
-        return currentVersion(request) || request!=null && ContractVersions.CONTEXTUAL_INTERFACE.equals(request.get("contractVersion"));
-    }
-    /** read-tools/5 behaves as read-tools/4; only the response is compacted. */
-    private static boolean currentVersion(Map<String,Object> request) {
-        return request!=null && (ContractVersions.INTERFACE.equals(request.get("contractVersion")) || compactVersion(request));
-    }
-    private static boolean compactVersion(Map<String,Object> request) {
-        return request!=null && ContractVersions.COMPACT_INTERFACE.equals(request.get("contractVersion"));
-    }
-    private static String toolVersion(Map<String,Object> request) {
-        return contextualVersion(request) ? (String)request.get("contractVersion") : ContractVersions.LEGACY_INTERFACE;
-    }
     static int defaultExecutionMillis(String name) { return name.equals("search_knowledge") || name.equals("check_symbols")?5000:1000; }
     public static int wrappedBytes(Map<String,Object> result) {
         return Wire.bytes(map("jsonrpc","2.0","id","f".repeat(8192),"result",
             map("content",List.of(map("type","text","text",new String(Wire.bytes(result),StandardCharsets.UTF_8))),"structuredContent",result,"isError",result.get("error")!=null))).length;
     }
-    /** The size a response is held to: what the client receives under read-tools/5 (get_record), the wrapped read-tools/4 size otherwise. */
+    /** The size a get_record response is held to: what the client receives. */
     private long measure(Budget budget,Map<String,Object> result) {
-        return budget.compact?Wire.bytes(CompactResponse.of(result,budget.shorten,new CompactResponse.Context(complete?null:coverageReason,Set.of()))).length:wrappedBytes(result);
+        return Wire.bytes(CompactResponse.of(result,budget.shorten,new CompactResponse.Context(complete?null:coverageReason,Set.of()))).length;
     }
     /** What one entry of {@code data.records} adds to {@link #measure}. */
     private long size(Budget budget,Map<String,Object> entry) {
-        if(!budget.compact)return elementBytes(entry);
         var mini=map("tool","get_record","sdkVersion",content.binding().sdkVersion(),"buildId",content.binding().buildId(),"data",map("records",List.of(entry)));
         var records=(List<?>)((Map<?,?>)CompactResponse.of(mini,budget.shorten).get("data")).get("records");
         return Wire.bytes(records.getFirst()).length+1L;
@@ -231,12 +223,10 @@ public final class ReadTools {
         var kinds=strings(q,"kinds");var filters=new HashMap<String,String>();
         opt(q,"sourceKind").ifPresent(v->filters.put("sourceKind",v));
         if(!kinds.isEmpty())filters.put("knowledgeKind",String.join(",",new TreeSet<>(kinds)));
-        else if(!contextualVersion(q))filters.put("knowledgeKind","AUTHORITATIVE_FACT");
-        // Earlier contract versions keep keyword-only search; the schema rejects HYBRID there.
-        String mode=text(q,"mode",currentVersion(q) && search.hybrid()?"HYBRID":"LEXICAL");
+        String mode=text(q,"mode",search.hybrid()?"HYBRID":"LEXICAL");
         boolean hybrid=mode.equals("HYBRID");
         if(hybrid && !search.hybrid())throw new RequestErrors.Refusal("mode: \"HYBRID\" needs vector search, which this build does not have. Use \"LEXICAL\" or leave mode out.");
-        boolean links=currentVersion(q) && relationships!=null;
+        boolean links=relationships!=null;
         // Keyword search may use all the work it is given, so set some aside. A small limit goes to the search alone.
         int searchWork=links && work>=4*LINKED_WORK?work-LINKED_WORK:work;
         var p=search.search(new CitedRetrieval.Request(text(q,"query",""),filters,opt(q,"sourceSdkVersion"),opt(q,"buildId"),opt(q,"targetSdkVersion"),
@@ -304,20 +294,20 @@ public final class ReadTools {
     }
     private Map<String,Object> resolve(Map<String,Object> q,int page,int candidates,Budget budget) {
         int offset=offset(q,"resolve",candidates);
-        // read-tools/4 also accepts constructors as Owner#<init>(...) or new Owner(...).
-        String symbol=currentVersion(q)?ConstructorForm.of(text(q,"symbol","")):text(q,"symbol","");
+        // Constructors are also accepted as Owner#<init>(...) or new Owner(...).
+        String symbol=ConstructorForm.of(text(q,"symbol",""));
         var p=new ExactSymbolResolver(timed(budget)).resolve(new ExactSymbolQuery(symbol,!Boolean.FALSE.equals(q.get("includeAliases")),page,candidates,budget.max,
             opt(q,"sourceSdkVersion"),opt(q,"buildId"),opt(q,"targetSdkVersion")),offset);
         budget.used=p.workCharged();budget.check();
         boolean inherited=false;
-        if(p.proof()==ExactSymbolResult.Proof.UNKNOWN_IN_SCOPE && offset==0 && currentVersion(q) && relationships!=null
+        if(p.proof()==ExactSymbolResult.Proof.UNKNOWN_IN_SCOPE && offset==0 && relationships!=null
                 && !Boolean.FALSE.equals(q.get("includeAliases"))) {
             var found=new InheritedMembers(timed(budget),relationships).resolve(new ExactSymbolQuery(symbol,true,page,candidates,Math.max(1,budget.max-budget.used),
                 opt(q,"sourceSdkVersion"),opt(q,"buildId"),opt(q,"targetSdkVersion")));
             budget.check();
             if(found.isPresent()) { budget.used+=found.get().work(); p=found.get().result(); inherited=true; }
         }
-        if(currentVersion(q))p=single(p);
+        p=single(p);
         var matches=new ArrayList<Map<String,Object>>();
         for(var m:p.matches()) {
             budget.charge();var record=content.knowledgeRecord(m.recordId()).orElseThrow(()->new IllegalStateException("MISSING_CONTENT"));
@@ -337,7 +327,7 @@ public final class ReadTools {
         // not yet fetched were the larger of its longest verdict and its empty, continuing FOUND entry, and every cursor
         // its longest form. So the final check never fires, and a later record can always page instead of being dropped.
         var known=new HashMap<String,Optional<KnowledgeRecord>>();var limited=new HashMap<String,String>();
-        for(String id:ids)try { budget.charge();known.put(id,content.knowledgeRecord(id).filter(r -> contextualVersion(q) || r.recordType()!=KnowledgeRecord.RecordType.EXPLANATION)); }catch(Limit e) { limited.put(id,e.code); }
+        for(String id:ids)try { budget.charge();known.put(id,content.knowledgeRecord(id)); }catch(Limit e) { limited.put(id,e.code); }
         String cursorPlaceholder=longestCursor(q,ids);
         var slots=new HashMap<String,Map<String,Object>>();
         for(String id:ids) {
@@ -354,7 +344,7 @@ public final class ReadTools {
         if(used>bytes-8192) {
             // Not enough room for content. A request that set its own limit is refused; under the default budget the records that
             // fit are answered and the rest wait for the continuation; every requested ID keeps its place.
-            if(!(budget.compact && budget.defaultBytes))throw new Limit("PAYLOAD_TOO_LARGE");
+            if(!budget.defaultBytes)throw new Limit("PAYLOAD_TOO_LARGE");
             // Every requested ID keeps its place; a finished record is its FOUND entry without sections.
             var open=new ArrayList<String>();for(String id:ids)if(offsets.get(id)!=-1)open.add(id);
             int fit=open.size();
@@ -399,7 +389,7 @@ public final class ReadTools {
                             long cost=sectionCost(budget,id,record,sections,section,cursorPlaceholder,current);
                             boolean admitted=estimate+cost<=bytes;
                             // The first section of the first record with content may be larger than the whole response: send it in pieces.
-                            if(!admitted && budget.compact && withContent && sections.isEmpty() && !contentBefore) {
+                            if(!admitted && withContent && sections.isEmpty() && !contentBefore) {
                                 var all=new SectionPieces(whole);
                                 if(all.size()<=SectionPieces.MAX_ATOMS) {
                                     int from=Math.min(resumed,all.size()),lo=0,hi=all.size()-from;
@@ -432,7 +422,7 @@ public final class ReadTools {
                     offsets.put(id,-1);truncated=true;continue;
                 }
                 // read-tools/4: a type's first page lists its declared members, in the room the sections left.
-                if(first && currentVersion(q)) { withMembers(found,record,used,bytes,budget);withApplication(found,record,used,bytes,budget); }
+                if(first) { withMembers(found,record,used,bytes,budget);withApplication(found,record,used,bytes,budget); }
                 offsets.put(id,more?next:-1);
                 var specimen=envelope("get_record",q,"NOT_APPLICABLE",map("records",List.of(found)));
                 try { Wire.validate("get_record.response",specimen); }
@@ -449,7 +439,6 @@ public final class ReadTools {
     }
     /** What the compacted entry grows by when {@code section} joins the sections already in it. */
     private long sectionCost(Budget budget,String id,KnowledgeRecord record,List<DocumentationPayload.Section> sections,DocumentationPayload.Section section,String cursor,long current) {
-        if(!budget.compact)return elementBytes(section(section));
         var with=new ArrayList<>(sections);with.add(section);
         return size(budget,found(id,record,"0".repeat(64),with,cursor))-current;
     }
@@ -563,15 +552,6 @@ public final class ReadTools {
     }
     /** The largest verdict a record not yet fetched can end as; sizes the rest of the response before it is fetched. */
     private static Map<String,Object> placeholder(String id) { return verdict(id,"PAYLOAD_TOO_LARGE","Stored content is not representable under the current wire schema"); }
-    /**
-     * What one array element adds to {@link #wrappedBytes}: its JSON in structuredContent plus the same JSON escaped
-     * inside the text copy, each with a separating comma. Compact JSON makes this additive, so swapping one element
-     * for another changes the wrapped size by exactly the difference.
-     */
-    static long elementBytes(Object element) {
-        byte[] raw=Wire.bytes(element);
-        return raw.length+1L+Wire.bytes(new String(raw,StandardCharsets.UTF_8)).length-2+1;
-    }
     private SymbolSource timed(Budget budget) {
         return new SymbolSource() {
             public SymbolSourceBinding binding() { return symbols.binding(); }
@@ -787,7 +767,7 @@ public final class ReadTools {
                 proofs.add("INCOMPLETE_EVIDENCE");truncated=true;continue;
             }
             ExactSymbolResult p;
-            String lookup=currentVersion(q)?ConstructorForm.of(s):s;
+            String lookup=ConstructorForm.of(s);
             try {
                 p=new ExactSymbolResolver(timed(budget)).resolve(new ExactSymbolQuery(lookup,true,50,Math.min(candidates,10000),remaining,
                     opt(q,"sourceSdkVersion"),opt(q,"buildId"),opt(q,"targetSdkVersion")));
@@ -798,7 +778,7 @@ public final class ReadTools {
             }
             budget.used+=p.workCharged();
             InheritedMembers.Found inherited=null;
-            if(p.proof()==ExactSymbolResult.Proof.UNKNOWN_IN_SCOPE && currentVersion(q) && relationships!=null) {
+            if(p.proof()==ExactSymbolResult.Proof.UNKNOWN_IN_SCOPE && relationships!=null) {
                 try {
                     inherited=new InheritedMembers(timed(budget),relationships).resolve(new ExactSymbolQuery(lookup,true,50,Math.min(candidates,10000),Math.max(1,budget.max-budget.used),
                         opt(q,"sourceSdkVersion"),opt(q,"buildId"),opt(q,"targetSdkVersion"))).orElse(null);
@@ -806,14 +786,13 @@ public final class ReadTools {
                 } catch(Limit e) { inherited=null; }
                 if(inherited!=null) { budget.used+=inherited.work(); p=inherited.result(); }
             }
-            boolean current=currentVersion(q);
-            if(current)p=single(p);
+            p=single(p);
             var ids=p.matches().stream().map(ExactSymbolResult.Match::recordId).limit(50).toList();
             boolean exact=p.proof()==ExactSymbolResult.Proof.EXACT && ids.size()==1;
-            String proof=p.proof().name(),qualified=exact && current?symbols.byRecordId(ids.getFirst()).map(r->r.record().canonicalKey()).orElse(null):null;
+            String proof=p.proof().name(),qualified=exact?symbols.byRecordId(ids.getFirst()).map(r->r.record().canonicalKey()).orElse(null):null;
             String declaring=inherited==null?null:inherited.declaringType(),advice=null;
             List<String> candidateIds=ids,modifiers=null,toImplement=null;
-            if(current && relationships!=null) {
+            if(relationships!=null) {
                 var reader=new TypeFacts(content,timed(budget),relationships,budget::charge);
                 try {
                     if(p.proof()==ExactSymbolResult.Proof.UNKNOWN_IN_SCOPE) {
@@ -857,17 +836,15 @@ public final class ReadTools {
             };
             var verdict=map("input",s,"proof",proof,"selectedRecordId",selected?ids.getFirst():null,
                 "candidateRecordIds",proof.equals("EXACT") || !withCandidates?List.of():candidateIds.stream().limit(50).toList(),"reason",reason.length()>2048?reason.substring(0,2048):reason);
-            if(current) {
-                verdict.put("qualifiedName",proof.equals("EXACT")?qualified:null);
-                verdict.put("inheritedFrom",proof.equals("EXACT")?declaring:null);
-                verdict.put("modifiers",proof.equals("EXACT")?modifiers:null);
-                verdict.put("toImplement",proof.equals("EXACT")?toImplement:null);
-                verdict.put("usageRules",null);
-                verdict.put("usageRulesTruncated",null);
-                // The file the exact name is cited from: the page of its top-level type, also for members and nested types.
-                if(selected)content.knowledgeRecord(ids.getFirst()).map(r->r.locator().relativePath()).filter(v->!v.isBlank()).ifPresent(v->verdict.put("path",v));
-                if(selected && relationships!=null)facts.add(Map.entry(verdict,ids.getFirst()));
-            }
+            verdict.put("qualifiedName",proof.equals("EXACT")?qualified:null);
+            verdict.put("inheritedFrom",proof.equals("EXACT")?declaring:null);
+            verdict.put("modifiers",proof.equals("EXACT")?modifiers:null);
+            verdict.put("toImplement",proof.equals("EXACT")?toImplement:null);
+            verdict.put("usageRules",null);
+            verdict.put("usageRulesTruncated",null);
+            // The file the exact name is cited from: the page of its top-level type, also for members and nested types.
+            if(selected)content.knowledgeRecord(ids.getFirst()).map(r->r.locator().relativePath()).filter(v->!v.isBlank()).ifPresent(v->verdict.put("path",v));
+            if(selected && relationships!=null)facts.add(Map.entry(verdict,ids.getFirst()));
             verdicts.add(verdict);
             proofs.add(proof);truncated|=p.truncated();
         }
@@ -958,8 +935,8 @@ public final class ReadTools {
         var data=map("state",status.state(),"profile",m.profile(),"capabilities",m.capabilities(),"technicalRatification",ratification,
             "schemaVersion",ContractVersions.SCHEMA,"identityVersion",ContractVersions.IDENTITY,"runtimeFingerprint",m.runtimeDigest(),
             "recipeFingerprint",m.recipeDigest(),"capabilityFingerprint",m.capabilityFingerprint(),"sdkVersion",b.sdkVersion(),"buildId",b.buildId(),
-            "compatible",true,"mode",currentVersion(q) && search.hybrid()?"HYBRID":"LEXICAL","coverage",map("pages",pages,"records",records,"sections",sections),"validationErrors",List.of());
-        if(currentVersion(q))data.put("vectorSearch",search.hybrid()?map("state","ACTIVE","reason",null,"fingerprint",m.embedding().digest())
+            "compatible",true,"mode",search.hybrid()?"HYBRID":"LEXICAL","coverage",map("pages",pages,"records",records,"sections",sections),"validationErrors",List.of());
+        data.put("vectorSearch",search.hybrid()?map("state","ACTIVE","reason",null,"fingerprint",m.embedding().digest())
             :m.embedding()==null?map("state","NONE","reason",null,"fingerprint",null)
             :map("state","FALLBACK","reason",status.vectorFallback()==null?"NOT_LOADED":status.vectorFallback(),"fingerprint",m.embedding().digest()));
         var r=envelope("index_status",q,"NOT_APPLICABLE",data);
@@ -1015,7 +992,7 @@ public final class ReadTools {
     }
     private static Map<String,Object> listItem(DocumentationPayload.ListItem i) { return map("text",i.text(),"children",i.children().stream().map(ReadTools::listItem).toList()); }
     private Map<String,Object> envelope(String name,Map<String,Object> q,String proof,Object data) {
-        var b=content.binding();return map("contractVersion",toolVersion(q),"tool",name,"sdkVersion",b.sdkVersion(),"buildId",b.buildId(),"targetSdkVersion",q.get("targetSdkVersion"),
+        var b=content.binding();return map("contractVersion",VERSION,"tool",name,"sdkVersion",b.sdkVersion(),"buildId",b.buildId(),"targetSdkVersion",q.get("targetSdkVersion"),
             "proof",proof,"data",data,"error",null,"counts",map("value",null,"relation","UNKNOWN"),"coverage",map("complete",complete,"reason",coverageReason),"emptyReason",null,
             "truncated",false,"continuation",null,"trace",map("normalizedQuery",text(q,"query",text(q,"symbol","")),"matchedBy",List.of(),"candidatesExamined",0,"workCharged",0,"capabilityFingerprint",b.capabilityFingerprint()),"versionNotices",List.of());
     }
@@ -1035,7 +1012,7 @@ public final class ReadTools {
     public static Map<String,Object> error(String name,Map<String,Object> q,String code) { return error(name,q,code,null); }
     /** @param message what is wrong and what is allowed, in plain sentences; null gives the standard sentence for the code */
     public static Map<String,Object> error(String name,Map<String,Object> q,String code,String message) {
-        var r=map("contractVersion",toolVersion(q),"tool",name,"sdkVersion",null,"buildId",null,"proof","NOT_APPLICABLE","data",null,
+        var r=map("contractVersion",VERSION,"tool",name,"sdkVersion",null,"buildId",null,"proof","NOT_APPLICABLE","data",null,
             "counts",map("value",null,"relation","UNKNOWN"),"truncated",false,"continuation",null,"targetSdkVersion",null,"versionNotices",List.of(),
             "trace",map("normalizedQuery","","matchedBy",List.of(),"candidatesExamined",0,"workCharged",0,"capabilityFingerprint",null));
         if(q!=null && q.get("targetSdkVersion") instanceof String s)try { ExactSymbolQuery.text(s);r.put("targetSdkVersion",s); }catch(IllegalArgumentException ignored) { }
@@ -1084,8 +1061,8 @@ public final class ReadTools {
     private static final class Limit extends RuntimeException { final String code,message;Limit(String code) { this(code,null); }Limit(String code,String message) { this.code=code;this.message=message; } }
     private static final class Budget {
         final int max;final long deadline;int used;
-        /** get_record under read-tools/5: sizes are those of the compacted response; {@code defaultBytes}: the request set no limit. */
-        boolean compact,defaultBytes;java.util.function.UnaryOperator<String> shorten;
+        /** get_record: the request set no limit. */
+        boolean defaultBytes;java.util.function.UnaryOperator<String> shorten;
         /** read-tools/5 check_symbols: records of interface members, whose usual modifiers the response leaves out. */
         Set<String> interfaceMembers;
         Budget(int max,int millis) { this.max=max;deadline=System.nanoTime()+millis*1_000_000L; }

@@ -1,5 +1,9 @@
 # Contract changes
 
+## 2026-12-16 — `read-tools/5` only (Work Item 5.9, owner decision)
+
+The server answers `read-tools/5` only. A request without `contractVersion`, or with null, is served as `/5`; `read-tools/2`, `/3` and `/4` are refused with `INVALID_REQUEST` ("Supported: read-tools/5"). Every request schema's `contractVersion` is `read-tools/5` or null; every response schema's is `read-tools/5`. Behaviour that only the older versions had is gone: keyword-only search by default and the `AUTHORITATIVE_FACT` kind filter (`/2`, `/3`), explanation records refused by `get_record` (`/2`), exact names without constructor forms, inherited members and single-overload matches (`/2`, `/3`), and the 1 MiB `get_record` default (`/4`; the default is now 32,768 bytes). The long form the schemas describe is still built and checked before it is compacted; entries below that name `/4` describe that long form.
+
 ## 2026-12-16 — Search ranking, sample applications (Work Item 5.9, parts E, C and F)
 
 No change to a request. Search ranking, search text and the shapes below change; they apply to every contract version unless noted. Tokens of earlier searches are refused (`INVALID_CONTINUATION`) because the order changes.

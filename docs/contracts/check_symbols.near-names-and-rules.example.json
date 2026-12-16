@@ -1,13 +1,13 @@
 {
   "request": {
-    "contractVersion": "read-tools/4",
+    "contractVersion": "read-tools/5",
     "symbols": [
       "TLcdCoverageAltitudeMode#ABOVE_GROUND",
       "ILcdModel#addElement(Object,int)"
     ]
   },
   "response": {
-    "contractVersion": "read-tools/4",
+    "contractVersion": "read-tools/5",
     "tool": "check_symbols",
     "sdkVersion": "2024.0",
     "buildId": "b-832fc279712cb1f20086d9ecb155ef0c831d72d92d0bd059624979545b189d3c",

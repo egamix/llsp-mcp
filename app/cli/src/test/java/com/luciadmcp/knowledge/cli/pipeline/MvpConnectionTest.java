@@ -77,11 +77,13 @@ class MvpConnectionTest {
     /** A type with more declared members than one get_record lists. */
     static String big() {
         // Long names, so 200 members do not fit a 64 KiB response.
-        var fields=new StringBuilder();for(int i=0;i<205;i++)fields.append(field("Big",String.format("F%03d_A_RATHER_LONG_CONSTANT_NAME_TO_FILL",i)));
+        var fields=new StringBuilder();for(int i=0;i<205;i++)fields.append(field("Big",String.format(BIG_FIELD,i)));
         return "<html><body class=\"class-declaration-page\"><h1 class=\"title\">Class Big</h1><section class=\"class-description\" id=\"type-doc\">"
             +"<div class=\"type-signature\">public class Big</div><div class=\"block\"><p>Many constants.</p></div></section>"
             +"<section class=\"field-details\" id=\"field-detail\">"+fields+"</section></body></html>";
     }
+    /** Constant names of p.Big: long enough that its 200 listed members pass the smallest response budget. */
+    static final String BIG_FIELD="F%03d_"+"A_RATHER_LONG_CONSTANT_NAME_TO_FILL_".repeat(9);
     /** A type with a large first section and a small second one (its subclass list), so it can stop between them. */
     static String huge() {
         var text=new StringBuilder();for(int i=0;i<1200;i++)text.append("Filler sentence number ").append(i).append(" describes nothing in particular. ");
@@ -114,7 +116,7 @@ class MvpConnectionTest {
         assertFalse(result.aborted(),result.failures().toString());
         StructuredDocumentationRoundtripTest.removeInputs(args.javadoc());return result;
     }
-    static Map<String,Object> request(Object... values) { var r=map("contractVersion","read-tools/2");for(int i=0;i<values.length;i+=2)r.put((String)values[i],values[i+1]);return r; }
+    static Map<String,Object> request(Object... values) { var r=map("contractVersion","read-tools/5");for(int i=0;i<values.length;i+=2)r.put((String)values[i],values[i+1]);return r; }
     static Map<String,Object> call(io.modelcontextprotocol.client.McpSyncClient client,String name,Map<String,Object> request) {
         var result=client.callTool(new McpSchema.CallToolRequest(name,request));
         Map<String,Object> body=Wire.JSON.convertValue(result.structuredContent(),Map.class);
@@ -135,7 +137,7 @@ class MvpConnectionTest {
         var result=ingest(temp.resolve("input"));int port;try(var socket=new java.net.ServerSocket(0)) { port=socket.getLocalPort(); }
         var config=new ApplicationConfig(temp.resolve("index"),"synthetic",port,false);var repo=new BundleRepository(config);
         try(var writer=BundleRepository.writer(config.indexRoot())) { repo.publish(result);repo.activate("1",result.manifest().buildId()); }
-        try(var service=new BundleRepository.Serving(repo);var endpoint=new McpEndpoint(port,false,(name,input)-> { try(var lease=service.lease()) { return lease.tools().call(name,input); } })) {
+        try(var service=new BundleRepository.Serving(repo);var endpoint=new McpEndpoint(port,false,(name,input)-> { try(var lease=service.lease()) { return lease.tools().uncompacted(name,input); } })) {
             endpoint.start();
             var transport=HttpClientStreamableHttpTransport.builder("http://127.0.0.1:"+port).endpoint("/mcp").build();
             try(var client=McpClient.sync(transport).requestTimeout(Duration.ofSeconds(10)).build()) {
@@ -154,7 +156,7 @@ class MvpConnectionTest {
                 var records=(List<Map<String,Object>>)((Map<?,?>)fetched.get("data")).get("records");assertEquals(2,records.size());assertEquals("NOT_FOUND",records.get(1).get("status"));
                 assertTrue(Wire.JSON.valueToTree(records.getFirst()).toString().contains("run();"));
                 var searched=call(client,"search_knowledge",request("query","cache","targetSdkVersion","older"));assertFalse(((List<?>)((Map<?,?>)searched.get("data")).get("hits")).isEmpty());
-                try(var lease=service.lease()) { assertEquals(new String(Wire.bytes(searched)),new String(Wire.bytes(lease.tools().call("search_knowledge",request("query","cache","targetSdkVersion","older"))))); }
+                try(var lease=service.lease()) { assertEquals(new String(Wire.bytes(searched)),new String(Wire.bytes(lease.tools().uncompacted("search_knowledge",request("query","cache","targetSdkVersion","older"))))); }
                 var supertypes=call(client,"get_relationships",request("seed","p.U","types",List.of("EXTENDS_CLASS")));
                 assertEquals("EXACT",supertypes.get("proof"));
                 var edges=(List<Map<String,Object>>)((Map<?,?>)supertypes.get("data")).get("edges");
@@ -228,7 +230,7 @@ class MvpConnectionTest {
                 public void close() { }
             };
             var tools=new ReadTools(undocumented,source,index,graph,null,key,false,"Synthetic missing-documentation specimen");
-            var body=tools.call("get_relationships",request("seed","p.U","types",List.of("EXTENDS_CLASS")));
+            var body=tools.uncompacted("get_relationships",request("seed","p.U","types",List.of("EXTENDS_CLASS")));
             assertNull(body.get("error"),body.toString());Wire.validate("get_relationships.response",body);
             var type=summary(body,"p.T");
             assertNotNull(type.get("recordId"));assertEquals("API",type.get("recordType"));assertEquals("TYPE",type.get("kind"));
@@ -237,15 +239,15 @@ class MvpConnectionTest {
         }
     }
 
-    /** read-tools/4 names the package of every exact symbol and finds members a type inherits; read-tools/3 is unchanged. */
+    /** check_symbols names the package of every exact symbol and finds members a type inherits. */
     @Test void checkSymbolsNamesPackagesAndFindsInheritedMembers() throws Exception {
         var result=ingest(temp.resolve("input"));var context=result.buildContext();byte[] key=new byte[32];
         try(var source=new com.luciadmcp.knowledge.catalog.sqlite.SqliteSymbolSource(context.catalogDbPath());
             var index=new com.luciadmcp.knowledge.search.lucene.LuceneLexicalIndex(context.lexicalIndexPath(),com.luciadmcp.knowledge.domain.LexicalIndex.Binding.of(source));
             var graph=new com.luciadmcp.knowledge.catalog.sqlite.SqliteRelationshipStore(context.catalogDbPath(),result.manifest().buildId(),new com.luciadmcp.knowledge.domain.RelationshipScope("1"),key)) {
             var tools=new ReadTools(source,source,index,graph,null,key,false,"Synthetic inheritance specimen");
-            var current=request("symbols",List.of("T","p.U#run()","U#run()","p.U#make()","p.U#T()","p.U#missing()","q.T","p.U#<init>(int)","U.<init>(int)","new U(int)","p.U#U(int)"));current.put("contractVersion","read-tools/4");
-            var body=tools.call("check_symbols",current);
+            var current=request("symbols",List.of("T","p.U#run()","U#run()","p.U#make()","p.U#T()","p.U#missing()","q.T","p.U#<init>(int)","U.<init>(int)","new U(int)","p.U#U(int)"));
+            var body=tools.uncompacted("check_symbols",current);
             assertNull(body.get("error"),body.toString());Wire.validate("check_symbols.response",body);
             var verdicts=(List<Map<String,Object>>)((Map<?,?>)body.get("data")).get("verdicts");
             assertEquals(List.of("EXACT","EXACT","EXACT","EXACT","UNKNOWN_IN_SCOPE","UNKNOWN_IN_SCOPE","UNKNOWN_IN_SCOPE","EXACT","EXACT","EXACT","EXACT"),verdicts.stream().map(v->v.get("proof")).toList());
@@ -261,27 +263,21 @@ class MvpConnectionTest {
             for(int i:new int[]{7,8,9,10}) { assertEquals("p.U#U(int)",verdicts.get(i).get("qualifiedName"),verdicts.get(i).toString());assertNull(verdicts.get(i).get("inheritedFrom")); }
             assertEquals("p.U#<init>(int)",verdicts.get(7).get("input"));
 
-            var resolved=request("symbol","p.U#run()");resolved.put("contractVersion","read-tools/4");
-            var match=tools.call("resolve_symbol",resolved);
+            var resolved=request("symbol","p.U#run()");
+            var match=tools.uncompacted("resolve_symbol",resolved);
             assertNull(match.get("error"),match.toString());Wire.validate("resolve_symbol.response",match);assertEquals("EXACT",match.get("proof"));
             var matches=(List<Map<String,Object>>)((Map<?,?>)match.get("data")).get("matches");
             assertEquals(1,matches.size());assertEquals("INHERITED",matches.getFirst().get("matchedBy"));
             assertEquals("p/T.html",((Map<?,?>)((Map<?,?>)((List<?>)matches.getFirst().get("citations")).getFirst()).get("locator")).get("relativePath"),matches.toString());
 
-            var init=request("symbol","U#<init>(int)");init.put("contractVersion","read-tools/4");
-            var constructed=tools.call("resolve_symbol",init);
+            var init=request("symbol","U#<init>(int)");
+            var constructed=tools.uncompacted("resolve_symbol",init);
             assertNull(constructed.get("error"),constructed.toString());assertEquals("EXACT",constructed.get("proof"),constructed.toString());
 
-            var earlier=request("symbols",List.of("T","p.U#run()"));earlier.put("contractVersion","read-tools/3");
-            var old=tools.call("check_symbols",earlier);
-            assertNull(old.get("error"),old.toString());Wire.validate("check_symbols.response",old);
-            var oldVerdicts=(List<Map<String,Object>>)((Map<?,?>)old.get("data")).get("verdicts");
-            assertEquals(List.of("EXACT","UNKNOWN_IN_SCOPE"),oldVerdicts.stream().map(v->v.get("proof")).toList());
-            assertFalse(oldVerdicts.getFirst().containsKey("qualifiedName"));assertFalse(oldVerdicts.getFirst().containsKey("inheritedFrom"));
         }
     }
 
-    /** read-tools/4 answers the questions code needs about types: modifiers, methods to implement, JDK parents, overloads, samples. */
+    /** check_symbols answers the questions code needs about types: modifiers, methods to implement, JDK parents, overloads, samples. */
     @Test void checkSymbolsAnswersTypeQuestions() throws Exception {
         var result=ingest(temp.resolve("input"));var context=result.buildContext();byte[] key=new byte[32];
         try(var source=new com.luciadmcp.knowledge.catalog.sqlite.SqliteSymbolSource(context.catalogDbPath());
@@ -289,8 +285,7 @@ class MvpConnectionTest {
             var graph=new com.luciadmcp.knowledge.catalog.sqlite.SqliteRelationshipStore(context.catalogDbPath(),result.manifest().buildId(),new com.luciadmcp.knowledge.domain.RelationshipScope("1"),key)) {
             var tools=new ReadTools(source,source,index,graph,null,key,false,"Synthetic type specimen");
             var request=request("symbols",List.of("p.Face","p.Face#spin()","p.U#make","p.U#make(int)","p.U#hashCode()","p.Act#getKeys()","p.Act#actionPerformed(ActionEvent)","Spinner","p.U#equals"));
-            request.put("contractVersion","read-tools/4");
-            var body=tools.call("check_symbols",request);
+            var body=tools.uncompacted("check_symbols",request);
             assertNull(body.get("error"),body.toString());Wire.validate("check_symbols.response",body);
             var v=(List<Map<String,Object>>)((Map<?,?>)body.get("data")).get("verdicts");
             assertEquals(List.of("EXACT","EXACT","EXACT","UNKNOWN_IN_SCOPE","EXACT","EXACT","EXACT","UNKNOWN_IN_SCOPE","EXACT"),v.stream().map(x->x.get("proof")).toList(),v.toString());
@@ -309,14 +304,11 @@ class MvpConnectionTest {
             assertTrue(((String)v.get(7).get("reason")).contains("sample code (demo/Spinner.java)"),v.get(7).toString());assertFalse(((List<?>)v.get(7).get("candidateRecordIds")).isEmpty());
             assertEquals("java.lang.Object#equals(Object)",v.get(8).get("qualifiedName"));
 
-            var older=request("symbols",List.of("p.U#make","p.U#hashCode()"));older.put("contractVersion","read-tools/3");
-            var old=(List<Map<String,Object>>)((Map<?,?>)tools.call("check_symbols",older).get("data")).get("verdicts");
-            assertEquals(List.of("INCOMPLETE_EVIDENCE","UNKNOWN_IN_SCOPE"),old.stream().map(x->x.get("proof")).toList());
         }
     }
 
     /** Work Item 5.10: get_record lists a type's members; check_symbols suggests near names and returns usage rules. */
-    /** read-tools/5 (Work Item 5.9): every tool answers as read-tools/4 with only the documented values left out, and smaller. */
+    /** read-tools/5 (Work Item 5.9): every tool answers as the long form with only the documented values left out, and smaller. */
     @Test void compactResponsesKeepEveryValueOfTheFullOnes() throws Exception {
         var result=ingest(temp.resolve("input"));var context=result.buildContext();byte[] key=new byte[32];
         try(var source=new com.luciadmcp.knowledge.catalog.sqlite.SqliteSymbolSource(context.catalogDbPath());
@@ -332,9 +324,9 @@ class MvpConnectionTest {
                 List.of("check_symbols",map("symbols",List.of("p.Store#addItem(Object,int)","p.Store","p.Nope"))));
             for(var call:calls) {
                 String tool=(String)call.get(0);
-                var full=new java.util.LinkedHashMap<String,Object>((Map<String,Object>)call.get(1));full.put("contractVersion","read-tools/4");
+                var full=new java.util.LinkedHashMap<String,Object>((Map<String,Object>)call.get(1));
                 var compact=new java.util.LinkedHashMap<String,Object>((Map<String,Object>)call.get(1));compact.put("contractVersion","read-tools/5");
-                var a=tools.call(tool,full);Map<String,Object> b=tools.call(tool,compact);
+                var a=tools.uncompacted(tool,full);Map<String,Object> b=tools.call(tool,compact);
                 assertNull(a.get("error"),a.toString());assertFalse(b.containsKey("error"),b.toString());
                 assertFalse(b.containsKey("contractVersion") || b.containsKey("tool"),"H9: the request said both");
                 Wire.validateAdvertised(tool+".response",b);Wire.validateAdvertised(tool+".response",a);
@@ -358,7 +350,7 @@ class MvpConnectionTest {
             assertEquals("EXACT",again.get("proof"),again.toString());
             var graphOut=tools.call("get_relationships",map("contractVersion","read-tools/5","seed",store.substring(0,16),"direction","OUT"));
             assertFalse(graphOut.containsKey("error"),graphOut.toString());
-            assertEquals(tools.call("get_relationships",map("contractVersion","read-tools/4","seed",store,"direction","OUT")).get("counts"),graphOut.get("counts"));
+            assertEquals(tools.uncompacted("get_relationships",map("seed",store,"direction","OUT")).get("counts"),graphOut.get("counts"));
         }
     }
     private static final Map<String,String> OLD_NAMES=Map.of("type","recordType","moreLinks","linkedTruncated");
@@ -368,7 +360,7 @@ class MvpConnectionTest {
      */
     private static Map<String,Object> expanded(Map<String,Object> compact,String tool,Map<String,Object> full,Map<String,Object> request,String standingReason) {
         var copy=(Map<String,Object>)Wire.JSON.convertValue(compact,Map.class);
-        copy.put("contractVersion","read-tools/4");copy.put("tool",tool);
+        copy.put("contractVersion","read-tools/5");copy.put("tool",tool);
         String build=(String)copy.get("buildId");
         assertTrue(build.matches("b-[0-9a-f]{16}") && ((String)full.get("buildId")).startsWith(build),"H10: "+build);copy.put("buildId",full.get("buildId"));
         if(!copy.containsKey("coverage")) {
@@ -409,7 +401,7 @@ class MvpConnectionTest {
         }
         return out;
     }
-    /** Puts each linked record's details from data.linkedRecords back into its links, as read-tools/4 writes them. */
+    /** Puts each linked record's details from data.linkedRecords back into its links, as the long form writes them. */
     private static Map<String,Object> withLinkedDetails(Map<String,Object> compact) {
         var copy=(Map<String,Object>)Wire.JSON.convertValue(compact,Map.class);var data=(Map<String,Object>)copy.get("data");
         var table=(Map<String,Map<String,Object>>)data.remove("linkedRecords");
@@ -422,7 +414,7 @@ class MvpConnectionTest {
         assertEquals(table==null?0:table.size(),table==null?0:table.keySet().stream().distinct().count());
         return copy;
     }
-    /** Puts each shared path from data.paths back on its verdicts, as read-tools/4 writes them; every listed path is used twice or more. */
+    /** Puts each shared path from data.paths back on its verdicts, as the long form writes them; every listed path is used twice or more. */
     private static Map<String,Object> withPaths(Map<String,Object> compact) {
         var copy=(Map<String,Object>)Wire.JSON.convertValue(compact,Map.class);var data=(Map<String,Object>)copy.get("data");
         var paths=(List<String>)data.remove("paths");
@@ -507,8 +499,8 @@ class MvpConnectionTest {
             var graph=new com.luciadmcp.knowledge.catalog.sqlite.SqliteRelationshipStore(context.catalogDbPath(),result.manifest().buildId(),new com.luciadmcp.knowledge.domain.RelationshipScope("1"),key)) {
             var tools=new ReadTools(source,source,index,graph,null,key,false,"Synthetic throws specimen");
             var names=List.of("p.Thrower#risky(int)","p.Thrower#generic()","p.Thrower#safe()","p.Thrower","p.Thrower#Thrower(int)","p.Nope");
-            var full=map("contractVersion","read-tools/4","symbols",names);
-            var verdicts=(List<Map<String,Object>>)((Map<?,?>)tools.call("check_symbols",full).get("data")).get("verdicts");
+            var full=map("symbols",names);
+            var verdicts=(List<Map<String,Object>>)((Map<?,?>)tools.uncompacted("check_symbols",full).get("data")).get("verdicts");
             assertEquals(List.of("p.Err","java.io.IOException"),verdicts.get(0).get("throws"),"qualified when an edge resolves it, as written otherwise; @throws tags are not in the clause");
             assertEquals(List.of("E"),verdicts.get(1).get("throws"),"a type variable stays as written");
             assertNull(verdicts.get(2).get("throws"),"no clause");assertNull(verdicts.get(3).get("throws"),"a type has none");
@@ -518,7 +510,7 @@ class MvpConnectionTest {
                 var record=source.byRecordId((String)verdicts.get(i).get("selectedRecordId")).orElseThrow();
                 assertEquals(source.knowledgeRecord(record.recordId()).orElseThrow().locator().relativePath(),verdicts.get(i).get("path"),verdicts.get(i).toString());
             }
-            Wire.validate("check_symbols.response",tools.call("check_symbols",full));
+            Wire.validate("check_symbols.response",tools.uncompacted("check_symbols",full));
             // No version, or null: read-tools/5 (short IDs, grouped toImplement, `throws` kept).
             var none=map("symbols",List.of("p.Face","p.Thrower#risky(int)"));
             var five=tools.call("check_symbols",none);assertNull(five.get("error"),five.toString());assertFalse(five.containsKey("contractVersion"),"read-tools/5 leaves out what the request said");assertFalse(five.containsKey("tool"));
@@ -527,15 +519,17 @@ class MvpConnectionTest {
             assertEquals(List.of("p.Err","java.io.IOException"),v5.get(1).get("throws"));assertEquals(verdicts.get(0).get("path"),v5.get(1).get("path"));
             var nulled=map("contractVersion",null,"symbols",List.of("p.Face"));assertFalse(tools.call("check_symbols",nulled).containsKey("contractVersion"));
             var status=tools.call("index_status",map());assertNotEquals("INVALID_REQUEST",((Map<?,?>)status.get("error")).get("code"),"index_status needs no version");assertFalse(status.containsKey("tool"));
-            // An unknown version is refused and the error lists the ones this server answers.
+            // Any other version is refused and the error names the one this server answers.
             var refused=tools.call("index_status",map("contractVersion","read-tools/9"));
             assertEquals("INVALID_REQUEST",((Map<?,?>)refused.get("error")).get("code"));
             String message=(String)((Map<?,?>)refused.get("error")).get("message");
-            for(String v:List.of("read-tools/5","read-tools/4","read-tools/3","read-tools/2"))assertTrue(message.contains(v),message);
+            assertTrue(message.contains("Supported: read-tools/5."),message);
+            for(String v:List.of("read-tools/4","read-tools/3","read-tools/2"))
+                assertEquals("INVALID_REQUEST",((Map<?,?>)tools.call("index_status",map("contractVersion",v)).get("error")).get("code"),v);
         }
     }
 
-    /** A short section ID returned by read-tools/5 selects its section, under read-tools/4 as well; an unknown one selects none. */
+    /** A short section ID returned by read-tools/5 selects its section, in the long form as well; an unknown one selects none. */
     @Test void shortSectionIdsSelectTheirSection() throws Exception {
         var result=ingest(temp.resolve("input"));var context=result.buildContext();byte[] key=new byte[32];
         try(var source=new com.luciadmcp.knowledge.catalog.sqlite.SqliteSymbolSource(context.catalogDbPath());
@@ -545,9 +539,9 @@ class MvpConnectionTest {
             var sections=source.sections(id,0,16);
             // A guide-like record with hash section IDs is not in this fixture; check the lookup rules on the record's own IDs.
             String named=sections.getFirst().id();
-            var byName=tools.call("get_record",map("contractVersion","read-tools/4","recordIds",List.of(id),"sectionIds",List.of(named),"includeContent",true));
+            var byName=tools.uncompacted("get_record",map("recordIds",List.of(id),"sectionIds",List.of(named),"includeContent",true));
             assertEquals(1,Wire.JSON.valueToTree(byName).path("data").path("records").get(0).path("sections").size());
-            var none=tools.call("get_record",map("contractVersion","read-tools/4","recordIds",List.of(id),"sectionIds",List.of("0123456789abcdef"),"includeContent",true));
+            var none=tools.uncompacted("get_record",map("recordIds",List.of(id),"sectionIds",List.of("0123456789abcdef"),"includeContent",true));
             assertNull(none.get("error"));assertEquals(0,Wire.JSON.valueToTree(none).path("data").path("records").get(0).path("sections").size());
         }
     }
@@ -579,8 +573,8 @@ class MvpConnectionTest {
             java.util.function.Function<String,String> id=symbol->source.canonical(symbol).orElseThrow(()->new AssertionError(symbol)).recordId();
 
             // Member list: constants class, interface, a type with more than 200 members; not on member records or older versions.
-            var fetch=request("recordIds",List.of(id.apply("p.Mode"),id.apply("p.Store"),id.apply("p.Big"),id.apply("p.Store#addItem(Object,int)")));fetch.put("contractVersion","read-tools/4");
-            var fetched=tools.call("get_record",fetch);
+            var fetch=request("recordIds",List.of(id.apply("p.Mode"),id.apply("p.Store"),id.apply("p.Big"),id.apply("p.Store#addItem(Object,int)")),"limits",map("responseBytes",1048576));
+            var fetched=tools.uncompacted("get_record",fetch);
             assertNull(fetched.get("error"),fetched.toString());Wire.validate("get_record.response",fetched);
             var records=(List<Map<String,Object>>)((Map<?,?>)fetched.get("data")).get("records");
             var mode=(List<Map<String,Object>>)records.get(0).get("members");
@@ -589,15 +583,12 @@ class MvpConnectionTest {
             assertEquals(id.apply("p.Mode#ABOVE_GROUND_LEVEL"),mode.get(1).get("recordId"));assertEquals(false,records.get(0).get("membersTruncated"));
             assertEquals(List.of("addItem(Object,int)"),((List<Map<String,Object>>)records.get(1).get("members")).stream().map(m->m.get("signature")).toList());
             var big=(List<Map<String,Object>>)records.get(2).get("members");
-            assertEquals(200,big.size());assertEquals("F000_A_RATHER_LONG_CONSTANT_NAME_TO_FILL",big.getFirst().get("signature"));assertEquals(true,records.get(2).get("membersTruncated"));
+            assertEquals(200,big.size());assertEquals(String.format(BIG_FIELD,0),big.getFirst().get("signature"));assertEquals(true,records.get(2).get("membersTruncated"));
             assertFalse(records.get(3).containsKey("members"),records.get(3).toString());
-            var older=request("recordIds",List.of(id.apply("p.Mode")));older.put("contractVersion","read-tools/3");
-            var old=tools.call("get_record",older);assertNull(old.get("error"),old.toString());
-            assertFalse(((List<Map<String,Object>>)((Map<?,?>)old.get("data")).get("records")).getFirst().containsKey("members"));
 
             // Near names: the verdict stays unknown, candidates hold the closest members; an unknown owner gets none.
-            var check=request("symbols",List.of("p.Mode#ABOVE_GROUND","p.Mode#abovegroundlevel","p.Mode#isBelow()","q.Nope#ABOVE_GROUND","p.U#make(int)","p.Mode.Builder"));check.put("contractVersion","read-tools/4");
-            var checked=tools.call("check_symbols",check);
+            var check=request("symbols",List.of("p.Mode#ABOVE_GROUND","p.Mode#abovegroundlevel","p.Mode#isBelow()","q.Nope#ABOVE_GROUND","p.U#make(int)","p.Mode.Builder"));
+            var checked=tools.uncompacted("check_symbols",check);
             assertNull(checked.get("error"),checked.toString());Wire.validate("check_symbols.response",checked);
             var v=(List<Map<String,Object>>)((Map<?,?>)checked.get("data")).get("verdicts");
             for(var verdict:v)assertEquals("UNKNOWN_IN_SCOPE",verdict.get("proof"),verdict.toString());
@@ -613,8 +604,8 @@ class MvpConnectionTest {
             for(var verdict:v)assertNull(verdict.get("usageRules"));
 
             // Usage rules: the member's own sentences, then its type's; parameter-value notes dropped; each sentence once per response.
-            var rules=request("symbols",List.of("p.Store#addItem(Object,int)","p.Store","p.Mode#ABOVE_GROUND_LEVEL"));rules.put("contractVersion","read-tools/4");
-            var ruled=tools.call("check_symbols",rules);
+            var rules=request("symbols",List.of("p.Store#addItem(Object,int)","p.Store","p.Mode#ABOVE_GROUND_LEVEL"));
+            var ruled=tools.uncompacted("check_symbols",rules);
             assertNull(ruled.get("error"),ruled.toString());Wire.validate("check_symbols.response",ruled);
             var r=(List<Map<String,Object>>)((Map<?,?>)ruled.get("data")).get("verdicts");
             var first=(List<Map<String,Object>>)r.get(0).get("usageRules");
@@ -628,8 +619,8 @@ class MvpConnectionTest {
             for(var verdict:r)assertEquals(false,verdict.get("usageRulesTruncated"));
 
             // A concrete class: its member's rule ("do not"), its own class rule, then the interface's class rules.
-            var concrete=request("symbols",List.of("p.ArrayStore#put(Object)","p.Strict"));concrete.put("contractVersion","read-tools/4");
-            var con=tools.call("check_symbols",concrete);
+            var concrete=request("symbols",List.of("p.ArrayStore#put(Object)","p.Strict"));
+            var con=tools.uncompacted("check_symbols",concrete);
             assertNull(con.get("error"),con.toString());Wire.validate("check_symbols.response",con);
             var c=(List<Map<String,Object>>)((Map<?,?>)con.get("data")).get("verdicts");
             var put=(List<Map<String,Object>>)c.get(0).get("usageRules");
@@ -642,10 +633,10 @@ class MvpConnectionTest {
             assertEquals(8,strict.size());assertEquals("Rule one must hold.",strict.getFirst().get("text"));assertEquals(true,c.get(1).get("usageRulesTruncated"));
 
             // A budget that runs out before the rules leaves them out and says so; the verdict is unchanged.
-            var one=request("symbols",List.of("p.Store#addItem(Object,int)"));one.put("contractVersion","read-tools/4");
-            int work=(Integer)((Map<?,?>)tools.call("check_symbols",one).get("trace")).get("workCharged");
+            var one=request("symbols",List.of("p.Store#addItem(Object,int)"));
+            int work=(Integer)((Map<?,?>)tools.uncompacted("check_symbols",one).get("trace")).get("workCharged");
             one.put("limits",map("work",work-1));
-            var starved=tools.call("check_symbols",one);
+            var starved=tools.uncompacted("check_symbols",one);
             assertNull(starved.get("error"),starved.toString());Wire.validate("check_symbols.response",starved);
             var s=((List<Map<String,Object>>)((Map<?,?>)starved.get("data")).get("verdicts")).getFirst();
             assertEquals("EXACT",s.get("proof"));assertNull(s.get("usageRules"),s.toString());
@@ -665,26 +656,31 @@ class MvpConnectionTest {
             java.util.function.Function<Integer,List<Map<String,Object>>> fetchBoth=bytes->{
                 var r=request("recordIds",List.of(source.canonical("p.Huge").orElseThrow().recordId(),source.canonical("p.Mode").orElseThrow().recordId()),
                     "includeContent",true,"limits",map("responseBytes",bytes));
-                r.put("contractVersion","read-tools/4");var body=tools.call("get_record",r);
+                var body=tools.uncompacted("get_record",r);
                 assertNull(body.get("error"),body.toString());Wire.validate("get_record.response",body);
                 return (List<Map<String,Object>>)((Map<?,?>)body.get("data")).get("records");
             };
-            java.util.function.IntPredicate hugeFits=bytes->{ var first=fetchBoth.apply(bytes).getFirst();return "FOUND".equals(first.get("status")) && !((List<?>)first.get("sections")).isEmpty(); };
+            // Huge's whole first section, as a roomy budget returns it; a smaller budget may send it in pieces.
+            var wholeFirst=((List<?>)fetchBoth.apply(1048576).getFirst().get("sections")).getFirst();
+            java.util.function.IntPredicate hugeFits=bytes->{ var first=fetchBoth.apply(bytes).getFirst();
+                return "FOUND".equals(first.get("status")) && !((List<?>)first.get("sections")).isEmpty() && ((List<?>)first.get("sections")).getFirst().equals(wholeFirst); };
 
-            // Smallest budget: halved until it fits.
-            var small=request("recordIds",List.of(source.canonical("p.Big").orElseThrow().recordId()),"limits",map("responseBytes",65536));small.put("contractVersion","read-tools/4");
-            var halved=tools.call("get_record",small);
+            // A budget just under the response with the whole list: halved until it fits.
+            String bigId=source.canonical("p.Big").orElseThrow().recordId();
+            int whole=Wire.bytes(tools.call("get_record",request("recordIds",List.of(bigId),"limits",map("responseBytes",1048576)))).length;
+            var small=request("recordIds",List.of(bigId),"limits",map("responseBytes",whole-1));
+            var halved=tools.uncompacted("get_record",small);
             assertNull(halved.get("error"),halved.toString());Wire.validate("get_record.response",halved);
             var record=((List<Map<String,Object>>)((Map<?,?>)halved.get("data")).get("records")).getFirst();
             assertEquals("FOUND",record.get("status"));assertEquals(true,record.get("membersTruncated"));
             int listed=((List<?>)record.get("members")).size();
             assertTrue(listed>0 && listed<200,"halved list: "+listed);
-            assertTrue(ReadTools.wrappedBytes(halved)<=65536);
+            assertTrue(Wire.bytes(tools.call("get_record",small)).length<whole);
 
             // At the smallest budget that admits Huge's first section, Huge stops before its second and takes the room
             // up to the last byte: not even an empty member list fits, for Huge or for Mode (FOUND, no sections).
             int low=65536,high=1048576;
-            assertFalse(hugeFits.test(low),"Huge's first section must not fit the smallest budget");
+            assertFalse(hugeFits.test(low),"Huge's whole first section must not fit the smallest budget");
             assertTrue(hugeFits.test(high));
             while(high-low>1) { int mid=(low+high)>>>1; if(hugeFits.test(mid))high=mid; else low=mid; }
             var tight=fetchBoth.apply(high);

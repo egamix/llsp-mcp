@@ -6,12 +6,7 @@
     "contractVersion": {
       "anyOf": [
         {
-          "enum": [
-            "read-tools/2",
-            "read-tools/3",
-            "read-tools/4",
-            "read-tools/5"
-          ]
+          "const": "read-tools/5"
         },
         {
           "type": "null"
@@ -128,54 +123,6 @@
             "minLength": 1,
             "maxLength": 2048,
             "pattern": "\\S"
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "contractVersion": {
-            "enum": [
-              "read-tools/2",
-              "read-tools/3"
-            ]
-          }
-        },
-        "required": [
-          "contractVersion"
-        ]
-      },
-      "then": {
-        "properties": {
-          "mode": {
-            "not": {
-              "const": "HYBRID"
-            }
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "contractVersion": {
-            "const": "read-tools/2"
-          }
-        },
-        "required": [
-          "contractVersion"
-        ]
-      },
-      "then": {
-        "properties": {
-          "kinds": {
-            "maxItems": 3,
-            "items": {
-              "not": {
-                "const": "DERIVED_EXPLANATION"
-              }
-            }
           }
         }
       }

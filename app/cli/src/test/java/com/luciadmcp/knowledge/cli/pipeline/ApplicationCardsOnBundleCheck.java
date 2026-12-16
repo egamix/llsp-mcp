@@ -67,8 +67,8 @@ class ApplicationCardsOnBundleCheck {
             assertNotNull(trajectory);
             System.out.println("CHECK trajectory " + ((List<?>) trajectory.get("files")).size() + " files, outline " + Wire.bytes(trajectory).length + " bytes: "
                     + new String(Wire.bytes(trajectory), java.nio.charset.StandardCharsets.UTF_8));
-            var hits = (List<Map<String, Object>>) ((Map<String, Object>) tools.call("search_knowledge",
-                    map("contractVersion", "read-tools/4", "query", "TrajectoryCreateControllerModel create", "mode", "LEXICAL", "pageSize", 20)).get("data")).get("hits");
+            var hits = (List<Map<String, Object>>) ((Map<String, Object>) tools.uncompacted("search_knowledge",
+                    map("contractVersion", "read-tools/5", "query", "TrajectoryCreateControllerModel create", "mode", "LEXICAL", "pageSize", 20)).get("data")).get("hits");
             for (var hit : hits) {
                 var citations = (List<Map<String, Object>>) hit.get("citations");
                 String path = ((Map<String, Object>) citations.getFirst().get("locator")).get("relativePath").toString();
@@ -76,7 +76,7 @@ class ApplicationCardsOnBundleCheck {
                 System.out.println("CHECK hit " + hit.get("recordType") + " " + path + " " + hit.get("recordId").toString().substring(0, 8) + " linked "
                         + linked.stream().map(l -> l.get("relation") + " " + l.get("direction")).toList());
             }
-            var card = ((Map<String, Object>) ((List<?>) ((Map<String, Object>) tools.call("get_record", map("contractVersion", "read-tools/4",
+            var card = ((Map<String, Object>) ((List<?>) ((Map<String, Object>) tools.uncompacted("get_record", map("contractVersion", "read-tools/5",
                     "recordIds", List.of(cards.getFirst()))).get("data")).get("records")).getFirst());
             System.out.println("CHECK first card has application " + card.containsKey("application"));
         }

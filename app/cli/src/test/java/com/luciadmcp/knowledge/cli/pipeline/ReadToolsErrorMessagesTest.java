@@ -73,7 +73,6 @@ class ReadToolsErrorMessagesTest {
  @Test void unknownBuild() throws Exception { withTools((tools,id)-> {
   String other="b-"+"b".repeat(64);
   assertEquals("buildId \""+other+"\" is not the active build. The active build is b-"+"a".repeat(16)+".",call(tools,"search_knowledge","BUILD_UNAVAILABLE","query","x","buildId",other));
-  assertEquals("buildId \""+other+"\" is not the active build. The active build is "+BUILD+".",call(tools,"search_knowledge","BUILD_UNAVAILABLE","contractVersion","read-tools/4","query","x","buildId",other));
  }); }
  @Test void invalidContinuation() throws Exception { withTools((tools,id)->
   assertEquals("continuation: \"xyz\" does not belong to this request or build. Send the request again without it.",call(tools,"get_record","INVALID_CONTINUATION","recordIds",List.of(id),"continuation","xyz"))); }
@@ -147,27 +146,28 @@ class ReadToolsErrorMessagesTest {
   assertTrue(all.get("get_relationships UP").contains("direction") && all.get("get_relationships UP").contains("UP") && all.get("get_relationships UP").contains("BOTH"));
   all.forEach((k,v)->System.out.println("PART-G "+k+" => "+v));
  }); }
- @Test void everyContractVersionGetsTheMessage() throws Exception { withTools((tools,id)-> {
-  for(String version:List.of("read-tools/2","read-tools/3","read-tools/4","read-tools/5"))
-   assertEquals("pageSize: 500 is over the maximum of 50.",call(tools,"search_knowledge","INVALID_REQUEST","contractVersion",version,"query","x","pageSize",500));
-  assertEquals("contractVersion: \"read-tools/9\" is not supported. Supported: read-tools/5, read-tools/4, read-tools/3, read-tools/2. Leaving it out means read-tools/5.",call(tools,"search_knowledge","INVALID_REQUEST","contractVersion","read-tools/9","query","x"));
+ /** Only read-tools/5 is served: it and a request without a version get the message; any other version is refused. */
+ @Test void onlyReadToolsFiveIsServed() throws Exception { withTools((tools,id)-> {
+  assertEquals("pageSize: 500 is over the maximum of 50.",call(tools,"search_knowledge","INVALID_REQUEST","contractVersion","read-tools/5","query","x","pageSize",500));
+  assertEquals("pageSize: 500 is over the maximum of 50.",call(tools,"search_knowledge","INVALID_REQUEST","query","x","pageSize",500));
+  for(String version:List.of("read-tools/2","read-tools/3","read-tools/4","read-tools/9"))
+   assertEquals("contractVersion: \""+version+"\" is not supported. Supported: read-tools/5. Leaving it out means read-tools/5.",call(tools,"search_knowledge","INVALID_REQUEST","contractVersion",version,"query","x"));
  }); }
- /** H10 (request side): read-tools/5 matches a buildId on its first 16 characters after b- as well as in full; the other versions need the full ID. */
+ /** H10 (request side): a buildId matches on its first 16 characters after b- as well as in full. */
  @Test void aBuildIdIsMatchedOnItsSixteenCharacterFormUnderFive() throws Exception { withTools((tools,id)-> {
   String shortBuild="b-"+"a".repeat(16);
   assertNull(tools.call("search_knowledge",q("query","Widget","buildId",shortBuild)).get("error"));
   assertNull(tools.call("search_knowledge",q("query","Widget","buildId",BUILD)).get("error"));
   assertNull(tools.call("resolve_symbol",q("symbol","p.Widget","buildId",shortBuild)).get("error"));
-  assertEquals("BUILD_UNAVAILABLE",((Map<?,?>)tools.call("search_knowledge",q("contractVersion","read-tools/4","query","Widget","buildId",shortBuild)).get("error")).get("code"));
   assertEquals("BUILD_UNAVAILABLE",((Map<?,?>)tools.call("search_knowledge",q("query","Widget","buildId","b-"+"b".repeat(16))).get("error")).get("code"));
   assertEquals(shortBuild,tools.call("search_knowledge",q("query","Widget")).get("buildId"));
  }); }
- /** The error shape (read-tools/5): an error response holds only the error and the build; the other versions keep the whole envelope. */
+ /** The error shape (read-tools/5): an error response holds only the error and the build; the long form keeps the whole envelope. */
  @Test void anErrorResponseUnderFiveHoldsOnlyTheErrorAndTheBuild() throws Exception { withTools((tools,id)-> {
   var bound=tools.call("get_record",q("recordIds",List.of(id),"continuation","xyz"));
   assertEquals(List.of("error","buildId"),List.copyOf(bound.keySet()));assertEquals("b-"+"a".repeat(16),bound.get("buildId"));
   var unbound=tools.call("resolve_symbol",q("symbol",""));assertEquals(List.of("error"),List.copyOf(unbound.keySet()));
-  var old=tools.call("get_record",q("contractVersion","read-tools/4","recordIds",List.of(id),"continuation","xyz"));
+  var old=tools.uncompacted("get_record",q("recordIds",List.of(id),"continuation","xyz"));
   assertTrue(old.containsKey("tool") && old.containsKey("proof") && old.containsKey("counts") && old.containsKey("coverage"));
  }); }
 }

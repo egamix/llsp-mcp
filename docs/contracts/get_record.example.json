@@ -1,6 +1,6 @@
 {
   "request": {
-    "contractVersion": "read-tools/2",
+    "contractVersion": "read-tools/5",
     "recordIds": [
       "synthetic-record",
       "missing",
@@ -10,7 +10,7 @@
     "targetSdkVersion": "2024.0"
   },
   "response": {
-    "contractVersion": "read-tools/2",
+    "contractVersion": "read-tools/5",
     "tool": "get_record",
     "sdkVersion": "2024.0",
     "buildId": "synthetic-build",

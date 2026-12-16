@@ -4,12 +4,7 @@
   "type": "object",
   "properties": {
     "contractVersion": {
-      "enum": [
-        "read-tools/2",
-        "read-tools/3",
-        "read-tools/4",
-        "read-tools/5"
-      ]
+      "const": "read-tools/5"
     },
     "tool": {
       "const": "search_knowledge"
@@ -218,48 +213,6 @@
   ],
   "additionalProperties": false,
   "allOf": [
-    {
-      "if": {
-        "properties": {
-          "contractVersion": {
-            "enum": [
-              "read-tools/2",
-              "read-tools/3"
-            ]
-          },
-          "data": {
-            "type": "object"
-          }
-        },
-        "required": [
-          "contractVersion"
-        ]
-      },
-      "then": {
-        "properties": {
-          "data": {
-            "properties": {
-              "hits": {
-                "items": {
-                  "properties": {
-                    "matchedBy": {
-                      "not": {
-                        "enum": [
-                          "VECTOR",
-                          "LEXICAL_AND_VECTOR"
-                        ]
-                      }
-                    },
-                    "linked": false,
-                    "linkedTruncated": false
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     {
       "if": {
         "properties": {

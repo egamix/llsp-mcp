@@ -1,12 +1,12 @@
 {
   "request": {
-    "contractVersion": "read-tools/4",
+    "contractVersion": "read-tools/5",
     "recordIds": [
       "b91fed28eb5f5ca1aff411bb247fdb3ddf82e6b76d8108244a273eda88e4e635"
     ]
   },
   "response": {
-    "contractVersion": "read-tools/4",
+    "contractVersion": "read-tools/5",
     "tool": "get_record",
     "sdkVersion": "2024.0",
     "buildId": "b-832fc279712cb1f20086d9ecb155ef0c831d72d92d0bd059624979545b189d3c",

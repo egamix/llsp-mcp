@@ -1,11 +1,11 @@
 {
   "request": {
-    "contractVersion": "read-tools/2",
+    "contractVersion": "read-tools/5",
     "query": "Widget",
     "targetSdkVersion": "2024.0"
   },
   "response": {
-    "contractVersion": "read-tools/2",
+    "contractVersion": "read-tools/5",
     "tool": "search_knowledge",
     "sdkVersion": "2024.0",
     "buildId": "synthetic-build",

@@ -4,12 +4,7 @@
   "type": "object",
   "properties": {
     "contractVersion": {
-      "enum": [
-        "read-tools/2",
-        "read-tools/3",
-        "read-tools/4",
-        "read-tools/5"
-      ]
+      "const": "read-tools/5"
     },
     "tool": {
       "const": "resolve_symbol"

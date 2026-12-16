@@ -54,8 +54,9 @@ class ApplicationOutlineTest {
         try (var source = new SqliteSymbolSource(db); var graph = new SqliteRelationshipStore(db, BUILD, new RelationshipScope(SDK), new byte[32]);
                 var index = new LuceneLexicalIndex(lexical, LexicalIndex.Binding.of(source))) {
             var tools = new ReadTools(source, source, index, graph, null, new byte[32], true, "");
-            for (String version : List.of("read-tools/4", "read-tools/5")) {
-                var response = tools.call("get_record", map("contractVersion", version, "recordIds", List.of(card), "includeContent", true));
+            for (boolean compact : List.of(false, true)) {
+                var request = map("recordIds", List.of(card), "includeContent", true);
+                var response = compact ? tools.call("get_record", request) : tools.uncompacted("get_record", request);
                 assertNull(response.get("error"), response.toString());
                 var found = ((List<Map<String, Object>>) ((Map<String, Object>) response.get("data")).get("records")).getFirst();
                 var application = (Map<String, Object>) found.get("application");
@@ -65,22 +66,22 @@ class ApplicationOutlineTest {
                 assertEquals("Starts the trajectory sample.", files.get(1).get("summary"));
                 assertTrue(files.get(0).get("summary").toString().startsWith("class Helper"), "no Javadoc: the first code line");
                 assertEquals(List.of(map("folder", "samples/common/", "files", 42), map("folder", "samples/lucy/", "files", 3)), application.get("sharedFolders"));
-                assertEquals(version.endsWith("5") ? 16 : 64, files.get(0).get("recordId").toString().length());
+                assertEquals(compact ? 16 : 64, files.get(0).get("recordId").toString().length());
             }
             // The card's own search hit does not list its files in `linked`; a method-level example links the card.
-            var hits = (List<Map<String, Object>>) ((Map<String, Object>) tools.call("search_knowledge",
-                    map("contractVersion", "read-tools/4", "query", "zebra", "mode", "LEXICAL")).get("data")).get("hits");
+            var hits = (List<Map<String, Object>>) ((Map<String, Object>) tools.uncompacted("search_knowledge",
+                    map("contractVersion", "read-tools/5", "query", "zebra", "mode", "LEXICAL")).get("data")).get("hits");
             var linked = (List<Map<String, Object>>) hits.getFirst().get("linked");
             assertEquals(run, hits.getFirst().get("recordId"));
             assertEquals(List.of(card), linked.stream().filter(l -> l.get("relation").equals("APPLICATION_FILE")).map(l -> l.get("recordId")).toList());
             assertEquals("IN", linked.stream().filter(l -> l.get("relation").equals("APPLICATION_FILE")).findFirst().orElseThrow().get("direction"));
-            var cardHits = (List<Map<String, Object>>) ((Map<String, Object>) tools.call("search_knowledge",
-                    map("contractVersion", "read-tools/4", "query", "trajectories", "mode", "LEXICAL")).get("data")).get("hits");
+            var cardHits = (List<Map<String, Object>>) ((Map<String, Object>) tools.uncompacted("search_knowledge",
+                    map("contractVersion", "read-tools/5", "query", "trajectories", "mode", "LEXICAL")).get("data")).get("hits");
             assertEquals(card, cardHits.getFirst().get("recordId"));
             assertTrue(((List<Map<String, Object>>) cardHits.getFirst().get("linked")).stream().noneMatch(l -> l.get("relation").equals("APPLICATION_FILE")));
             // get_relationships serves the type in both directions.
             for (var direction : List.of("OUT", "IN")) {
-                var graphResponse = tools.call("get_relationships", map("contractVersion", "read-tools/4", "seed", direction.equals("OUT") ? card : helper,
+                var graphResponse = tools.uncompacted("get_relationships", map("contractVersion", "read-tools/5", "seed", direction.equals("OUT") ? card : helper,
                         "family", "CONTEXTUAL", "direction", direction, "types", List.of("APPLICATION_FILE")));
                 assertNull(graphResponse.get("error"), graphResponse.toString());
                 var edges = (List<Map<String, Object>>) ((Map<String, Object>) graphResponse.get("data")).get("edges");
@@ -89,7 +90,7 @@ class ApplicationOutlineTest {
                         edges.stream().map(e -> (String) (direction.equals("OUT") ? e.get("targetId") : e.get("targetId"))).sorted().toList(), graphResponse.toString());
                 assertTrue(edges.stream().allMatch(e -> e.get("type").equals("APPLICATION_FILE")));
             }
-            var launcherIn = (List<Map<String, Object>>) ((Map<String, Object>) tools.call("get_relationships", map("contractVersion", "read-tools/4", "seed", main,
+            var launcherIn = (List<Map<String, Object>>) ((Map<String, Object>) tools.uncompacted("get_relationships", map("contractVersion", "read-tools/5", "seed", main,
                     "family", "CONTEXTUAL", "direction", "IN", "types", List.of("APPLICATION_FILE"))).get("data")).get("edges");
             assertEquals(1, launcherIn.size(), launcherIn.toString());
         }
@@ -107,7 +108,7 @@ class ApplicationOutlineTest {
         try (var source = new SqliteSymbolSource(db); var graph = new SqliteRelationshipStore(db, BUILD, new RelationshipScope(SDK), new byte[32]);
                 var index = new LuceneLexicalIndex(lexical, LexicalIndex.Binding.of(source))) {
             var tools = new ReadTools(source, source, index, graph, null, new byte[32], true, "");
-            var response = tools.call("get_record", map("contractVersion", "read-tools/4", "recordIds", List.of(card)));
+            var response = tools.uncompacted("get_record", map("contractVersion", "read-tools/5", "recordIds", List.of(card)));
             var found = ((List<Map<String, Object>>) ((Map<String, Object>) response.get("data")).get("records")).getFirst();
             assertFalse(found.containsKey("application"));
             Wire.validate("get_record.response", response);

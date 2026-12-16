@@ -6,12 +6,7 @@
     "contractVersion": {
       "anyOf": [
         {
-          "enum": [
-            "read-tools/2",
-            "read-tools/3",
-            "read-tools/4",
-            "read-tools/5"
-          ]
+          "const": "read-tools/5"
         },
         {
           "type": "null"
@@ -166,13 +161,6 @@
         },
         "then": {
           "properties": {
-            "contractVersion": {
-              "enum": [
-                "read-tools/3",
-                "read-tools/4",
-                "read-tools/5"
-              ]
-            },
             "types": {
               "items": {
                 "enum": [
