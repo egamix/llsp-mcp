@@ -2,7 +2,7 @@
 title: '5.10: usage rules only where they apply'
 type: 'bugfix'
 created: '2026-12-16'
-status: blocked
+status: ready (attempt 2)
 baseline_commit: 'b39a74d'
 context: ['{project-root}/_bmad-output/implementation-artifacts/verification/rerun-2026-12-14/rules.md', '{project-root}/_bmad-output/implementation-artifacts/verification/5-10-7-3.md', '{project-root}/_bmad-output/planning-artifacts/response-cost-findings-2026-12-14.md']
 ---
@@ -43,43 +43,63 @@ Saved: `verification/5-10-usage-rule-scope/rules-sample-live.jsonl`.
 Some class rules matter: the `ILcdModel` lock rules (R1-R5 in `rerun-2026-12-14/rules.md`) are why rules were added
 (2026-12-11 mistakes 3 and 4). The fix must keep them reaching the agent.
 
-## Change
+## Attempt 1 (failed, 2026-12-16)
 
-| Verdict for | Rules returned |
+Attempt 1 filtered class rules per member (declaring type's rules, plus supertype sentences that name the member). It
+failed acceptance 1: 43 `ILcdModel` lock-rule sentences were missing in 9 of 67 replayed requests (constructors of
+model classes, `TLcdVectorModel#size()`, `ALcdModel#setModelDescriptor`). Patching the filter for those cases would
+fit the rule to the test. Owner, 2026-12-16: do not guess which class rules apply to a member; label them instead.
+Code `e865c02`, results `619e153`, [note](verification/5-10-usage-rule-scope.md).
+
+## Change (attempt 2): label class rules, do not filter them
+
+| Where | What it holds |
 |---|---|
-| A type name | Unchanged: its own class description, then its nearest SDK supertypes (`MAX_RULE_TYPES`). |
-| A member | Its own Javadoc; the class description of the type that **declares** the member; and, from the class descriptions of the type the input names and of the declaring type's supertypes, only the sentences that name the member (its simple name as a whole word, case-sensitive, e.g. "The paint method must …" for `paint`). |
+| A verdict's `usageRules` | Only the rule sentences of the checked record's own Javadoc: a member's own doc; for a type name, its own class description. |
+| A verdict's new `ruleClasses` | The classes whose class-description rules apply to this name, nearest first: for a member, the input-named type (when inherited), the declaring type and its nearest SDK supertypes; for a type name, its nearest SDK supertypes. The same `MAX_RULE_TYPES` (10) as today. Each entry is the class's symbol. |
+| New `data.classRules` | Once per response: for each class listed in any verdict's `ruleClasses`, its rule sentences (`text`, `forImplementers`), callers' rules first. A class that has no rule sentences is not listed in `classRules` and not in `ruleClasses`. |
 
-- A member checked through a subtype whose method is declared in `ILcdModel` keeps the `ILcdModel` lock rules
-  (declaring type). This covers code that calls a method on an object whose class it never imports (a `var` or a
-  return value).
-- Rules from further up the hierarchy stay on the type's own verdict. The skill already checks every import.
-- Remove `needs? to be` from `MemberFacts.RULE`. No other wording change.
-- Ordering, the per-name cap (`MAX_RULES`), the "not repeated within a call" rule and `forImplementers` are unchanged.
+- **Nothing is chosen per member.** Every sentence the old code put on a verdict is in the new response, either in
+  that verdict's `usageRules` or under one of its `ruleClasses` in `classRules`.
+- **Once per response:** a class's rules appear once, however many names point to it. A type name that is itself
+  listed as another name's rule class gives its sentences in its own `usageRules` and also in `classRules` (keep it
+  simple; do not cross-dedupe between the two).
+- **Cap per class:** at most 30 sentences per class (today's largest count is measured and reported; if any class has
+  more, its entry gets `truncated: true`). The per-name cap `MAX_RULES` (8) applies to `usageRules` only.
+- **Wording:** remove `needs? to be` from `MemberFacts.RULE` (6 of 7 sampled sentences that matched only through it
+  were descriptions). No other wording change.
+- **Guidance text** says to follow both: `AgentGuidance` (server instructions), `plugins/luciad/hooks/java-edit-reminder.sh`,
+  `plugins/luciad/skills/luciad-sdk/SKILL.md` and `references/tools.md`: "follow the usageRules and the classRules of
+  each name's ruleClasses".
+- **Contract:** `check_symbols` response schema, example, `docs/contracts/CHANGELOG.md`; `CompactResponse` keeps the
+  new fields (and leaves out an empty `ruleClasses` like other empty lists). Dev rule: the change goes into
+  `read-tools/5`; no other version.
 - Rules are computed when the server answers: no ingest, no rebuild, no new embedding.
+- Reuse attempt 1's work where it fits (the wording change, tests, the measuring scripts); remove its per-member filter.
 
 ## Acceptance (all measured before merge; a miss stops the build)
 
-1. **Needed rules still arrive.** Replay every recorded `check_symbols` request of the 2026-12-14 re-run (luciad-mcp
-   arm), re-runs (b) and (c), and the two Haiku runs, on the live build and on the new build. For each request: every
-   sentence from the R1-R5 sources (`ILcdModel` class description, `ILcdModel#FIRE_NOW`, `#FIRE_LATER`,
-   `TLcdLonLatHeightPoint` "external locking") that the live build returns somewhere in the response is also somewhere
-   in the new build's response. Zero missing.
-2. **Nothing silently lost.** The same 150 names (seed 7), each checked together with its own class name, as the
-   skill does with imports: every sentence that leaves a member verdict is listed with where it still appears (the
-   class verdict) or as **dropped**. The owner judges the dropped list.
-3. **The reported cases are gone.** `ALcyAddOn#unplugFrom` gets no `TLcyXMLAddOnLoader` sentence;
-   `ILspView#getXYZWorldReference()` gets no layer-node sentence; a member declared in `ILcdModel` still gets the lock
-   rules.
-4. **Report**: rules per member verdict (median, p90) and `check_symbols` bytes on the replays, live against new.
+Old code = `master` (`b39a74d`), new code = this branch, same index (`D:/tmp/5-9-c/index-root`, port 8767).
+
+1. **Nothing lost per request.** On the 67 replayed `check_symbols` requests (attempt 1's set), every rule sentence the
+   old code returns anywhere in a response is somewhere in the new response (`usageRules` or `classRules`), except
+   sentences that matched only through "need(s) to be", which are listed. Zero other missing.
+2. **Reported cases:** neither the `TLcyXMLAddOnLoader` sentence nor the layer-node sentence is in a member's
+   `usageRules`; the layer-node sentence appears only under `ILcdTreeLayered` in `classRules`.
+3. **Not larger:** total `check_symbols` bytes on the 67 requests are at most the old total. Report both.
+4. **Sample:** on attempt 1's 150-name sample (seed 7), list every sentence lost against the old code; only
+   "need(s) to be" sentences may be on it.
+5. Report the largest number of rule sentences of any one class, and how many classes hit the cap of 30.
 
 ## Tests
 
 - `MemberFacts`: "need to be" alone is not a rule; "must" still is.
-- `usageRules`, one test per table row: own Javadoc; declaring type's class rules on a member; a supertype sentence
-  that names the member kept, one that does not dropped; a member checked through a subtype keeps the declaring type's
-  rules; a type name keeps its supertypes' rules; a name inside a longer word (`paint` in `painted`) does not count.
-- Update `MvpConnectionTest.membersNearNamesAndUsageRules` and the 5.10 tests that expect supertype rules on members.
+- `usageRules` holds only the record's own rules, for a member and for a type name.
+- `ruleClasses` order and limit: inherited member, declared member, type name; `MAX_RULE_TYPES` respected.
+- `classRules`: one entry per class per response when several names share a class; a class without rules is absent
+  from both fields; the cap of 30 with `truncated`.
+- `CompactResponse` and the schema with the new fields; `MvpConnectionTest.membersNearNamesAndUsageRules` and the
+  5.10 tests updated.
 
 ## Not in this fix
 
