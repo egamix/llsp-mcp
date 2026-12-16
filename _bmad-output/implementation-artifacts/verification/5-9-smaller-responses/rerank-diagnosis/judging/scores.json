@@ -9,6 +9,12 @@
   "2": 40
  },
  "runs": {
+  "C-minilm-256-E": {
+   "ndcg": 0.535,
+   "rel1": 4.0,
+   "rel2": 1.4,
+   "rr2": 0.353
+  },
   "gte-256-E": {
    "ndcg": 0.508,
    "rel1": 4.4,
@@ -83,6 +89,22 @@
   }
  },
  "vsLive": {
+  "C-minilm-256-E": {
+   "ndcg": {
+    "diff": -0.005,
+    "low": -0.014,
+    "high": 0.004,
+    "better": 2,
+    "worse": 5
+   },
+   "rel2": {
+    "diff": 0.0,
+    "low": 0.0,
+    "high": 0.0,
+    "better": 0,
+    "worse": 0
+   }
+  },
   "gte-256-E": {
    "ndcg": {
     "diff": -0.032,

@@ -289,8 +289,21 @@ Keyword-only checks on the live bundle (`ParentTextOnBundleCheck`, two keyword i
 | 10 types drawn with seed 10 from the 1,558, query = the parent's first sentence | keyword rank before to after: 66 to 2, 5 to 2, none to 1, 7 to 3, none to 2, none to 51, none to 17, 12 to 4, 7 to 4, none to 21: **10 of 10 move up** (target 6 of 10; keyword only, and these queries are the added text, so the result is the easy case) |
 | 5 plain "create" phrasings (list in `ParentTextOnBundleCheck`, written before the build); wanted: `ALcyLspCreateControllerModel`, `TLcyLspCreateControllerActiveSettable` | keyword rank of the better of the two, before to after: phrasing 1 47 to 54; phrasings 2-5 not in the top 100 before or after. **Keyword search alone gives no top-10 for any phrasing, with or without parent text.** The target (top 10 in hybrid on at least 3 of 5) is not measured; it depends on the changed vectors. |
 
-Not run: the 192-query hit-list gate with C, the top-10 target on the 5 create phrasings (hybrid), the 20 everyday queries with C. They need the new
-vector index.
+**Checks with the new vectors (2026-12-16).** Build `b-b2348036` from the live inputs (`part-c/build-c.sh`; new staging that started
+from a copy of the live vector cache). Owner rule of 2026-12-16, "allow sub version changes": saved text and picture vectors are reused
+across Ollama patch versions (`c05a7cd`, `0d8b69d`), so `embed` made 1,253 text vectors on Ollama 0.40.22 and reused all 1,506 pictures.
+The build includes parts E, C and F.
+
+| Check | Result |
+|---|---|
+| 192 hit lists against the stage 1 baseline (`part-e/gate.py`; CPU reranker, as the E gate) | 80 lists differ (4 tasks, 27 name queries, 49 exact-name tail positions); 130 of 130 exact names keep their first hit. **1 query loses baseline top-5 records from its top 10**: name query 28 ("create a model in code and add its layer to the Lucy Lightspeed map … TLcyLspSafeGuardFormatWrapper, addLayersFor …") loses `TLcyLspTransformingModelFormatWrapper` (2 to past 30) and `TLcyLspLayerTreeNodeFormatWrapper` (3 to 11); `TLspFXView.addLayersFor` and a sample come in at 8 and 9. **Gate fails.** Against the E build: 53 lists differ, the same 1 query. `part-c/hits-c.json` |
+| 5 plain "create" phrasings, hybrid, rank of `ALcyLspCreateControllerModel` or `TLcyLspCreateControllerActiveSettable` | 49, past 50, **10**, 13, 36: **1 of 5 in the top 10 (target 3). Target missed.** Before C all 5 were outside the top 100. `part-c/create-phrasings.txt` |
+| 20 everyday queries, judged set (GPU, MiniLM-256, with E; `rerank-diagnosis/results/C-minilm-256-E.json`) | nDCG@10 0.535 against 0.539 with E alone and 0.540 live; against live -0.005 [-0.014, +0.004], 2 queries better, 5 worse. 6 of 20 top-10 lists change; 1 new record was not judged and counts as 0. Buried answer ranks 30, 8, 20, 8, 18 (E alone: 30, 8, 20, 10, 18). No measurable change. |
+| 20 search tasks, relevant in top 10 (`compare_search.judge`) | 41, as E alone and live. |
+| Time, 40 queries x 3 (GPU) | median 178 ms, p95 213 ms (E alone 178 / 209; live 150 / 179). |
+
+**Part C result: target missed and gate failed.** Parent text moves the Lucy create classes from outside the top 100 into the top 50
+for 4 of 5 phrasings, but only one reaches the top 10, and judged relevance on everyday queries does not change. Owner decides.
 
 ### Part F: sample applications
 
