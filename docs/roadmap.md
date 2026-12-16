@@ -358,6 +358,12 @@ practices) is open. [Fixes plan](../_bmad-output/planning-artifacts/mvp-check-20
 
 ## Known gaps
 
+- **Ingest speed (owner asked for multithreading 2026-12-03, 12-10 and 12-16; not a Work Item yet).** On
+  `claude/ingest-speedup-c1ae31`, not merged: selectors parsed once and Javadoc pages read on up to 8 workers
+  cut a full ingest from 302–429 s to 219–262 s with the same build ID. The largest remaining cost is catalog
+  writes on one thread (about 75 s of SQLite). Embed runs at about 33 passages a second because Ollama handles one
+  text at a time (`n_seq_max = 1`). Next: a spec for the catalog writes and the Ollama setting, then owner review.
+  [State and evidence](../_bmad-output/implementation-artifacts/verification/ingest-speedup-2026-12-16.md)
 - The November review recorded short PDFs losing text, invalid converter paths reporting success,
   qualified guide-to-Javadoc links losing the exact overload, and a test that misses periodic
   database commits.
