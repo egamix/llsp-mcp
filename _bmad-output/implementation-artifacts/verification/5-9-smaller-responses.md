@@ -230,3 +230,84 @@ resolve_symbol 1,942, index_status 1,210. Calls and bytes are counted from the t
 this build 97,340 bytes, 10.5% smaller (target 8%). Result: pass. (`get_record` on the same file: 668,012 to 480,466, 28.1% smaller.)
 
 **Baseline hit lists**, `hit_lists.py --contract read-tools/4` on 8767 against `baseline-hits/hits-contract-4.json`: 192 queries, 0 differ. Result: pass.
+
+## 2026-12-16: parts E, C and F
+
+Branch `5-9-smaller-responses`, commits `5344c46` (E), `d8e7b1c` (C), `6318b08` and the commits after it (F). Live server unchanged. Full test
+suite and `checkDependencyDirection` pass. What ran and what did not is listed per part; a target that missed is written as missed.
+
+### Part E: rerank each list's own top hits
+
+Built as specified: candidates are the fused top 30, then non-exact records in the first 10 non-exact keyword hits or the first 10
+vector hits that are not in the top 30 (at most 50; a record without a passage is not added). The top 30 are scored first; a stop after
+them keeps them and puts added candidates not yet scored back at their fused places; a stop before keeps the fused order. The rerank
+recipe string changed, so tokens of the old order are refused. Unit tests (`RerankedRetrievalTest`): an added keyword-only and
+vector-only record moves up, a top-30 record is scored once, a record without passage is not added, exact hits are not scored, cap 50, stop after
+the top 30. One reading choice: a stop that happens after the last batch (the batch ran into the reserve) still returns the fused order, as before.
+
+Check servers on the same index copy (build `b-032ba5ca`), CPU reranking: pre-E (`788a3b7`, port 8768) and E only (`5344c46`, port 8767; C and F change
+the keyword index recipe, so the copy could not be served by the full branch). Raw results in `5-9-smaller-responses/part-e/`.
+
+| Check | Result |
+|---|---|
+| 192 hit lists against the stage 1 baseline (`part-e/gate.py`) | 37 lists differ (2 tasks, 16 name queries, 19 exact-name tail positions); 0 records of a baseline top 5 left the top 10; 130 of 130 exact names keep their first hit. Pass. |
+| 20 tasks judged (`rerank_trial.py servers`, pre-E vs E) | 18 same, 1 better (T19: 3 to 4 relevant in the top 10), 1 worse (T06 "load a GeoJSON file": 2 to 1). Totals equal: 18 tasks with a relevant hit, 41 relevant hits, 11 first at rank 1. |
+| Idea questions | not measured: 0 of 33 wanted ideas are found on either server (the explanation IDs of package `3f360586` are not in this build). |
+| Target set: the 5 buried answers (answer = keyword hit at the report's keyword rank) | **Missed: 1 of 5 moved up (needs 3).** Hybrid rank pre-E to E: query 1 30 to 30, query 2 8 to 8, query 4 33 to 20, query 8 10 to 10, query 19 18 to 18. No answer moved down. 3 of the 20 top-10 lists changed (one record in, one out). |
+| Time, 1 client (36 queries, median of 3 rounds) | median 781 to 790 ms (+1.2%), 95th percentile 864 to 1,012 ms (+17%), max 890 to 1,015 ms |
+| Time, 4 clients (144 requests, two runs) | median 1,906 / 1,974 to 1,946 / 1,991 ms (+2% / +1%); 95th percentile 2,074 / 2,116 to 2,482 / 2,530 ms (+19.7% / +19.6%, just inside 20%) |
+| Added candidates scored | 100%: the E server log holds no "Reranking stopped" line over all runs (36 x 3 serial, 144 x 4 concurrent) |
+
+Why the target missed: of the five, only the answer fused below the top 30 (query 4, fused 33) is out of the reranker's reach today; the
+other four are already inside the top 30, so adding candidates cannot move them, and query 1's answer (keyword rank 12) is not in the
+keyword top 10. The rule as written cannot reach 3 of 5 on this set. Owner decision: accept, widen the lists taken (for example the
+top 20), or drop E.
+
+### Part C: parent text
+
+Built as specified (`ParentText`, shared by `LuceneLexicalIndex.build` and `EmbeddingText.prepare`). Unit tests: one supertype named, two named, none
+named, a name inside a longer word and another case, a `java.*` supertype, an unresolved supertype, a supertype without a first sentence, one level
+only, cut at 240, a keyword hit that matched only on parent text shows the type's own description, the embedding passage gets the text and its
+hash changes. Choices: the type's own first sentence is the part A summary, so a type with no description (summary = its signature, which
+names its parent) also gets parent text in the keyword index; in the vector index only a passage that starts with a `description` block gets it.
+The reranker's passage text (`CitedRetrieval.passages`) is the type's own text, without parent text.
+
+Counts on the live build (dry run, nothing written; `D:/tmp/parent_count.jsh`): 7,432 type records, **1,558 types get parent text**, 126,575
+passages, **1,253 passages change** (1.0%); 305 of the 1,558 have no description passage, so only their keyword text changes. Embeddings
+were **not run**: part C asks the owner to confirm before the run, and the embed run needs a decision on the Ollama version (live vectors
+were made by Ollama 0.40.21, `embeddinggemma-2:270m-q8_0-text`).
+
+The embedding recipe changed (`;parent-text/1`), which moves the text vector identity (`EmbeddingFingerprint.textDigest`), and a run with a new
+identity refuses to start unless it is told to embed everything again (`TEXT_VECTORS_NOT_REUSED`). To keep "passages that did not change
+keep their vectors", `embed` now copies the saved text vectors of the same producer into the new folder first
+(`VectorCache.seedFromSameProducer`; vectors are keyed by the SHA-256 of the exact input, so they stay valid). Tested; not run on the real cache.
+
+Keyword-only checks on the live bundle (`ParentTextOnBundleCheck`, two keyword indexes, no vectors), because the hybrid checks need the new vectors:
+
+| Check | Result |
+|---|---|
+| 10 types drawn with seed 10 from the 1,558, query = the parent's first sentence | keyword rank before to after: 66 to 2, 5 to 2, none to 1, 7 to 3, none to 2, none to 51, none to 17, 12 to 4, 7 to 4, none to 21: **10 of 10 move up** (target 6 of 10; keyword only, and these queries are the added text, so the result is the easy case) |
+| 5 plain "create" phrasings (list in `ParentTextOnBundleCheck`, written before the build); wanted: `ALcyLspCreateControllerModel`, `TLcyLspCreateControllerActiveSettable` | keyword rank of the better of the two, before to after: phrasing 1 47 to 54; phrasings 2-5 not in the top 100 before or after. **Keyword search alone gives no top-10 for any phrasing, with or without parent text.** The target (top 10 in hybrid on at least 3 of 5) is not measured; it depends on the changed vectors. |
+
+Not run: the 192-query hit-list gate with C, the top-10 target on the 5 create phrasings (hybrid), the 20 everyday queries with C. They need the new
+vector index.
+
+### Part F: sample applications
+
+Built as specified, with these choices: (1) a card's own files are the Java files of the same frozen `application` as its launcher
+(`Unit.application`), not the files whose single entry hint is the launcher: on the real context the hint rule gives the wrong files for 20 of 218 cards
+(files used by two launchers), the application rule gives all 218 equal to the catalogue; (2) reused files are the shared Java files of exactly the launch package when the launcher is
+itself a shared file (41 launchers), the launcher is `LAUNCHER`, never `REUSED`; (3) shared folders are kept as extra `APPLICATION_FILE` edges from the card
+to its launcher's file, with evidence `SHARED_FOLDER <count> <folder>` (the edge table has no other place for them; they follow the direct and indirect
+`sharedSourceIds` of the application's files); (4) a reuse run writes the links again only when it has the frozen context; without it the copied links stay.
+
+| Check | Result |
+|---|---|
+| Files per card against `catalogue.json` (`ApplicationFilesCatalogueTest`, real context) | 218 of 218 equal: `LAUNCHER`, `OWN` and `REUSED` files equal `entryPoints`, `exclusiveMemberSourceIds` and `reusedMemberSourceIds` (the launcher is a member of the catalogue's list and counted once as `LAUNCHER`); no `UNASSIGNED` file belongs to an application. Pass. |
+| Links written into a copy of the live catalog, all 218 cards fetched (`ApplicationCardsOnBundleCheck`) | 218 outlines, 1,214 files (the catalogue's 1,216 less 2 `package-info.java` files, which have no file-level record and get no link; the stage failure names them). Pass. |
+| Outline size under `/5` | median **2,558 bytes** (target 3 KB), largest (84 files) **18,609 bytes** (target 24 KB). Pass. |
+| "Lucy trajectory creation" | outline of 14 files with roles and summaries (`Main.java` `LAUNCHER`, 13 `OWN`). One summary is `package samples.lucy.trajectory;` (`TrajectoryLspFormat.java` has no Javadoc, so the part A rule takes its first code line). Pass. |
+| Hit on `TrajectoryCreateControllerModel` | the file-level and a method-level example hit list the card in `linked` (`APPLICATION_FILE IN`). Pass. |
+| License comment | 3 unit cases and the 2 "does not apply" groups in `CompactResponseTest`. Real sample files fetched through the server were not compared with the 14b and 14c re-runs. |
+| Hit lists identical to the stage 1 + E + C build | not run; F does not touch ranking, `linked` of search hits is the only search change. |
+| `ingest --reuse` into an index copy | not run end to end: it needs the embeddings of part C. The link writing and deletion were run on a copy of the live catalog (above) through the same function the reuse stage calls, and written twice. |

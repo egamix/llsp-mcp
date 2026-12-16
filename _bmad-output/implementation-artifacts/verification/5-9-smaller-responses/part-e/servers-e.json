@@ -1,0 +1,1244 @@
+{
+ "summary": {
+  "build": "b-032ba5ca6148455f338084dd185b72eb46493c1f375a87b0ee6bffbeb1ba44ae",
+  "taskVerdicts": {
+   "SAME": 18,
+   "RERANK_WORSE": 1,
+   "RERANK_BETTER": 1
+  },
+  "tasks": {
+   "off": {
+    "withRelevantInTop10": 18,
+    "relevantInTop10": 41,
+    "firstRelevantAt1": 11
+   },
+   "on": {
+    "withRelevantInTop10": 18,
+    "relevantInTop10": 41,
+    "firstRelevantAt1": 11
+   }
+  },
+  "ideas": {
+   "off": {
+    "found": 0,
+    "wanted": 33,
+    "first": 0
+   },
+   "on": {
+    "found": 0,
+    "wanted": 33,
+    "first": 0
+   }
+  },
+  "ideasLost": {},
+  "addedMillisPerQuery": {
+   "median": 11,
+   "max": 243
+  },
+  "millisPerQuery": {
+   "off": {
+    "median": 781,
+    "max": 890
+   },
+   "on": {
+    "median": 790,
+    "max": 1015
+   }
+  },
+  "exactSymbols": {
+   "names": 130,
+   "notOneExactRecord": [],
+   "rankedFirst": 130,
+   "failures": []
+  },
+  "concurrent": {
+   "clients": 4,
+   "requests": 144,
+   "differentFromSerial": 0,
+   "p50Millis": 1925,
+   "maxMillis": 2922
+  }
+ },
+ "rows": [
+  {
+   "kind": "task",
+   "id": "T01",
+   "query": "labelling data",
+   "millis": {
+    "off": 716,
+    "on": 705
+   },
+   "addedMillis": -11,
+   "off": {
+    "firstRelevantRank": 1,
+    "relevantInTop10": 1
+   },
+   "on": {
+    "firstRelevantRank": 1,
+    "relevantInTop10": 1
+   },
+   "verdict": "SAME",
+   "onIds": [
+    "fb22b944cde91a02016937a68b136d4f73811f67dc6f429a79bf6defdb3a547a",
+    "1dfc98211316bd3bd77909adc2c1c95b8187ecf90e6a983ed40c1d4793012426",
+    "8465070b07212c779302e593d743dd98002069af401d4e84b69f9e0e1f702d29",
+    "d3734acb399325db7e8071fe0cc6ff47ddb5442b254e6cbec5d2fef1b1aa5896",
+    "797c609d167dd916f383431e8ec5ae8d59d59574a73d2ea8f9b374c7f92416cb",
+    "5c3797ac1ec7d9da3be2f666ea4caba739b217d5a4b0a5cd48375430137729ae",
+    "1980c1eed3e517af9158b41c939bfd61723bfcdb7bab180a046bda3cc00691e1",
+    "81223e1b608455cadfd7b00c3f566af623d728351d8f8f00726febaa722f38cd",
+    "e519db00d3fdf50ea5ffb6184fb8cf2537833726bc26de430ce9c9c216625a38",
+    "feb21a5ec8a626827796de3debe43bb2e90545a7521dd3065f21ccf660f74c0f"
+   ]
+  },
+  {
+   "kind": "task",
+   "id": "T02",
+   "query": "add text next to features on the map",
+   "millis": {
+    "off": 765,
+    "on": 757
+   },
+   "addedMillis": -8,
+   "off": {
+    "firstRelevantRank": null,
+    "relevantInTop10": 0
+   },
+   "on": {
+    "firstRelevantRank": null,
+    "relevantInTop10": 0
+   },
+   "verdict": "SAME",
+   "onIds": [
+    "f36f419f40d66f988eac5b1085c95e491ca3b6fb909f839c3786db677a0e6209",
+    "8197db91fbed69a4469759379e056e7da79d89ae97ca06944a31504d6107d036",
+    "6778a947713a8f10e3c1f65a2604cc02050f209df34e473f17fd36ec79479524",
+    "90a55aac5a2cdb59dba5d775c4218d9c355fc0531d496426fb5deed8dceb0d7c",
+    "145f5b4a6da5be3c7a66af2b375128fad2b30b5be41c1df8170b865cd86565e8",
+    "251551e29060e97b334fee10ce686f2243c7080804f85d045378815503701e4f",
+    "304ea67e05544a3b61a4f0d3f53664b0053edbf42482e4eac7b13073144e9cb7",
+    "cd55f131d526a5840cb95bb4da47eb66f2225b1fb65193cc2387ccf3f3acf99d",
+    "04ceab24349f9ab6624df9f2639c8322dc6c5a7a2c1b2effd2a76d51692dd836",
+    "477de77181f3097a449ed6746dca2cd195e352497cc0ed92a690c7fc9063bafa"
+   ]
+  },
+  {
+   "kind": "task",
+   "id": "T03",
+   "query": "let the user edit a shape by dragging its points",
+   "millis": {
+    "off": 794,
+    "on": 854
+   },
+   "addedMillis": 60,
+   "off": {
+    "firstRelevantRank": 1,
+    "relevantInTop10": 4
+   },
+   "on": {
+    "firstRelevantRank": 1,
+    "relevantInTop10": 4
+   },
+   "verdict": "SAME",
+   "onIds": [
+    "96e528321f599940d8beeb39e1a4ed33e76b73a1ccec6f793adb86b19fd3ae28",
+    "e1e3c0a1e9dd5e8628c9a184c1bcf61e5d65374156cba237ef1c89414501748e",
+    "fb6f953ba4b0271a8a69402434e23faaf5a40d0dc14275afc115f4722c25d2a7",
+    "a8b9177461dbbc0faf1ae971ac34a39b4f66a2a438d3666e1f550504b45fafba",
+    "677fb8f30d9d7d46f2f8b93d1662e5f7b4bf613f5a38887a6aabf00b2b25bd5a",
+    "cc96f3008a37d45b405d9bd19ea2f03b533ca3894b2a77cc11f56e227b5ec1e0",
+    "1b9110c5d47111c3322292ab84a57719fca183d58216b8ba10716c62bc3ebf32",
+    "aa52aa427bf226134f9823cff4a66839cc9abe0538a793316cce6449080e98ae",
+    "9920439976c5cac98e521e97540a3d4603434521a082b9e354a9a6788c8e95b1",
+    "6c1b783ab09b61d03112aa6a985853f3f0d69ab5bffee80028c0efd56db2d1e0"
+   ]
+  },
+  {
+   "kind": "task",
+   "id": "T04",
+   "query": "show live moving tracks with history trail",
+   "millis": {
+    "off": 707,
+    "on": 738
+   },
+   "addedMillis": 31,
+   "off": {
+    "firstRelevantRank": 1,
+    "relevantInTop10": 5
+   },
+   "on": {
+    "firstRelevantRank": 1,
+    "relevantInTop10": 5
+   },
+   "verdict": "SAME",
+   "onIds": [
+    "44109ee86cdc4d92651dde42eb3d64542533bdf491d428b2adca628698609e18",
+    "4ed8c98758ad8ecb897a673fc145e9e58343d548f38f5184a8e145a087d741dc",
+    "2e9bdda22b0f948a11642a9a965b0c7247d88344bf332de49004664c8611de0f",
+    "f6c4f5e445e78357c9dee15004bd6872447f42c3d5ac976dc4d35107b4496e9b",
+    "17f93744b660c1320f420fa9691188bf5e2e24b2e3713dd5a51044b527a0b523",
+    "7efc610198a0e87e5cdee9c5cf9b3d24c97af285ec701de0db6fbff1922bc832",
+    "d4305ce5c333cc5748a6301593a56099ce53dfee277ec394fb6d324cfe47dbc2",
+    "2a0b9cdc5da2d78261d2e120e848f0866a85cdd71ed3a11e2f7820ef71b6e8a1",
+    "66a5101e86e8ffa77a40191c73ece45af9ac05c370cb1cec88775297e17774dd",
+    "e9abab2b92438ddb68e2867152e3733706d77e701da6ea4e915cb54c359587fe"
+   ]
+  },
+  {
+   "kind": "task",
+   "id": "T05",
+   "query": "draw a distance measuring tool on the map",
+   "millis": {
+    "off": 763,
+    "on": 778
+   },
+   "addedMillis": 15,
+   "off": {
+    "firstRelevantRank": 10,
+    "relevantInTop10": 1
+   },
+   "on": {
+    "firstRelevantRank": 10,
+    "relevantInTop10": 1
+   },
+   "verdict": "SAME",
+   "onIds": [
+    "f229b2a519850c02cbe6251e2cf4f151e084014bde59b3dada7df8a3e8457360",
+    "a134510c33b03b938c2fded1d98deecadc17ed73b3b47d44ef767e951497c9a2",
+    "6d2e87eb43e0136740eca05d97fdf3907c3e781a26c33f62fe220f25ddafbc38",
+    "46dde03ac00d93bd930d846230ece461d8b391a1011e5bf13ed19e3d0cb75a7f",
+    "3d4489559a3225469b295aa49f97d512f17f4187299f5fdb0cc3bf9b49567493",
+    "e15f8c398e704f940edc67de3c9930ffd14f9a497117809cf4be7ea194f63319",
+    "43ef210d5b8d9be7b3f95fe5eab768709fe9c1d56e034431ef2df66c40762690",
+    "010f455f092100bc431a76277c6104216d9fcaa5962afaeaa3d76561c9ac7894",
+    "54c41bdd59e9e725eebcbd5aee90091b2eb44d0f47e4984e53b305f82ba727be",
+    "7e2003420bae6f38964195d7374c01bc1da15db32ba68973e0b828f0aded1b33"
+   ]
+  },
+  {
+   "kind": "task",
+   "id": "T06",
+   "query": "load a GeoJSON file",
+   "millis": {
+    "off": 751,
+    "on": 986
+   },
+   "addedMillis": 235,
+   "off": {
+    "firstRelevantRank": 3,
+    "relevantInTop10": 2
+   },
+   "on": {
+    "firstRelevantRank": 3,
+    "relevantInTop10": 1
+   },
+   "verdict": "RERANK_WORSE",
+   "onIds": [
+    "4437fb443e6f9e4d30af7dadb690ca48cebaafd836af5a15b8dc70fcb7b87170",
+    "6124e1e65b3c2f2f16070ca6468a25d1f8178950af6790af9828e299b04b5b00",
+    "8c6956181ee26a1dd0d2c41623ca7a21b7f58bc423d5cdb3b9328149626a3f7a",
+    "132a4c28802450c39afefd2cde7030dca32bb337e510f1e297257dad42ece07e",
+    "cb1c2c49214bb29b16d34c75641a023409bbbbd8c2bc0505d9a851fd338a5458",
+    "fb0c442103b5542e5ceb2ba07dbf4f3d5c2fd8ae5ed41085e5b59d87acf03adb",
+    "6b77d81c5c765aed2977bf20a679332d9e902eba776a1ce76a756fdccd5d0a84",
+    "a5acc55f9570b4f020276c78aa7c114af992d267f159041cc18ce82bcfc1f87b",
+    "649c6c1c42dc7859d6489e53f1ff111ab2b0a1bc146c4fb622387a922823bd38",
+    "0f4203033d2203a75f442436de32843ade6c3e2ec727a7356038bfa4613e6f59"
+   ]
+  },
+  {
+   "kind": "task",
+   "id": "T07",
+   "query": "let people reverse their last change on the map",
+   "millis": {
+    "off": 793,
+    "on": 803
+   },
+   "addedMillis": 10,
+   "off": {
+    "firstRelevantRank": null,
+    "relevantInTop10": 0
+   },
+   "on": {
+    "firstRelevantRank": null,
+    "relevantInTop10": 0
+   },
+   "verdict": "SAME",
+   "onIds": [
+    "89eeb4b54c41c52dfa01d7a8af44e3077b2a251e0777ff4604bbd1ba83ef26be",
+    "9d5e53be28ec0b2171b5d05e483427a0cfff4c1cc519c8718c3dc0af4fd92bd7",
+    "9d6e884082ede363a67831342ba9df72595b0bc73ec732a6d2b207a3e7f49a92",
+    "964c1f0246f6d1d7f0f36487c0284fdb491952c52caa53f67142cea00f9d0ef8",
+    "2cb5114933278928e041dd9aadc485c03eb7ed007d2a4ccad04b55246df5b4ae",
+    "46e94e15a4a497f94ea5a813788bb3e392a648ce0e112e43c7a833c32b3028f9",
+    "9c531807ec1cb915b8ee84a099667f782e447dc265ab6b277cb9b0f3ac599beb",
+    "f35b751a393b71fe652210960261dedf86a20cfffc1c57eb7bfea0274f2831fe",
+    "b1fc985d1cdafd7730ea84dbcfffc51ea3683257deb0be9f6cd1b5699a18d934",
+    "c41e4aa8fd08608df33d08985a566d6e050b1ae0f1968d33d7f3a26e7ee22470"
+   ]
+  },
+  {
+   "kind": "task",
+   "id": "T08",
+   "query": "hide a layer until the user zooms in far enough",
+   "millis": {
+    "off": 738,
+    "on": 762
+   },
+   "addedMillis": 24,
+   "off": {
+    "firstRelevantRank": 1,
+    "relevantInTop10": 2
+   },
+   "on": {
+    "firstRelevantRank": 1,
+    "relevantInTop10": 2
+   },
+   "verdict": "SAME",
+   "onIds": [
+    "2575b047be9c59fd623fd22a4d679c8182a38a96cc1c927bec8b4383190aa846",
+    "27bd6951ba7868b58ec775bac30f04f16615e1ad94f0964b3810b7ffd3f302d6",
+    "1702d8686f709693e9781aa8c4e0a679925efa1d94cbde057996f85221b3691b",
+    "4e2b7a8c3ef3e30c295a3e1be330d1a694ac30a96d453e31bfbb051d06c8d9c4",
+    "5c404dc4b7269f18470dae04f8484d4050d1c05e80a23093e1af0607bce6b5a6",
+    "d1382c24edc1f33c9f42b706a0b99739d471d6e59995886a8fe60e166ddabf19",
+    "ec8668eca6988ef88d90f4380b9b563ea84d83e12b101acd196837d0f705b25a",
+    "1272f5ebd18d73991b5ceb1ebdde2be8e9a2c2bd9f178d791096b2bf6d47fe34",
+    "d3d5362398a12cf7bc34ea99b93b538103aa3e0ef8dcbca0a7d137bf8657688c",
+    "8c8e25c752d4442d3c031d385a43d6c752337b5fb2207be04f4ba70428cf23a5"
+   ]
+  },
+  {
+   "kind": "task",
+   "id": "T09",
+   "query": "save a screenshot of the map as a georeferenced image",
+   "millis": {
+    "off": 774,
+    "on": 764
+   },
+   "addedMillis": -10,
+   "off": {
+    "firstRelevantRank": 2,
+    "relevantInTop10": 1
+   },
+   "on": {
+    "firstRelevantRank": 2,
+    "relevantInTop10": 1
+   },
+   "verdict": "SAME",
+   "onIds": [
+    "4e0a16749ed9ff86e870b72cd9910d85112d25bda5428517dcc5be4e58183417",
+    "dc07caba591337ee37c69ceea763d81ec0fb713f9812c1b80f0ab38433123079",
+    "d49551e798d342d16931d180bd9c93348e78fab82d0711753664714ef6ebd4bb",
+    "2f7aa5632cdea98d8cc37b866ec80ace26456bb2041c883f7d3021423da51afe",
+    "92e3fb403ed1e5aa3db7c60ea1c784d130c43497d07fef252ca415c7a9875541",
+    "47b2cd57dcd4aa5ced2e191da329206429d84c8bc698590146b9a957b5fe6acd",
+    "131da00dfbfd4b8f2c70fe1f096c93554f09f2281a5c33246c8878f3b999657d",
+    "7f387e481ae1b7e8364ca2f018c4d43c1bf397c4d81d348c4c767cd0c8c54fb0",
+    "b76db3812e0985019456fbdb700e8062ab106ca14e779d12473f6b1df464f7e8",
+    "31e0c9c12c6b7efd42ad049e1c443095de80d5dc83cafec6d46882053c7f3644"
+   ]
+  },
+  {
+   "kind": "task",
+   "id": "T10",
+   "query": "UI freezes while a large dataset loads, do the work in the background",
+   "millis": {
+    "off": 799,
+    "on": 759
+   },
+   "addedMillis": -40,
+   "off": {
+    "firstRelevantRank": 5,
+    "relevantInTop10": 1
+   },
+   "on": {
+    "firstRelevantRank": 5,
+    "relevantInTop10": 1
+   },
+   "verdict": "SAME",
+   "onIds": [
+    "646b4cfda63a15769f88b9becca0f718e2019d39d79642506d0401fa3c1ac9a4",
+    "4326862e3e8a930457b6cfd07d3d26265626fb30b22feccc8f6145b0d6239144",
+    "37f0acb61b33a4479e1b31a7004386ba3ed4db4831d6a7193e944fdfcec28dc3",
+    "06b27b1e5c105c8b383d1677b4f9af712117b082e7158de74a1ab1ff00106575",
+    "21d7f6d9ff41296efcd8d78dd3aa2198f66428b9a39347476b93821df9aace45",
+    "1d4d1748081af16eeb630ae6a27a56db662070091534cc2f2be1a1dd46ed638b",
+    "41a1556a5b8a785d6f44b506fc09da7f3dab49544bd9b8dbb290a5d8045b2c6a",
+    "a4ba68c20723411707f3a6bd6f930a523f7d0851465f4b4532e1406b0dd0618a",
+    "eb4b7ea4da762820a843d0e9bd53ac097378faa395974660313298f0ef6b559d",
+    "bbcfdd542ccf1691a731cdf9854919725462a00d4b6fb5c6f21ebe7a18356de6"
+   ]
+  },
+  {
+   "kind": "task",
+   "id": "T11",
+   "query": "information window that pops up and points at an object",
+   "millis": {
+    "off": 725,
+    "on": 734
+   },
+   "addedMillis": 9,
+   "off": {
+    "firstRelevantRank": 2,
+    "relevantInTop10": 2
+   },
+   "on": {
+    "firstRelevantRank": 2,
+    "relevantInTop10": 2
+   },
+   "verdict": "SAME",
+   "onIds": [
+    "6643506ddda54c389e3d8e9feee3a7406abd613325880848e1917eb8d5c46a1a",
+    "367aba53efb14e7746f6af9472c0cbdbe9524aee5d16f21c6b49c0fc729d94e4",
+    "f6c335e0f1f59936f5fdf1991277bcc65c00f31555876b9f18075b94dcfbe046",
+    "4457547703cc21dac2dae5a4f238698e5c3e40ba964202146207ecb517bfb975",
+    "34f1a79179023cb574e693e49d990578aeeb028bc2bb0c318bee4e133d12856b",
+    "f900f3925905d7849baccc602a6eed56ca9b888f049b18286942acef9b858a58",
+    "d8bbae0b58c81bdbbfe5fac2749c94a338f5a4144327655bad7d33c058e32d73",
+    "22f167e6301bf55baf586d63ac589f9d03a31af9dbbf02250f474177bd7c4421",
+    "3016098a2f8a74e35f4494309bdd40556fa6c2db49f94455e88853f9b49ef9cb",
+    "ae6d2f49b78b3ffc3c72ec650d7a154cd01db97d1d3cf5821b715b79ba4c14c2"
+   ]
+  },
+  {
+   "kind": "task",
+   "id": "T12",
+   "query": "stop the user from moving the camera below the ground or outside an area",
+   "millis": {
+    "off": 784,
+    "on": 760
+   },
+   "addedMillis": -24,
+   "off": {
+    "firstRelevantRank": 1,
+    "relevantInTop10": 2
+   },
+   "on": {
+    "firstRelevantRank": 1,
+    "relevantInTop10": 2
+   },
+   "verdict": "SAME",
+   "onIds": [
+    "fe964fdc92c2054f691cca792187906d3273fa038e3e350dc47113d0d457c536",
+    "73bdf659f02a8203a026867946a121217e07c6f4161be5ee7edb85fe399ce597",
+    "30f1d2b0bc72fdd372f02b1bafea092683f77ce2686168780af3902f08a0dca9",
+    "0bd5336cbcd47a782fc72726355352826e81b56957785905ac5fb4db2ff076be",
+    "6bd8f69eaffc2c04bfe105ad8e404fa28be13f133545ddcbd20fca81b03f65cd",
+    "43dc2d8662204fae3cd8891541baf0fc56ae8844403984d2ba45f0206a872a13",
+    "b70578edf863e96621628ed22fd84ff6e14d6eb7179596f304350525c50415bf",
+    "eb111b6642b166159e1d91769c6e5403fa4eb54b6d3edd65a5823bbced25621e",
+    "0e41ba651148f69b52c3cf162c614871d24b815a7a78e5b6a1310c07cd8623f1",
+    "494680af13546404859b5dd0395a816e62ee30a1c5198ea9095b9dbd6bb7352a"
+   ]
+  },
+  {
+   "kind": "task",
+   "id": "T13",
+   "query": "find the quickest path through a road network",
+   "millis": {
+    "off": 761,
+    "on": 813
+   },
+   "addedMillis": 52,
+   "off": {
+    "firstRelevantRank": 3,
+    "relevantInTop10": 2
+   },
+   "on": {
+    "firstRelevantRank": 3,
+    "relevantInTop10": 2
+   },
+   "verdict": "SAME",
+   "onIds": [
+    "8604e2564d1b8bd94c31643f80dde4db8007df9bcde396b8f2c3031951181bf3",
+    "57f15e651678395e511175ece38dc14079e673cb1eba06eedf5ecd6d279a031a",
+    "6a8bba68cc7ea13a19abc7c079683da9c2d7cffb33489c9605d0ee8bf2ddf083",
+    "27c3106fdc48824cb2e7127e536a03a31fdeaf3007a65536479fabe5253873de",
+    "4a19fbe7b6dc1a39c44232c1aa6cce9bd8fdc6c8e840c00a8b112f7f9f381e08",
+    "4fe42c756454b24ad03bdfc4884ef0eace6a4e0d73e03a041f32f8ea58187f97",
+    "2b51d819588eb45ddcdd9a437b83e45273d909c2c24001a80d22a8f4705a6fbc",
+    "27222aa4dbbb8616dc97f765502214cfe6c5604f1f81ebf2afaf2d31b92e7c39",
+    "8ae94678f437ab4b11e1e0f2290c874abfeb173835966c5ff50316fb6c428cfc",
+    "892e7bbe7e999964ec81378fdabb706bd76678f803397cbd4d3aa0a8a4620b47"
+   ]
+  },
+  {
+   "kind": "task",
+   "id": "T14",
+   "query": "compute how big a polygon is in square metres",
+   "millis": {
+    "off": 786,
+    "on": 780
+   },
+   "addedMillis": -6,
+   "off": {
+    "firstRelevantRank": 1,
+    "relevantInTop10": 2
+   },
+   "on": {
+    "firstRelevantRank": 1,
+    "relevantInTop10": 2
+   },
+   "verdict": "SAME",
+   "onIds": [
+    "6490fe22f7dc59710eccae9e121ff2f63b6758bcf1aab9f3729cbbc7c0516965",
+    "9780a09f90de51498d08380c0c02d4f8c883afeb2d90bcb90e8a45a27737ae22",
+    "a0c5eb05188e4790f1cc3cbc6ca9fecbee649c62fe546788e2158b1e89fb7177",
+    "f17dbacdeec55b63a4fda0057697a754b456e4098d3ceb4b822e4c77d6ba7089",
+    "ea18057c132a802af4a73dafc1bfe9132a19c17b7a89f10b3b927b24ed6f3f17",
+    "de0ed0acc6e86d9607a1f249ac643a1966572c61f2e8a6b99145a63ef4b581a5",
+    "239fc6e1c7bac43e3c95e2fc083cf963c2c923b8b070a14ee7ccd1e1c0ae12db",
+    "27127ee408d1ae099acaeb39e07b660347372d04f206db1d7b08cb3f4e088dfe",
+    "592fdb3ab4efe5f7b9bd918d30fef78f671975ec2ba8ea19f6e6719ab75c70b0",
+    "d9859923159cd141fadbcbc662d42a5f217002158ac88c6172cac2975f9e5f92"
+   ]
+  },
+  {
+   "kind": "task",
+   "id": "T15",
+   "query": "show where many points are concentrated using colours",
+   "millis": {
+    "off": 768,
+    "on": 772
+   },
+   "addedMillis": 4,
+   "off": {
+    "firstRelevantRank": 3,
+    "relevantInTop10": 2
+   },
+   "on": {
+    "firstRelevantRank": 3,
+    "relevantInTop10": 2
+   },
+   "verdict": "SAME",
+   "onIds": [
+    "0a7c411658bb0b6e265614de899c3b6746ce4043a8795fd2f93b9bf27c7c8815",
+    "9ad5be154e101307f793f115eaf4366c2937c80e584865b24d7af50631ae6f4a",
+    "1f8c7f6db1368bd92dc2e3b88e78d7003883c4e426eb74e012f53454dfa3d0a7",
+    "c1e69ed983aaa424691c612a82d3dc16aa452524def489d964b71446b115218b",
+    "303f1031fc0cfa728ca4412c08f0789b4e9228964895ed3d04e35866b8d4ebfd",
+    "36084a71ea8724c1f8435806b65b196f9748c968effd76cd2860ff7892a5d46f",
+    "a1c26015dc849b54ac2d28d1737c1b74d57c8e1863a804642fc15dd6f1b265a4",
+    "3f0bbceeee20276e2bfdcc15ceb7d74b8655a6ea8b460c11ce20b8e88f1192e5",
+    "4e025e8447c1671134119010c39851e36beadebea54b794f23a9e8274188f354",
+    "224844a26255c369017eaa237c1a6e6521446ec18b565ea3656ab3b6fb60ddae"
+   ]
+  },
+  {
+   "kind": "task",
+   "id": "T16",
+   "query": "com.luciad.netcdf.cachedir",
+   "millis": {
+    "off": 783,
+    "on": 737
+   },
+   "addedMillis": -46,
+   "off": {
+    "firstRelevantRank": 1,
+    "relevantInTop10": 2
+   },
+   "on": {
+    "firstRelevantRank": 1,
+    "relevantInTop10": 2
+   },
+   "verdict": "SAME",
+   "onIds": [
+    "51b3fa5c819fc293984a09eba1f2764ad614b6ac9c2f4f26b116122b9e867eef",
+    "f38412a9dee29db63b17c7c46840cd309b0e384ed44b7e6d077cf04ec66996f6",
+    "522ae7dcb0cac948b4514a2474abb4d6ddbd29bb5eed3d156c4a686386250f4e",
+    "8f752fdcc985d907068e08d5436c367aeb58757b8b0657d20efd1659c146dbcc",
+    "999b9039cfe3158cb6e21cc887780cb83587ebf48b3bb19a100aa3709b8ff35c",
+    "2c6b53db947e2b894efc42f7cd149f6632b1399431ea4ce39cccb02910a202a0",
+    "3a90fc99d231d2b4e310d948a3ae6789303b8f49217491e299f4ca6cc29fb0c8",
+    "9ea7cd19b108969752dfcb8a419ca989143d497c28bb2efda2f38893ba6d3605",
+    "76211b4b06e26869b7fa3c771bc8978fc998d193a0c12ca5a9ddf647eeec5d00",
+    "ea9b8d6dd0b9612ac11b5b4a859e196a25ec3f80fa3698b8d5bd32aaad04dea9"
+   ]
+  },
+  {
+   "kind": "task",
+   "id": "T17",
+   "query": "NVIDIA threaded optimization setting",
+   "millis": {
+    "off": 752,
+    "on": 759
+   },
+   "addedMillis": 7,
+   "off": {
+    "firstRelevantRank": 1,
+    "relevantInTop10": 1
+   },
+   "on": {
+    "firstRelevantRank": 1,
+    "relevantInTop10": 1
+   },
+   "verdict": "SAME",
+   "onIds": [
+    "80494eae3af9844f9a545bc8536bf256ab9ba162c64c4fc5b36643c76b6ca9fe",
+    "ca1e02ebcdc3a5942f317e2d127df3b95ec31ddad63fd5bb29952d07df207836",
+    "34010dfb22a1f6c255a70414c0e8ff74230b15270c851fec6f81cc4d7bbe0f0b",
+    "4f1d1799dedc268e62257a3ce4af75cf7291d14da012a625f46e0a2d6dd0845e",
+    "4b59c6fd67d96958b91b3dc2883d8d2abd6693c1b7faca9690e3ee66a2cf8997",
+    "ffb095e06f5a9ba8a8565a640fd9e50153d2014d30ce20a86ce591b187078249",
+    "ded3c257a7bb0a6f479708e18f94258dae4ea7a8fc64a24884f5e73c1156fec3",
+    "2c8c2253e1316ffd6003f35a11ef6f210d6abfd04a4ef950548bc2cbef615567",
+    "688faef6a8f5f8258163eea0ae5820e8aa1bf355ae779fc19f4b1d2fca509cb3",
+    "93fe18211365652675963b7611fca34bbe1f8ce52a1657b4e618c8e5101e7bae"
+   ]
+  },
+  {
+   "kind": "task",
+   "id": "T18",
+   "query": "ProGuard configuration obfuscation",
+   "millis": {
+    "off": 787,
+    "on": 760
+   },
+   "addedMillis": -27,
+   "off": {
+    "firstRelevantRank": 1,
+    "relevantInTop10": 7
+   },
+   "on": {
+    "firstRelevantRank": 1,
+    "relevantInTop10": 7
+   },
+   "verdict": "SAME",
+   "onIds": [
+    "9d6e884082ede363a67831342ba9df72595b0bc73ec732a6d2b207a3e7f49a92",
+    "fc8b699b8e9a652c86bfd9ab827de41ab40e5e02d4dd3b2bcf0817f233070749",
+    "ee0284392f15c5a49afb813fc98ef9481d894069594023fb72f58fc592dff395",
+    "6b527b171702eab1b3b7b4ca9bf527bda2eb24e8346b1db809db24cb795e8c19",
+    "6f5505b2347a05b06b39f20ae9d00cf4cf9a6eaab1c591d595239ccbec68eb15",
+    "c4d62266bb957aa7dad0b1a727db8a3c62425181f9c6e61b9f86421272b48258",
+    "97d693c13fa3f5470bbd571cfd91daf03e774dca18644c64de811e09860bd742",
+    "702b86eb644ede232f1aa52dae14569b212b1aefc96d2b950f8e130913720b4f",
+    "5f015be27d92832fc52e01a53ad2f62b8aa686fc3303da7cbbff65899f899a9d",
+    "8cf35eb0b84b63a69a46806f15f6dd07a2940bdddb95e076fb976403b260f434"
+   ]
+  },
+  {
+   "kind": "task",
+   "id": "T19",
+   "query": "cpg file character encoding SHP",
+   "millis": {
+    "off": 761,
+    "on": 867
+   },
+   "addedMillis": 106,
+   "off": {
+    "firstRelevantRank": 1,
+    "relevantInTop10": 3
+   },
+   "on": {
+    "firstRelevantRank": 1,
+    "relevantInTop10": 4
+   },
+   "verdict": "RERANK_BETTER",
+   "onIds": [
+    "4999612f1e8695668b60c3654e640b7a713f00ee29ea62e3fff7fd4967d63dc6",
+    "2ea7762ba4fd0bb68c9b2b2c6983532ff188db4476164d873b9f29b4a71eaf4b",
+    "2c815418c88f552de543da934596b682dbd240f69136529cdb0f34f44b42593f",
+    "ee8f7be3deae62aff193ba0c7d5d96b7a74b6b8e4e7442c089fce8a9c2728331",
+    "ee17910b6993c0e7d1615147b14d92abbef2a2a8b7f0981133993b78771fa03a",
+    "517e1cdb8cae0ff705b5a8201678a9bd3bd260d778f8517e60cc288d3ff09a78",
+    "a46c09a44ef6b109ad8785ab728bd14ae73beb1155371b04db2515b66369134c",
+    "36c06384f06e112dd7f386a16f4738ba8249ac6d221d2d61016a4dd6cd67488d",
+    "c2f63de283825d0e4351a3542e725c87e78b0b5bdfa93aed7911f1b2722b990a",
+    "4437fb443e6f9e4d30af7dadb690ca48cebaafd836af5a15b8dc70fcb7b87170"
+   ]
+  },
+  {
+   "kind": "task",
+   "id": "T20",
+   "query": "vertical exaggeration of elevation",
+   "millis": {
+    "off": 794,
+    "on": 806
+   },
+   "addedMillis": 12,
+   "off": {
+    "firstRelevantRank": 1,
+    "relevantInTop10": 1
+   },
+   "on": {
+    "firstRelevantRank": 1,
+    "relevantInTop10": 1
+   },
+   "verdict": "SAME",
+   "onIds": [
+    "fbea265a211af99c0d2d0e4b74db49a57a7e01bea87e88ee666e7814911aa184",
+    "a7901aebe67e939566e64291b39222d3542fb8ce5e9df9556be85b023111e7cb",
+    "bc321aedd3bb2c3f5d6c3cc28e7fb948de30ee08c8a25259e9d7bf0e024d30e6",
+    "da1adde2e941ee7d73a0d68d4d02126d489c693796981eb88b78dc123449367a",
+    "0d7855ae56913ed23788e408696ecd60ee35099c82310516a2ecb00346953b80",
+    "94e1ec89d6917e24715fba92816a2784b78c9a23709c878866af51a34ae6c9be",
+    "84d64699e5645a74d0e4398d025ece108add701c6c5e7255b499aa479375ead0",
+    "0eb69245744053b2a54aaeee26d9ae48bb62f358bb52a2f03d76ea4c1f6c7040",
+    "fda5dfbcd38026c89dc8e1799dea12a858046fcc8cb9760482aec4ff6ac0d26f",
+    "f28eb26871c62b44127457c29a0b6a3694f4eda386136ae179ccd1a536a77721"
+   ]
+  },
+  {
+   "kind": "idea-specific",
+   "id": "labels",
+   "query": "declutter labels in a GXY layer",
+   "millis": {
+    "off": 819,
+    "on": 790
+   },
+   "addedMillis": -29,
+   "off": {
+    "found": 0,
+    "wanted": 1,
+    "first": 0,
+    "ranks": {}
+   },
+   "on": {
+    "found": 0,
+    "wanted": 1,
+    "first": 0,
+    "ranks": {}
+   },
+   "lost": [],
+   "onIds": [
+    "c1980e1e6fae68d01f90555c7e66dcbd54950471986ae81bb63e519ba7157a8c",
+    "e5009b0b0f357e899c7279e1dc4150309da92df31262ddae4cf4a2e4aa74911d",
+    "a0e5d64a78bd26c1615970ae25effad41db150bb14e441803695d7a3d32dcb18",
+    "4c7e884b0cb5c1729bd33333068f04ed52c903158569a44da45a721fe991772b",
+    "b716105380bea7b344255e588fa0bb9d47a9835a2b526d8a86d6fd9c2e47dd33",
+    "706792ac046984960596f3e0b43a729a8c2ad482fc06dec9f1d92db6b480b30e",
+    "650c146f58900f6ba66de4bf0c6c799ca835ad56679c447bfdd1fdfe4d9a0d5e",
+    "2c1797e3f0b29411f6624be3bf7ae2eeeefb8d92bba2ec6a76a4f1ccd5b0e91b",
+    "487be0bb177c46d303d55bbed8e907118dd0be012936fac0b919ade9c74d1970",
+    "a6934f87217772dbefdc7882820e5c9f64b887676c842ce1483a84a53124a8fa"
+   ]
+  },
+  {
+   "kind": "idea-specific",
+   "id": "los",
+   "query": "line-of-sight coverage in a Lightspeed view",
+   "millis": {
+    "off": 798,
+    "on": 985
+   },
+   "addedMillis": 187,
+   "off": {
+    "found": 0,
+    "wanted": 1,
+    "first": 0,
+    "ranks": {}
+   },
+   "on": {
+    "found": 0,
+    "wanted": 1,
+    "first": 0,
+    "ranks": {}
+   },
+   "lost": [],
+   "onIds": [
+    "48827888f8a653e48a8190db9474aaec685782592977a4271e8d5fccd1474cea",
+    "b286400068378ef9427bb9aa5ff3a92d69306670b60aed210112c7f4cf04789e",
+    "55d5716d8d9631f081bb254347fae96f9d9c2719604d275895b449dec0195c36",
+    "3bc7a748f8f70af901a3fead907a8ae67e8df34544b6d58e93b51d06db01c0f4",
+    "73b1c8016af344e4bd2c2a32c35c61f2fe4e5906fcd4926fadf81f6bbf97ca30",
+    "67e8351defc32c9150fbdcf4aac8f6a4e4452a76d43a5d0a67644e43343edfd4",
+    "b2b0aa205d8f5f88404757ea4257430745d25815e781e5319d3c30e38ffa1185",
+    "b7048b38b7a9206dcad4e7fa59ed3dbbd05b8bae2cf99032a3ed218c6d18f4ab",
+    "915ada3da0aa12940b27db3f887a411126eff96acfad0748363d82d6ab2f2ef3",
+    "54c41bdd59e9e725eebcbd5aee90091b2eb44d0f47e4984e53b305f82ba727be"
+   ]
+  },
+  {
+   "kind": "idea-specific",
+   "id": "mgrs",
+   "query": "show an MGRS grid",
+   "millis": {
+    "off": 769,
+    "on": 1012
+   },
+   "addedMillis": 243,
+   "off": {
+    "found": 0,
+    "wanted": 1,
+    "first": 0,
+    "ranks": {}
+   },
+   "on": {
+    "found": 0,
+    "wanted": 1,
+    "first": 0,
+    "ranks": {}
+   },
+   "lost": [],
+   "onIds": [
+    "35a2037d33696c743c55e5322c1392805871107e36d5e4a48ef0bef1a3a08482",
+    "4713135fb9cff4675bd4ecf9da4396c98f68ab87a7a5906f92776bef3eca69aa",
+    "0d689e08bdea96f33ffcc9dcb171cf90eb31f2b300b150da50090bf2811b0531",
+    "8063393fef73eb0e785073c2d4f009ca7301810015e66bfb527990558aadfa44",
+    "5c80b58f4711e147069e384d165de36b109b41ab2e9aba0fb5c8352ca80aaa1e",
+    "a93c498d57cc2884c85a5e3ca4e00f7d4f31092769b827dbafd888eebd40a2c9",
+    "95ae9c280235d8c558958fee21188940e3b246c3e6399caf87b8a5efd0593531",
+    "da721f181af36976658c56da897dee5dc9732b7831f2d5f9d31e6068b634e298",
+    "b92411d6786ebefb6cb1bec49481e81f75a7e387455e2a406f23b30f540dfd83",
+    "c2eb1ae581065bf0a3a99ea67f1245fb092e4861c87aea8466c8fbae1edebd97"
+   ]
+  },
+  {
+   "kind": "idea-specific",
+   "id": "undo",
+   "query": "undo and redo edits in a GXY view",
+   "millis": {
+    "off": 864,
+    "on": 816
+   },
+   "addedMillis": -48,
+   "off": {
+    "found": 0,
+    "wanted": 1,
+    "first": 0,
+    "ranks": {}
+   },
+   "on": {
+    "found": 0,
+    "wanted": 1,
+    "first": 0,
+    "ranks": {}
+   },
+   "lost": [],
+   "onIds": [
+    "10f918066dc1aa3b893b1aba6f0079bba9382e3e009c90c3a00b403ee1490fe8",
+    "68c72e9b2d3cd99e76952053e57add6e261985ec5ce03155d48085cfe9922bbb",
+    "e31fc9fbda9635b526a605e3a3f9780e6fc1bfe144f492df9ef3a5cff496576c",
+    "268b946ab82089ea0e4f2ae5c037f61494cc14f9ee1bd9c24eedd3d2783eac63",
+    "ca4fb7f237da113ed3c734c33df27d2b94235c214e672b37cff8270c9e079c31",
+    "4fb33e0a5c9c063ff8587b7b1139e8ca44932a9d61ff42a405b58e1d91cfece6",
+    "a9986cf46a0ed6a5f65abe3a84053d221cd902336be0d1402b0a1ba2161feb21",
+    "9b8cdb30000d6e6de03cfbeff0a973c710957e4348265cad3ee0774e1b9e5742",
+    "c0e43021617c3a2853086611526610ce2353d08a82799271c279fedeabacd921",
+    "6fdf3f768a0e996ddbd219644c52ea0a32bc4a71f48fda5a333a5a3286cfce55"
+   ]
+  },
+  {
+   "kind": "idea-specific",
+   "id": "asterix",
+   "query": "decode an ASTERIX file",
+   "millis": {
+    "off": 766,
+    "on": 927
+   },
+   "addedMillis": 161,
+   "off": {
+    "found": 0,
+    "wanted": 1,
+    "first": 0,
+    "ranks": {}
+   },
+   "on": {
+    "found": 0,
+    "wanted": 1,
+    "first": 0,
+    "ranks": {}
+   },
+   "lost": [],
+   "onIds": [
+    "4e8d56ffdec1e1b7df836beafaa0bc9bdef4e69331bf1401d08f86fb39a8f3f7",
+    "7cf2f454f4f0ba037491d13eebc62e975cce9ba4389834f737265ca19e9f0209",
+    "4148bc7b080d7f19025ac43fa65412b515d4e9833cd7c696f5c56e34abc420dd",
+    "64e1039972e3eb078567bcbcfac489f1af575dbc279b65f00bcdf54955b61489",
+    "ed176fe78f8cf50a655e50ff136c64ac234889ad097197d3ce6c07f12cf0d861",
+    "0dfd0d7863ff286e73beb395d4f5183cb46bc20215c78663d84bff383f9fde94",
+    "339e373870beea78a8e5bb649ed13e33f147df8d61fec629b173aef98e0e1f4c",
+    "d074b71f1bd8afce5d71a4d28fdf0696560e5dd7e5a100a9df828697c8ea7e36",
+    "0cf20a8cec951ebcb878b12cc2b61732be18f8a99645363dfba57c98e6d57d14",
+    "8ef473d9a68f2c3393e9313ad6682419fb61861b8c9b23064f06b53f69ac0afc"
+   ]
+  },
+  {
+   "kind": "idea-specific",
+   "id": "sld",
+   "query": "style a Lightspeed layer with an SLD file",
+   "millis": {
+    "off": 781,
+    "on": 774
+   },
+   "addedMillis": -7,
+   "off": {
+    "found": 0,
+    "wanted": 1,
+    "first": 0,
+    "ranks": {}
+   },
+   "on": {
+    "found": 0,
+    "wanted": 1,
+    "first": 0,
+    "ranks": {}
+   },
+   "lost": [],
+   "onIds": [
+    "ba0a78b7021397b61beba91016579c01e7f270fb62f8651eea9c50ac8e48de9e",
+    "3b8c3eff91ebcee47afe697d3f73cf0a2c425835f3bfb7d7c35cd4cb53261d4e",
+    "05331959e7951bd164f3011741ec1cb9d2d4e568290ba31d7a32c54b23fea32f",
+    "2afd5306a1ea50708f9a9f13709eec098ec43cdae0e3a426ad0437dde23be495",
+    "481d7a17ec0a233b3aa0cce42f4852b80647c267deef3e3756d6a62ac72e3cc9",
+    "fed82b9a4bece56f833c6709797769fd4b8384a6e97122e554d0cff4babfbf07",
+    "e47e4817a7646ea68ccf78f89f1cc6664b6787b5ac9a31db43707868665f2bc6",
+    "317f6adf473439f38412313f4dc1147349291e4c30807b93ae966e70b02488fa",
+    "61a9f7e1edd23d6543965ab57dfff461782ddce8961c95caeba984cfe50e1a60",
+    "7ffb3c0ebd136d66e0c9668688e3baa54a06e600ebbf3c109a8b74bd379bad11"
+   ]
+  },
+  {
+   "kind": "idea-specific",
+   "id": "lonlat",
+   "query": "lon lat position under the mouse cursor",
+   "millis": {
+    "off": 761,
+    "on": 780
+   },
+   "addedMillis": 19,
+   "off": {
+    "found": 0,
+    "wanted": 1,
+    "first": 0,
+    "ranks": {}
+   },
+   "on": {
+    "found": 0,
+    "wanted": 1,
+    "first": 0,
+    "ranks": {}
+   },
+   "lost": [],
+   "onIds": [
+    "b992bbb62f5982d92716b4657cf9295a978d38567d26a976705d4f24d8736a25",
+    "2e7d127ecb53dd8ce3dbce86ea25fee5b73cc7f43777239f6f5a522b13eac358",
+    "a290014a632549ee691371d14f39ba5036558ed6ace38dfdf082b470508dac48",
+    "883462908b4552133ae4ef8ec6223ac10cfeb4fa33ad502f8f56718f934dd98b",
+    "745ebab0d4dfbf3b3c77354b1de1eb47a42c612368eb52aaf151501c9d3bf7fc",
+    "b615b84254b3a40981e16236f5811032e434459e34c48181373d9e02057cc8a9",
+    "f590c57718b1c94b8660fbd5bc3c18201ac645f37d8db0246ffec7081ccd9e1e",
+    "e380f0ba32e5e485133747c56f0a9beb16149859156dd85c97b95a010393cd7f",
+    "a274caba6bd0473a7e253e24fb7a895345d909849fcd0b15e51d53ba0d147294",
+    "d1b0f8e9025cef76003287f0064390dc755b9ee1568512ba5f9ab3d515ac9579"
+   ]
+  },
+  {
+   "kind": "idea-specific",
+   "id": "balloon",
+   "query": "show a balloon popup for the selected object",
+   "millis": {
+    "off": 760,
+    "on": 890
+   },
+   "addedMillis": 130,
+   "off": {
+    "found": 0,
+    "wanted": 1,
+    "first": 0,
+    "ranks": {}
+   },
+   "on": {
+    "found": 0,
+    "wanted": 1,
+    "first": 0,
+    "ranks": {}
+   },
+   "lost": [],
+   "onIds": [
+    "367aba53efb14e7746f6af9472c0cbdbe9524aee5d16f21c6b49c0fc729d94e4",
+    "159d4897bd036bb092651deb5624ea0dbb915810f1993c01dd68c005f4498ed4",
+    "f36f419f40d66f988eac5b1085c95e491ca3b6fb909f839c3786db677a0e6209",
+    "f32821fcccc89d5465532568d4e4ef9b4e79aea8a784df5f84fa7dfe70f2c3bd",
+    "4457547703cc21dac2dae5a4f238698e5c3e40ba964202146207ecb517bfb975",
+    "a6fe827ae13688ba826ebde663dad2fe49bf2abc3591b54d8d85410ec3e494eb",
+    "7cb9a182635238416125e044c219f02781d52ef9422bea81891ab3637cf3d629",
+    "1e598523f32f2a4ac9e7aa16caf722eaa6fbb0b5cfb421305425ecf7c37b6b28",
+    "f6a86ae60f29fa12fbd54aba0a7edd4ec50cde044b97024c98bdfb0d20102bf4",
+    "fc8699a51cce029cbc20e6fa90e5683c700af45269ec2e6915836867cc5bac98"
+   ]
+  },
+  {
+   "kind": "idea-broad",
+   "id": "terrain",
+   "query": "What can I compute or show from terrain elevation data in a view?",
+   "millis": {
+    "off": 820,
+    "on": 908
+   },
+   "addedMillis": 88,
+   "off": {
+    "found": 0,
+    "wanted": 3,
+    "first": 0,
+    "ranks": {}
+   },
+   "on": {
+    "found": 0,
+    "wanted": 3,
+    "first": 0,
+    "ranks": {}
+   },
+   "lost": [],
+   "onIds": [
+    "e9eb06241ffd6c47f265feb85965993cd7385bbe9d8fc02ccd5914f2f0f9823a",
+    "aaf687a188aa0201dd02a5d11dcecff045ecc264428312c406fec1d02f537b67",
+    "0e1ca1d218b12437845208078cfcff853148701a863477ce58382d180c1c367e",
+    "54c41bdd59e9e725eebcbd5aee90091b2eb44d0f47e4984e53b305f82ba727be",
+    "43b2e6bacef0cffa06d1e330da94a73dcb1d7db764d0ecffc615acada35ef5e7",
+    "3e2a15a2f138f5ed8e34a3858467dbe0080b1b8f6628ccaf832bdda80941db1c",
+    "c71bec63a4099f22415f147cbd41fd5116a2884d62d1fb52eec819f76e6e0a0a",
+    "5f5542b5e959bc4c1f00456da660789a9b172af972728efd080e8a34a2146cd1",
+    "c69b4ea1a8538ab568fae1833053c0d8202b0c29b072bc85666892368a520878",
+    "af4a2105d6458cdbf0847c53f7d3d985e67e57a2d9d2b4e722134ff0b5d78dc1"
+   ]
+  },
+  {
+   "kind": "idea-broad",
+   "id": "real-time",
+   "query": "How do I work with real-time data such as radar feeds and moving tracks?",
+   "millis": {
+    "off": 890,
+    "on": 960
+   },
+   "addedMillis": 70,
+   "off": {
+    "found": 0,
+    "wanted": 3,
+    "first": 0,
+    "ranks": {}
+   },
+   "on": {
+    "found": 0,
+    "wanted": 3,
+    "first": 0,
+    "ranks": {}
+   },
+   "lost": [],
+   "onIds": [
+    "2a0b9cdc5da2d78261d2e120e848f0866a85cdd71ed3a11e2f7820ef71b6e8a1",
+    "14d2298b090d9efa7cd6ee566fa4bb2d08fd42c1ad685134a4817e2b4c74cce8",
+    "899ff82c1ccf49c6c8ce59204142a958fab53ce677960c6611f7f13f1cb5aa5c",
+    "bf89ba80bf3cb954599912a46b1ba8bb601e3cddbcd3ceb6fd1d9add49e80774",
+    "41fa3e3d0b6271a430bcb9ba96142a3e8a384244a19b42208e732eed653e8e5f",
+    "9931b3c17e68aba2c45b479819c127425d3932b0b700b1cc14b8ea40c17ae394",
+    "987ce5d3873747c3534b1f1b82f87a4f1a7f1f1a3d03224052ffbcee031ef46e",
+    "2e9bdda22b0f948a11642a9a965b0c7247d88344bf332de49004664c8611de0f",
+    "585b4754127b0c56137cfaf75e9f98214a46e56c338ce6a159feb0e379681398",
+    "72a1072d82a85a56bf8c7096b554d09424d569b84b7fa677c268cdc9a895e0ec"
+   ]
+  },
+  {
+   "kind": "idea-broad",
+   "id": "interaction",
+   "query": "How do users interact with the map: drawing shapes, selecting objects and undoing edits?",
+   "millis": {
+    "off": 814,
+    "on": 1015
+   },
+   "addedMillis": 201,
+   "off": {
+    "found": 0,
+    "wanted": 4,
+    "first": 0,
+    "ranks": {}
+   },
+   "on": {
+    "found": 0,
+    "wanted": 4,
+    "first": 0,
+    "ranks": {}
+   },
+   "lost": [],
+   "onIds": [
+    "d9bbb6e57ecc85335465141dce0af3da8bd611b4ba8476be99ed8bcce316f567",
+    "df295f3e3cb421ff5597347542e159d0317ed21030d3fc94a3b1c412a23b9d3a",
+    "ac9d4ea141d251a145fa151411b0af5a24d5f93dd76297965b96798d79565ada",
+    "82e31e240844a2560e14676843d0883c43fbc90510e57f73d79692d204e2c018",
+    "88fc03fefd7efd0db01de46254c89942d03e378611a27396287a0dafcdd02e9c",
+    "76f504915c20f31bb1539610447628e4907dd46ed3ff5a477aa3488b5403adef",
+    "fc0965ae100dc28449f75424718503499296b8ee070ad701f3f68504344d9885",
+    "cc96f3008a37d45b405d9bd19ea2f03b533ca3894b2a77cc11f56e227b5ec1e0",
+    "31e884f33b54c39cb1459bccfcad093b3dc37e261a6a01931f582ac1b5059957",
+    "2c0bc2c9f7eed9917f358b6006b2653c059c704a8b87f7c363efc1d359b8c6af"
+   ]
+  },
+  {
+   "kind": "idea-broad",
+   "id": "styling",
+   "query": "What are the ways to style and label objects on a map?",
+   "millis": {
+    "off": 825,
+    "on": 836
+   },
+   "addedMillis": 11,
+   "off": {
+    "found": 0,
+    "wanted": 3,
+    "first": 0,
+    "ranks": {}
+   },
+   "on": {
+    "found": 0,
+    "wanted": 3,
+    "first": 0,
+    "ranks": {}
+   },
+   "lost": [],
+   "onIds": [
+    "e997b0a4b55d2fd8b70c4e90e74bc5e51c404f12d7a0ef87cb5b4c628f4a3cd2",
+    "5c3797ac1ec7d9da3be2f666ea4caba739b217d5a4b0a5cd48375430137729ae",
+    "67f645289f641299a25bb6ef81e6995e96ce7978ba576f12c954233d52f38bc6",
+    "36fc0b16e994b1cf5f7f8eb00db9fdc7ae7876c53c27089f5651e845781aff85",
+    "2afd5306a1ea50708f9a9f13709eec098ec43cdae0e3a426ad0437dde23be495",
+    "b87ee252b6a8561df11dd0564059864c801f96a037cc1fa18dded207d3b73beb",
+    "9a62a5a7aaf490dc788411382cb57ad0b7d29eca1c7049e5a565664e71c82409",
+    "4c609ea002c804566a3ac1f5bfdb912426ba466340c87ba368e572288113fd42",
+    "cafd5512256f773cee0c84622fb2905a6ffbf26d9ba90bf8804e10466202d124",
+    "fb26524eb96ba56987ddf1f015a8c89b669555790d5a222b2ed82099741019c4"
+   ]
+  },
+  {
+   "kind": "idea-broad",
+   "id": "view-position",
+   "query": "How do I control where the view looks and at what scale?",
+   "millis": {
+    "off": 806,
+    "on": 980
+   },
+   "addedMillis": 174,
+   "off": {
+    "found": 0,
+    "wanted": 4,
+    "first": 0,
+    "ranks": {}
+   },
+   "on": {
+    "found": 0,
+    "wanted": 4,
+    "first": 0,
+    "ranks": {}
+   },
+   "lost": [],
+   "onIds": [
+    "c3ca08e19fc36900b9fbd5988317459c64d1a3c3da997ab72a9870e1d38ea557",
+    "b1e8822afd1e0e5df2119f9c57f1815270685385562d636b1c942e8ec034550f",
+    "3473a794beb51bbcec6e2d93fb8e8df99729cf6c4970ad3a03750ef75d8dc758",
+    "d23c2a430f6eedaaddd73c9876a091246f6d117c69818cf5d19ec76421471aa0",
+    "b723222dfcf8bb04ab0ac2fc5a46d89a61933afc64fb9edfc4fa0dca07a61550",
+    "851cb8d08d98f158c72db62d31a126fd4cd098261998bca86cffbc7ab810a4e2",
+    "4d92029acedc5d3249aadf08bd2e50e46fb6ffec7b403e446fe4e32485cae363",
+    "568e6d367c7cb10ecb82fb74c32532a024a6005c1fbdd139d58bdd812505b218",
+    "eba38f89bf04cf6287064a73ce16262e382d86ddd972fb108f6955a04971e2a3",
+    "bbf111a9d406c6a105783d92976969b8bf66efcbe747554fe3322dd54f79965d"
+   ]
+  },
+  {
+   "kind": "idea-broad",
+   "id": "data-access",
+   "query": "How do I load data from web services or other formats and query it?",
+   "millis": {
+    "off": 770,
+    "on": 773
+   },
+   "addedMillis": 3,
+   "off": {
+    "found": 0,
+    "wanted": 3,
+    "first": 0,
+    "ranks": {}
+   },
+   "on": {
+    "found": 0,
+    "wanted": 3,
+    "first": 0,
+    "ranks": {}
+   },
+   "lost": [],
+   "onIds": [
+    "6da30819d34cea59c4d91411392a5ba47e49b451e0917867034a9600a76db775",
+    "9090e2abf4e37eaf4613d1d847d3395bb3e91a854b794850687ac97c600e7595",
+    "4d232351daf153970a2877bc68bfe47b60fb9c5f0256ec2ca5c642f9609942bd",
+    "95131097a032eed5a5384092fe3db8094b6f5ae19ee450097e5962ec0af7e334",
+    "224844a26255c369017eaa237c1a6e6521446ec18b565ea3656ab3b6fb60ddae",
+    "f37d4cc0a26cfef04684c9b1766e4038bc53bdd84502a3508b87a24d1047643b",
+    "f943a35f4f904807d1441bc7ca78724f4379b959a29cff36216e2e7b50fcbbd6",
+    "35e6296c2c9f09b6c72522f8f8bf1eb482301ec8d79089cd619893bdbc8cc5db",
+    "8f569d754b5812386932482d4c145b781196cf5b8cdf52cb9f788b91ed4410aa",
+    "f214f511c3a7b0eccb2b2282c5728b66aa7bb55ee170f238b85118c0868b174c"
+   ]
+  },
+  {
+   "kind": "idea-broad",
+   "id": "overlays",
+   "query": "What extra information can I show on or next to a map, such as grids, popups or profiles?",
+   "millis": {
+    "off": 797,
+    "on": 823
+   },
+   "addedMillis": 26,
+   "off": {
+    "found": 0,
+    "wanted": 3,
+    "first": 0,
+    "ranks": {}
+   },
+   "on": {
+    "found": 0,
+    "wanted": 3,
+    "first": 0,
+    "ranks": {}
+   },
+   "lost": [],
+   "onIds": [
+    "f36f419f40d66f988eac5b1085c95e491ca3b6fb909f839c3786db677a0e6209",
+    "dac9b9da5a76a1c48fb3fa2a7e9f02d8b99fec613c2f3ba6cc39b9bca1558ddc",
+    "cd55f131d526a5840cb95bb4da47eb66f2225b1fb65193cc2387ccf3f3acf99d",
+    "80bc8e12fb854d3bf5f1bf2bc419fe264c24d394443713ccdd98cb0a38070f9e",
+    "b6ba44a926db62615d733eaf0f9e010959f05d929cff306fde07265fac4b7171",
+    "92b2bbcd67da94bf50d651648196930927d2124ca83fce157021e01077ac744a",
+    "4cf4ef5de999d3d2c0964bb323cd879aca7f42e03e927c1bdadbc7c75de9c6b0",
+    "d8f919159e004a8ba3bf81c14ba0751d6a0482fcf8381dbccc18db23bb3035f3",
+    "40430677d20cc4dfba0a1087a1fac91925263c50403b49af9878019e1165fe89",
+    "2e09604ead3a12ce26c743799e36abb6491145e9e511ae9e4a83b90f744d4421"
+   ]
+  },
+  {
+   "kind": "idea-broad",
+   "id": "painting",
+   "query": "How do I print a view or keep a slow view responsive while it paints?",
+   "millis": {
+    "off": 831,
+    "on": 809
+   },
+   "addedMillis": -22,
+   "off": {
+    "found": 0,
+    "wanted": 2,
+    "first": 0,
+    "ranks": {}
+   },
+   "on": {
+    "found": 0,
+    "wanted": 2,
+    "first": 0,
+    "ranks": {}
+   },
+   "lost": [],
+   "onIds": [
+    "bf7517024d8ba9beec7b8c619fb08248f000e58d3d87e3629d58d162ee0b7259",
+    "8b056b1d0ebae94407d21b6b1d82fe02dac9954705e497e8ac437265a2db3659",
+    "23abf219b85803faa9dd1e88bbc072161ae892eec40703d8c29fd82078393a06",
+    "5c79358c2e7eed89200d87a7a5b45af476b900ba904a04c210cb01bf6f0c4278",
+    "9dc559384f0d6793ac3fe0c38eddeb27bf3bc90f59bf6ffd7297673bb1579cd9",
+    "5b1cb3b20912d837ff1089c135d5d6fbddf043185732068b52be5ec0ab33fed3",
+    "21d7f6d9ff41296efcd8d78dd3aa2198f66428b9a39347476b93821df9aace45",
+    "590ad246508bd451ce661c65fdedba4bc7ec95aa5dcd6eb796a5bdc54fc66426",
+    "78cb074e703ee42b5df7363426c8c62288fc06068ed0ab81c1c775cd72e1c0c0",
+    "23aaac0888c58c1e8753f3b2e4f9a20a787241171dc433067f1b3dca7272f299"
+   ]
+  }
+ ]
+}
