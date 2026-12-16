@@ -26,6 +26,8 @@ public enum RelationshipType {
     EXPLAINS_API,
     CITES_SAMPLE,
     DESCRIBES_SAMPLE,
+    /** From a sample card to a file of the sample application it describes (Work Item 5.9, part F); the evidence names the file's role. */
+    APPLICATION_FILE,
     RELATED_EXPLANATION,
     /** From an approved idea to a guide section or sample in the 3.12 group it was written from. */
     IDEA_MEMBER,
@@ -38,7 +40,7 @@ public enum RelationshipType {
 
     public boolean contextual() {
         return switch (this) {
-            case EXPLAINS_API, CITES_SAMPLE, DESCRIBES_SAMPLE, RELATED_EXPLANATION, IDEA_MEMBER, IDEA_PICTURE, IDEA_NARROWER, IDEA_RELATED -> true;
+            case EXPLAINS_API, CITES_SAMPLE, DESCRIBES_SAMPLE, APPLICATION_FILE, RELATED_EXPLANATION, IDEA_MEMBER, IDEA_PICTURE, IDEA_NARROWER, IDEA_RELATED -> true;
             default -> false;
         };
     }

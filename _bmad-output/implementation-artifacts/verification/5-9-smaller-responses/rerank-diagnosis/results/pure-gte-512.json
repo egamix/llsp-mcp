@@ -1,0 +1,71 @@
+{
+ "model": "D:/workspace/luciad-mcp/build/rerank-gte-modernbert",
+ "maxTokens": 512,
+ "queries": {
+  "1": {
+   "query": "Lucy let the user click on the map to create a point",
+   "answer": "articles/guide/controllers/customcreate_edit.html",
+   "fusedRank": 29,
+   "modelRank": 25,
+   "finalRank": 30,
+   "scored": 30,
+   "modelTop3": [
+    "articles/userguide/lucy/Lucy_UserGuide.html",
+    "samples/lucy/symbology/common/SymbologyStatusMessageUtil.java",
+    "articles/userguide/lucy/Lucy_UserGuide.html"
+   ]
+  },
+  "2": {
+   "query": "in Lucy the user clicks the map and a new object appears there",
+   "answer": "articles/tutorial/lucy/customdata/editable/editable_lspformat.html",
+   "fusedRank": 10,
+   "modelRank": 12,
+   "finalRank": 11,
+   "scored": 30,
+   "modelTop3": [
+    "samples/lucy/symbology/common/SymbologyStatusMessageUtil.java",
+    "articles/userguide/lucy/Lucy_UserGuide.html",
+    "articles/userguide/lucy/Lucy_UserGuide.html"
+   ]
+  },
+  "4": {
+   "query": "Lucy add-on add a layer to the Lightspeed map component",
+   "answer": "articles/guide/lucy/customdata/lsp_formats.html",
+   "fusedRank": 31,
+   "modelRank": 30,
+   "finalRank": 31,
+   "scored": 31,
+   "modelTop3": [
+    "com/luciad/lucy/addons/grid/mgrs/lightspeed/TLcyLspMGRSGridAddOn.html",
+    "com/luciad/lucy/addons/grid/lightspeed/TLcyLspGridAddOn.html",
+    "com/luciad/lucy/addons/grid/lightspeed/package-summary.html"
+   ]
+  },
+  "8": {
+   "query": "Lucy show a properties dialog for a selected layer",
+   "answer": "articles/guide/lucy/customizers/customizer_panels.html",
+   "fusedRank": 10,
+   "modelRank": 19,
+   "finalRank": 15,
+   "scored": 30,
+   "modelTop3": [
+    "samples/lucy/layerpropertyeditor/Main.java",
+    "articles/tutorial/lucy/architecture/UIBasedQuickGuide.html",
+    "docs/samples.html"
+   ]
+  },
+  "19": {
+   "query": "draw lines of latitude and longitude over the map",
+   "answer": "samples/gxy/grid/MainPanel.java",
+   "fusedRank": 15,
+   "modelRank": 20,
+   "finalRank": 17,
+   "scored": 30,
+   "modelTop3": [
+    "com/luciad/lucy/map/TLcyDynamicLonLatGridLayer.html",
+    "com/luciad/view/map/TLcdProjectionPen.html",
+    "com/luciad/view/map/TLcdGeodeticPen.html"
+   ]
+  }
+ }
+}

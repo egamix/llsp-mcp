@@ -24,7 +24,7 @@ class MvpLifecycleTest {
    assertTrue(service.reloadIfChanged());assertTrue(Files.isDirectory(config.indexRoot().resolve("1").resolve(first.manifest().buildId())));
    Files.writeString(config.indexRoot().resolve("active.json"),"{torn");assertFalse(service.reloadIfChanged());assertFalse(service.reload());
    assertThrows(IllegalStateException.class,()->new BundleRepository.Serving(repo));
-   assertNull(old.tools().call("resolve_symbol",Map.of("contractVersion","read-tools/2","symbol","p.T")).get("error"));
+   assertNull(old.tools().call("resolve_symbol",Map.of("contractVersion","read-tools/5","symbol","p.T")).get("error"));
    repo.activate("1",second.manifest().buildId());assertTrue(service.reload());
    try(var competing=BundleRepository.writer(config.indexRoot())) { assertThrows(IllegalStateException.class,()->BundleRepository.writer(config.indexRoot())); }
    Path bundle=config.indexRoot().resolve("1").resolve(second.manifest().buildId());Files.writeString(bundle.resolve("manifest.json"),"{}");

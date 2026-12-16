@@ -115,7 +115,10 @@
               "kind": {
                 "const": "ABSENT"
               }
-            }
+            },
+            "required": [
+              "kind"
+            ]
           },
           "then": {
             "properties": {
@@ -453,6 +456,12 @@
             }
           ]
         },
+        "summary": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 240,
+          "description": "Search hits only: one sentence from the record's own first section. read-tools/5 sends it instead of the snippet."
+        },
         "sourceKind": {
           "enum": [
             "guide",
@@ -462,11 +471,29 @@
           ]
         },
         "linked": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/linked"
-          },
-          "maxItems": 6
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/linked"
+              },
+              "maxItems": 6
+            },
+            {
+              "type": "object",
+              "description": "read-tools/5 only: the record IDs linked to the hit, grouped by the relation and the direction joined by a space (for example \"CONSTRUCTS OUT\"), in the order of first use.",
+              "maxProperties": 100,
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2048
+                },
+                "maxItems": 6
+              }
+            }
+          ]
         },
         "linkedTruncated": {
           "type": "boolean"
@@ -778,6 +805,7 @@
           "enum": [
             "EXPLAINS_API",
             "DESCRIBES_SAMPLE",
+            "APPLICATION_FILE",
             "RELATED_EXPLANATION",
             "IDEA_NARROWER",
             "IDEA_RELATED",

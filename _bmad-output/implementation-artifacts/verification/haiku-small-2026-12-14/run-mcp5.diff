@@ -1,0 +1,316 @@
+diff --git a/resources/samples/frontend/mapcentric/map_centric_addons.xml b/resources/samples/frontend/mapcentric/map_centric_addons.xml
+index 0baf90a..f8aabec 100644
+--- a/resources/samples/frontend/mapcentric/map_centric_addons.xml
++++ b/resources/samples/frontend/mapcentric/map_centric_addons.xml
+@@ -262,5 +262,10 @@
+       <class>samples.lucy.frontend.mapcentric.onboarding.OnBoardingHelpAddOn</class>
+       <configFile>samples/frontend/mapcentric/onboarding/OnBoardingHelpAddOn.cfg</configFile>
+     </addon>
++    <addon>
++      <name>Observer sites</name>
++      <class>samples.lucy.frontend.mapcentric.observersites.ObserverSitesAddOn</class>
++      <configFile>samples/frontend/mapcentric/observersites/ObserverSitesAddOn.cfg</configFile>
++    </addon>
+   </addons>
+ </addonConfiguration>
+diff --git a/resources/samples/frontend/mapcentric/observersites/ObserverSitesAddOn.cfg b/resources/samples/frontend/mapcentric/observersites/ObserverSitesAddOn.cfg
+new file mode 100644
+index 0000000..cacfede
+--- /dev/null
++++ b/resources/samples/frontend/mapcentric/observersites/ObserverSitesAddOn.cfg
+@@ -0,0 +1,8 @@
++# Configuration of the Observer sites add-on.
++
++# Action bar placement of the "Observer sites" action: the menu bar and the Lightspeed map tool bar.
++ObserverSitesAddOn.observerSitesAction.menuBar.item = Observer sites
++ObserverSitesAddOn.observerSitesAction.toolBar.item = Observer sites
++
++# Observer height in metres given to a new observer site.
++ObserverSitesAddOn.defaultObserverHeight = 30
+diff --git a/src/samples/lucy/frontend/mapcentric/observersites/ObserverSite.java b/src/samples/lucy/frontend/mapcentric/observersites/ObserverSite.java
+new file mode 100644
+index 0000000..6ba0069
+--- /dev/null
++++ b/src/samples/lucy/frontend/mapcentric/observersites/ObserverSite.java
+@@ -0,0 +1,35 @@
++/*
++ * Observer sites add-on for the map-centric Lucy sample.
++ */
++package samples.lucy.frontend.mapcentric.observersites;
++
++import com.luciad.shape.shape3D.TLcdLonLatHeightPoint;
++
++/**
++ * An observer site: a point on the map with a name and an observer height in metres.
++ * The name is also the label shown on the map.
++ */
++class ObserverSite extends TLcdLonLatHeightPoint {
++
++  private final String fName;
++  private final double fObserverHeight;
++
++  ObserverSite(double aLongitude, double aLatitude, double aHeight, String aName, double aObserverHeight) {
++    super(aLongitude, aLatitude, aHeight);
++    fName = aName;
++    fObserverHeight = aObserverHeight;
++  }
++
++  String getName() {
++    return fName;
++  }
++
++  double getObserverHeight() {
++    return fObserverHeight;
++  }
++
++  @Override
++  public String toString() {
++    return fName;
++  }
++}
+diff --git a/src/samples/lucy/frontend/mapcentric/observersites/ObserverSitesAddOn.java b/src/samples/lucy/frontend/mapcentric/observersites/ObserverSitesAddOn.java
+new file mode 100644
+index 0000000..12b32ba
+--- /dev/null
++++ b/src/samples/lucy/frontend/mapcentric/observersites/ObserverSitesAddOn.java
+@@ -0,0 +1,240 @@
++/*
++ * Observer sites add-on for the map-centric Lucy sample.
++ */
++package samples.lucy.frontend.mapcentric.observersites;
++
++import java.awt.Point;
++import java.awt.event.ActionEvent;
++import java.util.LinkedHashMap;
++import java.util.Map;
++
++import com.luciad.gui.ALcdAction;
++import com.luciad.gui.ILcdAction;
++import com.luciad.gui.TLcdActionAtLocationEvent;
++import com.luciad.lucy.ILcyLucyEnv;
++import com.luciad.lucy.addons.ALcyPreferencesAddOn;
++import com.luciad.lucy.gui.TLcyActionBarManager;
++import com.luciad.lucy.gui.TLcyActionBarUtil;
++import com.luciad.lucy.map.ILcyGenericMapComponent;
++import com.luciad.lucy.map.lightspeed.ILcyLspMapComponent;
++import com.luciad.model.ILcdModel;
++import com.luciad.model.TLcdModelDescriptor;
++import com.luciad.model.TLcdVectorModel;
++import com.luciad.reference.TLcdGeodeticReference;
++import com.luciad.shape.shape3D.TLcdXYZPoint;
++import com.luciad.transformation.TLcdDefaultModelXYZWorldTransformation;
++import com.luciad.util.TLcdOutOfBoundsException;
++import com.luciad.util.concurrent.TLcdLockUtil;
++import com.luciad.view.lightspeed.ILspView;
++import com.luciad.view.lightspeed.camera.ALspViewXYZWorldTransformation;
++import com.luciad.view.lightspeed.controller.ILspController;
++import com.luciad.view.lightspeed.controller.TLspClickActionController;
++import com.luciad.view.lightspeed.layer.ILspLayer;
++import com.luciad.view.lightspeed.layer.TLspPaintState;
++import com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder;
++import com.luciad.view.lightspeed.style.TLspTextStyle;
++
++/**
++ * Add-on that lets the user place observer sites on a Lightspeed map.
++ * <p>
++ * The add-on adds an "Observer sites" action to the menu bar and to the map tool bar. Clicking the action
++ * switches the active Lightspeed map to a one-click controller: the next click on the map creates an
++ * {@link ObserverSite} there. The sites are points in one model, which is shown in a layer on each map
++ * where a site was placed. Sites are named "Site 1", "Site 2", ... and get the observer height from the
++ * {@code defaultObserverHeight} property of the configuration file (30 m if absent).
++ * <p>
++ * When the add-on is unplugged, it removes its actions, its layers and its model.
++ */
++public class ObserverSitesAddOn extends ALcyPreferencesAddOn {
++
++  static final String ACTION_ID = "ObserverSitesAddOn.observerSitesAction";
++  static final String DEFAULT_HEIGHT_KEY = "ObserverSitesAddOn.defaultObserverHeight";
++  static final double DEFAULT_OBSERVER_HEIGHT = 30.0;
++  static final String LAYER_LABEL = "Observer sites";
++
++  private final TLcdGeodeticReference fReference = new TLcdGeodeticReference();
++  private final Map<ILspView, ILspLayer> fLayers = new LinkedHashMap<>();
++
++  private ILcdAction fAction;
++  private TLcdVectorModel fModel;
++  private int fSiteCount;
++
++  // The view and controller that are replaced while a site is waiting for its click.
++  private ILspView fPendingView;
++  private ILspController fPendingPrevious;
++
++  public ObserverSitesAddOn() {
++    super("samples.lucy.frontend.mapcentric.observersites.ObserverSitesAddOn.", "ObserverSitesAddOn.");
++  }
++
++  @Override
++  public void plugInto(ILcyLucyEnv aLucyEnv) {
++    super.plugInto(aLucyEnv);
++
++    fAction = new ObserverSitesAction();
++    fAction.putValue(TLcyActionBarUtil.ID_KEY, ACTION_ID);
++
++    // A null context makes this a global action: it is available in the menu bar and in every map tool bar.
++    TLcyActionBarManager actionBarManager = aLucyEnv.getUserInterfaceManager().getActionBarManager();
++    TLcyActionBarUtil.insertInConfiguredActionBars(fAction, null, actionBarManager, getPreferences());
++  }
++
++  @Override
++  public void unplugFrom(ILcyLucyEnv aLucyEnv) {
++    endPlacement();
++
++    if (fAction != null) {
++      TLcyActionBarManager actionBarManager = aLucyEnv.getUserInterfaceManager().getActionBarManager();
++      TLcyActionBarUtil.removeFromConfiguredActionBars(fAction, null, actionBarManager, getPreferences());
++      fAction = null;
++    }
++
++    for (Map.Entry<ILspView, ILspLayer> entry : fLayers.entrySet()) {
++      entry.getKey().removeLayer(entry.getValue());
++    }
++    fLayers.clear();
++
++    if (fModel != null) {
++      fModel.dispose();
++      fModel = null;
++    }
++
++    super.unplugFrom(aLucyEnv);
++  }
++
++  /**
++   * Makes the active Lightspeed map wait for one click that places an observer site.
++   */
++  private void startPlacement() {
++    endPlacement();
++
++    ILspView view = activeLightspeedView();
++    if (view == null) {
++      return;
++    }
++
++    ILspController previous = view.getController();
++    fPendingView = view;
++    fPendingPrevious = previous;
++
++    TLspClickActionController clickController = new TLspClickActionController(new PlaceSiteAction(view), 1);
++    if (previous != null) {
++      clickController.appendController(previous);
++    }
++    view.setController(clickController);
++  }
++
++  /**
++   * Restores the controller that was active before {@link #startPlacement()}, if placement is still pending.
++   */
++  private void endPlacement() {
++    if (fPendingView != null) {
++      if (fPendingPrevious != null) {
++        fPendingView.setController(fPendingPrevious);
++      }
++      fPendingView = null;
++      fPendingPrevious = null;
++    }
++  }
++
++  private ILspView activeLightspeedView() {
++    ILcyGenericMapComponent<?, ?> activeMap = getLucyEnv().getCombinedMapManager().getActiveMapComponent();
++    if (activeMap instanceof ILcyLspMapComponent) {
++      return ((ILcyLspMapComponent) activeMap).getMainView();
++    }
++    return null;
++  }
++
++  /**
++   * Creates an observer site at the given toolkit location of the view.
++   */
++  private void addSite(ILspView aView, Point aLocation) {
++    // Toolkit location -> point on the surface of the view's world.
++    ALspViewXYZWorldTransformation viewTransformation = aView.getViewXYZWorldTransformation();
++    TLcdXYZPoint worldPoint = new TLcdXYZPoint();
++    viewTransformation.toolkitPoint2WorldSFCT(aLocation, worldPoint);
++
++    // World point -> geodetic (lon, lat, height) in the model reference.
++    TLcdDefaultModelXYZWorldTransformation worldTransformation = new TLcdDefaultModelXYZWorldTransformation();
++    worldTransformation.setXYZWorldReference(aView.getXYZWorldReference());
++    worldTransformation.setModelReference(fReference);
++    TLcdXYZPoint lonLatHeight = new TLcdXYZPoint();
++    try {
++      worldTransformation.worldPoint2modelSFCT(worldPoint, lonLatHeight);
++    } catch (TLcdOutOfBoundsException exception) {
++      // The click lies outside the valid area of the projection: no site is created.
++      return;
++    }
++
++    fSiteCount++;
++    double observerHeight = getPreferences().getDouble(DEFAULT_HEIGHT_KEY, DEFAULT_OBSERVER_HEIGHT);
++    ObserverSite site = new ObserverSite(
++        lonLatHeight.getX(), lonLatHeight.getY(), lonLatHeight.getZ(), "Site " + fSiteCount, observerHeight);
++
++    TLcdVectorModel model = getOrCreateModel();
++    try (TLcdLockUtil.Lock lock = TLcdLockUtil.writeLock(model)) {
++      model.addElement(site, ILcdModel.FIRE_LATER);
++    }
++    model.fireCollectedModelChanges();
++
++    if (!fLayers.containsKey(aView)) {
++      ILspLayer layer = createLayer(model);
++      aView.addLayer(layer);
++      fLayers.put(aView, layer);
++    }
++  }
++
++  private TLcdVectorModel getOrCreateModel() {
++    if (fModel == null) {
++      fModel = new TLcdVectorModel(fReference, new TLcdModelDescriptor(LAYER_LABEL, "Observer site", LAYER_LABEL));
++    }
++    return fModel;
++  }
++
++  private static ILspLayer createLayer(ILcdModel aModel) {
++    return TLspShapeLayerBuilder.newBuilder()
++                                .model(aModel)
++                                .label(LAYER_LABEL)
++                                .labelStyles(TLspPaintState.REGULAR, TLspTextStyle.newBuilder().build())
++                                .build();
++  }
++
++  /**
++   * The action in the menu bar and the tool bar. Running it starts placing an observer site.
++   */
++  private final class ObserverSitesAction extends ALcdAction {
++
++    ObserverSitesAction() {
++      putValue(ILcdAction.NAME, LAYER_LABEL);
++    }
++
++    @Override
++    public void actionPerformed(ActionEvent aEvent) {
++      startPlacement();
++    }
++  }
++
++  /**
++   * Fired by the one-click controller: creates the site at the click, then restores the previous controller.
++   */
++  private final class PlaceSiteAction extends ALcdAction {
++
++    private final ILspView fView;
++
++    PlaceSiteAction(ILspView aView) {
++      fView = aView;
++      putValue(ILcdAction.NAME, "Place observer site");
++    }
++
++    @Override
++    public void actionPerformed(ActionEvent aEvent) {
++      endPlacement();
++      if (aEvent instanceof TLcdActionAtLocationEvent) {
++        Point location = ((TLcdActionAtLocationEvent) aEvent).getLocation();
++        if (location != null) {
++          addSite(fView, location);
++        }
++      }
++    }
++  }
++}

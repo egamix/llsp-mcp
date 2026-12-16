@@ -1,0 +1,3274 @@
+{
+ "url": "http://127.0.0.1:8766/mcp",
+ "requests": [
+  {
+   "tool": "index_status",
+   "arguments": {},
+   "/4": {
+    "bytes": 1599,
+    "calls": 1,
+    "largest": 1599,
+    "error": null,
+    "keys": [
+     "ACTIVE",
+     "HYBRID"
+    ]
+   },
+   "/5": {
+    "bytes": 1313,
+    "calls": 1,
+    "largest": 1313,
+    "error": null,
+    "keys": [
+     "ACTIVE",
+     "HYBRID"
+    ]
+   }
+  },
+  {
+   "tool": "search_knowledge",
+   "arguments": {
+    "query": "add-on lifecycle custom add-on installed uninstalled Lucy"
+   },
+   "/4": {
+    "bytes": 20145,
+    "calls": 1,
+    "largest": 20145,
+    "error": null,
+    "keys": [
+     "808ed047acb426b026a70a498f70cca3ab4d66581dba0818bc68f3f90c2118dc",
+     "d820de268752a7b4da20b61e7f24e5439483c4ddd5b80616912a41f3a5c10b24",
+     "56098ebc42895dbbdbafdecab888994293467f38424dfd250daf7d9db84cee37",
+     "4061ab0b9caa0524666d6b8846871975ab704c748a48619f2e786ac67cf5b46a",
+     "e955b593b6769857d854acac2b237e511245390131d4fd7c7c158d9e8356dd16",
+     "1a4baec85c10219039a1a85f96b7d5db690d81d94e86bd312779e6947081e05d",
+     "7d2d5cdbd759ca7e379350bb204dd1d9599d2cdf8291bbb0fcd2d9c5fa363d7e",
+     "2b01f412822012c293249451e2e90f72ab145f41824c5ab6655c939074e95e9c",
+     "2a19ad85b7674aa1032403282023da28545143feb9ed82f02d29570af141b54e",
+     "7a64bf992d615d8e388c974093e4225016a528fc7ae605a4b1da9063ffb28a78"
+    ]
+   },
+   "/5": {
+    "bytes": 6793,
+    "calls": 1,
+    "largest": 6793,
+    "error": null,
+    "keys": [
+     "808ed047acb426b0",
+     "d820de268752a7b4",
+     "56098ebc42895dbb",
+     "4061ab0b9caa0524",
+     "e955b593b6769857",
+     "1a4baec85c102190",
+     "7d2d5cdbd759ca7e",
+     "2b01f412822012c2",
+     "2a19ad85b7674aa1",
+     "7a64bf992d615d8e"
+    ]
+   }
+  },
+  {
+   "tool": "search_knowledge",
+   "arguments": {
+    "query": "add a point to a map by clicking with a controller, create a model and point layer"
+   },
+   "/4": {
+    "bytes": 24587,
+    "calls": 1,
+    "largest": 24587,
+    "error": null,
+    "keys": [
+     "7a15ea24d8ac09e6503dc565382094f9dc8a45a23a1d6ae2b13750d0b1b692e5",
+     "93bf88b109a937ace6619e0c2d6bf09abccd9d40f0c2d3b07aef2a35714d767e",
+     "75224cb9894372d87d1a2fdb4c629db086c2d9787ec58a1315a55e23acc751d2",
+     "5d3a2dd8475504839e015f8e6a5858333c5c923e443638a1a49a70f4eee0b9f3",
+     "2df3e0d21b59e2f04bbb47d4adf84d2f76833b38bb70599008ee8d01797b4697",
+     "0b77f0e2cba7241a0a50c69600facc5683178a2757a5b853524a8ee3baf43bfc",
+     "b393ff3b0a3a657d7eea45232e868b0fca1f63d1e79975ae4f3d049fca69becb",
+     "7a362a3bd1d9641735205adbcc6c0e79622995d774a1eb15289f163242e6f66e",
+     "e3bb003180e6ce9aade3bd9d757ff759e9862860ec8c1765d92c2356d187c83b",
+     "4a687b853d97dafbb5204e334044f3edf9409aaec85f775b66874d8417112bf6"
+    ]
+   },
+   "/5": {
+    "bytes": 8192,
+    "calls": 1,
+    "largest": 8192,
+    "error": null,
+    "keys": [
+     "7a15ea24d8ac09e6",
+     "93bf88b109a937ac",
+     "75224cb9894372d8",
+     "5d3a2dd847550483",
+     "2df3e0d21b59e2f0",
+     "0b77f0e2cba7241a",
+     "b393ff3b0a3a657d",
+     "7a362a3bd1d96417",
+     "e3bb003180e6ce9a",
+     "4a687b853d97dafb"
+    ]
+   }
+  },
+  {
+   "tool": "search_knowledge",
+   "arguments": {
+    "query": "action bar menu toolbar item add-on Lucy map"
+   },
+   "/4": {
+    "bytes": 26294,
+    "calls": 1,
+    "largest": 26294,
+    "error": null,
+    "keys": [
+     "7cf81b4af5ef04ca004c45f0b65b75e61fcb6a0d3509da397b61565fcfee4b60",
+     "3dd2abdf93cab914cf9d5d4cd97f9a5ec8445c69674fcd2ae82a659b825a5d0c",
+     "88389903f70434ec12bddd296d2d5b6b1cbffb0dadfe0d5e38b5eb915cee5d2c",
+     "465aa50272b70e48882be90aed339098a9a0fa50145bc86669f3e462e94aba34",
+     "2d2145b80bdb23f1946faafc4a1c3b9257158b21bff0a415c21c15c62b6030d6",
+     "bbf861a11045e4ad572a1ff5406e519e829a29b8cda72a5052f135d35aad5ac5",
+     "77bd591f87099141484d9bd76fbda16d653b81e4b53e1f4a6b5f362810eb4f45",
+     "d1d2d5791865443d8f1545434c2140113d1157d8c207c71e52fafd2f08ab1f32",
+     "fcbb121a31bcfb79324efbf17f7a9b88921e57fc05137dad34835a7f62826bf5",
+     "a65462dd6684c172e82ca7fe07b50dfaef0e579862c28ba0175498dfc119fb0b"
+    ]
+   },
+   "/5": {
+    "bytes": 10167,
+    "calls": 1,
+    "largest": 10167,
+    "error": null,
+    "keys": [
+     "7cf81b4af5ef04ca",
+     "3dd2abdf93cab914",
+     "88389903f70434ec",
+     "465aa50272b70e48",
+     "2d2145b80bdb23f1",
+     "bbf861a11045e4ad",
+     "77bd591f87099141",
+     "d1d2d5791865443d",
+     "fcbb121a31bcfb79",
+     "a65462dd6684c172"
+    ]
+   }
+  },
+  {
+   "tool": "search_knowledge",
+   "arguments": {
+    "query": "create a point layer with in-memory model and style"
+   },
+   "/4": {
+    "bytes": 25290,
+    "calls": 1,
+    "largest": 25290,
+    "error": null,
+    "keys": [
+     "93bf88b109a937ace6619e0c2d6bf09abccd9d40f0c2d3b07aef2a35714d767e",
+     "9580a15e15330f05dc7a7b0efbeba149c75eaf85652b5e3aa440fc31ca74956e",
+     "82d6e51f0976327eb0fbe26e4212ab6ab5a82c4bf644bf2de64ed0be599d5232",
+     "75224cb9894372d87d1a2fdb4c629db086c2d9787ec58a1315a55e23acc751d2",
+     "2b8ace0759d26e068debe13eec5b3531f4fabea09eca7bd70733db0f80470ec1",
+     "5d3a2dd8475504839e015f8e6a5858333c5c923e443638a1a49a70f4eee0b9f3",
+     "2df3e0d21b59e2f04bbb47d4adf84d2f76833b38bb70599008ee8d01797b4697",
+     "7b4f38a8c8117bec2f4f098d61d2c9f2bfbf2cff6ec93a12e42e25069a7bef39",
+     "37a4ed1a958393d679778a6cfa999b022b27782e02fb23dc57dc11e92b009b34",
+     "9ad5be154e101307f793f115eaf4366c2937c80e584865b24d7af50631ae6f4a"
+    ]
+   },
+   "/5": {
+    "bytes": 9416,
+    "calls": 1,
+    "largest": 9416,
+    "error": null,
+    "keys": [
+     "93bf88b109a937ac",
+     "9580a15e15330f05",
+     "82d6e51f0976327e",
+     "75224cb9894372d8",
+     "2b8ace0759d26e06",
+     "5d3a2dd847550483",
+     "2df3e0d21b59e2f0",
+     "7b4f38a8c8117bec",
+     "37a4ed1a958393d6",
+     "9ad5be154e101307"
+    ]
+   }
+  },
+  {
+   "tool": "search_knowledge",
+   "arguments": {
+    "query": "Lightspeed controller that creates a point where the user clicks on the view, TLspCreateController point"
+   },
+   "/4": {
+    "bytes": 22389,
+    "calls": 1,
+    "largest": 22389,
+    "error": null,
+    "keys": [
+     "21782c8a7bb60a8224e436b6037c307f6b78aaf3b18040cd939b72f15f3db9ca",
+     "88fc03fefd7efd0db01de46254c89942d03e378611a27396287a0dafcdd02e9c",
+     "cfa15250036331791ab6aa4af7c742e9083c47753cb1eec6a5eaa43f6d7d508f",
+     "7016706bdc389f311f63af83ab35561774f01bbddab5515bc10814bc6987dc00",
+     "4bc3b548b3f9fa48ce0beeaf0b22f0620d27203448afcfcc4870ac3f521dc0c7",
+     "0e13bf791a6a89c7e40708b309d06f5aa8b707668ed587b604db4ddcec3f34e3",
+     "d9bbb6e57ecc85335465141dce0af3da8bd611b4ba8476be99ed8bcce316f567",
+     "78d293b7dd1f72fba5039498c3b746c7948ea26e46dbbd912b774d3f00a4cac1",
+     "89987dcd44f525421766aed9faff22fafd451dc6c4718a7502f9e9dd09d72019",
+     "118471c18f295bc2510b2f32c21463314c8eaedfc4b1537e8d03b6d545a95e8b"
+    ]
+   },
+   "/5": {
+    "bytes": 7457,
+    "calls": 1,
+    "largest": 7457,
+    "error": null,
+    "keys": [
+     "21782c8a7bb60a82",
+     "88fc03fefd7efd0d",
+     "cfa1525003633179",
+     "7016706bdc389f31",
+     "4bc3b548b3f9fa48",
+     "0e13bf791a6a89c7",
+     "d9bbb6e57ecc8533",
+     "78d293b7dd1f72fb",
+     "89987dcd44f52542",
+     "118471c18f295bc2"
+    ]
+   }
+  },
+  {
+   "tool": "search_knowledge",
+   "arguments": {
+    "query": "ILcyLspMapComponent getView add layer to Lightspeed view ILspView addLayer"
+   },
+   "/4": {
+    "bytes": 23056,
+    "calls": 1,
+    "largest": 23056,
+    "error": null,
+    "keys": [
+     "2a3125bce03fc4c0765ba3a0b33e7d27726adb8d3eaf7c967b7a88f517406ba7",
+     "4d1291bc3a404674614a824dc90e77967e9457fc9067eb96a9dc05dba7b89497",
+     "43aadf7a1d1fec453b8695e9ab4e07ba2883dce8b16ef16285790665930d4e47",
+     "f3bebb64cd94b1b6b0392c72e2f41772b65454eef4e70d29339fe00435510034",
+     "8f90bc0c41609e8e052a1d53a62f914ae6cc89688e54a3f4f525274054378fa8",
+     "5347daf615ec81b51a195037e930ef8e793281f4efc1c6bc7597061c7d0d4a34",
+     "6f666836e14c886413e46deb80788d97d78cee03e8a3c45fb9722b62ec56c17a",
+     "5386d5948903d2604e6748bc5f71aa7a65914e1b3061f44caa86e50a25ec450f",
+     "2e1f2de10413c0bcdeeb2d9fda755fd6544efada385af9fb9dabdaacb7ba5b19",
+     "ae881b8a7e88066c40a962aab5739e3537c1179115673aa9107c09b0826a740b"
+    ]
+   },
+   "/5": {
+    "bytes": 8303,
+    "calls": 1,
+    "largest": 8303,
+    "error": null,
+    "keys": [
+     "2a3125bce03fc4c0",
+     "4d1291bc3a404674",
+     "43aadf7a1d1fec45",
+     "f3bebb64cd94b1b6",
+     "8f90bc0c41609e8e",
+     "5347daf615ec81b5",
+     "6f666836e14c8864",
+     "5386d5948903d260",
+     "2e1f2de10413c0bc",
+     "ae881b8a7e88066c"
+    ]
+   }
+  },
+  {
+   "tool": "search_knowledge",
+   "arguments": {
+    "query": "TLcdVectorModel add element model fire model change event, TLcdModelDescriptor type name"
+   },
+   "/4": {
+    "bytes": 19095,
+    "calls": 1,
+    "largest": 19095,
+    "error": null,
+    "keys": [
+     "295191a3e60b1a9146a25a2e69a546bb56ce07f9af3ded6e6f09eb4839f30bc2",
+     "ec51381a6223ce252501333ad0086f873323e03a8fffe8bfb26b4e68d0a0f7a2",
+     "b4b460fff7c45bd6123dc4193a79091b5c001d949457fb11713096ef39c2285a",
+     "15a9650fab2fcfbace7e64bfc267fda9c7c3060c9d43783bc6be39b85d5f5de6",
+     "70150031fe20063f75ff6cc1109cbc912611c14d0fdf17710fe484712aff66dc",
+     "888fdbd44ca0647cbef470a04b0cd6ca752b77a5e2de74d3788f074f8cb9b221",
+     "6ffdefbb19b1549533cd07f568834f5d87c59ba323bf2f75ab9b4b67608ac52f",
+     "4ba8d8e07a9219167434ab40a76e2aa97d1d6a24424af45f8284a1eccc0b29e2",
+     "4a8cae7da01e5da0b5b78846cfe936a9fa62ff068f00326706507aefd6f27c4f",
+     "2da76163b613b7b2c952c72184f9fc3263a3e25829667a2e3d9055312f564454"
+    ]
+   },
+   "/5": {
+    "bytes": 7570,
+    "calls": 1,
+    "largest": 7570,
+    "error": null,
+    "keys": [
+     "295191a3e60b1a91",
+     "ec51381a6223ce25",
+     "b4b460fff7c45bd6",
+     "15a9650fab2fcfba",
+     "70150031fe20063f",
+     "888fdbd44ca0647c",
+     "6ffdefbb19b15495",
+     "4ba8d8e07a921916",
+     "4a8cae7da01e5da0",
+     "2da76163b613b7b2"
+    ]
+   }
+  },
+  {
+   "tool": "search_knowledge",
+   "arguments": {
+    "query": "remove action bar item unregister action from action bar manager when add-on unplugged"
+   },
+   "/4": {
+    "bytes": 22540,
+    "calls": 1,
+    "largest": 22540,
+    "error": null,
+    "keys": [
+     "b173e30806676f3ab476bc99741e99208e4ce37b2509be1cb320ea757b11d04b",
+     "1d131425c460193edaa616eb3b12d61d98ff1882bbd849a13718eba362a1ad6f",
+     "b86e9eb666e2e91179f21455a04b3b1a3d55560ecc3472fa4db813257b234f08",
+     "c63cdbcde29f5d8c193c838370249ed8b69c561ec1ad61f91fd4bf210eb0c7ea",
+     "00a60d08890c6079e2bc876d266a565976892bd443a5bf2ec3f4e3403e600ed9",
+     "c47d46faa4603e9af40397d7931939034ed3e8799ff0a60dd5ec5a8dda87a6f9",
+     "7cf81b4af5ef04ca004c45f0b65b75e61fcb6a0d3509da397b61565fcfee4b60",
+     "af0dbf7fd7a8575d909ee22b40fad5678b0857016666c3fcadf93eb6c2e3930c",
+     "5f62a4b90a675e27ce2ce773bce737426fb17c60e03f5c430f983404ed0acc00",
+     "c2689c0edf62a74be8a082b790d84e24283b9a13d631aba379d57ee3d7d3e95b"
+    ]
+   },
+   "/5": {
+    "bytes": 8714,
+    "calls": 1,
+    "largest": 8714,
+    "error": null,
+    "keys": [
+     "b173e30806676f3a",
+     "1d131425c460193e",
+     "b86e9eb666e2e911",
+     "c63cdbcde29f5d8c",
+     "00a60d08890c6079",
+     "c47d46faa4603e9a",
+     "7cf81b4af5ef04ca",
+     "af0dbf7fd7a8575d",
+     "5f62a4b90a675e27",
+     "c2689c0edf62a74b"
+    ]
+   }
+  },
+  {
+   "tool": "search_knowledge",
+   "arguments": {
+    "query": "Lightspeed point layer labels icon style TLspShapeLayerBuilder model points"
+   },
+   "/4": {
+    "bytes": 31507,
+    "calls": 1,
+    "largest": 31507,
+    "error": null,
+    "keys": [
+     "4afd2cd82232457103c249e840d3c248001b51e108e9aedca8c3a4734657bfef",
+     "2afd5306a1ea50708f9a9f13709eec098ec43cdae0e3a426ad0437dde23be495",
+     "9580a15e15330f05dc7a7b0efbeba149c75eaf85652b5e3aa440fc31ca74956e",
+     "e997b0a4b55d2fd8b70c4e90e74bc5e51c404f12d7a0ef87cb5b4c628f4a3cd2",
+     "57b50cba337e8ec9d00ddd5284219382b79191614f4db7e5cd41fee7456c973e",
+     "7b4f38a8c8117bec2f4f098d61d2c9f2bfbf2cff6ec93a12e42e25069a7bef39",
+     "2bbfe91f1f18d8a88a4a3a88a4b36046395be32aefdd0c6edde826478cd54b0e",
+     "c9a422c0b9c51c86724e0f0c6639ec9c2bafa19ea071e173d7a47819f133a1f6",
+     "add73f2a13edb83ab4ff3d1f3289a1b39f52b4f6bf5f0a3fb480d34b88ecbfff",
+     "bec0faf3150d56871ec805d3df736784f23670b5d7a9c54aaec13cc9b6a6f7ad"
+    ]
+   },
+   "/5": {
+    "bytes": 11438,
+    "calls": 1,
+    "largest": 11438,
+    "error": null,
+    "keys": [
+     "4afd2cd822324571",
+     "2afd5306a1ea5070",
+     "9580a15e15330f05",
+     "e997b0a4b55d2fd8",
+     "57b50cba337e8ec9",
+     "7b4f38a8c8117bec",
+     "2bbfe91f1f18d8a8",
+     "c9a422c0b9c51c86",
+     "add73f2a13edb83a",
+     "bec0faf3150d5687"
+    ]
+   }
+  },
+  {
+   "tool": "get_record",
+   "arguments": {
+    "recordIds": [
+     "78d293b7dd1f72fb",
+     "21782c8a7bb60a82",
+     "4afd2cd822324571",
+     "2a3125bce03fc4c0",
+     "150a3719ab1dea5f"
+    ],
+    "includeContent": true
+   },
+   "/4": {
+    "bytes": 1125,
+    "calls": 1,
+    "largest": 1125,
+    "error": null,
+    "keys": [
+     [
+      [
+       "78d293b7dd1f72fb",
+       "NOT_FOUND"
+      ],
+      [
+       "21782c8a7bb60a82",
+       "NOT_FOUND"
+      ],
+      [
+       "4afd2cd822324571",
+       "NOT_FOUND"
+      ],
+      [
+       "2a3125bce03fc4c0",
+       "NOT_FOUND"
+      ],
+      [
+       "150a3719ab1dea5f",
+       "NOT_FOUND"
+      ]
+     ],
+     []
+    ],
+    "sections": []
+   },
+   "/5": {
+    "bytes": 28343,
+    "calls": 1,
+    "largest": 28343,
+    "error": null,
+    "keys": [
+     [
+      [
+       "78d293b7dd1f72fb",
+       "FOUND"
+      ],
+      [
+       "21782c8a7bb60a82",
+       "FOUND"
+      ],
+      [
+       "4afd2cd822324571",
+       "FOUND"
+      ],
+      [
+       "2a3125bce03fc4c0",
+       "FOUND"
+      ],
+      [
+       "150a3719ab1dea5f",
+       "FOUND"
+      ]
+     ],
+     [
+      [
+       "78d293b7dd1f72fb",
+       "example"
+      ],
+      [
+       "21782c8a7bb60a82",
+       "api"
+      ],
+      [
+       "21782c8a7bb60a82",
+       "subclasses"
+      ],
+      [
+       "4afd2cd822324571",
+       "api"
+      ],
+      [
+       "2a3125bce03fc4c0",
+       "api"
+      ],
+      [
+       "2a3125bce03fc4c0",
+       "implementing-cla"
+      ],
+      [
+       "150a3719ab1dea5f",
+       "api"
+      ]
+     ]
+    ],
+    "sections": [
+     [
+      "78d293b7dd1f72fb",
+      "example"
+     ],
+     [
+      "21782c8a7bb60a82",
+      "api"
+     ],
+     [
+      "21782c8a7bb60a82",
+      "subclasses"
+     ],
+     [
+      "4afd2cd822324571",
+      "api"
+     ],
+     [
+      "2a3125bce03fc4c0",
+      "api"
+     ],
+     [
+      "2a3125bce03fc4c0",
+      "implementing-cla"
+     ],
+     [
+      "150a3719ab1dea5f",
+      "api"
+     ]
+    ]
+   },
+   "/5default": {
+    "bytes": 28343,
+    "calls": 1,
+    "largest": 28343,
+    "error": null,
+    "keys": [
+     [
+      [
+       "78d293b7dd1f72fb",
+       "FOUND"
+      ],
+      [
+       "21782c8a7bb60a82",
+       "FOUND"
+      ],
+      [
+       "4afd2cd822324571",
+       "FOUND"
+      ],
+      [
+       "2a3125bce03fc4c0",
+       "FOUND"
+      ],
+      [
+       "150a3719ab1dea5f",
+       "FOUND"
+      ]
+     ],
+     [
+      [
+       "78d293b7dd1f72fb",
+       "example"
+      ],
+      [
+       "21782c8a7bb60a82",
+       "api"
+      ],
+      [
+       "21782c8a7bb60a82",
+       "subclasses"
+      ],
+      [
+       "4afd2cd822324571",
+       "api"
+      ],
+      [
+       "2a3125bce03fc4c0",
+       "api"
+      ],
+      [
+       "2a3125bce03fc4c0",
+       "implementing-cla"
+      ],
+      [
+       "150a3719ab1dea5f",
+       "api"
+      ]
+     ]
+    ],
+    "sections": [
+     [
+      "78d293b7dd1f72fb",
+      "example"
+     ],
+     [
+      "21782c8a7bb60a82",
+      "api"
+     ],
+     [
+      "21782c8a7bb60a82",
+      "subclasses"
+     ],
+     [
+      "4afd2cd822324571",
+      "api"
+     ],
+     [
+      "2a3125bce03fc4c0",
+      "api"
+     ],
+     [
+      "2a3125bce03fc4c0",
+      "implementing-cla"
+     ],
+     [
+      "150a3719ab1dea5f",
+      "api"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "resolve_symbol",
+   "arguments": {
+    "symbol": "com.luciad.view.lightspeed.controller.manipulation.ALspCreateControllerModel"
+   },
+   "/4": {
+    "bytes": 1833,
+    "calls": 1,
+    "largest": 1833,
+    "error": null,
+    "keys": [
+     "a198eafc5ef0eee084e5a76c922785138c6a2e199792e663d9a18767a260c471"
+    ]
+   },
+   "/5": {
+    "bytes": 700,
+    "calls": 1,
+    "largest": 700,
+    "error": null,
+    "keys": [
+     "a198eafc5ef0eee0"
+    ]
+   }
+  },
+  {
+   "tool": "search_knowledge",
+   "arguments": {
+    "query": "ALspCreateControllerModel implement createObject getLayer create point model layer editor Lightspeed"
+   },
+   "/4": {
+    "bytes": 25651,
+    "calls": 1,
+    "largest": 25651,
+    "error": null,
+    "keys": [
+     "a198eafc5ef0eee084e5a76c922785138c6a2e199792e663d9a18767a260c471",
+     "88fc03fefd7efd0db01de46254c89942d03e378611a27396287a0dafcdd02e9c",
+     "43cfa97b826814474d3319c23355f05fd1c4873ce6e2af8a73bfcb06857a3d2f",
+     "3d6c0596059b226862c8b6136c68bdb3c97611447fbac9114c684a591f1fe61a",
+     "4a687b853d97dafbb5204e334044f3edf9409aaec85f775b66874d8417112bf6",
+     "821cfcd95ed643588614f8a0437948fd6d1a4652aad7e0f9ecb948429d415886",
+     "3627061b49dfb6c812a87d329e1fc3590803bb40e0b06fd2c5b67a806afc2b4e",
+     "178b19a4f729fd7e27cda25ad13262e93e52856f24794b047c2f3499437cb0d0",
+     "b94573cf01a8b7bae7088b46377d623a29fb8a4adae0a1d1ab05d77a358a0507",
+     "21782c8a7bb60a8224e436b6037c307f6b78aaf3b18040cd939b72f15f3db9ca"
+    ]
+   },
+   "/5": {
+    "bytes": 9166,
+    "calls": 1,
+    "largest": 9166,
+    "error": null,
+    "keys": [
+     "a198eafc5ef0eee0",
+     "88fc03fefd7efd0d",
+     "43cfa97b82681447",
+     "3d6c0596059b2268",
+     "4a687b853d97dafb",
+     "821cfcd95ed64358",
+     "3627061b49dfb6c8",
+     "178b19a4f729fd7e",
+     "b94573cf01a8b7ba",
+     "21782c8a7bb60a82"
+    ]
+   }
+  },
+  {
+   "tool": "search_knowledge",
+   "arguments": {
+    "query": "ALcyAddOn plugInto unplugFrom remove layer and model added by add-on Lucy"
+   },
+   "/4": {
+    "bytes": 20705,
+    "calls": 1,
+    "largest": 20705,
+    "error": null,
+    "keys": [
+     "e7d998362dca02b28d0c89348b4f75dd38854a691777525c4a1ac53f493fb5f6",
+     "33c14dcad29bf4be47752e87ab9de9481e56dfcc16804c0b3feaef9ec417ac77",
+     "ee8cc11a6f47d9415d2bee3f14b63d7afe81e016c27f698eea785fd84b3cefba",
+     "00f2f5816749876903f4306b0a1d46b4039523dfef58796490a10b583c0ff16c",
+     "6cf7e419aebf01ebc84f099131ad272e7c5c11c52b6ef0acf6c860661692a692",
+     "8bca4300b1397f249db9446a3af7764ac529ca1479b9c350d0bbe49725baa65b",
+     "13de2c702df2f91825a7b29a8f0a5639ab8513f1f5c42909bebe7ecc13c78aa0",
+     "8ca45166a566ced8d81b732322d94ebfdfecaeb4cc834002b6afb26efdd5aebc",
+     "cad998e2ee1751ac7112bd7cf1a914346d1353cbe8cbc13174a3a366802230a1",
+     "4cf5e7989696b4cb995e1a020dea6de9ca6317b91548194b765d2ac5a1577935"
+    ]
+   },
+   "/5": {
+    "bytes": 7457,
+    "calls": 1,
+    "largest": 7457,
+    "error": null,
+    "keys": [
+     "e7d998362dca02b2",
+     "33c14dcad29bf4be",
+     "ee8cc11a6f47d941",
+     "00f2f58167498769",
+     "6cf7e419aebf01eb",
+     "8bca4300b1397f24",
+     "13de2c702df2f918",
+     "8ca45166a566ced8",
+     "cad998e2ee1751ac",
+     "4cf5e7989696b4cb"
+    ]
+   }
+  },
+  {
+   "tool": "get_record",
+   "arguments": {
+    "recordIds": [
+     "a198eafc5ef0eee0",
+     "077da44bfb3db1bc",
+     "7ccced5aff3b1215",
+     "3d6c0596059b2268",
+     "e7d998362dca02b2"
+    ],
+    "includeContent": true
+   },
+   "/4": {
+    "bytes": 1125,
+    "calls": 1,
+    "largest": 1125,
+    "error": null,
+    "keys": [
+     [
+      [
+       "a198eafc5ef0eee0",
+       "NOT_FOUND"
+      ],
+      [
+       "077da44bfb3db1bc",
+       "NOT_FOUND"
+      ],
+      [
+       "7ccced5aff3b1215",
+       "NOT_FOUND"
+      ],
+      [
+       "3d6c0596059b2268",
+       "NOT_FOUND"
+      ],
+      [
+       "e7d998362dca02b2",
+       "NOT_FOUND"
+      ]
+     ],
+     []
+    ],
+    "sections": []
+   },
+   "/5": {
+    "bytes": 27983,
+    "calls": 1,
+    "largest": 27983,
+    "error": null,
+    "keys": [
+     [
+      [
+       "a198eafc5ef0eee0",
+       "FOUND"
+      ],
+      [
+       "077da44bfb3db1bc",
+       "FOUND"
+      ],
+      [
+       "7ccced5aff3b1215",
+       "FOUND"
+      ],
+      [
+       "3d6c0596059b2268",
+       "FOUND"
+      ],
+      [
+       "e7d998362dca02b2",
+       "FOUND"
+      ]
+     ],
+     [
+      [
+       "a198eafc5ef0eee0",
+       "api"
+      ],
+      [
+       "a198eafc5ef0eee0",
+       "subclasses"
+      ],
+      [
+       "077da44bfb3db1bc",
+       "example"
+      ],
+      [
+       "7ccced5aff3b1215",
+       "example"
+      ],
+      [
+       "3d6c0596059b2268",
+       "api"
+      ],
+      [
+       "e7d998362dca02b2",
+       "api"
+      ],
+      [
+       "e7d998362dca02b2",
+       "subclasses"
+      ]
+     ]
+    ],
+    "sections": [
+     [
+      "a198eafc5ef0eee0",
+      "api"
+     ],
+     [
+      "a198eafc5ef0eee0",
+      "subclasses"
+     ],
+     [
+      "077da44bfb3db1bc",
+      "example"
+     ],
+     [
+      "7ccced5aff3b1215",
+      "example"
+     ],
+     [
+      "3d6c0596059b2268",
+      "api"
+     ],
+     [
+      "e7d998362dca02b2",
+      "api"
+     ],
+     [
+      "e7d998362dca02b2",
+      "subclasses"
+     ]
+    ]
+   },
+   "/5default": {
+    "bytes": 27983,
+    "calls": 1,
+    "largest": 27983,
+    "error": null,
+    "keys": [
+     [
+      [
+       "a198eafc5ef0eee0",
+       "FOUND"
+      ],
+      [
+       "077da44bfb3db1bc",
+       "FOUND"
+      ],
+      [
+       "7ccced5aff3b1215",
+       "FOUND"
+      ],
+      [
+       "3d6c0596059b2268",
+       "FOUND"
+      ],
+      [
+       "e7d998362dca02b2",
+       "FOUND"
+      ]
+     ],
+     [
+      [
+       "a198eafc5ef0eee0",
+       "api"
+      ],
+      [
+       "a198eafc5ef0eee0",
+       "subclasses"
+      ],
+      [
+       "077da44bfb3db1bc",
+       "example"
+      ],
+      [
+       "7ccced5aff3b1215",
+       "example"
+      ],
+      [
+       "3d6c0596059b2268",
+       "api"
+      ],
+      [
+       "e7d998362dca02b2",
+       "api"
+      ],
+      [
+       "e7d998362dca02b2",
+       "subclasses"
+      ]
+     ]
+    ],
+    "sections": [
+     [
+      "a198eafc5ef0eee0",
+      "api"
+     ],
+     [
+      "a198eafc5ef0eee0",
+      "subclasses"
+     ],
+     [
+      "077da44bfb3db1bc",
+      "example"
+     ],
+     [
+      "7ccced5aff3b1215",
+      "example"
+     ],
+     [
+      "3d6c0596059b2268",
+      "api"
+     ],
+     [
+      "e7d998362dca02b2",
+      "api"
+     ],
+     [
+      "e7d998362dca02b2",
+      "subclasses"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "get_record",
+   "arguments": {
+    "recordIds": [
+     "5d3a2dd847550483",
+     "9580a15e15330f05",
+     "178b19a4f729fd7e",
+     "1d131425c460193e"
+    ],
+    "includeContent": true
+   },
+   "/4": {
+    "bytes": 1025,
+    "calls": 1,
+    "largest": 1025,
+    "error": null,
+    "keys": [
+     [
+      [
+       "5d3a2dd847550483",
+       "NOT_FOUND"
+      ],
+      [
+       "9580a15e15330f05",
+       "NOT_FOUND"
+      ],
+      [
+       "178b19a4f729fd7e",
+       "NOT_FOUND"
+      ],
+      [
+       "1d131425c460193e",
+       "NOT_FOUND"
+      ]
+     ],
+     []
+    ],
+    "sections": []
+   },
+   "/5": {
+    "bytes": 7917,
+    "calls": 1,
+    "largest": 7917,
+    "error": null,
+    "keys": [
+     [
+      [
+       "5d3a2dd847550483",
+       "FOUND"
+      ],
+      [
+       "9580a15e15330f05",
+       "FOUND"
+      ],
+      [
+       "178b19a4f729fd7e",
+       "FOUND"
+      ],
+      [
+       "1d131425c460193e",
+       "FOUND"
+      ]
+     ],
+     [
+      [
+       "5d3a2dd847550483",
+       "example"
+      ],
+      [
+       "9580a15e15330f05",
+       "example"
+      ],
+      [
+       "178b19a4f729fd7e",
+       "api"
+      ],
+      [
+       "1d131425c460193e",
+       "api"
+      ]
+     ]
+    ],
+    "sections": [
+     [
+      "5d3a2dd847550483",
+      "example"
+     ],
+     [
+      "9580a15e15330f05",
+      "example"
+     ],
+     [
+      "178b19a4f729fd7e",
+      "api"
+     ],
+     [
+      "1d131425c460193e",
+      "api"
+     ]
+    ]
+   },
+   "/5default": {
+    "bytes": 7917,
+    "calls": 1,
+    "largest": 7917,
+    "error": null,
+    "keys": [
+     [
+      [
+       "5d3a2dd847550483",
+       "FOUND"
+      ],
+      [
+       "9580a15e15330f05",
+       "FOUND"
+      ],
+      [
+       "178b19a4f729fd7e",
+       "FOUND"
+      ],
+      [
+       "1d131425c460193e",
+       "FOUND"
+      ]
+     ],
+     [
+      [
+       "5d3a2dd847550483",
+       "example"
+      ],
+      [
+       "9580a15e15330f05",
+       "example"
+      ],
+      [
+       "178b19a4f729fd7e",
+       "api"
+      ],
+      [
+       "1d131425c460193e",
+       "api"
+      ]
+     ]
+    ],
+    "sections": [
+     [
+      "5d3a2dd847550483",
+      "example"
+     ],
+     [
+      "9580a15e15330f05",
+      "example"
+     ],
+     [
+      "178b19a4f729fd7e",
+      "api"
+     ],
+     [
+      "1d131425c460193e",
+      "api"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "check_symbols",
+   "arguments": {
+    "symbols": [
+     "com.luciad.view.lightspeed.ILspView#setController(com.luciad.view.lightspeed.controller.ILspController)",
+     "com.luciad.view.lightspeed.ILspView#getController()",
+     "com.luciad.view.lightspeed.ILspView#removeLayer(com.luciad.view.lightspeed.layer.ILspLayer)",
+     "com.luciad.model.TLcdVectorModel#TLcdVectorModel(com.luciad.model.ILcdModelDescriptor)",
+     "com.luciad.model.TLcdModelDescriptor#TLcdModelDescriptor(java.lang.String,java.lang.String,java.lang.String)",
+     "com.luciad.model.TLcdVectorModel#addElement(java.lang.Object,com.luciad.model.ILcdFireEventMode)",
+     "com.luciad.view.lightspeed.controller.manipulation.TLspCreateController#setActionToTriggerAfterCommit(com.luciad.gui.ILcdAction)",
+     "com.luciad.view.lightspeed.controller.manipulation.ALspCreateControllerModel#getLayer(com.luciad.view.lightspeed.ILspView)",
+     "com.luciad.lucy.gui.TLcyActionBarUtil#insertInConfiguredActionBars(com.luciad.gui.ILcdAction,java.lang.Object,com.luciad.lucy.gui.TLcyActionBarManager,com.luciad.lucy.util.properties.ALcyProperties)",
+     "com.luciad.lucy.gui.TLcyActionBarUtil#removeFromConfiguredActionBars(com.luciad.gui.ILcdAction,java.lang.Object,com.luciad.lucy.gui.TLcyActionBarManager,com.luciad.lucy.util.properties.ALcyProperties)",
+     "com.luciad.lucy.gui.TLcyActionBarUtil.ID_KEY",
+     "com.luciad.lucy.ILcyLucyEnv#getCombinedMapManager()",
+     "com.luciad.lucy.map.ILcyGenericMapManager#addMapManagerListener(com.luciad.lucy.map.ILcyGenericMapManagerListener,boolean)",
+     "com.luciad.lucy.map.ILcyGenericMapManager#removeMapManagerListener(com.luciad.lucy.map.ILcyGenericMapManagerListener)",
+     "com.luciad.lucy.map.ILcyGenericMapComponent#getView()",
+     "com.luciad.gui.ALcdAction",
+     "com.luciad.view.lightspeed.layer.ILspLayer#dispose()",
+     "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#bodyEditable(boolean)",
+     "com.luciad.lucy.addons.ALcyPreferencesAddOn#getPreferences()",
+     "com.luciad.lucy.addons.ALcyPreferencesAddOn#getShortPrefix()"
+    ]
+   },
+   "/4": {
+    "bytes": 15506,
+    "calls": 1,
+    "largest": 15506,
+    "error": null,
+    "keys": [
+     [
+      "EXACT",
+      "74c6762af98b982354cf82afd66947f3b72809470a8b149052539bb39b801bd7",
+      "com.luciad.view.lightspeed.ILspView#setController(ILspController)"
+     ],
+     [
+      "EXACT",
+      "a19e91493acd1098ec1c2c5587b9f82122f70a0e10513ed5358d6afb9ff9956a",
+      "com.luciad.view.lightspeed.ILspView#getController()"
+     ],
+     [
+      "UNKNOWN_IN_SCOPE",
+      null,
+      "com.luciad.view.lightspeed.ILspView#removeLayer(com.luciad.view.lightspeed.layer.ILspLayer)"
+     ],
+     [
+      "UNKNOWN_IN_SCOPE",
+      null,
+      "com.luciad.model.TLcdVectorModel#TLcdVectorModel(com.luciad.model.ILcdModelDescriptor)"
+     ],
+     [
+      "EXACT",
+      "df47099ff06d70bfca9f5cddd63d51d90f388345c69f5047c93587df0cd6e03a",
+      "com.luciad.model.TLcdModelDescriptor#TLcdModelDescriptor(String,String,String)"
+     ],
+     [
+      "UNKNOWN_IN_SCOPE",
+      null,
+      "com.luciad.model.TLcdVectorModel#addElement(java.lang.Object,com.luciad.model.ILcdFireEventMode)"
+     ],
+     [
+      "EXACT",
+      "ac207730028ad564b177b89834fbfb94138b19b483d0007a8ef69d1a26dee60f",
+      "com.luciad.view.lightspeed.controller.manipulation.TLspCreateController#setActionToTriggerAfterCommit(ILcdAction)"
+     ],
+     [
+      "EXACT",
+      "178b19a4f729fd7e27cda25ad13262e93e52856f24794b047c2f3499437cb0d0",
+      "com.luciad.view.lightspeed.controller.manipulation.ALspCreateControllerModel#getLayer(ILspView)"
+     ],
+     [
+      "EXACT",
+      "3deef97c7433191f00223de8e22b8efdb760f713d3ac2e70bf4a438781d96b4d",
+      "com.luciad.lucy.gui.TLcyActionBarUtil#insertInConfiguredActionBars(ILcdAction,Object,TLcyActionBarManager,ALcyProperties)"
+     ],
+     [
+      "EXACT",
+      "1d131425c460193edaa616eb3b12d61d98ff1882bbd849a13718eba362a1ad6f",
+      "com.luciad.lucy.gui.TLcyActionBarUtil#removeFromConfiguredActionBars(ILcdAction,Object,TLcyActionBarManager,ALcyProperties)"
+     ],
+     [
+      "EXACT",
+      "d9ff66deb99eb877be40fa174d48af3e5dd785a48a06ea163dd9d06e6ecf73c7",
+      "com.luciad.lucy.gui.TLcyActionBarUtil#ID_KEY"
+     ],
+     [
+      "EXACT",
+      "c8ab4d3580882ad0d7b612a204a659be80852b92e23926284c29d81dd378e07d",
+      "com.luciad.lucy.ILcyLucyEnv#getCombinedMapManager()"
+     ],
+     [
+      "UNKNOWN_IN_SCOPE",
+      null,
+      "com.luciad.lucy.map.ILcyGenericMapManager#addMapManagerListener(com.luciad.lucy.map.ILcyGenericMapManagerListener,boolean)"
+     ],
+     [
+      "UNKNOWN_IN_SCOPE",
+      null,
+      "com.luciad.lucy.map.ILcyGenericMapManager#removeMapManagerListener(com.luciad.lucy.map.ILcyGenericMapManagerListener)"
+     ],
+     [
+      "UNKNOWN_IN_SCOPE",
+      null,
+      "com.luciad.lucy.map.ILcyGenericMapComponent#getView()"
+     ],
+     [
+      "EXACT",
+      "8c6817929d51bca859e48907bb54801b11b75ac1537fd2702d764f5a9323f9b3",
+      "com.luciad.gui.ALcdAction"
+     ],
+     [
+      "UNKNOWN_IN_SCOPE",
+      null,
+      "com.luciad.view.lightspeed.layer.ILspLayer#dispose()"
+     ],
+     [
+      "EXACT",
+      "0e386facb7c659c9d476b593d2afbe9f9b9b3225027dbe6d0af20168069b2a51",
+      "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#bodyEditable(boolean)"
+     ],
+     [
+      "EXACT",
+      "c1a7ef0d090511e7df3b5ba3968bd0d999746216e5e4a9b417300bd55e17e646",
+      "com.luciad.lucy.addons.ALcyPreferencesAddOn#getPreferences()"
+     ],
+     [
+      "EXACT",
+      "ecec6ff57e35764a6345d63fe9031b53feb91f0e3701b945c3a0e4a658efb8cb",
+      "com.luciad.lucy.addons.ALcyPreferencesAddOn#getShortPrefix()"
+     ]
+    ]
+   },
+   "/5": {
+    "bytes": 7255,
+    "calls": 1,
+    "largest": 7255,
+    "error": null,
+    "keys": [
+     [
+      "EXACT",
+      "74c6762af98b9823",
+      "com.luciad.view.lightspeed.ILspView#setController(ILspController)"
+     ],
+     [
+      "EXACT",
+      "a19e91493acd1098",
+      "com.luciad.view.lightspeed.ILspView#getController()"
+     ],
+     [
+      "UNKNOWN_IN_SCOPE",
+      null,
+      "com.luciad.view.lightspeed.ILspView#removeLayer(com.luciad.view.lightspeed.layer.ILspLayer)"
+     ],
+     [
+      "UNKNOWN_IN_SCOPE",
+      null,
+      "com.luciad.model.TLcdVectorModel#TLcdVectorModel(com.luciad.model.ILcdModelDescriptor)"
+     ],
+     [
+      "EXACT",
+      "df47099ff06d70bf",
+      "com.luciad.model.TLcdModelDescriptor#TLcdModelDescriptor(String,String,String)"
+     ],
+     [
+      "UNKNOWN_IN_SCOPE",
+      null,
+      "com.luciad.model.TLcdVectorModel#addElement(java.lang.Object,com.luciad.model.ILcdFireEventMode)"
+     ],
+     [
+      "EXACT",
+      "ac207730028ad564",
+      "com.luciad.view.lightspeed.controller.manipulation.TLspCreateController#setActionToTriggerAfterCommit(ILcdAction)"
+     ],
+     [
+      "EXACT",
+      "178b19a4f729fd7e",
+      "com.luciad.view.lightspeed.controller.manipulation.ALspCreateControllerModel#getLayer(ILspView)"
+     ],
+     [
+      "EXACT",
+      "3deef97c7433191f",
+      "com.luciad.lucy.gui.TLcyActionBarUtil#insertInConfiguredActionBars(ILcdAction,Object,TLcyActionBarManager,ALcyProperties)"
+     ],
+     [
+      "EXACT",
+      "1d131425c460193e",
+      "com.luciad.lucy.gui.TLcyActionBarUtil#removeFromConfiguredActionBars(ILcdAction,Object,TLcyActionBarManager,ALcyProperties)"
+     ],
+     [
+      "EXACT",
+      "d9ff66deb99eb877",
+      "com.luciad.lucy.gui.TLcyActionBarUtil#ID_KEY"
+     ],
+     [
+      "EXACT",
+      "c8ab4d3580882ad0",
+      "com.luciad.lucy.ILcyLucyEnv#getCombinedMapManager()"
+     ],
+     [
+      "UNKNOWN_IN_SCOPE",
+      null,
+      "com.luciad.lucy.map.ILcyGenericMapManager#addMapManagerListener(com.luciad.lucy.map.ILcyGenericMapManagerListener,boolean)"
+     ],
+     [
+      "UNKNOWN_IN_SCOPE",
+      null,
+      "com.luciad.lucy.map.ILcyGenericMapManager#removeMapManagerListener(com.luciad.lucy.map.ILcyGenericMapManagerListener)"
+     ],
+     [
+      "UNKNOWN_IN_SCOPE",
+      null,
+      "com.luciad.lucy.map.ILcyGenericMapComponent#getView()"
+     ],
+     [
+      "EXACT",
+      "8c6817929d51bca8",
+      "com.luciad.gui.ALcdAction"
+     ],
+     [
+      "UNKNOWN_IN_SCOPE",
+      null,
+      "com.luciad.view.lightspeed.layer.ILspLayer#dispose()"
+     ],
+     [
+      "EXACT",
+      "0e386facb7c659c9",
+      "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#bodyEditable(boolean)"
+     ],
+     [
+      "EXACT",
+      "c1a7ef0d090511e7",
+      "com.luciad.lucy.addons.ALcyPreferencesAddOn#getPreferences()"
+     ],
+     [
+      "EXACT",
+      "ecec6ff57e35764a",
+      "com.luciad.lucy.addons.ALcyPreferencesAddOn#getShortPrefix()"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "check_symbols",
+   "arguments": {
+    "symbols": [
+     "com.luciad.lucy.map.ILcyGenericMapComponent#getMainView()",
+     "com.luciad.view.lightspeed.ILspView#addLayer(com.luciad.view.lightspeed.layer.ILspLayer)",
+     "com.luciad.model.TLcdModel#TLcdVectorModel(com.luciad.model.ILcdModelReference,com.luciad.model.ILcdModelDescriptor)",
+     "com.luciad.model.ILcdFireEventMode#NO_EVENT",
+     "com.luciad.shape.TLcdLonLatHeightPoint#TLcdLonLatHeightPoint(double,double,double)",
+     "com.luciad.shape.TLcdLonLatPoint#TLcdLonLatPoint(double,double)",
+     "com.luciad.reference.TLcdGeodeticReference#TLcdGeodeticReference(com.luciad.reference.ILcdGeodeticDatum)",
+     "com.luciad.reference.TLcdGeodeticDatum#TLcdGeodeticDatum()",
+     "com.luciad.view.lightspeed.layer.ILspInteractivePaintableLayer",
+     "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#newBuilder()",
+     "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#label(String)",
+     "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#build()",
+     "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#model(com.luciad.model.ILcdModel)",
+     "com.luciad.view.lightspeed.controller.manipulation.TLspCreateController#TLspCreateController(com.luciad.view.lightspeed.controller.manipulation.ALspCreateControllerModel)",
+     "com.luciad.view.lightspeed.ILspView#getController()",
+     "com.luciad.gui.ILcdAction#actionPerformed(java.awt.event.ActionEvent)",
+     "com.luciad.lucy.addons.ALcyAddOn#unplugFrom(com.luciad.lucy.ILcyLucyEnv)",
+     "com.luciad.lucy.gui.TLcyActionBarManager",
+     "com.luciad.lucy.ILcyLucyEnv#getUserInterfaceManager()",
+     "com.luciad.lucy.gui.ILcyUserInterfaceManager#getActionBarManager()",
+     "com.luciad.lucy.map.lightspeed.ILcyLspMapComponent",
+     "com.luciad.lucy.addons.ALcyPreferencesAddOn#getPreferences()"
+    ]
+   },
+   "/4": {
+    "bytes": 21954,
+    "calls": 1,
+    "largest": 21954,
+    "error": null,
+    "keys": [
+     [
+      "EXACT",
+      "3e357dcdfa8ec70b5010ced729d6656d9a88f1777094b58fa5357392722ad696",
+      "com.luciad.lucy.map.ILcyGenericMapComponent#getMainView()"
+     ],
+     [
+      "EXACT",
+      "2e1f2de10413c0bcdeeb2d9fda755fd6544efada385af9fb9dabdaacb7ba5b19",
+      "com.luciad.view.lightspeed.ILspView#addLayer(ILspLayer)"
+     ],
+     [
+      "UNKNOWN_IN_SCOPE",
+      null,
+      "com.luciad.model.TLcdModel#TLcdVectorModel(com.luciad.model.ILcdModelReference,com.luciad.model.ILcdModelDescriptor)"
+     ],
+     [
+      "UNKNOWN_IN_SCOPE",
+      null,
+      "com.luciad.model.ILcdFireEventMode#NO_EVENT"
+     ],
+     [
+      "UNKNOWN_IN_SCOPE",
+      null,
+      "com.luciad.shape.TLcdLonLatHeightPoint#TLcdLonLatHeightPoint(double,double,double)"
+     ],
+     [
+      "UNKNOWN_IN_SCOPE",
+      null,
+      "com.luciad.shape.TLcdLonLatPoint#TLcdLonLatPoint(double,double)"
+     ],
+     [
+      "EXACT",
+      "690a25642f8757f67cd9f4d617b49b55f13bac45a688eee6b2b4ac6ca89a86da",
+      "com.luciad.reference.TLcdGeodeticReference#TLcdGeodeticReference(ILcdGeodeticDatum)"
+     ],
+     [
+      "UNKNOWN_IN_SCOPE",
+      null,
+      "com.luciad.reference.TLcdGeodeticDatum#TLcdGeodeticDatum()"
+     ],
+     [
+      "EXACT",
+      "d0f452cf4b44f92e46cdf9a5b54687749931611833291dd8abde3148b2f37c3b",
+      "com.luciad.view.lightspeed.layer.ILspInteractivePaintableLayer"
+     ],
+     [
+      "EXACT",
+      "1a15b82eb5258c011b2303d20aa9b7c317e0cd14b26702a66b56dbb3c64ed39b",
+      "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#newBuilder()"
+     ],
+     [
+      "EXACT",
+      "ba5a7220eb16ade33409bac6e80aef2d1e72b5cfa7bdeb47a590632fd126d216",
+      "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#label(String)"
+     ],
+     [
+      "EXACT",
+      "521ec56eaecd04f4dfab8be32c4f58940ca73e010c285b8b6a525d11c493002d",
+      "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#build()"
+     ],
+     [
+      "EXACT",
+      "f4dcf37908399e010b42500f22580e71b0918e3eaa72ec86b884b377b2c52d7f",
+      "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#model(ILcdModel)"
+     ],
+     [
+      "EXACT",
+      "b45d8c990ff2d0cbb8d661669bf98f012d442f7c90f5092986e564efaa87a79a",
+      "com.luciad.view.lightspeed.controller.manipulation.TLspCreateController#TLspCreateController(ALspCreateControllerModel)"
+     ],
+     [
+      "EXACT",
+      "a19e91493acd1098ec1c2c5587b9f82122f70a0e10513ed5358d6afb9ff9956a",
+      "com.luciad.view.lightspeed.ILspView#getController()"
+     ],
+     [
+      "EXACT",
+      null,
+      "java.awt.event.ActionListener#actionPerformed(ActionEvent)"
+     ],
+     [
+      "EXACT",
+      "ee8cc11a6f47d9415d2bee3f14b63d7afe81e016c27f698eea785fd84b3cefba",
+      "com.luciad.lucy.addons.ALcyAddOn#unplugFrom(ILcyLucyEnv)"
+     ],
+     [
+      "EXACT",
+      "51bf7fc0fd5a3a9e0c7f8efd3efc842ebaa67cda7ea470fe1e845d445ab99659",
+      "com.luciad.lucy.gui.TLcyActionBarManager"
+     ],
+     [
+      "EXACT",
+      "6873a8486918cc2dabe9baedb400cc285684c5a8efc6a40e5e7764116f0da89d",
+      "com.luciad.lucy.ILcyLucyEnv#getUserInterfaceManager()"
+     ],
+     [
+      "UNKNOWN_IN_SCOPE",
+      null,
+      "com.luciad.lucy.gui.ILcyUserInterfaceManager#getActionBarManager()"
+     ],
+     [
+      "EXACT",
+      "2a3125bce03fc4c0765ba3a0b33e7d27726adb8d3eaf7c967b7a88f517406ba7",
+      "com.luciad.lucy.map.lightspeed.ILcyLspMapComponent"
+     ],
+     [
+      "EXACT",
+      "c1a7ef0d090511e7df3b5ba3968bd0d999746216e5e4a9b417300bd55e17e646",
+      "com.luciad.lucy.addons.ALcyPreferencesAddOn#getPreferences()"
+     ]
+    ]
+   },
+   "/5": {
+    "bytes": 10019,
+    "calls": 1,
+    "largest": 10019,
+    "error": null,
+    "keys": [
+     [
+      "EXACT",
+      "3e357dcdfa8ec70b",
+      "com.luciad.lucy.map.ILcyGenericMapComponent#getMainView()"
+     ],
+     [
+      "EXACT",
+      "2e1f2de10413c0bc",
+      "com.luciad.view.lightspeed.ILspView#addLayer(ILspLayer)"
+     ],
+     [
+      "UNKNOWN_IN_SCOPE",
+      null,
+      "com.luciad.model.TLcdModel#TLcdVectorModel(com.luciad.model.ILcdModelReference,com.luciad.model.ILcdModelDescriptor)"
+     ],
+     [
+      "UNKNOWN_IN_SCOPE",
+      null,
+      "com.luciad.model.ILcdFireEventMode#NO_EVENT"
+     ],
+     [
+      "UNKNOWN_IN_SCOPE",
+      null,
+      "com.luciad.shape.TLcdLonLatHeightPoint#TLcdLonLatHeightPoint(double,double,double)"
+     ],
+     [
+      "UNKNOWN_IN_SCOPE",
+      null,
+      "com.luciad.shape.TLcdLonLatPoint#TLcdLonLatPoint(double,double)"
+     ],
+     [
+      "EXACT",
+      "690a25642f8757f6",
+      "com.luciad.reference.TLcdGeodeticReference#TLcdGeodeticReference(ILcdGeodeticDatum)"
+     ],
+     [
+      "UNKNOWN_IN_SCOPE",
+      null,
+      "com.luciad.reference.TLcdGeodeticDatum#TLcdGeodeticDatum()"
+     ],
+     [
+      "EXACT",
+      "d0f452cf4b44f92e",
+      "com.luciad.view.lightspeed.layer.ILspInteractivePaintableLayer"
+     ],
+     [
+      "EXACT",
+      "1a15b82eb5258c01",
+      "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#newBuilder()"
+     ],
+     [
+      "EXACT",
+      "ba5a7220eb16ade3",
+      "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#label(String)"
+     ],
+     [
+      "EXACT",
+      "521ec56eaecd04f4",
+      "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#build()"
+     ],
+     [
+      "EXACT",
+      "f4dcf37908399e01",
+      "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#model(ILcdModel)"
+     ],
+     [
+      "EXACT",
+      "b45d8c990ff2d0cb",
+      "com.luciad.view.lightspeed.controller.manipulation.TLspCreateController#TLspCreateController(ALspCreateControllerModel)"
+     ],
+     [
+      "EXACT",
+      "a19e91493acd1098",
+      "com.luciad.view.lightspeed.ILspView#getController()"
+     ],
+     [
+      "EXACT",
+      null,
+      "java.awt.event.ActionListener#actionPerformed(ActionEvent)"
+     ],
+     [
+      "EXACT",
+      "ee8cc11a6f47d941",
+      "com.luciad.lucy.addons.ALcyAddOn#unplugFrom(ILcyLucyEnv)"
+     ],
+     [
+      "EXACT",
+      "51bf7fc0fd5a3a9e",
+      "com.luciad.lucy.gui.TLcyActionBarManager"
+     ],
+     [
+      "EXACT",
+      "6873a8486918cc2d",
+      "com.luciad.lucy.ILcyLucyEnv#getUserInterfaceManager()"
+     ],
+     [
+      "UNKNOWN_IN_SCOPE",
+      null,
+      "com.luciad.lucy.gui.ILcyUserInterfaceManager#getActionBarManager()"
+     ],
+     [
+      "EXACT",
+      "2a3125bce03fc4c0",
+      "com.luciad.lucy.map.lightspeed.ILcyLspMapComponent"
+     ],
+     [
+      "EXACT",
+      "c1a7ef0d090511e7",
+      "com.luciad.lucy.addons.ALcyPreferencesAddOn#getPreferences()"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "resolve_symbol",
+   "arguments": {
+    "symbol": "TLcdLonLatHeightPoint"
+   },
+   "/4": {
+    "bytes": 1663,
+    "calls": 1,
+    "largest": 1663,
+    "error": null,
+    "keys": [
+     "2c4d3f817421af998f33f94ecd8105991183f7772158d4452d7d5e812d50206d"
+    ]
+   },
+   "/5": {
+    "bytes": 635,
+    "calls": 1,
+    "largest": 635,
+    "error": null,
+    "keys": [
+     "2c4d3f817421af99"
+    ]
+   }
+  },
+  {
+   "tool": "resolve_symbol",
+   "arguments": {
+    "symbol": "ILcdFireEventMode"
+   },
+   "/4": {
+    "bytes": 1616,
+    "calls": 1,
+    "largest": 1616,
+    "error": null,
+    "keys": [
+     "eaeaf8fe2ca41e7b465c6b67510028774e765b02cfc5414be0967696ab9b5c76"
+    ]
+   },
+   "/5": {
+    "bytes": 609,
+    "calls": 1,
+    "largest": 609,
+    "error": null,
+    "keys": [
+     "eaeaf8fe2ca41e7b"
+    ]
+   }
+  },
+  {
+   "tool": "resolve_symbol",
+   "arguments": {
+    "symbol": "TLcdGeodeticDatum"
+   },
+   "/4": {
+    "bytes": 1627,
+    "calls": 1,
+    "largest": 1627,
+    "error": null,
+    "keys": [
+     "349524e616d2ca0e67dbbf79e59214af320c0af970a569a7544eabdc9a8824fa"
+    ]
+   },
+   "/5": {
+    "bytes": 615,
+    "calls": 1,
+    "largest": 615,
+    "error": null,
+    "keys": [
+     "349524e616d2ca0e"
+    ]
+   }
+  },
+  {
+   "tool": "check_symbols",
+   "arguments": {
+    "symbols": [
+     "com.luciad.model.TLcdVectorModel#setModelDescriptor(com.luciad.model.ILcdModelDescriptor)",
+     "com.luciad.model.TLcdVectorModel#setModelReference(com.luciad.model.ILcdModelReference)",
+     "com.luciad.model.TLcdVectorModel#TLcdVectorModel()",
+     "com.luciad.model.TLcdVectorModel#addElement(Object,int)",
+     "com.luciad.view.lightspeed.ILspView#removeLayer(com.luciad.view.lightspeed.layer.ILspLayer)",
+     "com.luciad.view.ILcdTreeLayered#removeLayer(com.luciad.view.ILcdLayer)",
+     "com.luciad.lucy.map.ILcyGenericMapComponent#getMainView()",
+     "com.luciad.lucy.gui.TLcyActionBarManager#getConfiguredActionBarIDs"
+    ]
+   },
+   "/4": {
+    "bytes": 8208,
+    "calls": 1,
+    "largest": 8208,
+    "error": null,
+    "keys": [
+     [
+      "EXACT",
+      "4c69167239c0f7e6c2c6474a0cc743ec123f3f69afe030cc4da8a3ece97d719d",
+      "com.luciad.model.ALcdModel#setModelDescriptor(ILcdModelDescriptor)"
+     ],
+     [
+      "EXACT",
+      "1bd096d252acde46f29c64df0f5c32a78be8f42e23136ce6994ea5bb9322c0f4",
+      "com.luciad.model.ALcdModel#setModelReference(ILcdModelReference)"
+     ],
+     [
+      "EXACT",
+      "9ebb2462b1ee54f4fc438a3dd0f5666bcf348763efef570122b9a8de422f6537",
+      "com.luciad.model.TLcdVectorModel#TLcdVectorModel()"
+     ],
+     [
+      "EXACT",
+      "d24fb05cb8b66ced630d125e86cd206865899a4c23ac7594aef079bd9b208032",
+      "com.luciad.model.TLcdVectorModel#addElement(Object,int)"
+     ],
+     [
+      "UNKNOWN_IN_SCOPE",
+      null,
+      "com.luciad.view.lightspeed.ILspView#removeLayer(com.luciad.view.lightspeed.layer.ILspLayer)"
+     ],
+     [
+      "EXACT",
+      "d227d3260603147e63601428522e70aeadfb2afa1f6bb782d5a84d648c0ebe68",
+      "com.luciad.view.ILcdTreeLayered#removeLayer(ILcdLayer)"
+     ],
+     [
+      "EXACT",
+      "3e357dcdfa8ec70b5010ced729d6656d9a88f1777094b58fa5357392722ad696",
+      "com.luciad.lucy.map.ILcyGenericMapComponent#getMainView()"
+     ],
+     [
+      "UNKNOWN_IN_SCOPE",
+      null,
+      "com.luciad.lucy.gui.TLcyActionBarManager#getConfiguredActionBarIDs"
+     ]
+    ]
+   },
+   "/5": {
+    "bytes": 4366,
+    "calls": 1,
+    "largest": 4366,
+    "error": null,
+    "keys": [
+     [
+      "EXACT",
+      "4c69167239c0f7e6",
+      "com.luciad.model.ALcdModel#setModelDescriptor(ILcdModelDescriptor)"
+     ],
+     [
+      "EXACT",
+      "1bd096d252acde46",
+      "com.luciad.model.ALcdModel#setModelReference(ILcdModelReference)"
+     ],
+     [
+      "EXACT",
+      "9ebb2462b1ee54f4",
+      "com.luciad.model.TLcdVectorModel#TLcdVectorModel()"
+     ],
+     [
+      "EXACT",
+      "d24fb05cb8b66ced",
+      "com.luciad.model.TLcdVectorModel#addElement(Object,int)"
+     ],
+     [
+      "UNKNOWN_IN_SCOPE",
+      null,
+      "com.luciad.view.lightspeed.ILspView#removeLayer(com.luciad.view.lightspeed.layer.ILspLayer)"
+     ],
+     [
+      "EXACT",
+      "d227d3260603147e",
+      "com.luciad.view.ILcdTreeLayered#removeLayer(ILcdLayer)"
+     ],
+     [
+      "EXACT",
+      "3e357dcdfa8ec70b",
+      "com.luciad.lucy.map.ILcyGenericMapComponent#getMainView()"
+     ],
+     [
+      "UNKNOWN_IN_SCOPE",
+      null,
+      "com.luciad.lucy.gui.TLcyActionBarManager#getConfiguredActionBarIDs"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "check_symbols",
+   "arguments": {
+    "symbols": [
+     "com.luciad.shape.shape3D.TLcdLonLatHeightPoint#TLcdLonLatHeightPoint()",
+     "com.luciad.shape.shape3D.TLcdLonLatHeightPoint#TLcdLonLatHeightPoint(double,double,double)",
+     "com.luciad.geodesy.TLcdGeodeticDatum#TLcdGeodeticDatum()",
+     "com.luciad.util.ILcdFireEventMode#FIRE_NOW",
+     "com.luciad.util.ILcdFireEventMode#NO_EVENT",
+     "com.luciad.gui.ALcdAction#ALcdAction()",
+     "com.luciad.model.ALcdModel#setModelDescriptor(com.luciad.model.ILcdModelDescriptor)",
+     "com.luciad.view.lightspeed.layer.TLspLayer",
+     "com.luciad.view.lightspeed.controller.manipulation.ALspCreateControllerModel#create(com.luciad.view.lightspeed.ILspView,com.luciad.view.lightspeed.layer.ILspLayer)",
+     "com.luciad.view.lightspeed.ILspView#setController(com.luciad.view.lightspeed.controller.ILspController)",
+     "com.luciad.lucy.ILcyLucyEnv#getCombinedMapManager()"
+    ]
+   },
+   "/4": {
+    "bytes": 10685,
+    "calls": 1,
+    "largest": 10685,
+    "error": null,
+    "keys": [
+     [
+      "EXACT",
+      "a8d8e7a327d0825b6d73e794c2002bc1f51e85d9b130608a148f8b0707058c05",
+      "com.luciad.shape.shape3D.TLcdLonLatHeightPoint#TLcdLonLatHeightPoint()"
+     ],
+     [
+      "EXACT",
+      "3d729967bb7432f37665f1d54226f22abc8d242e4fcb9f99ac3e333827cb25b8",
+      "com.luciad.shape.shape3D.TLcdLonLatHeightPoint#TLcdLonLatHeightPoint(double,double,double)"
+     ],
+     [
+      "EXACT",
+      "69c7e6b85c82ba3be4d1fc3f8b75114b9cf023c96507d32c51a80c37fcb061e3",
+      "com.luciad.geodesy.TLcdGeodeticDatum#TLcdGeodeticDatum()"
+     ],
+     [
+      "EXACT",
+      "01a8c28d75109f42fc0064160ed9ccbf8c2f368cdb5e901a4d406e5993edea35",
+      "com.luciad.util.ILcdFireEventMode#FIRE_NOW"
+     ],
+     [
+      "EXACT",
+      "cf877a73fe88688d1a2b73fe4c31a2987f6e3feaac7fb21ee99b0d19364e446b",
+      "com.luciad.util.ILcdFireEventMode#NO_EVENT"
+     ],
+     [
+      "EXACT",
+      "77569f7e1b9917eff43de226cd7e7be1ccd3db900276a1a669d321c82883c15d",
+      "com.luciad.gui.ALcdAction#ALcdAction()"
+     ],
+     [
+      "EXACT",
+      "4c69167239c0f7e6c2c6474a0cc743ec123f3f69afe030cc4da8a3ece97d719d",
+      "com.luciad.model.ALcdModel#setModelDescriptor(ILcdModelDescriptor)"
+     ],
+     [
+      "EXACT",
+      "5e89e4b634219c3a28ce07e721f7974980a37b9976a85dbdedfa829a92e1e846",
+      "com.luciad.view.lightspeed.layer.TLspLayer"
+     ],
+     [
+      "EXACT",
+      "3d6c0596059b226862c8b6136c68bdb3c97611447fbac9114c684a591f1fe61a",
+      "com.luciad.view.lightspeed.controller.manipulation.ALspCreateControllerModel#create(ILspView,ILspLayer)"
+     ],
+     [
+      "EXACT",
+      "74c6762af98b982354cf82afd66947f3b72809470a8b149052539bb39b801bd7",
+      "com.luciad.view.lightspeed.ILspView#setController(ILspController)"
+     ],
+     [
+      "EXACT",
+      "c8ab4d3580882ad0d7b612a204a659be80852b92e23926284c29d81dd378e07d",
+      "com.luciad.lucy.ILcyLucyEnv#getCombinedMapManager()"
+     ]
+    ]
+   },
+   "/5": {
+    "bytes": 5094,
+    "calls": 1,
+    "largest": 5094,
+    "error": null,
+    "keys": [
+     [
+      "EXACT",
+      "a8d8e7a327d0825b",
+      "com.luciad.shape.shape3D.TLcdLonLatHeightPoint#TLcdLonLatHeightPoint()"
+     ],
+     [
+      "EXACT",
+      "3d729967bb7432f3",
+      "com.luciad.shape.shape3D.TLcdLonLatHeightPoint#TLcdLonLatHeightPoint(double,double,double)"
+     ],
+     [
+      "EXACT",
+      "69c7e6b85c82ba3b",
+      "com.luciad.geodesy.TLcdGeodeticDatum#TLcdGeodeticDatum()"
+     ],
+     [
+      "EXACT",
+      "01a8c28d75109f42",
+      "com.luciad.util.ILcdFireEventMode#FIRE_NOW"
+     ],
+     [
+      "EXACT",
+      "cf877a73fe88688d",
+      "com.luciad.util.ILcdFireEventMode#NO_EVENT"
+     ],
+     [
+      "EXACT",
+      "77569f7e1b9917ef",
+      "com.luciad.gui.ALcdAction#ALcdAction()"
+     ],
+     [
+      "EXACT",
+      "4c69167239c0f7e6",
+      "com.luciad.model.ALcdModel#setModelDescriptor(ILcdModelDescriptor)"
+     ],
+     [
+      "EXACT",
+      "5e89e4b634219c3a",
+      "com.luciad.view.lightspeed.layer.TLspLayer"
+     ],
+     [
+      "EXACT",
+      "3d6c0596059b2268",
+      "com.luciad.view.lightspeed.controller.manipulation.ALspCreateControllerModel#create(ILspView,ILspLayer)"
+     ],
+     [
+      "EXACT",
+      "74c6762af98b9823",
+      "com.luciad.view.lightspeed.ILspView#setController(ILspController)"
+     ],
+     [
+      "EXACT",
+      "c8ab4d3580882ad0",
+      "com.luciad.lucy.ILcyLucyEnv#getCombinedMapManager()"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "get_record",
+   "arguments": {
+    "recordIds": [
+     "c8ab4d3580882ad0"
+    ],
+    "includeContent": true
+   },
+   "/4": {
+    "bytes": 725,
+    "calls": 1,
+    "largest": 725,
+    "error": null,
+    "keys": [
+     [
+      [
+       "c8ab4d3580882ad0",
+       "NOT_FOUND"
+      ]
+     ],
+     []
+    ],
+    "sections": []
+   },
+   "/5": {
+    "bytes": 1749,
+    "calls": 1,
+    "largest": 1749,
+    "error": null,
+    "keys": [
+     [
+      [
+       "c8ab4d3580882ad0",
+       "FOUND"
+      ]
+     ],
+     [
+      [
+       "c8ab4d3580882ad0",
+       "api"
+      ]
+     ]
+    ],
+    "sections": [
+     [
+      "c8ab4d3580882ad0",
+      "api"
+     ]
+    ]
+   },
+   "/5default": {
+    "bytes": 1749,
+    "calls": 1,
+    "largest": 1749,
+    "error": null,
+    "keys": [
+     [
+      [
+       "c8ab4d3580882ad0",
+       "FOUND"
+      ]
+     ],
+     [
+      [
+       "c8ab4d3580882ad0",
+       "api"
+      ]
+     ]
+    ],
+    "sections": [
+     [
+      "c8ab4d3580882ad0",
+      "api"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "check_symbols",
+   "arguments": {
+    "symbols": [
+     "com.luciad.lucy.map.TLcyCombinedMapManager#addMapManagerListener(com.luciad.lucy.map.ILcyGenericMapManagerListener,boolean)",
+     "com.luciad.lucy.map.TLcyCombinedMapManager#removeMapManagerListener(com.luciad.lucy.map.ILcyGenericMapManagerListener)",
+     "com.luciad.lucy.map.TLcyGenericMapManagerEvent#getMapComponent()",
+     "com.luciad.lucy.map.TLcyGenericMapManagerEvent#getId()",
+     "com.luciad.lucy.map.TLcyGenericMapManagerEvent.MAP_COMPONENT_ADDED",
+     "com.luciad.lucy.map.TLcyGenericMapManagerEvent.MAP_COMPONENT_REMOVED",
+     "com.luciad.lucy.map.ILcyGenericMapManagerListener"
+    ]
+   },
+   "/4": {
+    "bytes": 5428,
+    "calls": 1,
+    "largest": 5428,
+    "error": null,
+    "keys": [
+     [
+      "EXACT",
+      "6e823f84ebec2387382d2e8b29f311cd52962d3891772c85101a71553ccce460",
+      "com.luciad.lucy.map.TLcyCombinedMapManager#addMapManagerListener(ILcyGenericMapManagerListener,boolean)"
+     ],
+     [
+      "EXACT",
+      "a4f97fd97fa3c54f92a40a2c56e3e6828efcfba6e8b9b2a815a7ec983a06146e",
+      "com.luciad.lucy.map.TLcyCombinedMapManager#removeMapManagerListener(ILcyGenericMapManagerListener)"
+     ],
+     [
+      "EXACT",
+      "64488ce24138168612d0ad7ab372bf946d1dc8308aef1374e4697472d882e644",
+      "com.luciad.lucy.map.TLcyGenericMapManagerEvent#getMapComponent()"
+     ],
+     [
+      "EXACT",
+      "3a17311d1fd071d2f698caee2035d4a9149e64a040996f4d003178b97e2da983",
+      "com.luciad.lucy.map.TLcyGenericMapManagerEvent#getId()"
+     ],
+     [
+      "EXACT",
+      "69f1c8100336fae32471834e9db05508f76f69565ae97e3b034b88c8c056b96a",
+      "com.luciad.lucy.map.TLcyGenericMapManagerEvent#MAP_COMPONENT_ADDED"
+     ],
+     [
+      "EXACT",
+      "04c55c6d47d188d17f5c7c860a0b114eb5e0bb45f1a8293c454acbec47555303",
+      "com.luciad.lucy.map.TLcyGenericMapManagerEvent#MAP_COMPONENT_REMOVED"
+     ],
+     [
+      "EXACT",
+      "8fd20966a5008ff215e17ca14d5cfdae20a4a4c20f7451fcb786c614221995fb",
+      "com.luciad.lucy.map.ILcyGenericMapManagerListener"
+     ]
+    ]
+   },
+   "/5": {
+    "bytes": 2315,
+    "calls": 1,
+    "largest": 2315,
+    "error": null,
+    "keys": [
+     [
+      "EXACT",
+      "6e823f84ebec2387",
+      "com.luciad.lucy.map.TLcyCombinedMapManager#addMapManagerListener(ILcyGenericMapManagerListener,boolean)"
+     ],
+     [
+      "EXACT",
+      "a4f97fd97fa3c54f",
+      "com.luciad.lucy.map.TLcyCombinedMapManager#removeMapManagerListener(ILcyGenericMapManagerListener)"
+     ],
+     [
+      "EXACT",
+      "64488ce241381686",
+      "com.luciad.lucy.map.TLcyGenericMapManagerEvent#getMapComponent()"
+     ],
+     [
+      "EXACT",
+      "3a17311d1fd071d2",
+      "com.luciad.lucy.map.TLcyGenericMapManagerEvent#getId()"
+     ],
+     [
+      "EXACT",
+      "69f1c8100336fae3",
+      "com.luciad.lucy.map.TLcyGenericMapManagerEvent#MAP_COMPONENT_ADDED"
+     ],
+     [
+      "EXACT",
+      "04c55c6d47d188d1",
+      "com.luciad.lucy.map.TLcyGenericMapManagerEvent#MAP_COMPONENT_REMOVED"
+     ],
+     [
+      "EXACT",
+      "8fd20966a5008ff2",
+      "com.luciad.lucy.map.ILcyGenericMapManagerListener"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "get_record",
+   "arguments": {
+    "recordIds": [
+     "3dd2abdf93cab914",
+     "b86e9eb666e2e911"
+    ],
+    "includeContent": true
+   },
+   "/4": {
+    "bytes": 825,
+    "calls": 1,
+    "largest": 825,
+    "error": null,
+    "keys": [
+     [
+      [
+       "3dd2abdf93cab914",
+       "NOT_FOUND"
+      ],
+      [
+       "b86e9eb666e2e911",
+       "NOT_FOUND"
+      ]
+     ],
+     []
+    ],
+    "sections": []
+   },
+   "/5": {
+    "bytes": 5129,
+    "calls": 1,
+    "largest": 5129,
+    "error": null,
+    "keys": [
+     [
+      [
+       "3dd2abdf93cab914",
+       "FOUND"
+      ],
+      [
+       "b86e9eb666e2e911",
+       "FOUND"
+      ]
+     ],
+     [
+      [
+       "3dd2abdf93cab914",
+       "guide"
+      ],
+      [
+       "b86e9eb666e2e911",
+       "guide"
+      ]
+     ]
+    ],
+    "sections": [
+     [
+      "3dd2abdf93cab914",
+      "guide"
+     ],
+     [
+      "b86e9eb666e2e911",
+      "guide"
+     ]
+    ]
+   },
+   "/5default": {
+    "bytes": 5129,
+    "calls": 1,
+    "largest": 5129,
+    "error": null,
+    "keys": [
+     [
+      [
+       "3dd2abdf93cab914",
+       "FOUND"
+      ],
+      [
+       "b86e9eb666e2e911",
+       "FOUND"
+      ]
+     ],
+     [
+      [
+       "3dd2abdf93cab914",
+       "guide"
+      ],
+      [
+       "b86e9eb666e2e911",
+       "guide"
+      ]
+     ]
+    ],
+    "sections": [
+     [
+      "3dd2abdf93cab914",
+      "guide"
+     ],
+     [
+      "b86e9eb666e2e911",
+      "guide"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "check_symbols",
+   "arguments": {
+    "symbols": [
+     "com.luciad.model.TLcdVectorModel#size()",
+     "com.luciad.model.ILcdModel#size()",
+     "com.luciad.lucy.gui.TLcyActionBarManager#getActionBar(String,Object)",
+     "com.luciad.lucy.map.ILcyGenericMapComponent#getMainView()"
+    ]
+   },
+   "/4": {
+    "bytes": 4976,
+    "calls": 1,
+    "largest": 4976,
+    "error": null,
+    "keys": [
+     [
+      "EXACT",
+      "2b63f90f2ebadee2ab2395c392744d980847d1053384f5f232f224f437dff0da",
+      "com.luciad.model.TLcdVectorModel#size()"
+     ],
+     [
+      "UNKNOWN_IN_SCOPE",
+      null,
+      "com.luciad.model.ILcdModel#size()"
+     ],
+     [
+      "EXACT",
+      "3eb5142feaf4c1e6fdb8db0d7ad00a01f16fc0ca66923c087cc1521b623fe8b7",
+      "com.luciad.lucy.gui.TLcyActionBarManager#getActionBar(String,Object)"
+     ],
+     [
+      "EXACT",
+      "3e357dcdfa8ec70b5010ced729d6656d9a88f1777094b58fa5357392722ad696",
+      "com.luciad.lucy.map.ILcyGenericMapComponent#getMainView()"
+     ]
+    ]
+   },
+   "/5": {
+    "bytes": 2699,
+    "calls": 1,
+    "largest": 2699,
+    "error": null,
+    "keys": [
+     [
+      "EXACT",
+      "2b63f90f2ebadee2",
+      "com.luciad.model.TLcdVectorModel#size()"
+     ],
+     [
+      "UNKNOWN_IN_SCOPE",
+      null,
+      "com.luciad.model.ILcdModel#size()"
+     ],
+     [
+      "EXACT",
+      "3eb5142feaf4c1e6",
+      "com.luciad.lucy.gui.TLcyActionBarManager#getActionBar(String,Object)"
+     ],
+     [
+      "EXACT",
+      "3e357dcdfa8ec70b",
+      "com.luciad.lucy.map.ILcyGenericMapComponent#getMainView()"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "check_symbols",
+   "arguments": {
+    "symbols": [
+     "com.luciad.geodesy.TLcdGeodeticDatum",
+     "com.luciad.gui.ALcdAction",
+     "com.luciad.lucy.ILcyLucyEnv",
+     "com.luciad.lucy.gui.TLcyActionBarUtil",
+     "com.luciad.lucy.map.lightspeed.ILcyLspMapComponent",
+     "com.luciad.model.ILcdModelReference",
+     "com.luciad.model.TLcdModelDescriptor",
+     "com.luciad.model.TLcdVectorModel",
+     "com.luciad.reference.TLcdGeodeticReference",
+     "com.luciad.view.lightspeed.ILspView",
+     "com.luciad.view.lightspeed.controller.ILspController",
+     "com.luciad.view.lightspeed.controller.manipulation.ALspCreateControllerModel",
+     "com.luciad.view.lightspeed.controller.manipulation.TLspCreateController",
+     "com.luciad.view.lightspeed.layer.ILspInteractivePaintableLayer",
+     "com.luciad.view.lightspeed.layer.ILspLayer",
+     "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder",
+     "com.luciad.shape.shape3D.TLcdLonLatHeightPoint",
+     "com.luciad.lucy.addons.ALcyPreferencesAddOn",
+     "com.luciad.lucy.map.ILcyGenericMapComponent",
+     "com.luciad.lucy.map.ILcyGenericMapManagerListener",
+     "com.luciad.lucy.map.TLcyGenericMapManagerEvent",
+     "com.luciad.view.ILcdLayer",
+     "com.luciad.view.ILcdView",
+     "com.luciad.lucy.gui.TLcyActionBarUtil.ID_KEY",
+     "com.luciad.model.TLcdVectorModel#size()",
+     "com.luciad.model.TLcdVectorModel#setModelReference(com.luciad.model.ILcdModelReference)",
+     "com.luciad.model.TLcdVectorModel#setModelDescriptor(com.luciad.model.ILcdModelDescriptor)",
+     "com.luciad.lucy.ILcyLucyEnv#getUserInterfaceManager()",
+     "com.luciad.lucy.ILcyLucyEnv#getCombinedMapManager()",
+     "com.luciad.lucy.map.lightspeed.ILcyLspMapComponent#getMainView()",
+     "com.luciad.lucy.map.ILcyGenericMapComponent#getMainView()",
+     "com.luciad.view.lightspeed.ILspView#getController()",
+     "com.luciad.view.lightspeed.ILspView#setController(com.luciad.view.lightspeed.controller.ILspController)",
+     "com.luciad.view.lightspeed.ILspView#addLayer(com.luciad.view.lightspeed.layer.ILspLayer)",
+     "com.luciad.view.ILcdTreeLayered#removeLayer(com.luciad.view.ILcdLayer)",
+     "com.luciad.view.lightspeed.controller.manipulation.TLspCreateController#cancel()",
+     "com.luciad.view.lightspeed.controller.manipulation.TLspCreateController#setActionToTriggerAfterCommit(com.luciad.gui.ILcdAction)",
+     "com.luciad.view.lightspeed.controller.manipulation.ALspCreateControllerModel#create(com.luciad.view.lightspeed.ILspView,com.luciad.view.lightspeed.layer.ILspLayer)",
+     "com.luciad.view.lightspeed.controller.manipulation.ALspCreateControllerModel#getLayer(com.luciad.view.lightspeed.ILspView)",
+     "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#newBuilder()",
+     "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#model(com.luciad.model.ILcdModel)",
+     "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#label(String)",
+     "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#bodyEditable(boolean)",
+     "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#build()",
+     "com.luciad.geodesy.TLcdGeodeticDatum#TLcdGeodeticDatum()",
+     "com.luciad.reference.TLcdGeodeticReference#TLcdGeodeticReference(com.luciad.reference.ILcdGeodeticDatum)",
+     "com.luciad.lucy.map.TLcyCombinedMapManager#addMapManagerListener(com.luciad.lucy.map.ILcyGenericMapManagerListener,boolean)",
+     "com.luciad.lucy.map.TLcyCombinedMapManager#removeMapManagerListener(com.luciad.lucy.map.ILcyGenericMapManagerListener)",
+     "com.luciad.lucy.map.TLcyGenericMapManagerEvent#getMapComponent()",
+     "com.luciad.lucy.map.TLcyGenericMapManagerEvent#getId()",
+     "com.luciad.lucy.map.TLcyGenericMapManagerEvent.MAP_COMPONENT_ADDED",
+     "com.luciad.lucy.map.TLcyGenericMapManagerEvent.MAP_COMPONENT_REMOVED",
+     "com.luciad.lucy.gui.TLcyActionBarUtil#insertInConfiguredActionBars(com.luciad.gui.ILcdAction,java.lang.Object,com.luciad.lucy.gui.TLcyActionBarManager,com.luciad.lucy.util.properties.ALcyProperties)",
+     "com.luciad.lucy.gui.TLcyActionBarUtil#removeFromConfiguredActionBars(com.luciad.gui.ILcdAction,java.lang.Object,com.luciad.lucy.gui.TLcyActionBarManager,com.luciad.lucy.util.properties.ALcyProperties)",
+     "com.luciad.shape.shape3D.TLcdLonLatHeightPoint#TLcdLonLatHeightPoint()",
+     "com.luciad.lucy.addons.ALcyPreferencesAddOn#getPreferences()",
+     "com.luciad.lucy.addons.ALcyPreferencesAddOn#getShortPrefix()"
+    ]
+   },
+   "/4": {
+    "bytes": 554,
+    "calls": 1,
+    "largest": 554,
+    "error": "INVALID_REQUEST",
+    "keys": [
+     [
+      "error",
+      "INVALID_REQUEST"
+     ]
+    ]
+   },
+   "/5": {
+    "bytes": 318,
+    "calls": 1,
+    "largest": 318,
+    "error": "INVALID_REQUEST",
+    "keys": [
+     [
+      "error",
+      "INVALID_REQUEST"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "check_symbols",
+   "arguments": {
+    "symbols": [
+     "com.luciad.geodesy.TLcdGeodeticDatum",
+     "com.luciad.gui.ALcdAction",
+     "com.luciad.lucy.ILcyLucyEnv",
+     "com.luciad.lucy.gui.TLcyActionBarUtil",
+     "com.luciad.lucy.map.lightspeed.ILcyLspMapComponent",
+     "com.luciad.model.ILcdModelReference",
+     "com.luciad.model.TLcdModelDescriptor",
+     "com.luciad.model.TLcdVectorModel",
+     "com.luciad.reference.TLcdGeodeticReference",
+     "com.luciad.view.lightspeed.ILspView",
+     "com.luciad.view.lightspeed.controller.ILspController",
+     "com.luciad.view.lightspeed.controller.manipulation.ALspCreateControllerModel",
+     "com.luciad.view.lightspeed.controller.manipulation.TLspCreateController",
+     "com.luciad.view.lightspeed.layer.ILspInteractivePaintableLayer",
+     "com.luciad.view.lightspeed.layer.ILspLayer",
+     "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder",
+     "com.luciad.shape.shape3D.TLcdLonLatHeightPoint",
+     "com.luciad.lucy.addons.ALcyPreferencesAddOn",
+     "com.luciad.lucy.map.ILcyGenericMapComponent",
+     "com.luciad.lucy.map.ILcyGenericMapManagerListener",
+     "com.luciad.lucy.map.TLcyGenericMapManagerEvent",
+     "com.luciad.view.ILcdLayer",
+     "com.luciad.view.ILcdView"
+    ]
+   },
+   "/4": {
+    "bytes": 38804,
+    "calls": 1,
+    "largest": 38804,
+    "error": null,
+    "keys": [
+     [
+      "EXACT",
+      "349524e616d2ca0e67dbbf79e59214af320c0af970a569a7544eabdc9a8824fa",
+      "com.luciad.geodesy.TLcdGeodeticDatum"
+     ],
+     [
+      "EXACT",
+      "8c6817929d51bca859e48907bb54801b11b75ac1537fd2702d764f5a9323f9b3",
+      "com.luciad.gui.ALcdAction"
+     ],
+     [
+      "EXACT",
+      "504a6f211b078ea4f84dfd10555ad83be1b9f5fe4f772481d58cc11aec0affb4",
+      "com.luciad.lucy.ILcyLucyEnv"
+     ],
+     [
+      "EXACT",
+      "7f865d71865c792531522f3b0fba224843133fe2ca4da719b6f5747969f0a4a9",
+      "com.luciad.lucy.gui.TLcyActionBarUtil"
+     ],
+     [
+      "EXACT",
+      "2a3125bce03fc4c0765ba3a0b33e7d27726adb8d3eaf7c967b7a88f517406ba7",
+      "com.luciad.lucy.map.lightspeed.ILcyLspMapComponent"
+     ],
+     [
+      "EXACT",
+      "29f2dbfd571a52df1a2557aab5588a62a73e1c9b8b12efe00a12458bf4dcf5bf",
+      "com.luciad.model.ILcdModelReference"
+     ],
+     [
+      "EXACT",
+      "ec51381a6223ce252501333ad0086f873323e03a8fffe8bfb26b4e68d0a0f7a2",
+      "com.luciad.model.TLcdModelDescriptor"
+     ],
+     [
+      "EXACT",
+      "295191a3e60b1a9146a25a2e69a546bb56ce07f9af3ded6e6f09eb4839f30bc2",
+      "com.luciad.model.TLcdVectorModel"
+     ],
+     [
+      "EXACT",
+      "324fb74a76356f4ae9256378465be2bab24875637902bf21c895047f52e8d047",
+      "com.luciad.reference.TLcdGeodeticReference"
+     ],
+     [
+      "EXACT",
+      "4d1291bc3a404674614a824dc90e77967e9457fc9067eb96a9dc05dba7b89497",
+      "com.luciad.view.lightspeed.ILspView"
+     ],
+     [
+      "EXACT",
+      "09223ff309b9111af963d5edcc5c33775d642d0fcc80444aebd5da1b12068cba",
+      "com.luciad.view.lightspeed.controller.ILspController"
+     ],
+     [
+      "EXACT",
+      "a198eafc5ef0eee084e5a76c922785138c6a2e199792e663d9a18767a260c471",
+      "com.luciad.view.lightspeed.controller.manipulation.ALspCreateControllerModel"
+     ],
+     [
+      "EXACT",
+      "21782c8a7bb60a8224e436b6037c307f6b78aaf3b18040cd939b72f15f3db9ca",
+      "com.luciad.view.lightspeed.controller.manipulation.TLspCreateController"
+     ],
+     [
+      "EXACT",
+      "d0f452cf4b44f92e46cdf9a5b54687749931611833291dd8abde3148b2f37c3b",
+      "com.luciad.view.lightspeed.layer.ILspInteractivePaintableLayer"
+     ],
+     [
+      "EXACT",
+      "0118fabd502707e50261137339701f793316e2aba63030c96c5d346294d6ca67",
+      "com.luciad.view.lightspeed.layer.ILspLayer"
+     ],
+     [
+      "EXACT",
+      "4afd2cd82232457103c249e840d3c248001b51e108e9aedca8c3a4734657bfef",
+      "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder"
+     ],
+     [
+      "EXACT",
+      "2c4d3f817421af998f33f94ecd8105991183f7772158d4452d7d5e812d50206d",
+      "com.luciad.shape.shape3D.TLcdLonLatHeightPoint"
+     ],
+     [
+      "EXACT",
+      "2f2491d56b55fb220f5f734116838fa3e46d5ce3126762412911eaf9f75228d4",
+      "com.luciad.lucy.addons.ALcyPreferencesAddOn"
+     ],
+     [
+      "EXACT",
+      "2a65c3b69b565e31d0fc858b6e04e3053295e2bc9744bc57cc1ec5379fe9c27d",
+      "com.luciad.lucy.map.ILcyGenericMapComponent"
+     ],
+     [
+      "EXACT",
+      "8fd20966a5008ff215e17ca14d5cfdae20a4a4c20f7451fcb786c614221995fb",
+      "com.luciad.lucy.map.ILcyGenericMapManagerListener"
+     ],
+     [
+      "EXACT",
+      "a157415bf8b32178e7db47b199443e629538eba3c941acc4da5bfc7d9e819700",
+      "com.luciad.lucy.map.TLcyGenericMapManagerEvent"
+     ],
+     [
+      "EXACT",
+      "5847aabf584d62d051358650fb27e8db0311d3a426fc3b287ac6679bf37d1b7b",
+      "com.luciad.view.ILcdLayer"
+     ],
+     [
+      "EXACT",
+      "32d424c5216999bdb58173aa7748428587b096fd8420e07394a92b7439c7f753",
+      "com.luciad.view.ILcdView"
+     ]
+    ]
+   },
+   "/5": {
+    "bytes": 18728,
+    "calls": 1,
+    "largest": 18728,
+    "error": null,
+    "keys": [
+     [
+      "EXACT",
+      "349524e616d2ca0e",
+      "com.luciad.geodesy.TLcdGeodeticDatum"
+     ],
+     [
+      "EXACT",
+      "8c6817929d51bca8",
+      "com.luciad.gui.ALcdAction"
+     ],
+     [
+      "EXACT",
+      "504a6f211b078ea4",
+      "com.luciad.lucy.ILcyLucyEnv"
+     ],
+     [
+      "EXACT",
+      "7f865d71865c7925",
+      "com.luciad.lucy.gui.TLcyActionBarUtil"
+     ],
+     [
+      "EXACT",
+      "2a3125bce03fc4c0",
+      "com.luciad.lucy.map.lightspeed.ILcyLspMapComponent"
+     ],
+     [
+      "EXACT",
+      "29f2dbfd571a52df",
+      "com.luciad.model.ILcdModelReference"
+     ],
+     [
+      "EXACT",
+      "ec51381a6223ce25",
+      "com.luciad.model.TLcdModelDescriptor"
+     ],
+     [
+      "EXACT",
+      "295191a3e60b1a91",
+      "com.luciad.model.TLcdVectorModel"
+     ],
+     [
+      "EXACT",
+      "324fb74a76356f4a",
+      "com.luciad.reference.TLcdGeodeticReference"
+     ],
+     [
+      "EXACT",
+      "4d1291bc3a404674",
+      "com.luciad.view.lightspeed.ILspView"
+     ],
+     [
+      "EXACT",
+      "09223ff309b9111a",
+      "com.luciad.view.lightspeed.controller.ILspController"
+     ],
+     [
+      "EXACT",
+      "a198eafc5ef0eee0",
+      "com.luciad.view.lightspeed.controller.manipulation.ALspCreateControllerModel"
+     ],
+     [
+      "EXACT",
+      "21782c8a7bb60a82",
+      "com.luciad.view.lightspeed.controller.manipulation.TLspCreateController"
+     ],
+     [
+      "EXACT",
+      "d0f452cf4b44f92e",
+      "com.luciad.view.lightspeed.layer.ILspInteractivePaintableLayer"
+     ],
+     [
+      "EXACT",
+      "0118fabd502707e5",
+      "com.luciad.view.lightspeed.layer.ILspLayer"
+     ],
+     [
+      "EXACT",
+      "4afd2cd822324571",
+      "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder"
+     ],
+     [
+      "EXACT",
+      "2c4d3f817421af99",
+      "com.luciad.shape.shape3D.TLcdLonLatHeightPoint"
+     ],
+     [
+      "EXACT",
+      "2f2491d56b55fb22",
+      "com.luciad.lucy.addons.ALcyPreferencesAddOn"
+     ],
+     [
+      "EXACT",
+      "2a65c3b69b565e31",
+      "com.luciad.lucy.map.ILcyGenericMapComponent"
+     ],
+     [
+      "EXACT",
+      "8fd20966a5008ff2",
+      "com.luciad.lucy.map.ILcyGenericMapManagerListener"
+     ],
+     [
+      "EXACT",
+      "a157415bf8b32178",
+      "com.luciad.lucy.map.TLcyGenericMapManagerEvent"
+     ],
+     [
+      "EXACT",
+      "5847aabf584d62d0",
+      "com.luciad.view.ILcdLayer"
+     ],
+     [
+      "EXACT",
+      "32d424c5216999bd",
+      "com.luciad.view.ILcdView"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "check_symbols",
+   "arguments": {
+    "symbols": [
+     "com.luciad.lucy.gui.TLcyActionBarUtil.ID_KEY",
+     "com.luciad.model.TLcdVectorModel#size()",
+     "com.luciad.lucy.ILcyLucyEnv#getUserInterfaceManager()",
+     "com.luciad.lucy.map.lightspeed.ILcyLspMapComponent#getMainView()",
+     "com.luciad.view.lightspeed.ILspView#getController()",
+     "com.luciad.view.lightspeed.ILspView#setController(com.luciad.view.lightspeed.controller.ILspController)",
+     "com.luciad.view.lightspeed.ILspView#addLayer(com.luciad.view.lightspeed.layer.ILspLayer)",
+     "com.luciad.view.ILcdTreeLayered#removeLayer(com.luciad.view.ILcdLayer)",
+     "com.luciad.view.lightspeed.controller.manipulation.TLspCreateController#cancel()",
+     "com.luciad.view.lightspeed.controller.manipulation.TLspCreateController#setActionToTriggerAfterCommit(com.luciad.gui.ILcdAction)",
+     "com.luciad.view.lightspeed.controller.manipulation.ALspCreateControllerModel#create(com.luciad.view.lightspeed.ILspView,com.luciad.view.lightspeed.layer.ILspLayer)",
+     "com.luciad.view.lightspeed.controller.manipulation.ALspCreateControllerModel#getLayer(com.luciad.view.lightspeed.ILspView)",
+     "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#newBuilder()",
+     "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#model(com.luciad.model.ILcdModel)",
+     "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#label(String)",
+     "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#bodyEditable(boolean)",
+     "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#build()",
+     "com.luciad.geodesy.TLcdGeodeticDatum#TLcdGeodeticDatum()",
+     "com.luciad.reference.TLcdGeodeticReference#TLcdGeodeticReference(com.luciad.reference.ILcdGeodeticDatum)",
+     "com.luciad.model.TLcdModelDescriptor#TLcdModelDescriptor(String,String,String)",
+     "com.luciad.lucy.map.TLcyCombinedMapManager#addMapManagerListener(com.luciad.lucy.map.ILcyGenericMapManagerListener,boolean)",
+     "com.luciad.lucy.map.TLcyCombinedMapManager#removeMapManagerListener(com.luciad.lucy.map.ILcyGenericMapManagerListener)",
+     "com.luciad.lucy.map.TLcyGenericMapManagerEvent#getMapComponent()",
+     "com.luciad.lucy.map.TLcyGenericMapManagerEvent#getId()",
+     "com.luciad.lucy.map.TLcyGenericMapManagerEvent.MAP_COMPONENT_ADDED",
+     "com.luciad.lucy.map.TLcyGenericMapManagerEvent.MAP_COMPONENT_REMOVED",
+     "com.luciad.lucy.gui.TLcyActionBarUtil#insertInConfiguredActionBars(com.luciad.gui.ILcdAction,java.lang.Object,com.luciad.lucy.gui.TLcyActionBarManager,com.luciad.lucy.util.properties.ALcyProperties)",
+     "com.luciad.lucy.gui.TLcyActionBarUtil#removeFromConfiguredActionBars(com.luciad.gui.ILcdAction,java.lang.Object,com.luciad.lucy.gui.TLcyActionBarManager,com.luciad.lucy.util.properties.ALcyProperties)",
+     "com.luciad.shape.shape3D.TLcdLonLatHeightPoint#TLcdLonLatHeightPoint()",
+     "com.luciad.lucy.addons.ALcyPreferencesAddOn#getPreferences()",
+     "com.luciad.lucy.addons.ALcyPreferencesAddOn#getShortPrefix()",
+     "com.luciad.lucy.ILcyLucyEnv#getCombinedMapManager()",
+     "com.luciad.gui.ALcdAction#ALcdAction()"
+    ]
+   },
+   "/4": {
+    "bytes": 26421,
+    "calls": 1,
+    "largest": 26421,
+    "error": null,
+    "keys": [
+     [
+      "EXACT",
+      "d9ff66deb99eb877be40fa174d48af3e5dd785a48a06ea163dd9d06e6ecf73c7",
+      "com.luciad.lucy.gui.TLcyActionBarUtil#ID_KEY"
+     ],
+     [
+      "EXACT",
+      "2b63f90f2ebadee2ab2395c392744d980847d1053384f5f232f224f437dff0da",
+      "com.luciad.model.TLcdVectorModel#size()"
+     ],
+     [
+      "EXACT",
+      "6873a8486918cc2dabe9baedb400cc285684c5a8efc6a40e5e7764116f0da89d",
+      "com.luciad.lucy.ILcyLucyEnv#getUserInterfaceManager()"
+     ],
+     [
+      "EXACT",
+      "3e357dcdfa8ec70b5010ced729d6656d9a88f1777094b58fa5357392722ad696",
+      "com.luciad.lucy.map.ILcyGenericMapComponent#getMainView()"
+     ],
+     [
+      "EXACT",
+      "a19e91493acd1098ec1c2c5587b9f82122f70a0e10513ed5358d6afb9ff9956a",
+      "com.luciad.view.lightspeed.ILspView#getController()"
+     ],
+     [
+      "EXACT",
+      "74c6762af98b982354cf82afd66947f3b72809470a8b149052539bb39b801bd7",
+      "com.luciad.view.lightspeed.ILspView#setController(ILspController)"
+     ],
+     [
+      "EXACT",
+      "2e1f2de10413c0bcdeeb2d9fda755fd6544efada385af9fb9dabdaacb7ba5b19",
+      "com.luciad.view.lightspeed.ILspView#addLayer(ILspLayer)"
+     ],
+     [
+      "EXACT",
+      "d227d3260603147e63601428522e70aeadfb2afa1f6bb782d5a84d648c0ebe68",
+      "com.luciad.view.ILcdTreeLayered#removeLayer(ILcdLayer)"
+     ],
+     [
+      "EXACT",
+      "fb7a08bcd62de37b75be1f891d55d314f37def936a8f302aa0215cdf9f9726b9",
+      "com.luciad.view.lightspeed.controller.manipulation.TLspCreateController#cancel()"
+     ],
+     [
+      "EXACT",
+      "ac207730028ad564b177b89834fbfb94138b19b483d0007a8ef69d1a26dee60f",
+      "com.luciad.view.lightspeed.controller.manipulation.TLspCreateController#setActionToTriggerAfterCommit(ILcdAction)"
+     ],
+     [
+      "EXACT",
+      "3d6c0596059b226862c8b6136c68bdb3c97611447fbac9114c684a591f1fe61a",
+      "com.luciad.view.lightspeed.controller.manipulation.ALspCreateControllerModel#create(ILspView,ILspLayer)"
+     ],
+     [
+      "EXACT",
+      "178b19a4f729fd7e27cda25ad13262e93e52856f24794b047c2f3499437cb0d0",
+      "com.luciad.view.lightspeed.controller.manipulation.ALspCreateControllerModel#getLayer(ILspView)"
+     ],
+     [
+      "EXACT",
+      "1a15b82eb5258c011b2303d20aa9b7c317e0cd14b26702a66b56dbb3c64ed39b",
+      "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#newBuilder()"
+     ],
+     [
+      "EXACT",
+      "f4dcf37908399e010b42500f22580e71b0918e3eaa72ec86b884b377b2c52d7f",
+      "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#model(ILcdModel)"
+     ],
+     [
+      "EXACT",
+      "ba5a7220eb16ade33409bac6e80aef2d1e72b5cfa7bdeb47a590632fd126d216",
+      "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#label(String)"
+     ],
+     [
+      "EXACT",
+      "0e386facb7c659c9d476b593d2afbe9f9b9b3225027dbe6d0af20168069b2a51",
+      "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#bodyEditable(boolean)"
+     ],
+     [
+      "EXACT",
+      "521ec56eaecd04f4dfab8be32c4f58940ca73e010c285b8b6a525d11c493002d",
+      "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#build()"
+     ],
+     [
+      "EXACT",
+      "69c7e6b85c82ba3be4d1fc3f8b75114b9cf023c96507d32c51a80c37fcb061e3",
+      "com.luciad.geodesy.TLcdGeodeticDatum#TLcdGeodeticDatum()"
+     ],
+     [
+      "EXACT",
+      "690a25642f8757f67cd9f4d617b49b55f13bac45a688eee6b2b4ac6ca89a86da",
+      "com.luciad.reference.TLcdGeodeticReference#TLcdGeodeticReference(ILcdGeodeticDatum)"
+     ],
+     [
+      "EXACT",
+      "df47099ff06d70bfca9f5cddd63d51d90f388345c69f5047c93587df0cd6e03a",
+      "com.luciad.model.TLcdModelDescriptor#TLcdModelDescriptor(String,String,String)"
+     ],
+     [
+      "EXACT",
+      "6e823f84ebec2387382d2e8b29f311cd52962d3891772c85101a71553ccce460",
+      "com.luciad.lucy.map.TLcyCombinedMapManager#addMapManagerListener(ILcyGenericMapManagerListener,boolean)"
+     ],
+     [
+      "EXACT",
+      "a4f97fd97fa3c54f92a40a2c56e3e6828efcfba6e8b9b2a815a7ec983a06146e",
+      "com.luciad.lucy.map.TLcyCombinedMapManager#removeMapManagerListener(ILcyGenericMapManagerListener)"
+     ],
+     [
+      "EXACT",
+      "64488ce24138168612d0ad7ab372bf946d1dc8308aef1374e4697472d882e644",
+      "com.luciad.lucy.map.TLcyGenericMapManagerEvent#getMapComponent()"
+     ],
+     [
+      "EXACT",
+      "3a17311d1fd071d2f698caee2035d4a9149e64a040996f4d003178b97e2da983",
+      "com.luciad.lucy.map.TLcyGenericMapManagerEvent#getId()"
+     ],
+     [
+      "EXACT",
+      "69f1c8100336fae32471834e9db05508f76f69565ae97e3b034b88c8c056b96a",
+      "com.luciad.lucy.map.TLcyGenericMapManagerEvent#MAP_COMPONENT_ADDED"
+     ],
+     [
+      "EXACT",
+      "04c55c6d47d188d17f5c7c860a0b114eb5e0bb45f1a8293c454acbec47555303",
+      "com.luciad.lucy.map.TLcyGenericMapManagerEvent#MAP_COMPONENT_REMOVED"
+     ],
+     [
+      "EXACT",
+      "3deef97c7433191f00223de8e22b8efdb760f713d3ac2e70bf4a438781d96b4d",
+      "com.luciad.lucy.gui.TLcyActionBarUtil#insertInConfiguredActionBars(ILcdAction,Object,TLcyActionBarManager,ALcyProperties)"
+     ],
+     [
+      "EXACT",
+      "1d131425c460193edaa616eb3b12d61d98ff1882bbd849a13718eba362a1ad6f",
+      "com.luciad.lucy.gui.TLcyActionBarUtil#removeFromConfiguredActionBars(ILcdAction,Object,TLcyActionBarManager,ALcyProperties)"
+     ],
+     [
+      "EXACT",
+      "a8d8e7a327d0825b6d73e794c2002bc1f51e85d9b130608a148f8b0707058c05",
+      "com.luciad.shape.shape3D.TLcdLonLatHeightPoint#TLcdLonLatHeightPoint()"
+     ],
+     [
+      "EXACT",
+      "c1a7ef0d090511e7df3b5ba3968bd0d999746216e5e4a9b417300bd55e17e646",
+      "com.luciad.lucy.addons.ALcyPreferencesAddOn#getPreferences()"
+     ],
+     [
+      "EXACT",
+      "ecec6ff57e35764a6345d63fe9031b53feb91f0e3701b945c3a0e4a658efb8cb",
+      "com.luciad.lucy.addons.ALcyPreferencesAddOn#getShortPrefix()"
+     ],
+     [
+      "EXACT",
+      "c8ab4d3580882ad0d7b612a204a659be80852b92e23926284c29d81dd378e07d",
+      "com.luciad.lucy.ILcyLucyEnv#getCombinedMapManager()"
+     ],
+     [
+      "EXACT",
+      "77569f7e1b9917eff43de226cd7e7be1ccd3db900276a1a669d321c82883c15d",
+      "com.luciad.gui.ALcdAction#ALcdAction()"
+     ]
+    ]
+   },
+   "/5": {
+    "bytes": 11908,
+    "calls": 1,
+    "largest": 11908,
+    "error": null,
+    "keys": [
+     [
+      "EXACT",
+      "d9ff66deb99eb877",
+      "com.luciad.lucy.gui.TLcyActionBarUtil#ID_KEY"
+     ],
+     [
+      "EXACT",
+      "2b63f90f2ebadee2",
+      "com.luciad.model.TLcdVectorModel#size()"
+     ],
+     [
+      "EXACT",
+      "6873a8486918cc2d",
+      "com.luciad.lucy.ILcyLucyEnv#getUserInterfaceManager()"
+     ],
+     [
+      "EXACT",
+      "3e357dcdfa8ec70b",
+      "com.luciad.lucy.map.ILcyGenericMapComponent#getMainView()"
+     ],
+     [
+      "EXACT",
+      "a19e91493acd1098",
+      "com.luciad.view.lightspeed.ILspView#getController()"
+     ],
+     [
+      "EXACT",
+      "74c6762af98b9823",
+      "com.luciad.view.lightspeed.ILspView#setController(ILspController)"
+     ],
+     [
+      "EXACT",
+      "2e1f2de10413c0bc",
+      "com.luciad.view.lightspeed.ILspView#addLayer(ILspLayer)"
+     ],
+     [
+      "EXACT",
+      "d227d3260603147e",
+      "com.luciad.view.ILcdTreeLayered#removeLayer(ILcdLayer)"
+     ],
+     [
+      "EXACT",
+      "fb7a08bcd62de37b",
+      "com.luciad.view.lightspeed.controller.manipulation.TLspCreateController#cancel()"
+     ],
+     [
+      "EXACT",
+      "ac207730028ad564",
+      "com.luciad.view.lightspeed.controller.manipulation.TLspCreateController#setActionToTriggerAfterCommit(ILcdAction)"
+     ],
+     [
+      "EXACT",
+      "3d6c0596059b2268",
+      "com.luciad.view.lightspeed.controller.manipulation.ALspCreateControllerModel#create(ILspView,ILspLayer)"
+     ],
+     [
+      "EXACT",
+      "178b19a4f729fd7e",
+      "com.luciad.view.lightspeed.controller.manipulation.ALspCreateControllerModel#getLayer(ILspView)"
+     ],
+     [
+      "EXACT",
+      "1a15b82eb5258c01",
+      "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#newBuilder()"
+     ],
+     [
+      "EXACT",
+      "f4dcf37908399e01",
+      "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#model(ILcdModel)"
+     ],
+     [
+      "EXACT",
+      "ba5a7220eb16ade3",
+      "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#label(String)"
+     ],
+     [
+      "EXACT",
+      "0e386facb7c659c9",
+      "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#bodyEditable(boolean)"
+     ],
+     [
+      "EXACT",
+      "521ec56eaecd04f4",
+      "com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder#build()"
+     ],
+     [
+      "EXACT",
+      "69c7e6b85c82ba3b",
+      "com.luciad.geodesy.TLcdGeodeticDatum#TLcdGeodeticDatum()"
+     ],
+     [
+      "EXACT",
+      "690a25642f8757f6",
+      "com.luciad.reference.TLcdGeodeticReference#TLcdGeodeticReference(ILcdGeodeticDatum)"
+     ],
+     [
+      "EXACT",
+      "df47099ff06d70bf",
+      "com.luciad.model.TLcdModelDescriptor#TLcdModelDescriptor(String,String,String)"
+     ],
+     [
+      "EXACT",
+      "6e823f84ebec2387",
+      "com.luciad.lucy.map.TLcyCombinedMapManager#addMapManagerListener(ILcyGenericMapManagerListener,boolean)"
+     ],
+     [
+      "EXACT",
+      "a4f97fd97fa3c54f",
+      "com.luciad.lucy.map.TLcyCombinedMapManager#removeMapManagerListener(ILcyGenericMapManagerListener)"
+     ],
+     [
+      "EXACT",
+      "64488ce241381686",
+      "com.luciad.lucy.map.TLcyGenericMapManagerEvent#getMapComponent()"
+     ],
+     [
+      "EXACT",
+      "3a17311d1fd071d2",
+      "com.luciad.lucy.map.TLcyGenericMapManagerEvent#getId()"
+     ],
+     [
+      "EXACT",
+      "69f1c8100336fae3",
+      "com.luciad.lucy.map.TLcyGenericMapManagerEvent#MAP_COMPONENT_ADDED"
+     ],
+     [
+      "EXACT",
+      "04c55c6d47d188d1",
+      "com.luciad.lucy.map.TLcyGenericMapManagerEvent#MAP_COMPONENT_REMOVED"
+     ],
+     [
+      "EXACT",
+      "3deef97c7433191f",
+      "com.luciad.lucy.gui.TLcyActionBarUtil#insertInConfiguredActionBars(ILcdAction,Object,TLcyActionBarManager,ALcyProperties)"
+     ],
+     [
+      "EXACT",
+      "1d131425c460193e",
+      "com.luciad.lucy.gui.TLcyActionBarUtil#removeFromConfiguredActionBars(ILcdAction,Object,TLcyActionBarManager,ALcyProperties)"
+     ],
+     [
+      "EXACT",
+      "a8d8e7a327d0825b",
+      "com.luciad.shape.shape3D.TLcdLonLatHeightPoint#TLcdLonLatHeightPoint()"
+     ],
+     [
+      "EXACT",
+      "c1a7ef0d090511e7",
+      "com.luciad.lucy.addons.ALcyPreferencesAddOn#getPreferences()"
+     ],
+     [
+      "EXACT",
+      "ecec6ff57e35764a",
+      "com.luciad.lucy.addons.ALcyPreferencesAddOn#getShortPrefix()"
+     ],
+     [
+      "EXACT",
+      "c8ab4d3580882ad0",
+      "com.luciad.lucy.ILcyLucyEnv#getCombinedMapManager()"
+     ],
+     [
+      "EXACT",
+      "77569f7e1b9917ef",
+      "com.luciad.gui.ALcdAction#ALcdAction()"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "get_record",
+   "arguments": {
+    "recordIds": [
+     "7413ea195489fe1c"
+    ],
+    "includeContent": true
+   },
+   "/4": {
+    "bytes": 725,
+    "calls": 1,
+    "largest": 725,
+    "error": null,
+    "keys": [
+     [
+      [
+       "7413ea195489fe1c",
+       "NOT_FOUND"
+      ]
+     ],
+     []
+    ],
+    "sections": []
+   },
+   "/5": {
+    "bytes": 28314,
+    "calls": 1,
+    "largest": 28314,
+    "error": null,
+    "keys": [
+     [
+      [
+       "7413ea195489fe1c",
+       "FOUND"
+      ]
+     ],
+     [
+      [
+       "7413ea195489fe1c",
+       "api"
+      ],
+      [
+       "7413ea195489fe1c",
+       "subinterfaces"
+      ],
+      [
+       "7413ea195489fe1c",
+       "implementing-cla"
+      ]
+     ]
+    ],
+    "sections": [
+     [
+      "7413ea195489fe1c",
+      "api"
+     ],
+     [
+      "7413ea195489fe1c",
+      "subinterfaces"
+     ],
+     [
+      "7413ea195489fe1c",
+      "implementing-cla"
+     ]
+    ]
+   },
+   "/5default": {
+    "bytes": 28314,
+    "calls": 1,
+    "largest": 28314,
+    "error": null,
+    "keys": [
+     [
+      [
+       "7413ea195489fe1c",
+       "FOUND"
+      ]
+     ],
+     [
+      [
+       "7413ea195489fe1c",
+       "api"
+      ],
+      [
+       "7413ea195489fe1c",
+       "subinterfaces"
+      ],
+      [
+       "7413ea195489fe1c",
+       "implementing-cla"
+      ]
+     ]
+    ],
+    "sections": [
+     [
+      "7413ea195489fe1c",
+      "api"
+     ],
+     [
+      "7413ea195489fe1c",
+      "subinterfaces"
+     ],
+     [
+      "7413ea195489fe1c",
+      "implementing-cla"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "check_symbols",
+   "arguments": {
+    "symbols": [
+     "com.luciad.util.concurrent.TLcdLockUtil",
+     "com.luciad.util.concurrent.TLcdLockUtil#readLock(Object)",
+     "com.luciad.util.concurrent.TLcdLockUtil.Lock"
+    ]
+   },
+   "/4": {
+    "bytes": 4929,
+    "calls": 1,
+    "largest": 4929,
+    "error": null,
+    "keys": [
+     [
+      "EXACT",
+      "c7f7fd28e56b23820c02eb5d5dba76a6cfec7a1fb628d4d77e2318528e59a9bf",
+      "com.luciad.util.concurrent.TLcdLockUtil"
+     ],
+     [
+      "EXACT",
+      "3476bea4b50ad7d7c2eaf8c4df02968fa42bf510e7e8484244f713a77c0f33e2",
+      "com.luciad.util.concurrent.TLcdLockUtil#readLock(Object)"
+     ],
+     [
+      "EXACT",
+      "8fe993b9cdb2e4281717e0d48cbb1082ee31229d71f1de6e44ab9c99fa448fee",
+      "com.luciad.util.concurrent.TLcdLockUtil.Lock"
+     ]
+    ]
+   },
+   "/5": {
+    "bytes": 2510,
+    "calls": 1,
+    "largest": 2510,
+    "error": null,
+    "keys": [
+     [
+      "EXACT",
+      "c7f7fd28e56b2382",
+      "com.luciad.util.concurrent.TLcdLockUtil"
+     ],
+     [
+      "EXACT",
+      "3476bea4b50ad7d7",
+      "com.luciad.util.concurrent.TLcdLockUtil#readLock(Object)"
+     ],
+     [
+      "EXACT",
+      "8fe993b9cdb2e428",
+      "com.luciad.util.concurrent.TLcdLockUtil.Lock"
+     ]
+    ]
+   }
+  },
+  {
+   "tool": "check_symbols",
+   "arguments": {
+    "symbols": [
+     "com.luciad.model.ILcdModel#dispose()",
+     "com.luciad.model.TLcdVectorModel#dispose()"
+    ]
+   },
+   "/4": {
+    "bytes": 3704,
+    "calls": 1,
+    "largest": 3704,
+    "error": null,
+    "keys": [
+     [
+      "EXACT",
+      "a15bc6bb3385bb08b4fd106fa03f6117cb0ba4efd8840626e143fa6e04f99b20",
+      "com.luciad.model.ILcdModel#dispose()"
+     ],
+     [
+      "EXACT",
+      "65debb76c307830acd4abdb9cfb9182cb881bf15a241064087e2c24cb466d0b9",
+      "com.luciad.model.ALcdModel#dispose()"
+     ]
+    ]
+   },
+   "/5": {
+    "bytes": 2214,
+    "calls": 1,
+    "largest": 2214,
+    "error": null,
+    "keys": [
+     [
+      "EXACT",
+      "a15bc6bb3385bb08",
+      "com.luciad.model.ILcdModel#dispose()"
+     ],
+     [
+      "EXACT",
+      "65debb76c307830a",
+      "com.luciad.model.ALcdModel#dispose()"
+     ]
+    ]
+   }
+  }
+ ]
+}

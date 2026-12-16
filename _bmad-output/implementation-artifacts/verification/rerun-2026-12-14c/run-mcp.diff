@@ -1,0 +1,1092 @@
+diff --git a/resources/samples/frontend/mapcentric/map_centric_addons.xml b/resources/samples/frontend/mapcentric/map_centric_addons.xml
+index 0baf90a..aad76fc 100644
+--- a/resources/samples/frontend/mapcentric/map_centric_addons.xml
++++ b/resources/samples/frontend/mapcentric/map_centric_addons.xml
+@@ -241,6 +241,30 @@
+       <configFile>samples/frontend/mapcentric/map_centric_TLcyMapEditUnitAddOn.cfg</configFile>
+     </addon>
+ 
++    <!-- Observer sites -->
++    <!-- Extends TLcyLOSAddOn, so it is plugged in instead of it -->
++    <addon>
++      <priority>data_producer</priority>
++      <name>Line Of Sight</name>
++      <class>samples.lucy.frontend.mapcentric.observersites.ObserverSiteLOSAddOn</class>
++      <configFile>lucy/tea/lineofsight/TLcyLOSAddOn.cfg</configFile>
++    </addon>
++    <addon>
++      <priority>data_producer</priority>
++      <name>Observer sites format</name>
++      <class>samples.lucy.frontend.mapcentric.observersites.ObserverSiteFormatAddOn</class>
++    </addon>
++    <addon>
++      <priority>data_producer</priority>
++      <name>Lightspeed Observer sites format</name>
++      <class>samples.lucy.frontend.mapcentric.observersites.ObserverSiteLspFormatAddOn</class>
++    </addon>
++    <addon>
++      <name>Observer sites</name>
++      <class>samples.lucy.frontend.mapcentric.observersites.ObserverSitesAddOn</class>
++      <configFile>samples/frontend/mapcentric/observersites/ObserverSitesAddOn.cfg</configFile>
++    </addon>
++
+     <!-- Extra add-ons -->
+     <addon>
+       <name>Side Bar Format Bar AddOn</name>
+diff --git a/resources/samples/frontend/mapcentric/observersites/ObserverSitesAddOn.cfg b/resources/samples/frontend/mapcentric/observersites/ObserverSitesAddOn.cfg
+new file mode 100644
+index 0000000..ef7d478
+--- /dev/null
++++ b/resources/samples/frontend/mapcentric/observersites/ObserverSitesAddOn.cfg
+@@ -0,0 +1,23 @@
++# The "Observer sites" entry: in the menu bar, in the map's tool bar menus and as a side bar button
++ObserverSitesAddOn.createObserverSite.menuBar.item=Edit, Observer sites
++ObserverSitesAddOn.createObserverSite.menuBar.groups=DefaultGroup
++ObserverSitesAddOn.createObserverSite.menuBar.shortDescription=Click on the map to create an observer site
++
++ObserverSitesAddOn.createObserverSite.toolBar.item=Edit, Observer sites
++ObserverSitesAddOn.createObserverSite.toolBar.groups=MenuGroup, DefaultGroup
++ObserverSitesAddOn.createObserverSite.toolBar.shortDescription=Click on the map to create an observer site
++
++ObserverSitesAddOn.createObserverSite.sideBar.item=Observer sites
++ObserverSitesAddOn.createObserverSite.sideBar.groups=ControlsGroup
++ObserverSitesAddOn.createObserverSite.sideBar.shortDescription=Observer sites: click on the map to create one
++
++# The panel, at the bottom (1 = ILcyApplicationPaneFactory.HORIZONTAL_PANE).
++# The map-centric front-end adds the side bar button itself, so no menu item is inserted.
++ObserverSitesAddOn.applicationPane.location=1
++ObserverSitesAddOn.applicationPane.appTitle=Observer sites
++ObserverSitesAddOn.applicationPane.shortDescription=Observer sites and their heights
++ObserverSitesAddOn.applicationPane.smallIcon=visible
++
++ObserverSitesAddOn.applicationPane.activeSettable.menuBar.item=Observer sites panel
++ObserverSitesAddOn.applicationPane.activeSettable.menuBar.insert=false
++ObserverSitesAddOn.applicationPane.activeSettable.menuBar.active=true
+diff --git a/src/samples/lucy/frontend/mapcentric/observersites/ObserverSite.java b/src/samples/lucy/frontend/mapcentric/observersites/ObserverSite.java
+new file mode 100644
+index 0000000..dcfc3d2
+--- /dev/null
++++ b/src/samples/lucy/frontend/mapcentric/observersites/ObserverSite.java
+@@ -0,0 +1,57 @@
++package samples.lucy.frontend.mapcentric.observersites;
++
++import com.luciad.shape.shape2D.TLcdLonLatPoint;
++
++/**
++ * An observer site: a geodetic point with a name and an observer height in metres above ground level.
++ */
++public class ObserverSite extends TLcdLonLatPoint {
++
++  public static final double DEFAULT_OBSERVER_HEIGHT = 30;
++
++  private final String fName;
++  // volatile: the line-of-sight center point function can be called from a background thread
++  private volatile double fObserverHeight;
++
++  public ObserverSite(String aName) {
++    this(aName, 0, 0, DEFAULT_OBSERVER_HEIGHT);
++  }
++
++  public ObserverSite(String aName, double aLon, double aLat, double aObserverHeight) {
++    super(aLon, aLat);
++    fName = aName;
++    fObserverHeight = aObserverHeight;
++  }
++
++  public String getName() {
++    return fName;
++  }
++
++  public double getObserverHeight() {
++    return fObserverHeight;
++  }
++
++  /**
++   * Only call this while holding the write lock of the model that contains this site, and notify
++   * that model of the change.
++   */
++  void setObserverHeight(double aObserverHeight) {
++    fObserverHeight = aObserverHeight;
++  }
++
++  // Two sites at the same location remain different sites, so use identity instead of the point's equality.
++  @Override
++  public boolean equals(Object aOther) {
++    return this == aOther;
++  }
++
++  @Override
++  public int hashCode() {
++    return System.identityHashCode(this);
++  }
++
++  @Override
++  public String toString() {
++    return fName;
++  }
++}
+diff --git a/src/samples/lucy/frontend/mapcentric/observersites/ObserverSiteController.java b/src/samples/lucy/frontend/mapcentric/observersites/ObserverSiteController.java
+new file mode 100644
+index 0000000..d66f317
+--- /dev/null
++++ b/src/samples/lucy/frontend/mapcentric/observersites/ObserverSiteController.java
+@@ -0,0 +1,330 @@
++package samples.lucy.frontend.mapcentric.observersites;
++
++import java.util.ArrayList;
++import java.util.Collections;
++import java.util.IdentityHashMap;
++import java.util.LinkedHashSet;
++import java.util.List;
++import java.util.Set;
++import java.util.concurrent.CopyOnWriteArrayList;
++
++import javax.swing.SwingUtilities;
++
++import com.luciad.gui.TLcdAWTUtil;
++import com.luciad.lucy.ILcyLucyEnv;
++import com.luciad.lucy.addons.tea.lineofsight.TLcyLOSDomainObject;
++import com.luciad.lucy.addons.tea.lineofsight.TLcyLOSManager;
++import com.luciad.lucy.workspace.ILcyWorkspaceManagerListener;
++import com.luciad.lucy.workspace.TLcyWorkspaceManagerEvent;
++import com.luciad.model.ILcdModel;
++import com.luciad.model.ILcdModelListener;
++import com.luciad.model.TLcdModelChangedEvent;
++import com.luciad.tea.lightspeed.los.TLspLOSProperties;
++import com.luciad.util.ILcdFireEventMode;
++import com.luciad.util.ILcdSelectionListener;
++import com.luciad.util.TLcdSelectionChangedEvent;
++import com.luciad.util.concurrent.TLcdLockUtil;
++import com.luciad.view.ILcdLayer;
++import com.luciad.view.ILcdLayeredListener;
++import com.luciad.view.TLcdDomainObjectContext;
++import com.luciad.view.TLcdLayeredEvent;
++import com.luciad.view.lightspeed.ILspView;
++import com.luciad.view.lightspeed.layer.ILspInteractivePaintableLayer;
++import com.luciad.view.lightspeed.layer.ILspLayer;
++
++/**
++ * Keeps the site layers on the maps, the selected site and its line-of-sight coverage together.
++ * All methods must be called on the event dispatch thread.
++ */
++class ObserverSiteController implements ILcyWorkspaceManagerListener {
++
++  private static final double COVERAGE_RADIUS = 10_000; // metres
++
++  private final ILcyLucyEnv fLucyEnv;
++  private final List<ILspView> fViews = new ArrayList<>();
++  private final Set<ILcdModel> fWatchedModels = Collections.newSetFromMap(new IdentityHashMap<>());
++  private final List<Runnable> fListeners = new CopyOnWriteArrayList<>();
++
++  private final ILcdSelectionListener fSelectionListener = new ILcdSelectionListener() {
++    @Override
++    public void selectionChanged(TLcdSelectionChangedEvent aEvent) {
++      handleSelectionChange(aEvent);
++    }
++  };
++
++  private final ILcdLayeredListener fLayeredListener = new ILcdLayeredListener() {
++    @Override
++    public void layeredStateChanged(TLcdLayeredEvent aEvent) {
++      SwingUtilities.invokeLater(ObserverSiteController.this::refresh);
++    }
++  };
++
++  private final ILcdModelListener fModelListener = new ILcdModelListener() {
++    @Override
++    public void modelChanged(TLcdModelChangedEvent aEvent) {
++      SwingUtilities.invokeLater(ObserverSiteController.this::refresh);
++    }
++  };
++
++  private ObserverSite fSelectedSite;
++  private TLcdDomainObjectContext fCoverage; // the coverage this add-on created, or null
++  private boolean fSuspended; // true while a workspace is being saved or loaded
++
++  ObserverSiteController(ILcyLucyEnv aLucyEnv) {
++    fLucyEnv = aLucyEnv;
++  }
++
++  void addListener(Runnable aListener) {
++    fListeners.add(aListener);
++  }
++
++  void removeListener(Runnable aListener) {
++    fListeners.remove(aListener);
++  }
++
++  void addView(ILspView aView) {
++    fViews.add(aView);
++    aView.addLayerSelectionListener(fSelectionListener);
++    aView.addLayeredListener(fLayeredListener);
++    refresh();
++  }
++
++  void removeView(ILspView aView) {
++    if (fCoverage != null && fCoverage.getView() == aView) {
++      removeCoverage();
++    }
++    aView.removeLayerSelectionListener(fSelectionListener);
++    aView.removeLayeredListener(fLayeredListener);
++    fViews.remove(aView);
++    refresh();
++  }
++
++  void dispose() {
++    removeCoverage();
++    for (ILspView view : new ArrayList<>(fViews)) {
++      removeView(view);
++    }
++  }
++
++  /**
++   * The site layer of the given view. Creates the layer, and the model on first use, if needed.
++   */
++  ILspInteractivePaintableLayer getOrCreateSiteLayer(ILspView aView) {
++    ILspLayer layer = findSiteLayer(aView);
++    if (layer == null) {
++      ILcdModel model = getSiteModel();
++      // Lucy's map creates the layer with the layer factory of ObserverSiteLspFormat
++      aView.addModel(model != null ? model : ObserverSiteModels.createModel());
++      layer = findSiteLayer(aView);
++      // listen before the create controller adds the first site
++      watchSiteModels();
++    }
++    if (!(layer instanceof ILspInteractivePaintableLayer)) {
++      return null;
++    }
++    layer.setVisible(true);
++    return (ILspInteractivePaintableLayer) layer;
++  }
++
++  List<ObserverSite> getSites() {
++    ILcdModel model = getSiteModel();
++    return model == null ? Collections.emptyList() : ObserverSiteModels.sites(model);
++  }
++
++  ObserverSite getSelectedSite() {
++    return fSelectedSite;
++  }
++
++  /**
++   * Selects the site on all maps.
++   */
++  void selectSite(ObserverSite aSite) {
++    for (ILspView view : fViews) {
++      ILspLayer layer = findSiteLayer(view);
++      if (layer != null) {
++        layer.clearSelection(ILcdFireEventMode.FIRE_LATER);
++        if (aSite != null) {
++          layer.selectObject(aSite, true, ILcdFireEventMode.FIRE_LATER);
++        }
++        layer.fireCollectedSelectionChanges();
++      }
++    }
++    setSelectedSite(aSite);
++  }
++
++  void setObserverHeight(ObserverSite aSite, double aHeight) {
++    ILcdModel model = getSiteModel();
++    if (model == null || aSite == null || aSite.getObserverHeight() == aHeight) {
++      return;
++    }
++    // The change event makes the line-of-sight add-on ask for the center point again
++    try (TLcdLockUtil.Lock writeLock = TLcdLockUtil.writeLock(model)) {
++      aSite.setObserverHeight(aHeight);
++      model.elementChanged(aSite, ILcdModel.FIRE_LATER);
++    } finally {
++      model.fireCollectedModelChanges();
++    }
++  }
++
++  @Override
++  public void workspaceStatusChanged(TLcyWorkspaceManagerEvent aEvent) {
++    // The coverage is derived from the selection, so it is not saved in the workspace
++    int id = aEvent.getID();
++    if (id == TLcyWorkspaceManagerEvent.STARTING_WORKSPACE_ENCODING ||
++        id == TLcyWorkspaceManagerEvent.STARTING_WORKSPACE_DECODING) {
++      TLcdAWTUtil.invokeAndWait(() -> {
++        fSuspended = true;
++        removeCoverage();
++      });
++    } else if (id == TLcyWorkspaceManagerEvent.WORKSPACE_ENCODING_ENDED ||
++               id == TLcyWorkspaceManagerEvent.WORKSPACE_DECODING_ENDED) {
++      TLcdAWTUtil.invokeAndWait(() -> {
++        fSuspended = false;
++        refresh();
++      });
++    }
++  }
++
++  private ILcdModel getSiteModel() {
++    for (ILspView view : fViews) {
++      ILspLayer layer = findSiteLayer(view);
++      if (layer != null) {
++        return layer.getModel();
++      }
++    }
++    return null;
++  }
++
++  private static ILspLayer findSiteLayer(ILspView aView) {
++    for (ILspLayer layer : aView.getLayers()) {
++      if (ObserverSiteModels.isObserverSiteModel(layer.getModel())) {
++        return layer;
++      }
++    }
++    return null;
++  }
++
++  private void handleSelectionChange(TLcdSelectionChangedEvent aEvent) {
++    Object source = aEvent.getSelection();
++    if (!(source instanceof ILcdLayer) || !ObserverSiteModels.isObserverSiteModel(((ILcdLayer) source).getModel())) {
++      return;
++    }
++    List<?> selected = aEvent.getSelection().getSelectedObjects();
++    if (fSelectedSite != null && selected.contains(fSelectedSite)) {
++      return;
++    }
++    ObserverSite first = null;
++    for (Object object : selected) {
++      if (object instanceof ObserverSite) {
++        first = (ObserverSite) object;
++        break;
++      }
++    }
++    setSelectedSite(first);
++  }
++
++  private void setSelectedSite(ObserverSite aSite) {
++    if (fSelectedSite != aSite) {
++      fSelectedSite = aSite;
++      fireChanged();
++      // not from within the selection event: adding a coverage can add a layer to the view
++      SwingUtilities.invokeLater(this::updateCoverage);
++    }
++  }
++
++  private void refresh() {
++    watchSiteModels();
++    if (fSelectedSite != null && !getSites().contains(fSelectedSite)) {
++      fSelectedSite = null;
++    }
++    fireChanged();
++    updateCoverage();
++  }
++
++  private void watchSiteModels() {
++    Set<ILcdModel> present = new LinkedHashSet<>();
++    for (ILspView view : fViews) {
++      ILspLayer layer = findSiteLayer(view);
++      if (layer != null) {
++        present.add(layer.getModel());
++      }
++    }
++    for (ILcdModel model : new ArrayList<>(fWatchedModels)) {
++      if (!present.contains(model)) {
++        model.removeModelListener(fModelListener);
++        fWatchedModels.remove(model);
++      }
++    }
++    for (ILcdModel model : present) {
++      if (fWatchedModels.add(model)) {
++        model.addModelListener(fModelListener);
++      }
++    }
++  }
++
++  private void fireChanged() {
++    fListeners.forEach(Runnable::run);
++  }
++
++  /**
++   * The context of the given site on a map where it is selected, or null.
++   */
++  private TLcdDomainObjectContext contextFor(ObserverSite aSite) {
++    if (aSite == null) {
++      return null;
++    }
++    for (ILspView view : fViews) {
++      ILspLayer layer = findSiteLayer(view);
++      if (layer != null && layer.getSelectedObjects().contains(aSite)) {
++        return new TLcdDomainObjectContext(aSite, layer.getModel(), layer, view);
++      }
++    }
++    return null;
++  }
++
++  private void updateCoverage() {
++    if (fSuspended) {
++      return;
++    }
++    TLcdDomainObjectContext wanted = contextFor(fSelectedSite);
++    if (fCoverage != null && (wanted == null ||
++                              wanted.getDomainObject() != fCoverage.getDomainObject() ||
++                              wanted.getView() != fCoverage.getView())) {
++      removeCoverage();
++    }
++    if (wanted != null && fCoverage == null) {
++      addCoverage(wanted);
++    }
++  }
++
++  private void addCoverage(TLcdDomainObjectContext aContext) {
++    TLcyLOSManager losManager = fLucyEnv.getService(TLcyLOSManager.class);
++    if (losManager == null || !losManager.canAddLOSCoverageFor(aContext)) {
++      return;
++    }
++    // remember it before adding: adding can trigger layered events that call updateCoverage again
++    fCoverage = aContext;
++    TLcyLOSDomainObject coverage = losManager.addLOSCoverage(aContext);
++
++    ILcdModel losModel = losManager.getLOSModel(coverage);
++    try (TLcdLockUtil.Lock writeLock = TLcdLockUtil.writeLock(losModel)) {
++      TLspLOSProperties properties = new TLspLOSProperties(coverage.getLOSProperties());
++      properties.setRadius(COVERAGE_RADIUS);
++      coverage.setLOSProperties(properties);
++      losModel.elementChanged(coverage, ILcdModel.FIRE_LATER);
++    } finally {
++      losModel.fireCollectedModelChanges();
++    }
++  }
++
++  private void removeCoverage() {
++    if (fCoverage != null) {
++      TLcdDomainObjectContext context = fCoverage;
++      fCoverage = null;
++      TLcyLOSManager losManager = fLucyEnv.getService(TLcyLOSManager.class);
++      if (losManager != null) {
++        losManager.removeLOSCoverage(context);
++      }
++    }
++  }
++}
+diff --git a/src/samples/lucy/frontend/mapcentric/observersites/ObserverSiteCreateControllerModel.java b/src/samples/lucy/frontend/mapcentric/observersites/ObserverSiteCreateControllerModel.java
+new file mode 100644
+index 0000000..30ad6b4
+--- /dev/null
++++ b/src/samples/lucy/frontend/mapcentric/observersites/ObserverSiteCreateControllerModel.java
+@@ -0,0 +1,39 @@
++package samples.lucy.frontend.mapcentric.observersites;
++
++import javax.swing.SwingUtilities;
++
++import com.luciad.view.lightspeed.ILspView;
++import com.luciad.view.lightspeed.controller.manipulation.ALspCreateControllerModel;
++import com.luciad.view.lightspeed.editor.TLspEditContext;
++import com.luciad.view.lightspeed.layer.ILspInteractivePaintableLayer;
++import com.luciad.view.lightspeed.layer.ILspLayer;
++
++/**
++ * Lets Lightspeed's create controller place a new observer site with a click on the map.
++ */
++class ObserverSiteCreateControllerModel extends ALspCreateControllerModel {
++
++  private final ObserverSiteController fController;
++
++  ObserverSiteCreateControllerModel(ObserverSiteController aController) {
++    fController = aController;
++  }
++
++  @Override
++  public ILspInteractivePaintableLayer getLayer(ILspView aView) {
++    return fController.getOrCreateSiteLayer(aView);
++  }
++
++  @Override
++  public Object create(ILspView aView, ILspLayer aLayer) {
++    return new ObserverSite(ObserverSiteModels.nextName(aLayer.getModel()));
++  }
++
++  @Override
++  public void finished(TLspEditContext aEditContext) {
++    Object created = aEditContext.getObject();
++    if (created instanceof ObserverSite) {
++      SwingUtilities.invokeLater(() -> fController.selectSite((ObserverSite) created));
++    }
++  }
++}
+diff --git a/src/samples/lucy/frontend/mapcentric/observersites/ObserverSiteFormat.java b/src/samples/lucy/frontend/mapcentric/observersites/ObserverSiteFormat.java
+new file mode 100644
+index 0000000..c21019a
+--- /dev/null
++++ b/src/samples/lucy/frontend/mapcentric/observersites/ObserverSiteFormat.java
+@@ -0,0 +1,119 @@
++package samples.lucy.frontend.mapcentric.observersites;
++
++import java.io.DataInputStream;
++import java.io.DataOutputStream;
++import java.io.IOException;
++import java.io.InputStream;
++import java.io.OutputStream;
++import java.util.List;
++
++import com.luciad.lucy.ILcyLucyEnv;
++import com.luciad.lucy.format.ALcyGeneralFormat;
++import com.luciad.lucy.map.ILcyGXYLayerTypeProvider;
++import com.luciad.lucy.model.ALcyFileTypeDescriptor;
++import com.luciad.lucy.model.ILcyModelContentType;
++import com.luciad.lucy.model.ILcyModelContentTypeProvider;
++import com.luciad.lucy.util.properties.ALcyProperties;
++import com.luciad.lucy.workspace.ALcyWorkspaceCodec;
++import com.luciad.lucy.workspace.ALcyWorkspaceObjectCodec;
++import com.luciad.model.ILcdModel;
++import com.luciad.model.ILcdModelDecoder;
++import com.luciad.view.gxy.ILcdGXYLayerFactory;
++
++/**
++ * Model side of the observer sites format. The models are created by the application, so there are
++ * no decoders. The workspace codec stores the sites themselves.
++ */
++class ObserverSiteFormat extends ALcyGeneralFormat {
++
++  private static final int WORKSPACE_VERSION = 1;
++
++  ObserverSiteFormat(ILcyLucyEnv aLucyEnv, String aLongPrefix, String aShortPrefix, ALcyProperties aProperties) {
++    super(aLucyEnv, aLongPrefix, aShortPrefix, aProperties);
++  }
++
++  @Override
++  public boolean isModelOfFormat(ILcdModel aModel) {
++    return ObserverSiteModels.isObserverSiteModel(aModel);
++  }
++
++  @Override
++  protected ILcyModelContentTypeProvider createModelContentTypeProvider() {
++    return new ILcyModelContentTypeProvider() {
++      @Override
++      public int getModelContentType(ILcdModel aModel) {
++        return ILcyModelContentType.POINT;
++      }
++    };
++  }
++
++  @Override
++  protected ILcdModelDecoder[] createModelDecoders() {
++    return new ILcdModelDecoder[0];
++  }
++
++  @Override
++  protected ALcyFileTypeDescriptor[] createModelDecoderFileTypeDescriptors() {
++    return new ALcyFileTypeDescriptor[0];
++  }
++
++  @Override
++  protected ILcyGXYLayerTypeProvider createGXYLayerTypeProvider() {
++    return null; // Lightspeed only
++  }
++
++  @Override
++  protected ILcdGXYLayerFactory createGXYLayerFactory() {
++    return null; // Lightspeed only
++  }
++
++  @Override
++  protected ALcyWorkspaceObjectCodec[] createModelWorkspaceCodecs() {
++    return new ALcyWorkspaceObjectCodec[]{new ALcyWorkspaceObjectCodec() {
++      @Override
++      public String getUID() {
++        return getLongPrefix() + "observerSiteModelWorkspaceCodec";
++      }
++
++      @Override
++      public boolean canEncodeObject(ALcyWorkspaceCodec aWSCodec, Object aObject, Object aParent) {
++        return true; // the safeguard wrapper already filtered on isModelOfFormat
++      }
++
++      @Override
++      public void encodeObject(ALcyWorkspaceCodec aWSCodec, Object aObject, Object aParent, OutputStream aOut) throws IOException {
++        List<ObserverSite> sites = ObserverSiteModels.sites((ILcdModel) aObject);
++        DataOutputStream out = new DataOutputStream(aOut);
++        out.writeInt(WORKSPACE_VERSION);
++        out.writeInt(sites.size());
++        for (ObserverSite site : sites) {
++          out.writeUTF(site.getName());
++          out.writeDouble(site.getX());
++          out.writeDouble(site.getY());
++          out.writeDouble(site.getObserverHeight());
++        }
++        out.flush();
++      }
++
++      @Override
++      public Object createObject(ALcyWorkspaceCodec aWSCodec, Object aParent, InputStream aIn) throws IOException {
++        DataInputStream in = new DataInputStream(aIn);
++        int version = in.readInt();
++        if (version != WORKSPACE_VERSION) {
++          throw new IOException("Unsupported observer sites workspace version: " + version);
++        }
++        ILcdModel model = ObserverSiteModels.createModel();
++        int count = in.readInt();
++        for (int i = 0; i < count; i++) {
++          String name = in.readUTF();
++          double lon = in.readDouble();
++          double lat = in.readDouble();
++          double height = in.readDouble();
++          // no listeners and no other threads yet: the model has just been created
++          model.addElement(new ObserverSite(name, lon, lat, height), ILcdModel.NO_EVENT);
++        }
++        return model;
++      }
++    }};
++  }
++}
+diff --git a/src/samples/lucy/frontend/mapcentric/observersites/ObserverSiteFormatAddOn.java b/src/samples/lucy/frontend/mapcentric/observersites/ObserverSiteFormatAddOn.java
+new file mode 100644
+index 0000000..f23b295
+--- /dev/null
++++ b/src/samples/lucy/frontend/mapcentric/observersites/ObserverSiteFormatAddOn.java
+@@ -0,0 +1,27 @@
++package samples.lucy.frontend.mapcentric.observersites;
++
++import com.luciad.lucy.addons.ALcyFormatAddOn;
++import com.luciad.lucy.format.ALcyFormat;
++import com.luciad.lucy.format.TLcySafeGuardFormatWrapper;
++import com.luciad.lucy.util.ALcyTool;
++
++/**
++ * Plugs in {@link ObserverSiteFormat}.
++ */
++public class ObserverSiteFormatAddOn extends ALcyFormatAddOn {
++
++  public ObserverSiteFormatAddOn() {
++    super(ALcyTool.getLongPrefix(ObserverSiteFormatAddOn.class),
++          ALcyTool.getShortPrefix(ObserverSiteFormatAddOn.class));
++  }
++
++  @Override
++  protected ALcyFormat createBaseFormat() {
++    return new ObserverSiteFormat(getLucyEnv(), getLongPrefix(), getShortPrefix(), getPreferences());
++  }
++
++  @Override
++  protected ALcyFormat createFormatWrapper(ALcyFormat aBaseFormat) {
++    return new TLcySafeGuardFormatWrapper(aBaseFormat);
++  }
++}
+diff --git a/src/samples/lucy/frontend/mapcentric/observersites/ObserverSiteLOSAddOn.java b/src/samples/lucy/frontend/mapcentric/observersites/ObserverSiteLOSAddOn.java
+new file mode 100644
+index 0000000..944b90c
+--- /dev/null
++++ b/src/samples/lucy/frontend/mapcentric/observersites/ObserverSiteLOSAddOn.java
+@@ -0,0 +1,35 @@
++package samples.lucy.frontend.mapcentric.observersites;
++
++import java.util.function.Function;
++
++import com.luciad.lucy.addons.tea.lineofsight.TLcyLOSAddOn;
++import com.luciad.shape.ILcdPoint;
++import com.luciad.shape.shape3D.TLcdLonLatHeightPoint;
++import com.luciad.tea.TLcdCoverageAltitudeMode;
++import com.luciad.tea.TLcdShapeAltitudeContext;
++import com.luciad.util.concurrent.TLcdLockUtil;
++import com.luciad.view.TLcdDomainObjectContext;
++
++/**
++ * Lucy's line-of-sight add-on, extended so that the coverage of an observer site starts at the
++ * site's own height above ground level. Because it extends {@link TLcyLOSAddOn}, it is plugged in
++ * instead of that add-on.
++ */
++public class ObserverSiteLOSAddOn extends TLcyLOSAddOn {
++
++  @Override
++  protected Function<TLcdDomainObjectContext, TLcdShapeAltitudeContext<ILcdPoint>> createCenterPointShapeProvider() {
++    Function<TLcdDomainObjectContext, TLcdShapeAltitudeContext<ILcdPoint>> defaultProvider = super.createCenterPointShapeProvider();
++    return context -> {
++      Object domainObject = context.getDomainObject();
++      if (!(domainObject instanceof ObserverSite)) {
++        return defaultProvider.apply(context);
++      }
++      ObserverSite site = (ObserverSite) domainObject;
++      try (TLcdLockUtil.Lock readLock = TLcdLockUtil.readLock(context.getModel())) {
++        ILcdPoint center = new TLcdLonLatHeightPoint(site.getX(), site.getY(), site.getObserverHeight());
++        return new TLcdShapeAltitudeContext<>(center, TLcdCoverageAltitudeMode.ABOVE_GROUND_LEVEL);
++      }
++    };
++  }
++}
+diff --git a/src/samples/lucy/frontend/mapcentric/observersites/ObserverSiteLspFormat.java b/src/samples/lucy/frontend/mapcentric/observersites/ObserverSiteLspFormat.java
+new file mode 100644
+index 0000000..0a5ff03
+--- /dev/null
++++ b/src/samples/lucy/frontend/mapcentric/observersites/ObserverSiteLspFormat.java
+@@ -0,0 +1,59 @@
++package samples.lucy.frontend.mapcentric.observersites;
++
++import java.awt.Color;
++
++import com.luciad.gui.TLcdSymbol;
++import com.luciad.lucy.ILcyLucyEnv;
++import com.luciad.lucy.format.lightspeed.ALcyLspGeneralFormat;
++import com.luciad.lucy.util.properties.ALcyProperties;
++import com.luciad.model.ILcdModel;
++import com.luciad.view.lightspeed.layer.ALspSingleLayerFactory;
++import com.luciad.view.lightspeed.layer.ILspLayer;
++import com.luciad.view.lightspeed.layer.ILspLayerFactory;
++import com.luciad.view.lightspeed.layer.TLspPaintState;
++import com.luciad.view.lightspeed.layer.shape.TLspShapeLayerBuilder;
++import com.luciad.view.lightspeed.style.TLspIconStyle;
++
++/**
++ * Lightspeed side of the observer sites format: the layer factory.
++ */
++class ObserverSiteLspFormat extends ALcyLspGeneralFormat {
++
++  ObserverSiteLspFormat(ILcyLucyEnv aLucyEnv, String aLongPrefix, String aShortPrefix, ALcyProperties aProperties) {
++    super(aLucyEnv, aLongPrefix, aShortPrefix, aProperties);
++  }
++
++  @Override
++  public boolean canHandleModel(ILcdModel aModel) {
++    return ObserverSiteModels.isObserverSiteModel(aModel);
++  }
++
++  @Override
++  protected ILspLayerFactory createLayerFactory() {
++    return new ALspSingleLayerFactory() {
++      @Override
++      public ILspLayer createLayer(ILcdModel aModel) {
++        return TLspShapeLayerBuilder.newBuilder()
++                                    .model(aModel)
++                                    .label("Observer sites")
++                                    .layerType(ILspLayer.LayerType.INTERACTIVE)
++                                    .selectable(true)
++                                    .bodyEditable(true)
++                                    .bodyStyles(TLspPaintState.REGULAR, icon(12, Color.ORANGE))
++                                    .bodyStyles(TLspPaintState.SELECTED, icon(18, Color.RED))
++                                    .build();
++      }
++
++      @Override
++      public boolean canCreateLayers(ILcdModel aModel) {
++        return true; // the safeguard wrapper already filtered on canHandleModel
++      }
++    };
++  }
++
++  private static TLspIconStyle icon(int aSize, Color aColor) {
++    return TLspIconStyle.newBuilder()
++                        .icon(new TLcdSymbol(TLcdSymbol.FILLED_CIRCLE, aSize, aColor))
++                        .build();
++  }
++}
+diff --git a/src/samples/lucy/frontend/mapcentric/observersites/ObserverSiteLspFormatAddOn.java b/src/samples/lucy/frontend/mapcentric/observersites/ObserverSiteLspFormatAddOn.java
+new file mode 100644
+index 0000000..3177466
+--- /dev/null
++++ b/src/samples/lucy/frontend/mapcentric/observersites/ObserverSiteLspFormatAddOn.java
+@@ -0,0 +1,27 @@
++package samples.lucy.frontend.mapcentric.observersites;
++
++import com.luciad.lucy.addons.lightspeed.ALcyLspFormatAddOn;
++import com.luciad.lucy.format.lightspeed.ALcyLspFormat;
++import com.luciad.lucy.format.lightspeed.TLcyLspSafeGuardFormatWrapper;
++import com.luciad.lucy.util.ALcyTool;
++
++/**
++ * Plugs in {@link ObserverSiteLspFormat}.
++ */
++public class ObserverSiteLspFormatAddOn extends ALcyLspFormatAddOn {
++
++  public ObserverSiteLspFormatAddOn() {
++    super(ALcyTool.getLongPrefix(ObserverSiteLspFormatAddOn.class),
++          ALcyTool.getShortPrefix(ObserverSiteLspFormatAddOn.class));
++  }
++
++  @Override
++  protected ALcyLspFormat createBaseFormat() {
++    return new ObserverSiteLspFormat(getLucyEnv(), getLongPrefix(), getShortPrefix(), getPreferences());
++  }
++
++  @Override
++  protected ALcyLspFormat createFormatWrapper(ALcyLspFormat aBaseFormat) {
++    return new TLcyLspSafeGuardFormatWrapper(aBaseFormat);
++  }
++}
+diff --git a/src/samples/lucy/frontend/mapcentric/observersites/ObserverSiteModels.java b/src/samples/lucy/frontend/mapcentric/observersites/ObserverSiteModels.java
+new file mode 100644
+index 0000000..44aa6a6
+--- /dev/null
++++ b/src/samples/lucy/frontend/mapcentric/observersites/ObserverSiteModels.java
+@@ -0,0 +1,74 @@
++package samples.lucy.frontend.mapcentric.observersites;
++
++import java.util.ArrayList;
++import java.util.Enumeration;
++import java.util.List;
++
++import com.luciad.model.ILcdModel;
++import com.luciad.model.TLcdModelDescriptor;
++import com.luciad.model.TLcdVectorModel;
++import com.luciad.reference.TLcdGeodeticReference;
++import com.luciad.util.concurrent.TLcdLockUtil;
++
++/**
++ * Creates and queries observer site models.
++ */
++public final class ObserverSiteModels {
++
++  private static final String NAME_PREFIX = "Site ";
++
++  private ObserverSiteModels() {
++  }
++
++  /**
++   * Marks the models that contain observer sites.
++   */
++  private static final class Descriptor extends TLcdModelDescriptor {
++    private Descriptor() {
++      super("Observer sites", "ObserverSites", "Observer sites");
++    }
++  }
++
++  public static TLcdVectorModel createModel() {
++    return new TLcdVectorModel(new TLcdGeodeticReference(), new Descriptor());
++  }
++
++  public static boolean isObserverSiteModel(ILcdModel aModel) {
++    return aModel != null && aModel.getModelDescriptor() instanceof Descriptor;
++  }
++
++  /**
++   * Returns a snapshot of the sites in the given model, taken under its read lock.
++   */
++  public static List<ObserverSite> sites(ILcdModel aModel) {
++    List<ObserverSite> sites = new ArrayList<>();
++    try (TLcdLockUtil.Lock readLock = TLcdLockUtil.readLock(aModel)) {
++      Enumeration<?> elements = aModel.elements();
++      while (elements.hasMoreElements()) {
++        Object element = elements.nextElement();
++        if (element instanceof ObserverSite) {
++          sites.add((ObserverSite) element);
++        }
++      }
++    }
++    return sites;
++  }
++
++  /**
++   * "Site n", with n one higher than the highest number already used in the model.
++   */
++  static String nextName(ILcdModel aModel) {
++    int highest = 0;
++    for (ObserverSite site : sites(aModel)) {
++      String name = site.getName();
++      if (name.startsWith(NAME_PREFIX)) {
++        try {
++          highest = Math.max(highest, Integer.parseInt(name.substring(NAME_PREFIX.length())));
++        } catch (NumberFormatException ignored) {
++          // not a generated name
++        }
++      }
++    }
++    return NAME_PREFIX + (highest + 1);
++  }
++}
+diff --git a/src/samples/lucy/frontend/mapcentric/observersites/ObserverSitePanel.java b/src/samples/lucy/frontend/mapcentric/observersites/ObserverSitePanel.java
+new file mode 100644
+index 0000000..9fef0ec
+--- /dev/null
++++ b/src/samples/lucy/frontend/mapcentric/observersites/ObserverSitePanel.java
+@@ -0,0 +1,97 @@
++package samples.lucy.frontend.mapcentric.observersites;
++
++import java.awt.BorderLayout;
++import java.awt.Component;
++import java.awt.FlowLayout;
++import java.util.Collections;
++import java.util.List;
++
++import javax.swing.BorderFactory;
++import javax.swing.DefaultListCellRenderer;
++import javax.swing.JLabel;
++import javax.swing.JList;
++import javax.swing.JPanel;
++import javax.swing.JScrollPane;
++import javax.swing.JSpinner;
++import javax.swing.ListSelectionModel;
++import javax.swing.SpinnerNumberModel;
++
++import com.luciad.util.ILcdDisposable;
++
++/**
++ * Lists the observer sites and edits the height of the selected one.
++ */
++class ObserverSitePanel extends JPanel implements ILcdDisposable {
++
++  private final ObserverSiteController fController;
++  private final JList<ObserverSite> fList = new JList<>();
++  private final JSpinner fHeight = new JSpinner(new SpinnerNumberModel(ObserverSite.DEFAULT_OBSERVER_HEIGHT, 0.0, 10_000.0, 5.0));
++  private final Runnable fListener = this::updateFromController;
++  private boolean fUpdating;
++  private List<ObserverSite> fShownSites = Collections.emptyList();
++
++  ObserverSitePanel(ObserverSiteController aController) {
++    super(new BorderLayout(0, 5));
++    fController = aController;
++    setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
++
++    fList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
++    fList.setVisibleRowCount(6);
++    fList.setCellRenderer(new DefaultListCellRenderer() {
++      @Override
++      public Component getListCellRendererComponent(JList<?> aList, Object aValue, int aIndex, boolean aSelected, boolean aFocus) {
++        ObserverSite site = (ObserverSite) aValue;
++        String text = String.format("%s (%.0f m)", site.getName(), site.getObserverHeight());
++        return super.getListCellRendererComponent(aList, text, aIndex, aSelected, aFocus);
++      }
++    });
++    fList.addListSelectionListener(e -> {
++      if (!fUpdating && !e.getValueIsAdjusting()) {
++        fController.selectSite(fList.getSelectedValue());
++      }
++    });
++    fHeight.addChangeListener(e -> {
++      if (!fUpdating) {
++        fController.setObserverHeight(fController.getSelectedSite(), ((Number) fHeight.getValue()).doubleValue());
++      }
++    });
++
++    JPanel heightPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 0));
++    heightPanel.add(new JLabel("Observer height (m)"));
++    heightPanel.add(fHeight);
++
++    add(new JScrollPane(fList), BorderLayout.CENTER);
++    add(heightPanel, BorderLayout.SOUTH);
++
++    fController.addListener(fListener);
++    updateFromController();
++  }
++
++  private void updateFromController() {
++    fUpdating = true;
++    try {
++      List<ObserverSite> sites = fController.getSites();
++      // only replace the data when sites came or went: this can be called from the list's own selection event
++      if (!sites.equals(fShownSites)) {
++        fShownSites = sites;
++        fList.setListData(sites.toArray(new ObserverSite[0]));
++      }
++      ObserverSite selected = fController.getSelectedSite();
++      if (selected != null) {
++        fList.setSelectedValue(selected, true);
++        fHeight.setValue(selected.getObserverHeight());
++      } else {
++        fList.clearSelection();
++      }
++      fHeight.setEnabled(selected != null);
++      fList.repaint(); // a height may have changed
++    } finally {
++      fUpdating = false;
++    }
++  }
++
++  @Override
++  public void dispose() {
++    fController.removeListener(fListener);
++  }
++}
+diff --git a/src/samples/lucy/frontend/mapcentric/observersites/ObserverSitesAddOn.java b/src/samples/lucy/frontend/mapcentric/observersites/ObserverSitesAddOn.java
+new file mode 100644
+index 0000000..f0edd4f
+--- /dev/null
++++ b/src/samples/lucy/frontend/mapcentric/observersites/ObserverSitesAddOn.java
+@@ -0,0 +1,98 @@
++package samples.lucy.frontend.mapcentric.observersites;
++
++import java.util.HashMap;
++import java.util.Map;
++
++import com.luciad.lucy.ILcyLucyEnv;
++import com.luciad.lucy.addons.ALcyPreferencesAddOn;
++import com.luciad.lucy.gui.ALcyApplicationPaneTool;
++import com.luciad.lucy.gui.TLcyActionBarUtil;
++import com.luciad.lucy.map.ILcyGenericMapComponent;
++import com.luciad.lucy.map.ILcyGenericMapManagerListener;
++import com.luciad.lucy.map.TLcyGenericMapManagerEvent;
++import com.luciad.lucy.map.action.lightspeed.TLcyLspCreateControllerActiveSettable;
++import com.luciad.lucy.map.lightspeed.ILcyLspMapComponent;
++import com.luciad.lucy.util.ALcyTool;
++import com.luciad.view.ILcdLayer;
++import com.luciad.view.ILcdView;
++
++/**
++ * Observer sites: an action to create sites on the map, a panel listing them, and line-of-sight
++ * coverage for the selected site.
++ */
++public class ObserverSitesAddOn extends ALcyPreferencesAddOn {
++
++  private final Map<ILcyLspMapComponent, TLcyLspCreateControllerActiveSettable> fCreateSettables = new HashMap<>();
++  private ObserverSiteController fController;
++  private ALcyApplicationPaneTool fApplicationPaneTool;
++  private ILcyGenericMapManagerListener<ILcdView, ILcdLayer> fMapListener;
++
++  public ObserverSitesAddOn() {
++    super(ALcyTool.getLongPrefix(ObserverSitesAddOn.class),
++          ALcyTool.getShortPrefix(ObserverSitesAddOn.class));
++  }
++
++  @Override
++  public void plugInto(ILcyLucyEnv aLucyEnv) {
++    super.plugInto(aLucyEnv);
++
++    fController = new ObserverSiteController(aLucyEnv);
++    aLucyEnv.getWorkspaceManager().addWorkspaceManagerListener(fController);
++
++    fMapListener = new ILcyGenericMapManagerListener<ILcdView, ILcdLayer>() {
++      @Override
++      public void mapManagerChanged(TLcyGenericMapManagerEvent<? extends ILcdView, ? extends ILcdLayer> aEvent) {
++        ILcyGenericMapComponent<? extends ILcdView, ? extends ILcdLayer> mapComponent = aEvent.getMapComponent();
++        if (!(mapComponent instanceof ILcyLspMapComponent)) {
++          return;
++        }
++        ILcyLspMapComponent lspMapComponent = (ILcyLspMapComponent) mapComponent;
++        if (aEvent.getId() == TLcyGenericMapManagerEvent.MAP_COMPONENT_ADDED) {
++          addMap(aLucyEnv, lspMapComponent);
++        } else if (aEvent.getId() == TLcyGenericMapManagerEvent.MAP_COMPONENT_REMOVED) {
++          removeMap(aLucyEnv, lspMapComponent);
++        }
++      }
++    };
++    aLucyEnv.getCombinedMapManager().addMapManagerListener(fMapListener, true);
++
++    fApplicationPaneTool = ALcyApplicationPaneTool.create(getPreferences(), getLongPrefix(), getShortPrefix(),
++                                                          () -> new ObserverSitePanel(fController));
++    fApplicationPaneTool.plugInto(aLucyEnv);
++  }
++
++  private void addMap(ILcyLucyEnv aLucyEnv, ILcyLspMapComponent aMapComponent) {
++    fController.addView(aMapComponent.getMainView());
++
++    TLcyLspCreateControllerActiveSettable create = TLcyLspCreateControllerActiveSettable.createMouseControllerActiveSettable(
++        new ObserverSiteCreateControllerModel(fController), aMapComponent, aLucyEnv);
++    create.putValue(TLcyActionBarUtil.ID_KEY, getShortPrefix() + "createObserverSite");
++    // false: a controller is deactivated by activating another one
++    TLcyActionBarUtil.insertInConfiguredActionBars(create, aMapComponent,
++                                                   aLucyEnv.getUserInterfaceManager().getActionBarManager(),
++                                                   getPreferences(), false);
++    fCreateSettables.put(aMapComponent, create);
++  }
++
++  private void removeMap(ILcyLucyEnv aLucyEnv, ILcyLspMapComponent aMapComponent) {
++    TLcyLspCreateControllerActiveSettable create = fCreateSettables.remove(aMapComponent);
++    if (create != null) {
++      TLcyActionBarUtil.removeFromConfiguredActionBars(create, aMapComponent,
++                                                       aLucyEnv.getUserInterfaceManager().getActionBarManager(),
++                                                       getPreferences());
++      fController.removeView(aMapComponent.getMainView());
++    }
++  }
++
++  @Override
++  public void unplugFrom(ILcyLucyEnv aLucyEnv) {
++    fApplicationPaneTool.unplugFrom(aLucyEnv);
++    aLucyEnv.getCombinedMapManager().removeMapManagerListener(fMapListener);
++    for (ILcyLspMapComponent mapComponent : fCreateSettables.keySet().toArray(new ILcyLspMapComponent[0])) {
++      removeMap(aLucyEnv, mapComponent);
++    }
++    aLucyEnv.getWorkspaceManager().removeWorkspaceManagerListener(fController);
++    fController.dispose();
++    super.unplugFrom(aLucyEnv);
++  }
++}

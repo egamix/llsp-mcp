@@ -1,4 +1,6 @@
-# Contract freeze — read-tools/2 candidate
+# Read-tool contracts — read-tools/5
+
+The server answers `read-tools/5` only (owner decision 2026-12-16). A request without `contractVersion`, or with null, is served as `read-tools/5`; any other value is refused with INVALID_REQUEST. The schemas describe the long form, which the server checks before it leaves out repeated and default values and shortens IDs (see [CHANGELOG.md](CHANGELOG.md)). The history below mentions earlier versions where it was written.
 
 Story 2.10 implements durable structured API documentation and package/overview narratives. Scoped contract adoption remains recorded in sign-offs.json; schema/3 technical ratification and other interface/evaluation/release approvals remain pending. Retrieval/MCP handlers remain downstream; Story 2.11 adds coverage reconciliation and an optional independent fidelity audit. Current executed evidence is documented in _bmad-output/implementation-artifacts/verification/STORY-2-11-VERIFICATION.md and _bmad-output/implementation-artifacts/verification/STORY-2-10-VERIFICATION.md; API-DOCUMENTATION-STORAGE.md records the historical Story 2.9 storage design.
 
@@ -36,7 +38,7 @@ Each `<tool>.request.schema.json` and `<tool>.response.schema.json` is an exact 
 
 | Tool | Request | Data |
 | --- | --- | --- |
-| search_knowledge | query, kind filters, LEXICAL or deterministic BROWSE | ordered hits; linked records on the first five (`read-tools/4`) |
+| search_knowledge | query, kind filters, LEXICAL or deterministic BROWSE | ordered hits; linked records on the first five |
 | resolve_symbol | symbol, alias inclusion | exact/ambiguous matches; aliases never establish identity |
 | get_record | stable record ID batch, section IDs, content inclusion | records, document hash, page hash, bounded sections |
 | get_relationships | seed, explicitly SDK or KNOWLEDGE_DEPENDENCY family, direction, direct/recursive bounds | nodes and typed evidence edges |
@@ -51,7 +53,7 @@ Response `sdkVersion` is the actual pinned source SDK and `buildId` is its immut
 
 `versionNotices` defaults to an empty array. Only concrete source evidence of INTRODUCED, REMOVED or BEHAVIOR_CHANGED can support a specific notice. Each notice requires useful factual text, an actual SOURCE citation in the pinned source/build, and a nonempty `relevantTargets` list supported by that evidence and containing the supplied target. Do not infer those targets by numerically comparing version labels. Without a target, or with absent/uncited/irrelevant change evidence, omit the notice. GENERAL guidance remains useful regardless of target while preserving approval and provenance. Neither a notice nor general applicability fabricates API compatibility.
 
-Under `read-tools/4`, the first five search hits of a page carry `linked` and `linkedTruncated`: the records one stored edge away, read from the build's relationship records with no similarity guessing. Absent fields mean the hit was not looked up; an empty list with `linkedTruncated` false means no such link is stored. Fetch a linked record with `get_record` before relying on it.
+The first five search hits of a page carry `linked` and `linkedTruncated`: the records one stored edge away, read from the build's relationship records with no similarity guessing. Absent fields mean the hit was not looked up; an empty list with `linkedTruncated` false means no such link is stored. Fetch a linked record with `get_record` before relying on it.
 
 Results retain normalized trace, proof, count relation, coverage reason, empty reason, truncation and continuation. EXACT count means a proven complete admitted window; LOWER_BOUND means a bounded incomplete exploration; UNKNOWN carries null. Empty results never imply target API absence. Batch results preserve input order and an item-level verdict for every admitted input; aggregate payload admission must not silently discard trailing verdicts.
 

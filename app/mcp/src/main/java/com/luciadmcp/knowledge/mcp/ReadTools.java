@@ -42,13 +42,41 @@ public final class ReadTools {
         this.relationships=relationships;this.status=status;
         this.search=new CitedRetrieval(content,symbols,index,vectors,reranker,key);
     }
-    public Map<String,Object> call(String name,Map<String,Object> input) {
-        if(!compactVersion(input))return respond(name,input);
-        // read-tools/5: short record IDs in, the same response with repeated and default values left out.
+    /** The only contract version this server answers; any other value is refused. */
+    static final String VERSION=ContractVersions.COMPACT_INTERFACE;
+    /** 32,768 bytes: under the size at which a client writes a tool result to a file instead of showing it (36.5 KB seen). */
+    static final int COMPACT_RESPONSE_BYTES=32768;
+    public Map<String,Object> call(String name,Map<String,Object> request) { return call(name,request,true); }
+    /**
+     * The response before repeated and default values are left out and IDs are shortened: the long form the server checks
+     * against the full schema. Not served; tests compare it with {@link #call}.
+     */
+    public Map<String,Object> uncompacted(String name,Map<String,Object> request) { return call(name,request,false); }
+    private Map<String,Object> call(String name,Map<String,Object> request,boolean compact) {
+        var input=request==null?new LinkedHashMap<String,Object>():request;
+        // A request without a version, or with null, is served as read-tools/5; any other version is refused.
+        if(input.get("contractVersion")==null) { input=new LinkedHashMap<>(input);input.put("contractVersion",VERSION); }
+        else if(input.get("contractVersion") instanceof String v && !VERSION.equals(v)) {
+            var refused=error(name,input,"INVALID_REQUEST","contractVersion: "+RequestErrors.quote(v)+" is not supported. Supported: "+VERSION+". Leaving it out means "+VERSION+".");
+            return compact?CompactResponse.of(refused,memo(this::shortId),new CompactResponse.Context(complete?null:coverageReason,Set.of())):refused;
+        }
+        // Short record IDs in, the response with repeated and default values left out.
         var full=new LinkedHashMap<String,Object>(input);
+        // A build is named by its first 16 characters after "b-", as responses give it, or in full.
+        if(full.get("buildId") instanceof String build && SHORT_BUILD.matcher(build).matches()) {
+            String active=content.binding().buildId();
+            if(active!=null && CompactResponse.shortBuild(active).equals(build))full.put("buildId",active);
+        }
         if(full.get("recordIds") instanceof List<?> ids)full.put("recordIds",ids.stream().map(v->v instanceof String s?fullId(s):v).toList());
         if(full.get("seed") instanceof String seed)full.put("seed",fullId(seed));
-        return CompactResponse.of(respond(name,full),this::shortId);
+        var interfaceMembers=new HashSet<String>();
+        if(!compact)return respond(name,full,interfaceMembers);
+        return CompactResponse.of(respond(name,full,interfaceMembers),memo(this::shortId),
+            new CompactResponse.Context(complete?null:coverageReason,interfaceMembers));
+    }
+    private static final java.util.regex.Pattern SHORT_BUILD=java.util.regex.Pattern.compile("b-[0-9a-f]{"+CompactResponse.SHORT_ID+"}");
+    private static java.util.function.UnaryOperator<String> memo(java.util.function.UnaryOperator<String> f) {
+        var seen=new HashMap<String,String>();return id->seen.computeIfAbsent(id,f);
     }
     private static final java.util.regex.Pattern SHORT_ID=java.util.regex.Pattern.compile("[0-9a-f]{"+CompactResponse.SHORT_ID+"}");
     /** The 16-character form when no other record of the build starts with it, otherwise the full ID. */
@@ -67,26 +95,37 @@ public final class ReadTools {
             return !ids.isEmpty() && ids.getFirst().startsWith(value) && (ids.size()<2 || !ids.get(1).startsWith(value))?ids.getFirst():value;
         } catch(RuntimeException e) { return value; }
     }
-    private Map<String,Object> respond(String name,Map<String,Object> input) {
+    /** @param interfaceMembers receives the IDs of interface members whose modifiers a check_symbols verdict gives; null when not wanted */
+    private Map<String,Object> respond(String name,Map<String,Object> input,Set<String> interfaceMembers) {
         Map<String,Object> result;boolean bound=false;
         try {
-            if(!NAMES.contains(name))throw new IllegalArgumentException();
+            if(!NAMES.contains(name))throw new RequestErrors.Refusal("No tool named "+RequestErrors.quote(name)+". Tools: "+String.join(", ",NAMES)+".");
             Wire.validate(name+".request",input);
-            if(Wire.bytes(input).length>8388608)throw new IllegalArgumentException();
+            int requestBytes=Wire.bytes(input).length;
+            if(requestBytes>8388608)throw new RequestErrors.Refusal("The request is "+RequestErrors.number(requestBytes)+" bytes; at most 8,388,608 are allowed.");
             var q=Wire.JSON.valueToTree(input);
             for(String field:List.of("query","symbol","seed","sourceSdkVersion","targetSdkVersion","buildId"))
-                if(q.hasNonNull(field) && !q.path(field).asText().isEmpty())ExactSymbolQuery.text(q.path(field).asText());
+                if(q.hasNonNull(field) && !q.path(field).asText().isEmpty())
+                    try { ExactSymbolQuery.text(q.path(field).asText()); }
+                    catch(IllegalArgumentException e) { throw new RequestErrors.Refusal(field+": must be plain text of at most 2,048 bytes, with no control characters or broken Unicode."); }
             var binding=content.binding();
-            if(q.hasNonNull("sourceSdkVersion") && !q.path("sourceSdkVersion").asText().equals(binding.sdkVersion()))return error(name,input,"UNKNOWN_SDK");
-            if(q.hasNonNull("buildId") && !q.path("buildId").asText().equals(binding.buildId()))return error(name,input,"BUILD_UNAVAILABLE");
+            if(q.hasNonNull("sourceSdkVersion") && !q.path("sourceSdkVersion").asText().equals(binding.sdkVersion()))return error(name,input,"UNKNOWN_SDK",unknownSdk(input,binding.sdkVersion()));
+            if(q.hasNonNull("buildId") && !q.path("buildId").asText().equals(binding.buildId()))return error(name,input,"BUILD_UNAVAILABLE",unknownBuild(input,binding.buildId()));
             bound=true;
             int page=q.path("pageSize").asInt(10),work=q.path("limits").path("work").asInt(5000),candidates=q.path("limits").path("candidates").asInt(1000);
-            int millis=q.path("limits").path("executionMillis").asInt(defaultExecutionMillis(name)),bytes=q.path("limits").path("responseBytes").asInt(1048576);
+            // get_record is sized by the bytes the client receives, and by default keeps each result under what a client
+            // shows in place of writing it to a file.
+            boolean defaultBytes=!q.path("limits").hasNonNull("responseBytes");
+            int millis=q.path("limits").path("executionMillis").asInt(defaultExecutionMillis(name)),bytes=q.path("limits").path("responseBytes").asInt(name.equals("get_record")?COMPACT_RESPONSE_BYTES:1048576);
             Budget budget=new Budget(work,millis);
+            budget.defaultBytes=defaultBytes;budget.shorten=memo(this::shortId);budget.interfaceMembers=interfaceMembers;
             if(name.equals("get_record")) {
-                if(strings(input,"recordIds").size()>candidates)return admittedError(name,input,"WORK_LIMIT",true);
+                if(strings(input,"recordIds").size()>candidates)return admittedError(name,input,"WORK_LIMIT",true,
+                    "recordIds: "+count(strings(input,"recordIds").size(),"ID")+", at most "+RequestErrors.number(candidates)+" (limits.candidates) per call.");
                 // Admit only when fetch's reservation leaves at least 8 KiB for content; fetch repeats this once records are known.
-                if(wrappedBytes(reservation(input,strings(input,"recordIds"),work,ReadTools::placeholder))>bytes-8192)return admittedError(name,input,"PAYLOAD_TOO_LARGE",true);
+                // Under the default budget fetch instead answers the records that fit and continues the rest.
+                if(measure(budget,reservation(input,strings(input,"recordIds"),work,ReadTools::placeholder))>bytes-8192 && !defaultBytes)
+                    return admittedError(name,input,"PAYLOAD_TOO_LARGE",true,tooLarge(name,bytes));
             }
             result=switch(name) {
                 case "search_knowledge" -> search(input,page,work,candidates,millis,bytes,budget);
@@ -95,65 +134,113 @@ public final class ReadTools {
                 case "get_relationships" -> relationships(input,page,candidates,bytes,budget);
                 case "check_symbols" -> check(input,candidates,budget);
                 case "index_status" -> status(input);
-                default -> throw new IllegalArgumentException();
+                default -> throw new IllegalStateException();
             };
             // Includes SDK result wrapper and JSON-RPC framing allowance, using actual serialized bytes.
-            if(wrappedBytes(result)>bytes) {
+            if(name.equals("get_record")?measure(budget,result)>bytes:wrappedBytes(result)>bytes) {
                 if(name.equals("get_record")) {
                     var records=(List<Map<String,Object>>)((Map<?,?>)result.get("data")).get("records");
-                    for(int i=records.size()-1;i>=0 && wrappedBytes(result)>bytes;i--)
+                    for(int i=records.size()-1;i>=0 && measure(budget,result)>bytes;i--)
                         records.set(i,verdict((String)records.get(i).get("inputRecordId"),"PAYLOAD_TOO_LARGE","Serialized response budget"));
                     result.put("truncated",true);result.put("continuation",null);
-                } else result=admittedError(name,input,"PAYLOAD_TOO_LARGE",true);
+                } else result=admittedError(name,input,"PAYLOAD_TOO_LARGE",true,tooLarge(name,bytes));
             }
-            Wire.validate(name+".response",result);return result;
+            try { Wire.validate(name+".response",result); }
+            catch(IllegalArgumentException e) { throw new RequestErrors.Refusal("The server built an answer that does not match its own schema; the request could not be answered."); }
+            return result;
         } catch(CitedRetrieval.RetrievalException e) {
-            return admittedError(name,input,switch(e.failure()) {
+            String code=switch(e.failure()) {
                 case SOURCE_MISMATCH -> "UNKNOWN_SDK";case BUILD_MISMATCH,INDEX_UNAVAILABLE -> "BUILD_UNAVAILABLE";
                 case INVALID_CONTINUATION -> "INVALID_CONTINUATION";case WORK_LIMIT,CANDIDATE_LIMIT -> "WORK_LIMIT";
                 case TIME_LIMIT -> "DEADLINE";case PAYLOAD_LIMIT -> "PAYLOAD_TOO_LARGE";default -> "INCOMPATIBLE_BUILD";
-            },bound);
-        } catch(Limit e) { return admittedError(name,input,e.code,bound); }
-        catch(IllegalArgumentException e) { return admittedError(name,input,"INVALID_REQUEST",bound); }
-        catch(SymbolSourceException e) { return admittedError(name,input,e.code().name().equals("BUILD_INVALID")?"INCOMPATIBLE_BUILD":"BUILD_UNAVAILABLE",bound); }
-        catch(RuntimeException e) { return admittedError(name,input,"INTERNAL_ERROR",bound); }
+            };
+            return admittedError(name,input,code,bound,retrievalMessage(e.failure(),name,input));
+        } catch(Limit e) { return admittedError(name,input,e.code,bound,e.message!=null?e.message:limitMessage(e.code,name,input)); }
+        catch(RequestErrors.Refusal e) { return admittedError(name,input,"INVALID_REQUEST",bound,e.getMessage()); }
+        catch(IllegalArgumentException e) { return admittedError(name,input,"INVALID_REQUEST",bound,"The request is not valid."); }
+        catch(SymbolSourceException e) { return admittedError(name,input,e.code().name().equals("BUILD_INVALID")?"INCOMPATIBLE_BUILD":"BUILD_UNAVAILABLE",bound,null); }
+        catch(RuntimeException e) { return admittedError(name,input,"INTERNAL_ERROR",bound,null); }
     }
-    private static boolean contextualVersion(Map<String,Object> request) {
-        return currentVersion(request) || request!=null && ContractVersions.CONTEXTUAL_INTERFACE.equals(request.get("contractVersion"));
+    private static String count(int n,String noun) { return RequestErrors.number(n)+" "+noun+(n==1?"":"s"); }
+    private String unknownSdk(Map<String,Object> q,String served) {
+        return "sourceSdkVersion "+RequestErrors.quote(text(q,"sourceSdkVersion",""))+" is not served. This server serves "+served+".";
     }
-    /** read-tools/5 behaves as read-tools/4; only the response is compacted. */
-    private static boolean currentVersion(Map<String,Object> request) {
-        return request!=null && (ContractVersions.INTERFACE.equals(request.get("contractVersion")) || compactVersion(request));
+    private String unknownBuild(Map<String,Object> q,String active) {
+        String shown=CompactResponse.shortBuild(active);
+        return "buildId "+RequestErrors.quote(text(q,"buildId",""))+" is not the active build. The active build is "+shown+".";
     }
-    private static boolean compactVersion(Map<String,Object> request) {
-        return request!=null && ContractVersions.COMPACT_INTERFACE.equals(request.get("contractVersion"));
+    private static String tooLarge(String name,int bytes) {
+        return "The response would be over "+RequestErrors.number(bytes)+" bytes (limits.responseBytes). "
+            +(name.equals("get_record")?"Ask for fewer records or sectionIds, or send a higher limits.responseBytes.":"Ask for a smaller pageSize, or send a higher limits.responseBytes.");
     }
-    private static String toolVersion(Map<String,Object> request) {
-        return contextualVersion(request) ? (String)request.get("contractVersion") : ContractVersions.LEGACY_INTERFACE;
+    private static int limit(Map<String,Object> q,String field,int fallback) {
+        return q.get("limits") instanceof Map<?,?> l && l.get(field) instanceof Integer i?i:fallback;
+    }
+    /** What a limit stopped, its value, and what helps. */
+    private String limitMessage(String code,String name,Map<String,Object> q) {
+        return switch(code) {
+            case "WORK_LIMIT" -> "limits.work: the work limit of "+RequestErrors.number(limit(q,"work",5000))+" was reached. A narrower request or a higher limits.work helps.";
+            case "DEADLINE" -> "limits.executionMillis: the time limit of "+RequestErrors.number(limit(q,"executionMillis",defaultExecutionMillis(name)))+" ms was reached. A narrower request or a higher limits.executionMillis helps.";
+            case "PAYLOAD_TOO_LARGE" -> tooLarge(name,limit(q,"responseBytes",name.equals("get_record")?COMPACT_RESPONSE_BYTES:1048576));
+            case "INVALID_CONTINUATION" -> continuation(q);
+            case "CANCELLED" -> "The request was cancelled.";
+            case "BUILD_UNAVAILABLE" -> "This build cannot answer this request: a part of it is not available.";
+            default -> "The request was refused.";
+        };
+    }
+    static final String INVALID_CONTINUATION_MESSAGE="This continuation does not belong to this request or build. Send the request again without it.";
+    private static String continuation(Map<String,Object> q) {
+        return q.get("continuation") instanceof String c && !c.isEmpty()?"continuation: "+RequestErrors.quote(c)+" does not belong to this request or build. Send the request again without it.":INVALID_CONTINUATION_MESSAGE;
+    }
+    private String retrievalMessage(CitedRetrieval.Failure failure,String name,Map<String,Object> q) {
+        return switch(failure) {
+            case SOURCE_MISMATCH -> q.get("sourceSdkVersion") instanceof String?unknownSdk(q,content.binding().sdkVersion()):"The catalog and the search index of this build do not match.";
+            case BUILD_MISMATCH -> q.get("buildId") instanceof String?unknownBuild(q,content.binding().buildId()):"The requested build is not the active build.";
+            case INDEX_UNAVAILABLE -> "The search index of this build is not available.";
+            case INVALID_CONTINUATION -> continuation(q);
+            case CANDIDATE_LIMIT -> "limits.candidates: the candidate limit of "+RequestErrors.number(limit(q,"candidates",1000))+" was reached. A narrower request or a higher limits.candidates helps.";
+            case WORK_LIMIT -> limitMessage("WORK_LIMIT",name,q);
+            case TIME_LIMIT -> limitMessage("DEADLINE",name,q);
+            case PAYLOAD_LIMIT -> limitMessage("PAYLOAD_TOO_LARGE",name,q);
+            default -> "This build cannot answer this request.";
+        };
     }
     static int defaultExecutionMillis(String name) { return name.equals("search_knowledge") || name.equals("check_symbols")?5000:1000; }
     public static int wrappedBytes(Map<String,Object> result) {
         return Wire.bytes(map("jsonrpc","2.0","id","f".repeat(8192),"result",
             map("content",List.of(map("type","text","text",new String(Wire.bytes(result),StandardCharsets.UTF_8))),"structuredContent",result,"isError",result.get("error")!=null))).length;
     }
+    /** The size a get_record response is held to: what the client receives. */
+    private long measure(Budget budget,Map<String,Object> result) {
+        return Wire.bytes(CompactResponse.of(result,budget.shorten,new CompactResponse.Context(complete?null:coverageReason,Set.of()))).length;
+    }
+    /** What one entry of {@code data.records} adds to {@link #measure}. */
+    private long size(Budget budget,Map<String,Object> entry) {
+        var mini=map("tool","get_record","sdkVersion",content.binding().sdkVersion(),"buildId",content.binding().buildId(),"data",map("records",List.of(entry)));
+        var records=(List<?>)((Map<?,?>)CompactResponse.of(mini,budget.shorten).get("data")).get("records");
+        return Wire.bytes(records.getFirst()).length+1L;
+    }
     private Map<String,Object> search(Map<String,Object> q,int page,int work,int candidates,int millis,int bytes,Budget budget) {
         var kinds=strings(q,"kinds");var filters=new HashMap<String,String>();
         opt(q,"sourceKind").ifPresent(v->filters.put("sourceKind",v));
         if(!kinds.isEmpty())filters.put("knowledgeKind",String.join(",",new TreeSet<>(kinds)));
-        else if(!contextualVersion(q))filters.put("knowledgeKind","AUTHORITATIVE_FACT");
-        // Earlier contract versions keep keyword-only search; the schema rejects HYBRID there.
-        String mode=text(q,"mode",currentVersion(q) && search.hybrid()?"HYBRID":"LEXICAL");
+        String mode=text(q,"mode",search.hybrid()?"HYBRID":"LEXICAL");
         boolean hybrid=mode.equals("HYBRID");
-        if(hybrid && !search.hybrid())throw new IllegalArgumentException("vector search unavailable");
-        boolean links=currentVersion(q) && relationships!=null;
+        if(hybrid && !search.hybrid())throw new RequestErrors.Refusal("mode: \"HYBRID\" needs vector search, which this build does not have. Use \"LEXICAL\" or leave mode out.");
+        boolean links=relationships!=null;
         // Keyword search may use all the work it is given, so set some aside. A small limit goes to the search alone.
         int searchWork=links && work>=4*LINKED_WORK?work-LINKED_WORK:work;
         var p=search.search(new CitedRetrieval.Request(text(q,"query",""),filters,opt(q,"sourceSdkVersion"),opt(q,"buildId"),opt(q,"targetSdkVersion"),
             new CitedRetrieval.Limits(candidates,searchWork,millis,page,bytes-8192),text(q,"continuation",""),
             hybrid?CitedRetrieval.Mode.HYBRID:CitedRetrieval.Mode.LEXICAL));
         var items=new ArrayList<Map<String,Object>>();
-        for(var i:p.items())items.add(itemWithCitations(i.record(),i.exactIdentity()?"EXACT":"NOT_APPLICABLE",i.exactIdentity()?"COORDINATE":mode.equals("BROWSE")?"BROWSE":i.matched().name(),i.snippet(),
-                List.of(citation(i.record().id(),i.sectionId(),i.locator(),i.citation()))));
+        for(var i:p.items()) {
+            var hit=itemWithCitations(i.record(),i.exactIdentity()?"EXACT":"NOT_APPLICABLE",i.exactIdentity()?"COORDINATE":mode.equals("BROWSE")?"BROWSE":i.matched().name(),i.snippet(),
+                List.of(citation(i.record().id(),i.sectionId(),i.locator(),i.citation())));
+            // Search hits only: one sentence from the record's own first section; read-tools/5 sends it instead of the snippet.
+            i.summary().ifPresent(v->hit.put("summary",v));
+            items.add(hit);
+        }
         budget.used=p.workCharged();
         if(links)for(int i=0;i<Math.min(LINKED_HITS,items.size());i++)link(items.get(i),Set.copyOf(kinds),budget);
         var r=envelope("search_knowledge",q,p.symbolProof().name(),map("hits",items));
@@ -175,7 +262,9 @@ public final class ReadTools {
             budget.charge();
             if(relationships.servingBinding().filter(symbols.binding()::equals).isEmpty())throw new IllegalStateException("foreign relationship handle");
             var found=relationships.neighbors((String)hit.get("recordId"),LinkedRecords.TYPES,LINKED_EDGES);truncated=!found.complete();
-            for(var n:LinkedRecords.ranked(found.items())) {
+            var neighbors=new ArrayList<>(found.items());
+            neighbors.addAll(applicationCards((String)hit.get("recordId"),hit,budget));
+            for(var n:LinkedRecords.ranked(neighbors)) {
                 if(linked.size()==LINKED_PER_HIT || examined++==LINKED_EXAMINED) { truncated=true;break; }
                 budget.charge();var record=content.knowledgeRecord(n.recordId()).orElseThrow(()->new IllegalStateException("MISSING_CONTENT"));
                 if(!served(record) || !kinds.isEmpty() && !kinds.contains(record.knowledgeKind().name()))continue;
@@ -187,25 +276,39 @@ public final class ReadTools {
         }catch(Limit e) { if(e.code.equals("CANCELLED"))throw e;truncated=true; }
         hit.put("linked",linked);hit.put("linkedTruncated",truncated);
     }
+    /**
+     * The sample cards whose application holds the file of an example hit, as incoming {@code APPLICATION_FILE} neighbors.
+     * A method-level record has none of its own: the file-level record is the one of the top-level type, named by the path.
+     */
+    private List<RelationshipStore.Neighbor> applicationCards(String recordId,Map<String,Object> hit,Budget budget) {
+        if(!"EXAMPLE".equals(hit.get("recordType")))return List.of();
+        budget.charge();var example=content.knowledgeRecord(recordId);
+        if(example.isEmpty() || !example.get().locator().relativePath().endsWith(".java"))return List.of();
+        String path=example.get().locator().relativePath();
+        String fileRecord=KnowledgeRecord.exampleId(example.get().sdkVersion(),path,path.replaceFirst("\\.java$","").replace('/','.'),"");
+        if(fileRecord.equals(recordId))return List.of();
+        budget.charge();
+        return relationships.neighbors(fileRecord,Set.of(RelationshipType.APPLICATION_FILE),LINKED_EDGES).items().stream().filter(n->!n.outgoing()).toList();
+    }
     private static boolean served(KnowledgeRecord r) {
         return r.governance().approval()==KnowledgeRecord.Approval.APPROVED && r.knowledgeKind()!=KnowledgeRecord.KnowledgeKind.CANDIDATE_LEARNING;
     }
     private Map<String,Object> resolve(Map<String,Object> q,int page,int candidates,Budget budget) {
         int offset=offset(q,"resolve",candidates);
-        // read-tools/4 also accepts constructors as Owner#<init>(...) or new Owner(...).
-        String symbol=currentVersion(q)?ConstructorForm.of(text(q,"symbol","")):text(q,"symbol","");
+        // Constructors are also accepted as Owner#<init>(...) or new Owner(...).
+        String symbol=ConstructorForm.of(text(q,"symbol",""));
         var p=new ExactSymbolResolver(timed(budget)).resolve(new ExactSymbolQuery(symbol,!Boolean.FALSE.equals(q.get("includeAliases")),page,candidates,budget.max,
             opt(q,"sourceSdkVersion"),opt(q,"buildId"),opt(q,"targetSdkVersion")),offset);
         budget.used=p.workCharged();budget.check();
         boolean inherited=false;
-        if(p.proof()==ExactSymbolResult.Proof.UNKNOWN_IN_SCOPE && offset==0 && currentVersion(q) && relationships!=null
+        if(p.proof()==ExactSymbolResult.Proof.UNKNOWN_IN_SCOPE && offset==0 && relationships!=null
                 && !Boolean.FALSE.equals(q.get("includeAliases"))) {
             var found=new InheritedMembers(timed(budget),relationships).resolve(new ExactSymbolQuery(symbol,true,page,candidates,Math.max(1,budget.max-budget.used),
                 opt(q,"sourceSdkVersion"),opt(q,"buildId"),opt(q,"targetSdkVersion")));
             budget.check();
             if(found.isPresent()) { budget.used+=found.get().work(); p=found.get().result(); inherited=true; }
         }
-        if(currentVersion(q))p=single(p);
+        p=single(p);
         var matches=new ArrayList<Map<String,Object>>();
         for(var m:p.matches()) {
             budget.charge();var record=content.knowledgeRecord(m.recordId()).orElseThrow(()->new IllegalStateException("MISSING_CONTENT"));
@@ -221,26 +324,44 @@ public final class ReadTools {
     private Map<String,Object> fetch(Map<String,Object> q,int page,int bytes,Budget budget) {
         var ids=strings(q,"recordIds");var selected=strings(q,"sectionIds");var offsets=sectionOffsets(q,ids);
         var records=new ArrayList<Map<String,Object>>();var continuing=new ArrayList<Map<String,Object>>();boolean truncated=false,contentBefore=false;
-        // Admission uses the same wrapped measure as the final check in call: the response is sized as if every record
+        // Admission uses the same measure as the final check in respond: the response is sized as if every record
         // not yet fetched were the larger of its longest verdict and its empty, continuing FOUND entry, and every cursor
         // its longest form. So the final check never fires, and a later record can always page instead of being dropped.
         var known=new HashMap<String,Optional<KnowledgeRecord>>();var limited=new HashMap<String,String>();
-        for(String id:ids)try { budget.charge();known.put(id,content.knowledgeRecord(id).filter(r -> contextualVersion(q) || r.recordType()!=KnowledgeRecord.RecordType.EXPLANATION)); }catch(Limit e) { limited.put(id,e.code); }
+        for(String id:ids)try { budget.charge();known.put(id,content.knowledgeRecord(id)); }catch(Limit e) { limited.put(id,e.code); }
         String cursorPlaceholder=longestCursor(q,ids);
         var slots=new HashMap<String,Map<String,Object>>();
         for(String id:ids) {
             var slot=placeholder(id);var r=known.getOrDefault(id,Optional.empty());
             if(r.isPresent() && r.get().governance().approval()==KnowledgeRecord.Approval.APPROVED && r.get().knowledgeKind()!=KnowledgeRecord.KnowledgeKind.CANDIDATE_LEARNING) {
-                var empty=found(id,r.get(),"0".repeat(64),List.of(),cursorPlaceholder);if(elementBytes(empty)>elementBytes(slot))slot=empty;
+                // A finished record is answered without a cursor.
+                var empty=found(id,r.get(),"0".repeat(64),List.of(),offsets.get(id)==-1?null:cursorPlaceholder);if(size(budget,empty)>size(budget,slot))slot=empty;
             }
             slots.put(id,slot);
         }
-        var base=reservation(q,ids,budget.max,slots::get);
-        long used=wrappedBytes(base);
-        if(used>bytes-8192)throw new Limit("PAYLOAD_TOO_LARGE");
-        for(String id:ids) {
-            used-=elementBytes(slots.get(id));int before=records.size();
+        var answered=new ArrayList<String>(ids);var deferred=new HashSet<String>();
+        var base=reservation(q,answered,budget.max,slots::get,ids);
+        long used=measure(budget,base);
+        if(used>bytes-8192) {
+            // Not enough room for content. A request that set its own limit is refused; under the default budget the records that
+            // fit are answered and the rest wait for the continuation; every requested ID keeps its place.
+            if(!budget.defaultBytes)throw new Limit("PAYLOAD_TOO_LARGE");
+            // Every requested ID keeps its place; a finished record is its FOUND entry without sections.
+            var open=new ArrayList<String>();for(String id:ids)if(offsets.get(id)!=-1)open.add(id);
+            int fit=open.size();
+            for(;fit>=1;fit--) {
+                var trial=new HashMap<String,Map<String,Object>>(slots);
+                for(int i=fit;i<open.size();i++)trial.put(open.get(i),waiting(open.get(i)));
+                if(measure(budget,reservation(q,ids,budget.max,trial::get,ids))<=bytes-8192) { slots.putAll(trial);break; }
+            }
+            if(fit<1)throw new Limit("PAYLOAD_TOO_LARGE");
+            deferred.addAll(open.subList(fit,open.size()));
+            used=measure(budget,reservation(q,ids,budget.max,slots::get,ids));
+        }
+        for(String id:answered) {
+            used-=size(budget,slots.get(id));int before=records.size();
             try {
+                if(deferred.contains(id)) { records.add(slots.get(id));truncated=true;continue; }
                 if(limited.containsKey(id))throw new Limit(limited.get(id));
                 var maybe=known.get(id);
                 if(maybe.isEmpty()) { records.add(verdict(id,"NOT_FOUND","No saved record in this source"));offsets.put(id,-1);continue; }
@@ -248,49 +369,105 @@ public final class ReadTools {
                 if(record.governance().approval()!=KnowledgeRecord.Approval.APPROVED || record.knowledgeKind()==KnowledgeRecord.KnowledgeKind.CANDIDATE_LEARNING) {
                     records.add(verdict(id,"INAPPLICABLE","Governance excludes this record"));offsets.put(id,-1);continue;
                 }
-                var sections=new ArrayList<DocumentationPayload.Section>();var positions=new ArrayList<Integer>();String hash=null;int at=offsets.get(id);boolean done=at==-1,more=false,first=at==0;
+                var sections=new ArrayList<DocumentationPayload.Section>();var starts=new ArrayList<Integer>();String hash=null;
+                int start=offsets.get(id),index=Math.max(start,0)&SECTION_INDEX,line=Math.max(start,0)>>>8,next=start;
+                boolean done=start==-1,more=false,first=start==0,withContent=Boolean.TRUE.equals(q.get("includeContent"));
                 if(done) { budget.charge();hash=content.sectionPage(id,0,1).orElseThrow().documentContentHash(); }
                 else {
+                    var chosen=selected.isEmpty()?null:chosenSections(id,selected,budget);
                     // Estimate per section (each array element is additive in both serialized copies), then confirm exactly below.
-                    long estimate=used+elementBytes(found(id,record,"0".repeat(64),List.of(),cursorPlaceholder));
+                    // Under read-tools/5 a section's cost is the growth of the compacted entry.
+                    long current=size(budget,found(id,record,"0".repeat(64),List.of(),cursorPlaceholder));
+                    long estimate=used+current;
                     do {
-                        budget.charge();var p=content.sectionPage(id,at,1).orElseThrow();hash=p.documentContentHash();
-                        var section=p.sections().getFirst();at++;
-                        if(selected.isEmpty() || selected.contains(section.id())) {
-                            if(!Boolean.TRUE.equals(q.get("includeContent")))section=new DocumentationPayload.Section(section.id(),section.title(),section.locator(),List.of(),section.citation());
-                            long cost=elementBytes(section(section));
-                            if(estimate+cost>bytes) { at--;more=true;break; }
-                            sections.add(section);positions.add(at-1);estimate+=cost;
-                        }
+                        budget.charge();var p=content.sectionPage(id,index,1).orElseThrow();hash=p.documentContentHash();
+                        var whole=p.sections().getFirst();int here=index,resumed=line;index++;
                         more=p.continuation().isPresent();
+                        if(chosen==null || chosen.contains(whole.id())) {
+                            var section=whole;
+                            if(!withContent)section=new DocumentationPayload.Section(whole.id(),whole.title(),whole.locator(),List.of(),whole.citation());
+                            else if(resumed>0) { var all=new SectionPieces(whole);section=all.from(Math.min(resumed,all.size())); }
+                            long cost=sectionCost(budget,id,record,sections,section,cursorPlaceholder,current);
+                            boolean admitted=estimate+cost<=bytes;
+                            // The first section of the first record with content may be larger than the whole response: send it in pieces.
+                            if(!admitted && withContent && sections.isEmpty() && !contentBefore) {
+                                var all=new SectionPieces(whole);
+                                if(all.size()<=SectionPieces.MAX_ATOMS) {
+                                    int from=Math.min(resumed,all.size()),lo=0,hi=all.size()-from;
+                                    // The most lines that fit: size grows with each line.
+                                    while(lo<hi) {
+                                        int mid=(lo+hi+1)>>>1;
+                                        if(estimate+sectionCost(budget,id,record,sections,all.piece(from,from+mid),cursorPlaceholder,current)<=bytes)lo=mid;else hi=mid-1;
+                                    }
+                                    if(lo>0 && from+lo<all.size()) {
+                                        sections.add(all.piece(from,from+lo));starts.add(position(here,resumed));next=position(here,from+lo);more=true;break;
+                                    }
+                                    if(lo>0) { section=all.piece(from,all.size());cost=sectionCost(budget,id,record,sections,section,cursorPlaceholder,current);admitted=true; }
+                                }
+                            }
+                            if(!admitted) { next=position(here,resumed);more=true;break; }
+                            sections.add(section);starts.add(position(here,resumed));estimate+=cost;current+=cost;
+                        }
+                        next=position(index,0);line=0;
                     } while(more && sections.size()<page);
                 }
                 var found=found(id,record,hash,sections,more?cursorPlaceholder:null);
-                while(!sections.isEmpty() && used+elementBytes(found)>bytes) {
-                    sections.removeLast();at=positions.removeLast();more=true;found=found(id,record,hash,sections,cursorPlaceholder);
+                while(!sections.isEmpty() && used+size(budget,found)>bytes) {
+                    sections.removeLast();next=starts.removeLast();more=true;found=found(id,record,hash,sections,cursorPlaceholder);
                 }
                 // With no section admitted, a record pages from where it stands only when earlier records took the room;
                 // when it is the first to carry content, its next section cannot fit in a response for this request's record IDs.
                 boolean oversized=sections.isEmpty() && more && !contentBefore;
-                if(oversized || used+elementBytes(found)>bytes) {
+                if(oversized || used+size(budget,found)>bytes) {
                     records.add(verdict(id,"PAYLOAD_TOO_LARGE",oversized?"One section exceeds response budget":"Response budget taken by earlier records"));
                     offsets.put(id,-1);truncated=true;continue;
                 }
                 // read-tools/4: a type's first page lists its declared members, in the room the sections left.
-                if(first && currentVersion(q))withMembers(found,record,used,bytes,budget);
-                offsets.put(id,more?at:-1);
+                if(first) { withMembers(found,record,used,bytes,budget);withApplication(found,record,used,bytes,budget); }
+                offsets.put(id,more?next:-1);
                 var specimen=envelope("get_record",q,"NOT_APPLICABLE",map("records",List.of(found)));
                 try { Wire.validate("get_record.response",specimen); }
                 catch(IllegalArgumentException incompatible) { records.add(verdict(id,"INAPPLICABLE","Stored content is not representable under the current wire schema"));offsets.put(id,-1);truncated=true;continue; }
                 records.add(found);contentBefore|=!sections.isEmpty();
                 if(more) { continuing.add(found);truncated=true; }
             } catch(Limit e) { records.add(verdict(id,"INAPPLICABLE",e.code));truncated=true; }
-            finally { if(records.size()>before)used+=elementBytes(records.getLast()); }
+            finally { if(records.size()>before)used+=size(budget,records.getLast()); }
         }
         String next=offsets.values().stream().anyMatch(v->v>=0)?sectionCursor(q,offsets):"";
         for(var found:continuing)found.put("sectionContinuation",nullIfEmpty(next));
         var r=envelope("get_record",q,"NOT_APPLICABLE",map("records",records));
         finish(r,records.size(),"EXACT",budget.used,ids.size(),truncated,next,null,List.of());return r;
+    }
+    /** What the compacted entry grows by when {@code section} joins the sections already in it. */
+    private long sectionCost(Budget budget,String id,KnowledgeRecord record,List<DocumentationPayload.Section> sections,DocumentationPayload.Section section,String cursor,long current) {
+        var with=new ArrayList<>(sections);with.add(section);
+        return size(budget,found(id,record,"0".repeat(64),with,cursor))-current;
+    }
+    /** A record the response had no room for: it is answered by the continuation. */
+    private static Map<String,Object> waiting(String id) { return verdict(id,"PAYLOAD_TOO_LARGE","Response budget taken by earlier records"); }
+    static final int SECTION_INDEX=255;
+    private static int position(int index,int line) { return index|(line<<8); }
+    private static final java.util.regex.Pattern SHORT_SECTION=java.util.regex.Pattern.compile("[0-9a-f]{16}");
+    /**
+     * The sections of a record that {@code sectionIds} select: an exact match on a named or full ID first; a 16-hex value
+     * otherwise selects the one section whose ID starts with it. No match, or two or more, selects nothing.
+     */
+    private Set<String> chosenSections(String recordId,List<String> selected,Budget budget) {
+        if(selected.stream().noneMatch(v->SHORT_SECTION.matcher(v).matches()))return Set.copyOf(selected);
+        var all=new ArrayList<String>();
+        for(int offset=0;offset<DocumentationPayload.MAX_SECTIONS;offset+=16) {
+            budget.charge();var batch=content.sections(recordId,offset,16);
+            for(var section:batch)all.add(section.id());
+            if(batch.size()<16)break;
+        }
+        var chosen=new HashSet<String>();
+        for(String value:selected) {
+            if(all.contains(value)) { chosen.add(value);continue; }
+            if(!SHORT_SECTION.matcher(value).matches())continue;
+            var matches=all.stream().filter(id->id.startsWith(value)).toList();
+            if(matches.size()==1)chosen.add(matches.getFirst());
+        }
+        return chosen;
     }
     private Map<String,Object> found(String id,KnowledgeRecord record,String hash,List<DocumentationPayload.Section> sections,String continuation) {
         var citations=sections.stream().map(section -> citation(id,section.id(),section.locator(),section.citation())).toList();
@@ -317,30 +494,65 @@ public final class ReadTools {
         while(true) {
             found.put("members",members.stream().map(m->map("kind",m.kind(),"signature",m.signature(),"recordId",m.recordId())).toList());
             found.put("membersTruncated",truncated);
-            if(used+elementBytes(found)<=bytes)return;
+            if(used+size(budget,found)<=bytes)return;
             if(members.isEmpty()) { found.remove("members");found.remove("membersTruncated");return; }
             members=members.subList(0,members.size()/2);truncated=true;
         }
     }
+    /** Longest summary of an application file in the outline. */
+    static final int APPLICATION_SUMMARY=120;
+    /**
+     * Adds {@code application} to a sample card's FOUND record: its files, each with role and a one-sentence summary, in
+     * path order, and the folders of the shared helper files it uses with their file counts. Read from the card's
+     * {@code APPLICATION_FILE} edges and the files' stored records. Best effort, as {@link #withMembers}: summaries go
+     * first when the response is too large, then the whole field. Other records are unchanged.
+     */
+    private void withApplication(Map<String,Object> found,KnowledgeRecord record,long used,int bytes,Budget budget) {
+        if(record.recordType()!=KnowledgeRecord.RecordType.GUIDE || relationships==null)return;
+        var files=new TreeMap<String,Map<String,Object>>();var folders=new TreeMap<String,Integer>();
+        try {
+            budget.charge();
+            if(relationships.servingBinding().filter(symbols.binding()::equals).isEmpty())return;
+            var edges=relationships.neighbors(record.id(),Set.of(RelationshipType.APPLICATION_FILE),LINKED_EDGES);
+            for(var n:edges.items()) {
+                if(!n.outgoing())continue;
+                String evidence=n.evidence();
+                if(evidence.startsWith(SHARED_FOLDER+" ")) {
+                    String[] parts=evidence.split(" ",3);
+                    if(parts.length==3)folders.put(parts[2],Integer.parseInt(parts[1]));
+                    continue;
+                }
+                files.put(n.path()+" "+n.recordId(),map("path",n.path(),"recordId",n.recordId(),"role",evidence.substring(0,Math.max(0,evidence.indexOf(' ')))));
+            }
+            if(files.isEmpty())return;
+            for(var file:files.values()) {
+                budget.charge();var example=content.knowledgeRecord((String)file.get("recordId"));
+                if(example.isEmpty())continue;
+                budget.charge();var first=content.sections(example.get().id(),0,1);
+                if(!first.isEmpty())RecordSummary.of(example.get(),first.getFirst()).ifPresent(s->file.put("summary",RecordSummary.cut(s,APPLICATION_SUMMARY)));
+            }
+        }catch(Limit e) { if(e.code.equals("CANCELLED"))throw e; }
+        if(files.isEmpty())return;
+        var outline=map("files",new ArrayList<>(files.values()),"sharedFolders",folders.entrySet().stream().map(e->map("folder",e.getKey(),"files",e.getValue())).toList());
+        found.put("application",outline);
+        if(used+size(budget,found)<=bytes)return;
+        files.values().forEach(f->f.remove("summary"));
+        if(used+size(budget,found)>bytes)found.remove("application");
+    }
+    /** Evidence prefix of an {@code APPLICATION_FILE} link that records a shared folder (written at ingest). */
+    static final String SHARED_FOLDER="SHARED_FOLDER";
     /** The response fetch sizes against before reading anything: every record as its largest verdict, every cursor at its longest. */
-    private Map<String,Object> reservation(Map<String,Object> q,List<String> ids,int work,java.util.function.Function<String,Map<String,Object>> slot) {
+    private Map<String,Object> reservation(Map<String,Object> q,List<String> ids,int work,java.util.function.Function<String,Map<String,Object>> slot) { return reservation(q,ids,work,slot,ids); }
+    /** @param asked every record ID of the request: the cursor holds a position for each, whichever are answered */
+    private Map<String,Object> reservation(Map<String,Object> q,List<String> ids,int work,java.util.function.Function<String,Map<String,Object>> slot,List<String> asked) {
         var base=envelope("get_record",q,"NOT_APPLICABLE",map("records",ids.stream().map(slot).toList()));
-        finish(base,ids.size(),"EXACT",work,ids.size(),true,longestCursor(q,ids),null,List.of());return base;
+        finish(base,ids.size(),"EXACT",work,ids.size(),true,longestCursor(q,asked),null,List.of());return base;
     }
     private String longestCursor(Map<String,Object> q,List<String> ids) {
-        var longest=new LinkedHashMap<String,Integer>();for(String id:ids)longest.put(id,255);return sectionCursor(q,longest);
+        var longest=new LinkedHashMap<String,Integer>();for(String id:ids)longest.put(id,position(SECTION_INDEX,SectionPieces.MAX_ATOMS));return sectionCursor(q,longest);
     }
     /** The largest verdict a record not yet fetched can end as; sizes the rest of the response before it is fetched. */
     private static Map<String,Object> placeholder(String id) { return verdict(id,"PAYLOAD_TOO_LARGE","Stored content is not representable under the current wire schema"); }
-    /**
-     * What one array element adds to {@link #wrappedBytes}: its JSON in structuredContent plus the same JSON escaped
-     * inside the text copy, each with a separating comma. Compact JSON makes this additive, so swapping one element
-     * for another changes the wrapped size by exactly the difference.
-     */
-    static long elementBytes(Object element) {
-        byte[] raw=Wire.bytes(element);
-        return raw.length+1L+Wire.bytes(new String(raw,StandardCharsets.UTF_8)).length-2+1;
-    }
     private SymbolSource timed(Budget budget) {
         return new SymbolSource() {
             public SymbolSourceBinding binding() { return symbols.binding(); }
@@ -361,7 +573,7 @@ public final class ReadTools {
             var r=envelope("get_relationships",q,"NOT_APPLICABLE",map("nodes",List.of(),"nodeSummaries",List.of(),"edges",List.of()));
             finish(r,0,"EXACT",0,0,false,"","NOT_APPLICABLE",List.of());return trace(r,seed);
         }
-        if(relationships==null || relationships.servingBinding().isEmpty() || !relationships.servingBinding().get().equals(symbols.binding()))throw new Limit("BUILD_UNAVAILABLE");
+        if(relationships==null || relationships.servingBinding().isEmpty() || !relationships.servingBinding().get().equals(symbols.binding()))throw new Limit("BUILD_UNAVAILABLE","The relationship graph of this build is not available.");
         budget.charge();
         // Example (Story 3.2) and guide (Story 3.5) records are graph nodes keyed by their record id.
         String key=content.knowledgeRecord(seed).filter(r -> contentNode(r) && (contextual || r.recordType()!=KnowledgeRecord.RecordType.EXPLANATION)).map(KnowledgeRecord::id)
@@ -556,7 +768,7 @@ public final class ReadTools {
                 proofs.add("INCOMPLETE_EVIDENCE");truncated=true;continue;
             }
             ExactSymbolResult p;
-            String lookup=currentVersion(q)?ConstructorForm.of(s):s;
+            String lookup=ConstructorForm.of(s);
             try {
                 p=new ExactSymbolResolver(timed(budget)).resolve(new ExactSymbolQuery(lookup,true,50,Math.min(candidates,10000),remaining,
                     opt(q,"sourceSdkVersion"),opt(q,"buildId"),opt(q,"targetSdkVersion")));
@@ -567,7 +779,7 @@ public final class ReadTools {
             }
             budget.used+=p.workCharged();
             InheritedMembers.Found inherited=null;
-            if(p.proof()==ExactSymbolResult.Proof.UNKNOWN_IN_SCOPE && currentVersion(q) && relationships!=null) {
+            if(p.proof()==ExactSymbolResult.Proof.UNKNOWN_IN_SCOPE && relationships!=null) {
                 try {
                     inherited=new InheritedMembers(timed(budget),relationships).resolve(new ExactSymbolQuery(lookup,true,50,Math.min(candidates,10000),Math.max(1,budget.max-budget.used),
                         opt(q,"sourceSdkVersion"),opt(q,"buildId"),opt(q,"targetSdkVersion"))).orElse(null);
@@ -575,14 +787,13 @@ public final class ReadTools {
                 } catch(Limit e) { inherited=null; }
                 if(inherited!=null) { budget.used+=inherited.work(); p=inherited.result(); }
             }
-            boolean current=currentVersion(q);
-            if(current)p=single(p);
+            p=single(p);
             var ids=p.matches().stream().map(ExactSymbolResult.Match::recordId).limit(50).toList();
             boolean exact=p.proof()==ExactSymbolResult.Proof.EXACT && ids.size()==1;
-            String proof=p.proof().name(),qualified=exact && current?symbols.byRecordId(ids.getFirst()).map(r->r.record().canonicalKey()).orElse(null):null;
+            String proof=p.proof().name(),qualified=exact?symbols.byRecordId(ids.getFirst()).map(r->r.record().canonicalKey()).orElse(null):null;
             String declaring=inherited==null?null:inherited.declaringType(),advice=null;
             List<String> candidateIds=ids,modifiers=null,toImplement=null;
-            if(current && relationships!=null) {
+            if(relationships!=null) {
                 var reader=new TypeFacts(content,timed(budget),relationships,budget::charge);
                 try {
                     if(p.proof()==ExactSymbolResult.Proof.UNKNOWN_IN_SCOPE) {
@@ -626,15 +837,15 @@ public final class ReadTools {
             };
             var verdict=map("input",s,"proof",proof,"selectedRecordId",selected?ids.getFirst():null,
                 "candidateRecordIds",proof.equals("EXACT") || !withCandidates?List.of():candidateIds.stream().limit(50).toList(),"reason",reason.length()>2048?reason.substring(0,2048):reason);
-            if(current) {
-                verdict.put("qualifiedName",proof.equals("EXACT")?qualified:null);
-                verdict.put("inheritedFrom",proof.equals("EXACT")?declaring:null);
-                verdict.put("modifiers",proof.equals("EXACT")?modifiers:null);
-                verdict.put("toImplement",proof.equals("EXACT")?toImplement:null);
-                verdict.put("usageRules",null);
-                verdict.put("usageRulesTruncated",null);
-                if(selected && relationships!=null)facts.add(Map.entry(verdict,ids.getFirst()));
-            }
+            verdict.put("qualifiedName",proof.equals("EXACT")?qualified:null);
+            verdict.put("inheritedFrom",proof.equals("EXACT")?declaring:null);
+            verdict.put("modifiers",proof.equals("EXACT")?modifiers:null);
+            verdict.put("toImplement",proof.equals("EXACT")?toImplement:null);
+            verdict.put("usageRules",null);
+            verdict.put("usageRulesTruncated",null);
+            // The file the exact name is cited from: the page of its top-level type, also for members and nested types.
+            if(selected)content.knowledgeRecord(ids.getFirst()).map(r->r.locator().relativePath()).filter(v->!v.isBlank()).ifPresent(v->verdict.put("path",v));
+            if(selected && relationships!=null)facts.add(Map.entry(verdict,ids.getFirst()));
             verdicts.add(verdict);
             proofs.add(proof);truncated|=p.truncated();
         }
@@ -646,7 +857,10 @@ public final class ReadTools {
                 var verdict=facts.get(i).getKey();
                 try {
                     var record=symbols.byRecordId(facts.get(i).getValue()).orElseThrow();
-                    verdict.put("modifiers",reader.modifiersOf(record));
+                    verdict.put("modifiers",reader.modifiersOf(record,budget.interfaceMembers));
+                    if(record.record().kind().equals("METHOD") || record.record().kind().equals("CONSTRUCTOR")) {
+                        var thrown=reader.throwsOf(record);if(!thrown.isEmpty())verdict.put("throws",thrown);
+                    }
                     if(record.record().kind().equals("TYPE")) {
                         var open=reader.toImplement(record);
                         verdict.put("toImplement",open==null?null:open.methods());
@@ -709,7 +923,7 @@ public final class ReadTools {
     }
     private Map<String,Object> status(Map<String,Object> q) {
         var b=content.binding();
-        if(status==null)throw new Limit("BUILD_UNAVAILABLE");
+        if(status==null)throw new Limit("BUILD_UNAVAILABLE","The status of this build is not available.");
         var m=status.manifest();var report=status.report();
         Object pages=null,records=null,sections=null;
         if(!Boolean.FALSE.equals(q.get("includeCoverage")) && report!=null && report.path("coverage").path("availability").asText().equals("AVAILABLE")) {
@@ -722,8 +936,8 @@ public final class ReadTools {
         var data=map("state",status.state(),"profile",m.profile(),"capabilities",m.capabilities(),"technicalRatification",ratification,
             "schemaVersion",ContractVersions.SCHEMA,"identityVersion",ContractVersions.IDENTITY,"runtimeFingerprint",m.runtimeDigest(),
             "recipeFingerprint",m.recipeDigest(),"capabilityFingerprint",m.capabilityFingerprint(),"sdkVersion",b.sdkVersion(),"buildId",b.buildId(),
-            "compatible",true,"mode",currentVersion(q) && search.hybrid()?"HYBRID":"LEXICAL","coverage",map("pages",pages,"records",records,"sections",sections),"validationErrors",List.of());
-        if(currentVersion(q))data.put("vectorSearch",search.hybrid()?map("state","ACTIVE","reason",null,"fingerprint",m.embedding().digest())
+            "compatible",true,"mode",search.hybrid()?"HYBRID":"LEXICAL","coverage",map("pages",pages,"records",records,"sections",sections),"validationErrors",List.of());
+        data.put("vectorSearch",search.hybrid()?map("state","ACTIVE","reason",null,"fingerprint",m.embedding().digest())
             :m.embedding()==null?map("state","NONE","reason",null,"fingerprint",null)
             :map("state","FALLBACK","reason",status.vectorFallback()==null?"NOT_LOADED":status.vectorFallback(),"fingerprint",m.embedding().digest()));
         var r=envelope("index_status",q,"NOT_APPLICABLE",data);
@@ -734,15 +948,15 @@ public final class ReadTools {
         String token=text(q,"continuation","");if(token.isEmpty())return offsets;
         try {
             String[] p=new String(Base64.getUrlDecoder().decode(token),StandardCharsets.UTF_8).split(":");
-            if(p.length!=3 || !p[0].equals(digest(q,"sections")) || !MessageDigest.isEqual(p[2].getBytes(StandardCharsets.UTF_8),sign(p[0]+":"+p[1]).getBytes(StandardCharsets.UTF_8)))throw new IllegalArgumentException();
+            if(p.length!=3 || !p[0].equals(digest(q,"sections/2")) || !MessageDigest.isEqual(p[2].getBytes(StandardCharsets.UTF_8),sign(p[0]+":"+p[1]).getBytes(StandardCharsets.UTF_8)))throw new IllegalArgumentException();
             var values=Wire.JSON.readTree(Base64.getUrlDecoder().decode(p[1]));if(!values.isArray() || values.size()!=ids.size())throw new IllegalArgumentException();
-            for(int i=0;i<ids.size();i++) { var value=values.get(i);if(!value.isInt() || value.intValue() < -1 || value.intValue()>=256)throw new IllegalArgumentException();offsets.put(ids.get(i),value.intValue()); }
+            for(int i=0;i<ids.size();i++) { var value=values.get(i);if(!value.isInt() || value.intValue() < -1 || value.intValue()>=0 && value.intValue()>>>8>SectionPieces.MAX_ATOMS)throw new IllegalArgumentException();offsets.put(ids.get(i),value.intValue()); }
             return offsets;
         }catch(Exception e) { throw new Limit("INVALID_CONTINUATION"); }
     }
     private String sectionCursor(Map<String,Object> q,Map<String,Integer> offsets) {
         String values=Base64.getUrlEncoder().withoutPadding().encodeToString(Wire.bytes(offsets.values()));
-        String payload=digest(q,"sections")+":"+values;
+        String payload=digest(q,"sections/2")+":"+values;
         return Base64.getUrlEncoder().withoutPadding().encodeToString((payload+":"+sign(payload)).getBytes(StandardCharsets.UTF_8));
     }
     private static Map<String,Object> verdict(String id,String status,String reason) { return map("inputRecordId",id,"status",status,"reason",reason); }
@@ -779,7 +993,7 @@ public final class ReadTools {
     }
     private static Map<String,Object> listItem(DocumentationPayload.ListItem i) { return map("text",i.text(),"children",i.children().stream().map(ReadTools::listItem).toList()); }
     private Map<String,Object> envelope(String name,Map<String,Object> q,String proof,Object data) {
-        var b=content.binding();return map("contractVersion",toolVersion(q),"tool",name,"sdkVersion",b.sdkVersion(),"buildId",b.buildId(),"targetSdkVersion",q.get("targetSdkVersion"),
+        var b=content.binding();return map("contractVersion",VERSION,"tool",name,"sdkVersion",b.sdkVersion(),"buildId",b.buildId(),"targetSdkVersion",q.get("targetSdkVersion"),
             "proof",proof,"data",data,"error",null,"counts",map("value",null,"relation","UNKNOWN"),"coverage",map("complete",complete,"reason",coverageReason),"emptyReason",null,
             "truncated",false,"continuation",null,"trace",map("normalizedQuery",text(q,"query",text(q,"symbol","")),"matchedBy",List.of(),"candidatesExamined",0,"workCharged",0,"capabilityFingerprint",b.capabilityFingerprint()),"versionNotices",List.of());
     }
@@ -788,22 +1002,39 @@ public final class ReadTools {
         r.put("emptyReason",empty==null?null:Set.of("UNKNOWN_IN_SCOPE","INCOMPLETE_EVIDENCE","NOT_APPLICABLE").contains(empty)?empty:"NO_MATCH");
         var trace=(Map<String,Object>)r.get("trace");trace.put("workCharged",work);trace.put("candidatesExamined",candidates);trace.put("matchedBy",matched);
     }
-    private Map<String,Object> admittedError(String name,Map<String,Object> q,String code,boolean bound) {
-        var result=error(name,q,code);
+    private Map<String,Object> admittedError(String name,Map<String,Object> q,String code,boolean bound,String message) {
+        var result=error(name,q,code,message);
         if(bound) {
             var binding=content.binding();result.put("sdkVersion",binding.sdkVersion());result.put("buildId",binding.buildId());
             ((Map<String,Object>)result.get("trace")).put("capabilityFingerprint",binding.capabilityFingerprint());
         }
         return result;
     }
-    public static Map<String,Object> error(String name,Map<String,Object> q,String code) {
-        var r=map("contractVersion",toolVersion(q),"tool",name,"sdkVersion",null,"buildId",null,"proof","NOT_APPLICABLE","data",null,
+    public static Map<String,Object> error(String name,Map<String,Object> q,String code) { return error(name,q,code,null); }
+    /** @param message what is wrong and what is allowed, in plain sentences; null gives the standard sentence for the code */
+    public static Map<String,Object> error(String name,Map<String,Object> q,String code,String message) {
+        var r=map("contractVersion",VERSION,"tool",name,"sdkVersion",null,"buildId",null,"proof","NOT_APPLICABLE","data",null,
             "counts",map("value",null,"relation","UNKNOWN"),"truncated",false,"continuation",null,"targetSdkVersion",null,"versionNotices",List.of(),
             "trace",map("normalizedQuery","","matchedBy",List.of(),"candidatesExamined",0,"workCharged",0,"capabilityFingerprint",null));
         if(q!=null && q.get("targetSdkVersion") instanceof String s)try { ExactSymbolQuery.text(s);r.put("targetSdkVersion",s); }catch(IllegalArgumentException ignored) { }
         ((Map<String,Object>)r.get("trace")).put("capabilityFingerprint",null);
         r.put("coverage",map("complete",false,"reason","Request did not produce evidence"));r.put("emptyReason","NOT_APPLICABLE");
-        r.put("error",map("code",code,"message",code,"retryable",Set.of("BUILD_UNAVAILABLE","DEADLINE","WORK_LIMIT").contains(code)));return r;
+        r.put("error",map("code",code,"message",message!=null?message:standardMessage(code),"retryable",Set.of("BUILD_UNAVAILABLE","DEADLINE","WORK_LIMIT").contains(code)));return r;
+    }
+    private static String standardMessage(String code) {
+        return switch(code) {
+            case "INTERNAL_ERROR" -> "The server failed on this request.";
+            case "WORK_LIMIT" -> "The server is busy with other requests. Send the request again shortly.";
+            case "CANCELLED" -> "The request was cancelled.";
+            case "INVALID_REQUEST" -> "The request is not valid.";
+            case "INVALID_CONTINUATION" -> INVALID_CONTINUATION_MESSAGE;
+            case "UNKNOWN_SDK" -> "The requested SDK version is not served by this server.";
+            case "BUILD_UNAVAILABLE" -> "The requested build is not available on this server.";
+            case "INCOMPATIBLE_BUILD" -> "The active build cannot answer this request.";
+            case "PAYLOAD_TOO_LARGE" -> "The response would be over the byte limit. Ask for less, or send a higher limits.responseBytes.";
+            case "DEADLINE" -> "The time limit was reached. A narrower request or a higher limits.executionMillis helps.";
+            default -> "The request was refused.";
+        };
     }
     private String digest(Map<String,Object> q,String purpose) {
         var sorted=new TreeMap<>(q);sorted.remove("continuation");
@@ -828,9 +1059,13 @@ public final class ReadTools {
     private static String text(Map<String,Object> q,String key,String fallback) { return q.get(key) instanceof String s?s:fallback; }
     private static Optional<String> opt(Map<String,Object> q,String key) { return q.get(key) instanceof String s?Optional.of(s):Optional.empty(); }
     private static List<String> strings(Map<String,Object> q,String key) { return q.get(key) instanceof List<?> l?(List<String>)l:List.of(); }
-    private static final class Limit extends RuntimeException { final String code;Limit(String code) { this.code=code; } }
+    private static final class Limit extends RuntimeException { final String code,message;Limit(String code) { this(code,null); }Limit(String code,String message) { this.code=code;this.message=message; } }
     private static final class Budget {
         final int max;final long deadline;int used;
+        /** get_record: the request set no limit. */
+        boolean defaultBytes;java.util.function.UnaryOperator<String> shorten;
+        /** read-tools/5 check_symbols: records of interface members, whose usual modifiers the response leaves out. */
+        Set<String> interfaceMembers;
         Budget(int max,int millis) { this.max=max;deadline=System.nanoTime()+millis*1_000_000L; }
         void check() { if(Thread.currentThread().isInterrupted())throw new Limit("CANCELLED");if(System.nanoTime()>deadline)throw new Limit("DEADLINE"); }
         void charge() { check();if(used>=max)throw new Limit("WORK_LIMIT");used++; }

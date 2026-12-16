@@ -191,10 +191,12 @@ cli ingest --javadoc ... --out <staging-dir> --sdk-version 2024.0 --model <model
   (`--ollama-url`, default `http://127.0.0.1:11434`). Without it, the in-app model runs on the CPU
   (`--workers` sets how many at once). Ollama is accepted only when fixed probe texts embedded both
   ways reach cosine 0.999.
-- Saved text vectors belong to one model, runtime and Ollama version. When only vectors of another one
-  are saved (for example after an Ollama update), `embed` stops with `TEXT_VECTORS_NOT_REUSED`, names
-  both, and embeds nothing, because it would redo every passage (about 45 minutes for the full SDK).
-  Use the same version, or pass `--new-text-vectors` to embed them again.
+- Saved text vectors belong to one model, runtime and Ollama release. A patch update (0.40.21 to
+  0.40.22) reuses them: `embed` copies them under the new version and embeds only changed passages;
+  picture vectors likewise. The probe still checks the new version against the in-app model. After a minor or major update
+  (0.40 to 0.41), `embed` stops with `TEXT_VECTORS_NOT_REUSED`, names both, and embeds nothing,
+  because it would redo every passage (about 45 minutes for the full SDK). Use the same release, or
+  pass `--new-text-vectors` to embed them again.
 - A run that would embed more than 5,000 passages stops with `TEXT_VECTORS_LARGE_RUN` before it saves
   anything, for example in an empty `--out` folder. Copy saved vectors into `<out>/.vectors` first, so
   only changed passages are embedded, or pass `--new-text-vectors` to embed them all.
@@ -220,9 +222,10 @@ build was made with, startup fails and names the cause. With `lexicalFallback: t
 keyword-only instead, and `index_status` reports `vectorSearch.state: FALLBACK` with the reason.
 Damaged vector index files always fail validation.
 
-Clients using `read-tools/4` get hybrid search by default, and can send `"mode": "LEXICAL"` for
-keyword-only. `read-tools/2` and `read-tools/3` stay keyword-only. With `read-tools/4`, the first five
-results also list up to six linked records each; see the [contract notes](contracts/CHANGELOG.md).
+Search is hybrid by default; send `"mode": "LEXICAL"` for keyword-only. The first five results also
+list their linked records; see the [contract notes](contracts/CHANGELOG.md). The server answers
+`read-tools/5` only (since 2026-12-16): leave `contractVersion` out or send `read-tools/5`; any other
+value is refused.
 
 ### Reranking (optional)
 
@@ -281,10 +284,10 @@ cli ingest --javadoc ... --out <staging-dir> --sdk-version 2024.0 --model <model
 load the embedding model and searches keyword-only:
 
 ```powershell
-cli query index_status '{"contractVersion":"read-tools/4"}'
-cli query search_knowledge '{"contractVersion":"read-tools/4","query":"custom styler","kinds":["DERIVED_EXPLANATION"]}'
-cli query resolve_symbol '{"contractVersion":"read-tools/4","symbol":"TLspShapeLayerBuilder"}'
-cli query get_relationships '{"contractVersion":"read-tools/4","seed":"TLspShapeLayerBuilder","family":"CONTEXTUAL","direction":"IN","types":["EXPLAINS_API"]}'
+cli query index_status '{}'
+cli query search_knowledge '{"query":"custom styler","kinds":["DERIVED_EXPLANATION"]}'
+cli query resolve_symbol '{"symbol":"TLspShapeLayerBuilder"}'
+cli query get_relationships '{"seed":"TLspShapeLayerBuilder","family":"CONTEXTUAL","direction":"IN","types":["EXPLAINS_API"]}'
 ```
 
 Fetch an explanation ID with `get_record` and `includeContent: true` to read the explanation,
@@ -314,9 +317,8 @@ to `analysis-status`. Each idea, topic and relation is listed as `COVERED` or `S
 source it cites changed or is gone, a topic when anything under it is stale (`BELOW_STALE`), and a
 relation when either end is stale (`END_STALE`).
 
-Existing agents can continue to use `read-tools/2` for source records and SDK links.
-Use `read-tools/3` or later for approved explanations and contextual links, and `read-tools/4` for
-hybrid search.
+Agents use `read-tools/5`, the only version served; it covers source records, SDK links, approved
+explanations, contextual links and hybrid search.
 
 Each `query` validates the bundle first, so on a full SDK it takes about a minute; use a connected
 agent for interactive testing. In Windows PowerShell 5.1, passing JSON with double quotes to a
@@ -415,7 +417,7 @@ Six read-only tools: `search_knowledge`, `resolve_symbol`, `get_record`, `get_re
 `check_symbols` and `index_status`. Every request field, response shape and limit is listed in the
 skill's [tool reference](../plugins/luciad/skills/luciad-sdk/references/tools.md). The server also
 sends agents usage instructions when they connect, so a client without the plugin's skill still gets
-basic guidance. Under `read-tools/4`, `get_record` lists a type's declared members, and `check_symbols` suggests
+basic guidance. `get_record` lists a type's declared members, and `check_symbols` suggests
 near names for an unknown member and returns the Javadoc rule sentences of each exact name; both are
 built from the loaded Javadoc, so existing builds need no reingestion.
 

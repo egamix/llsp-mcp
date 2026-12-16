@@ -305,6 +305,17 @@ the meaning of a field needs a new version (`read-tools/5`, built for 5.9 on 202
 and stays in `/4`. The `/4` response schemas set `additionalProperties: false` and are updated with
 the server, so a client must not validate responses against an older copy of them.
 
+**Only `read-tools/5` (owner, 2026-12-16).** "This is all still in Dev. Stop holding on to the versions and just
+upgrade." The server answers `read-tools/5` only; `/2`, `/3` and `/4` are refused with `INVALID_REQUEST`, and a
+request without a version is served as `/5`. Merged into `master` 2026-12-16 (live server not yet changed); the schemas describe the long
+form the server checks before compacting ([contract notes](contracts/CHANGELOG.md)).
+
+**No backwards compatibility in dev (owner, 2026-12-16).** "Going forward, whatever changes are just the latest
+version. Don't need to care about backwards compatibility. For DEV!" and "You can still have versions. But don't hold
+on to them as if it were prod." While in development, a breaking change may still get a new version number, but the
+server serves only the newest: the previous version is dropped in the same change, with no compatibility branch, and
+tests, scripts and docs move to the new one. Keeping old versions served returns with a production release.
+
 **Coding rules, one plan (owner, 2026-12-11).** The server returns the rules an API's Javadoc states
 with each confirmed name (5.10). Rules that no single API states would become approved practices,
 tagged by SDK area and linked to the APIs they govern (3.6). The August technique tags and concept
@@ -348,6 +359,12 @@ practices) is open. [Fixes plan](../_bmad-output/planning-artifacts/mvp-check-20
   not the Javadoc usage rules (for example model locking), which only `check_symbols` returns. Possible fix:
   match the JetBrains edit tools and word the reminder around the rules. Check the tool names and input
   fields on a live IntelliJ server first.
+- **Fusion weighted by measured reliability (parked 2026-12-16, owner).** Replace the fixed reciprocal-rank
+  fusion (keyword, vector, reranker) with a probabilistic one: estimate P(relevant | rank) for each search from
+  judged data and add the log-odds, like a sensor-fusion measurement update. Prior art: Bayes-fuse (Aslam and
+  Montague, 2001). The reranker's score is already close to a log-odds of relevance. Blocked on judged data: a few
+  hundred judged query–result pairs, against the 20 judged search tasks today. Resume once that judged set
+  exists; compare with the live fusion on the same gate as 5.9 part E.
 - **Other ideas.** Tags on records other than practices, a separate concept tool, cross-version lookup
   and migration, conversation mining and automatic promotion of
   learnings remain deferred. Reviewed corrections from failed coding tasks belong to 10.4.
@@ -368,7 +385,12 @@ practices) is open. [Fixes plan](../_bmad-output/planning-artifacts/mvp-check-20
   the package, finds inherited members and accepts `Type#<init>(...)` constructors. Sonnet runs
   that follow the skill went from 2–3 compiles to 1. [Verification](../_bmad-output/implementation-artifacts/verification/CHECK-SYMBOLS-FIXES-VERIFICATION.md)
 
-- **Response size (5.9, built and live 2026-12-14; owner review pending).** `read-tools/5` answers as `/4`
+- **Searches in everyday task words miss the right records (open, 2026-12-16).** Without API names, search ranks the
+  records that solve a task low; for 4 of 20 judged queries no tested setup has a directly answering record in its top
+  10. Part E, bigger rerankers and 512-token passages did not help. Problem, evidence, failed attempts and how to
+  measure a fix: [problem statement](../_bmad-output/planning-artifacts/problem-everyday-words-search-2026-12-16.md).
+
+- **Response size (5.9, built and live 2026-12-14; follow-up accepted by the owner and merged 2026-12-16, not yet live).** `read-tools/5` answers as `/4`
   without null, empty and repeated fields, with 16-character record IDs where unique and readable symbol
   names; search lists linked records once, without citations; implied defaults and `trace` left out; check_symbols
   leaves out what an `EXACT` verdict repeats (30% smaller on the re-run's responses; live in image `41438fe`). Search
@@ -376,6 +398,27 @@ practices) is open. [Fixes plan](../_bmad-output/planning-artifacts/mvp-check-20
   sites re-run: 2 context compactions instead of 3, 909 s instead of 1052 s
   ([report](../_bmad-output/implementation-artifacts/verification/rerun-2026-12-14b/report.md)). Not yet measured: whether agents compact less.
   [Check](../_bmad-output/implementation-artifacts/verification/5-9-compact-responses.md)
+  Stage 1 of the follow-up built 2026-12-15 on branch `5-9-smaller-responses` (not merged, live server unchanged, owner
+  review pending): [spec](../_bmad-output/implementation-artifacts/spec-5-9-smaller-responses.md),
+  [checks](../_bmad-output/implementation-artifacts/verification/5-9-smaller-responses.md). One-sentence `summary` on search hits instead of the snippet (A), smaller `get_record`
+  and `check_symbols` (B), fixes from the Haiku test (D: 32 KB `get_record` pages with sections in pieces, `throws` and
+  `path` on verdicts, `read-tools/5` when no version is sent). Same hits as the live server on 192 queries; search 19% smaller,
+  `get_record` 22-42% smaller, `check_symbols` 8.9% smaller before `path` and `throws`.
+  Parts H (more `/5` cuts) and G (error messages that name the field and the value) built 2026-12-15 on the same branch:
+  the stage 1 Haiku run's requests 22.8% smaller, the `check_symbols` target met (10.5%). Haiku run of the same task on
+  this build 2026-12-16: compiles first try, every cited name `EXACT`, 34 calls, 27% fewer bytes, 351 s against 401 s.
+  Parts E, C and F built 2026-12-16 on the same branch (not merged, live server unchanged): rerank each list's top 10 (E),
+  parent text for subclass docs that only name their parent (C), sample applications as a unit (F). Checks in the
+  [note](../_bmad-output/implementation-artifacts/verification/5-9-smaller-responses.md): F passes (218 of 218 cards equal the catalogue,
+  outline median 2.6 KB, largest 18.6 KB). **E missed its target**: 1 of 5 buried answers moved up (needs 3); its gate and time checks pass. Re-judged over every
+  top-10 record (314 pairs, [diagnosis](../_bmad-output/implementation-artifacts/verification/5-9-smaller-responses/rerank-diagnosis/README.md)): no gain or loss in judged relevance
+  with any reranker; bigger rerankers not shown better. **Owner kept E on 2026-12-16 despite the missed target.**
+  **C missed its target**: embedded 2026-12-16 (1,253 passages, Ollama patch versions reuse vectors by owner rule); 1 of 5 "create"
+  phrasings reaches the hybrid top 10 (needs 3; the others moved from past 100 to 13-50), the gate fails on 1 name query, judged
+  relevance unchanged. **Owner kept C on 2026-12-16 despite the missed target.** Sample summaries come from Javadoc only. **Owner accepted the follow-up on 2026-12-16** (60-hit summary sample included,
+  after the summary was changed to skip Javadoc's "Description copied from" note); merged into `master` the same day; the
+  live server still runs image `41438fe` until it is redeployed. Response-format ideas from research are parked
+  at the end of the spec.
 
 - **MVP check 2026-12-11 (Lucy add-on, compile only).** The agent built all five parts and compiled
   after 2 attempts, but used the wrong altitude constant and one unchecked name, and broke the model

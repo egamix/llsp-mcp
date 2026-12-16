@@ -28,8 +28,8 @@ public final class Wire {
     public static JsonNode parse(byte[] bytes) { return parse(bytes,8388608); }
     /** Operator metadata (ingestion reports of full SDKs list tens of thousands of warnings) may exceed request size. */
     public static JsonNode parse(byte[] bytes,int max) {
-        if(bytes.length>max)throw new IllegalArgumentException("INVALID_REQUEST");
-        try { return JSON.readTree(bytes); }catch(IOException e) { throw new IllegalArgumentException("INVALID_REQUEST"); }
+        if(bytes.length>max)throw new RequestErrors.Refusal("The input is "+RequestErrors.number(bytes.length)+" bytes; at most "+RequestErrors.number(max)+" are allowed.");
+        try { return JSON.readTree(bytes); }catch(IOException e) { throw new RequestErrors.Refusal("The input is not valid JSON, or repeats a field name."); }
     }
     public static final int MAX_REPORT_BYTES=64*1024*1024;
     private static JsonNode load(String name) {
@@ -57,9 +57,15 @@ public final class Wire {
     public static Map<String,Object> advertisedSchemaMap(String name) {
         var node=schema(name);optional(node);return JSON.convertValue(node,Map.class);
     }
+    /** A hash that read-tools/5 may give by its first 16 characters. */
+    private static final String HASH="^[0-9a-f]{64}$",SHORT_OR_FULL_HASH="^[0-9a-f]{16}(?:[0-9a-f]{48})?$";
     private static void optional(JsonNode node) {
         if(node.isObject()) {
             var o=(ObjectNode)node;o.remove("required");o.remove("dependentRequired");
+            // read-tools/5 gives four keys shorter names; the schema allows both names, the old for the other versions.
+            if(o.path("properties") instanceof ObjectNode properties)
+                CompactResponse.RENAMES.forEach((old,renamed)->{ if(properties.has(old) && !properties.has(renamed))properties.set(renamed,properties.get(old).deepCopy()); });
+            if(o.path("pattern").asText().equals(HASH))o.put("pattern",SHORT_OR_FULL_HASH);
             o.properties().forEach(e->{ if(!e.getKey().equals("if"))optional(e.getValue()); });
         } else if(node.isArray())node.elements().forEachRemaining(Wire::optional);
     }
@@ -72,6 +78,7 @@ public final class Wire {
     }
     public static void validate(String name,Object value) {
         var validator=VALIDATORS.computeIfAbsent(name,n->SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12).getSchema(schema(n).toString(),InputFormat.JSON));
-        if(!validator.validate(new String(bytes(value),java.nio.charset.StandardCharsets.UTF_8),InputFormat.JSON).isEmpty())throw new IllegalArgumentException("INVALID_REQUEST");
+        var errors=validator.validate(new String(bytes(value),java.nio.charset.StandardCharsets.UTF_8),InputFormat.JSON);
+        if(!errors.isEmpty())throw new RequestErrors.Refusal(RequestErrors.describe(name.endsWith(".request")?name.substring(0,name.length()-".request".length()):null,errors));
     }
 }

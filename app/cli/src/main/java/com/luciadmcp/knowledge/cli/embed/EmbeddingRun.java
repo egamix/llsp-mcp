@@ -36,6 +36,8 @@ public final class EmbeddingRun {
         log.printf(java.util.Locale.ROOT, "Probe: %d texts, lowest cosine %.6f%n", EmbeddingProbe.INPUTS.size(), cosine);
         // Throws EMBEDDING_NOT_EQUIVALENT below the required cosine, before any vector is saved.
         var fingerprint = new EmbeddingFingerprint(model, embedder.producer(), Math.min(1, cosine));
+        // A change of the text recipe moves the identity but not the vectors of unchanged passages: keep them.
+        if (VectorCache.seedFromSameProducer(out, fingerprint)) log.println("Text vectors of the same producer under another recipe were copied; only changed passages are embedded.");
         if (!newTextVectors && !VectorCache.exists(out, fingerprint)) {
             var others = VectorCache.otherText(out, fingerprint);
             if (!others.isEmpty()) throw new IllegalStateException("TEXT_VECTORS_NOT_REUSED: saved text vectors are from " + String.join(", ", others)

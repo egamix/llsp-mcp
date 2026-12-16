@@ -70,3 +70,11 @@ context twice instead of three times, held 39% less MCP text and finished in 909
 
 Not checked: `tools/contracts/verify_contracts.py`
 needs the Python `jsonschema` package, which is not installed here; it was not run.
+
+Stage 1 of the follow-up (2026-12-15, branch `5-9-smaller-responses`, built and checked on a check server, live server unchanged;
+owner review pending): [smaller responses and Haiku-run fixes](5-9-smaller-responses.md). Search hits carry a one-sentence
+`summary` instead of the snippet (search responses 8,321 to 6,727 bytes), `get_record` is 22-42% smaller and held to 32,768 bytes
+by default with sections in pieces when needed, `check_symbols` is 8.9% smaller before `path` and `throws` are added, and a
+request without `contractVersion` is served as `read-tools/5`. Same hits as the live server on 192 queries.
+
+Parts H and G (2026-12-15) and E, C, F (2026-12-16) on the same branch: [checks](5-9-smaller-responses.md) (E: rerank the keyword and vector top 10, target missed; C: parent text for subclass docs, vectors not yet embedded; F: sample applications as a unit, passes).

@@ -167,6 +167,8 @@ final class BoundedRelationshipTraversal {
                 + " AND (s.record_id IS NOT NULL OR x.record_id IS NOT NULL)"
                 + " AND (t.record_id IS NOT NULL OR y.record_id IS NOT NULL)"
                  + " AND e.type " + (contextual ? "IN " : "NOT IN ") + SqliteRelationshipStore.CONTEXTUAL_TYPES_SQL
+                // A shared-folder note rides on the card's launcher link (Work Item 5.9, part F); it is outline data, not an edge.
+                + " AND e.evidence NOT LIKE 'SHARED\\_FOLDER %' ESCAPE '\\'"
                 + " ORDER BY e.edge_id LIMIT 1";
     }
     private TraversalResult result(TraversalRequest q, Status status, List<Item> items, int visited,

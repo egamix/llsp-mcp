@@ -1,0 +1,13 @@
+5.9 part F: catalog of ingest --reuse (b-032ba5ca reused) against the full ingest, both build b-b2348036
+documentation            same 8f2085cc4ac129eb 8f2085cc4ac129eb
+documentation_sections   same be9709e41489e1dd be9709e41489e1dd
+edges                    same 32c79ac0936a0f4e 32c79ac0936a0f4e
+knowledge_dependencies   same e3b0c44298fc1c14 e3b0c44298fc1c14
+knowledge_records        same 621a063ed4ac8a90 621a063ed4ac8a90
+records                  same 6d3a692233a0e8ac 6d3a692233a0e8ac
+reference_candidates     same 5c535fe9d1c77f9e 5c535fe9d1c77f9e
+reference_resolutions    same db1a92ce916dc02f db1a92ce916dc02f
+edges columns ['edge_id', 'sdk_version', 'source_id', 'type', 'target_id', 'evidence']
+full APPLICATION_FILE edges 8376
+reuse APPLICATION_FILE edges 8376
+all tables identical

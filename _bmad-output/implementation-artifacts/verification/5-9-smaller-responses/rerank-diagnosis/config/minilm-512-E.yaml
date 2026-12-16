@@ -1,0 +1,9 @@
+indexRoot: /index
+sourceDefault: "2024.0"
+port: 8767
+stdio: false
+bindAddress: "0.0.0.0"
+embeddingModel: /models/embed
+rerankModel: /models/rerank
+rerankMaxTokens: 512
+rerankDevice: gpu

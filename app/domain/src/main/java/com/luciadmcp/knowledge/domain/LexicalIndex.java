@@ -7,7 +7,7 @@ import java.util.Set;
 
 /** Derived lexical discovery only: a score never establishes exact symbol identity. */
 public interface LexicalIndex extends AutoCloseable {
-    String RECIPE = "lucene-bm25/1;format/2;informal-notes/0.2;standard-prose;normalized-symbol;camel/1";
+    String RECIPE = "lucene-bm25/1;format/2;informal-notes/0.2;standard-prose;normalized-symbol;camel/1;parent-text/1";
     Set<String> FILTER_FIELDS = Set.of("sourceSdk", "recordType", "knowledgeKind", "package", "elementKind",
             "deprecated", "approval", "owner", "provenance", "approvalEvidence", "product", "applicabilityScope",
             "applicableSdk", "condition", "narrativeKind", "sourceKind");

@@ -1,6 +1,6 @@
 """Response size per tool call and per field, through MCP, for Work Item 5.9 (read-tools/5).
 
-Usage: python measure.py --url http://127.0.0.1:8766/mcp --contract read-tools/4 --out <result.json> [--tasks <4.3 tasks.json>]
+Usage: python measure.py --url http://127.0.0.1:8766/mcp --contract read-tools/5 --out <result.json> [--tasks <4.3 tasks.json>]
 
 Calls a fixed set: the 20 committed search tasks (hybrid, 10 hits), get_record on large types, check_symbols on an
 import list, get_relationships on an add-on class. For each call it records the bytes of the text content the agent
@@ -73,7 +73,7 @@ def measure(result):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--url", default="http://127.0.0.1:8766/mcp")
-    parser.add_argument("--contract", default="read-tools/4")
+    parser.add_argument("--contract", default="read-tools/5")
     parser.add_argument("--tasks", default=str(Path(__file__).resolve().parents[2] / "_bmad-output/implementation-artifacts/verification/4-3-search-comparison-tasks.json"))
     parser.add_argument("--out", required=True)
     args = parser.parse_args()

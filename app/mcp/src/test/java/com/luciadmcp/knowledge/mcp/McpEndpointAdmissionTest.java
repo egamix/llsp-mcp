@@ -21,7 +21,7 @@ class McpEndpointAdmissionTest {
    endpoint.start();
    var transport=HttpClientStreamableHttpTransport.builder("http://127.0.0.1:"+port).endpoint("/mcp").build();
    try(var client=McpClient.sync(transport).requestTimeout(Duration.ofSeconds(10)).build();var workers=Executors.newVirtualThreadPerTaskExecutor()) {
-    client.initialize();var q=Map.<String,Object>of("contractVersion","read-tools/2","symbol","Widget");var futures=new ArrayList<Future<?>>();
+    client.initialize();var q=Map.<String,Object>of("contractVersion","read-tools/5","symbol","Widget");var futures=new ArrayList<Future<?>>();
     for(int i=0;i<4;i++)futures.add(workers.submit(()->client.callTool(new McpSchema.CallToolRequest("resolve_symbol",q))));
     try {
      assertTrue(entered.await(5,TimeUnit.SECONDS));
@@ -55,7 +55,7 @@ class McpEndpointAdmissionTest {
    try(var client=McpClient.sync(HttpClientStreamableHttpTransport.builder("http://127.0.0.1:"+port).endpoint("/mcp").build()).build()) {
     client.initialize();
     for(int i=0;i<8;i++) {
-     var result=client.callTool(new McpSchema.CallToolRequest("resolve_symbol",Map.of("contractVersion","read-tools/2","symbol","Widget")));
+     var result=client.callTool(new McpSchema.CallToolRequest("resolve_symbol",Map.of("contractVersion","read-tools/5","symbol","Widget")));
      assertEquals("INTERNAL_ERROR",Wire.JSON.valueToTree(result.structuredContent()).path("error").path("code").asText());
     }
     assertEquals(8,calls.get());

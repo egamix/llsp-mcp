@@ -58,6 +58,68 @@ public final class VectorCache implements AutoCloseable {
         return new VectorCache(file(out, fingerprint), fingerprint.model().dimension(), true);
     }
 
+    /**
+     * Starts the text vectors of {@code fingerprint} from the vectors another folder saved for the same producer (runtime, name,
+     * model files, and a version of the same release: equal, or differing only in its last number, as {@code 0.40.21} and
+     * {@code 0.40.22}) when this identity has none yet. A folder of the exact version is preferred. Vectors are keyed by the
+     * SHA-256 of the exact model input, so a change of the text recipe or of the producer's patch version, which moves the
+     * identity, leaves every vector of an unchanged passage valid; only passages whose input changed are missing afterwards.
+     * The embedding probe still compares the producer with the in-app model on every run. The copied folder's identity names the
+     * new version. Returns whether a folder was copied. Picture vectors are never copied.
+     */
+    public static boolean seedFromSameProducer(Path out, EmbeddingFingerprint fingerprint) {
+        return seed(out, file(out, fingerprint), "text", fingerprint.producer(), fingerprint.model().dimension());
+    }
+
+    /**
+     * The same for picture vectors: starts them from the vectors another folder saved for the same picture producer (same
+     * release, as for text) when this identity has none yet. Picture vectors are keyed by the exact picture input, so a change
+     * of the text recipe or of the producer's patch version leaves them valid. The picture probe still runs on every run.
+     */
+    public static boolean seedPicturesFromSameProducer(Path out, EmbeddingFingerprint fingerprint) {
+        return seed(out, picturesFile(out, fingerprint), "pictures", fingerprint.pictures().producer(), fingerprint.model().dimension());
+    }
+
+    private static boolean seed(Path out, Path target, String kind, EmbeddingFingerprint.Producer producer, int dimension) {
+        if (Files.isRegularFile(target)) return false;
+        Path root = out.resolve(DIRECTORY);
+        if (!Files.isDirectory(root)) return false;
+        long record = HASH + (long) dimension * Float.BYTES + Integer.BYTES;
+        try (var folders = Files.list(root)) {
+            Path exact = null, release = null;
+            for (Path folder : folders.sorted().toList()) {
+                Path vectors = folder.resolve(FILE), identity = folder.resolve(IDENTITY);
+                if (folder.equals(target.getParent()) || !Files.isRegularFile(vectors) || !Files.isRegularFile(identity) || Files.size(vectors) == 0) continue;
+                var node = com.luciadmcp.knowledge.mcp.Wire.parse(Files.readAllBytes(identity), 65536);
+                String version = node.path("version").asText();
+                if (!node.path("kind").asText().equals(kind) || !node.path("runtime").asText().equals(producer.runtime().name())
+                        || !node.path("name").asText().equals(producer.name()) || !sameRelease(version, producer.version())
+                        || !node.path("modelDigest").asText().equals(producer.modelDigest()) || Files.size(vectors) % record != 0) continue;
+                if (version.equals(producer.version())) { if (exact == null) exact = folder; }
+                else if (release == null) release = folder;
+            }
+            Path from = exact != null ? exact : release;
+            if (from == null) return false;
+            Files.createDirectories(target.getParent());
+            Files.copy(from.resolve(FILE), target);
+            identify(target, kind, producer);
+            return true;
+        } catch (IOException | RuntimeException e) { throw new IllegalStateException("VECTOR_CACHE_UNAVAILABLE: " + root, e); }
+    }
+
+    /** Equal versions, or dotted versions of at least three numbers that differ only in the last one ({@code 0.40.21}, {@code 0.40.22}). */
+    static boolean sameRelease(String a, String b) {
+        if (a.equals(b)) return true;
+        var x = a.split("\\.", -1);
+        var y = b.split("\\.", -1);
+        if (x.length < 3 || x.length != y.length) return false;
+        for (int i = 0; i < x.length; i++) {
+            if (x[i].isEmpty() || y[i].isEmpty() || !x[i].chars().allMatch(Character::isDigit) || !y[i].chars().allMatch(Character::isDigit)) return false;
+            if (i < x.length - 1 && !x[i].equals(y[i])) return false;
+        }
+        return true;
+    }
+
     /** Whether text vectors of exactly this identity were ever saved here. */
     public static boolean exists(Path out, EmbeddingFingerprint fingerprint) { return Files.isRegularFile(file(out, fingerprint)); }
 

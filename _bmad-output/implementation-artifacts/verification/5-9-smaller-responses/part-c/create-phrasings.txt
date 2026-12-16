@@ -1,0 +1,7 @@
+5.9 part C, build b-b2348036, hybrid search (read-tools/4, pageSize 50, CPU reranker). Rank of the better of ('ALcyLspCreateControllerModel', 'TLcyLspCreateControllerActiveSettable')
+49 | let the user click on the map to create an object
+>50 | user clicks on the map and a new object is created there
+10 | interactively create new objects on the map and add them to a layer
+13 | controller that creates a new shape when the user clicks, in a Lucy add-on
+36 | Lucy create a new object by clicking on the map and insert it into a layer
+in top 10: 1 of 5 (target 3)

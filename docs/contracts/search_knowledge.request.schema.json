@@ -4,12 +4,15 @@
   "type": "object",
   "properties": {
     "contractVersion": {
-      "enum": [
-        "read-tools/2",
-        "read-tools/3",
-        "read-tools/4",
-        "read-tools/5"
-      ]
+      "anyOf": [
+        {
+          "const": "read-tools/5"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Optional. Missing or null means read-tools/5."
     },
     "buildId": {
       "anyOf": [
@@ -90,9 +93,6 @@
       ]
     }
   },
-  "required": [
-    "contractVersion"
-  ],
   "additionalProperties": false,
   "allOf": [
     {
@@ -123,48 +123,6 @@
             "minLength": 1,
             "maxLength": 2048,
             "pattern": "\\S"
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "contractVersion": {
-            "enum": [
-              "read-tools/2",
-              "read-tools/3"
-            ]
-          }
-        }
-      },
-      "then": {
-        "properties": {
-          "mode": {
-            "not": {
-              "const": "HYBRID"
-            }
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "contractVersion": {
-            "const": "read-tools/2"
-          }
-        }
-      },
-      "then": {
-        "properties": {
-          "kinds": {
-            "maxItems": 3,
-            "items": {
-              "not": {
-                "const": "DERIVED_EXPLANATION"
-              }
-            }
           }
         }
       }

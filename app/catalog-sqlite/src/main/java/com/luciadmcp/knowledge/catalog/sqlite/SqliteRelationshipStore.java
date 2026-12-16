@@ -153,7 +153,7 @@ public final class SqliteRelationshipStore implements RelationshipStore {
         boolean complete = true;
         for (boolean out : new boolean[] {true, false}) {
             // The limit applies to scanned edges, before the type filter, so one record's degree bounds nothing else.
-            String sql = "SELECT e.type,k.record_id,k.record_type,k.source_path FROM (SELECT edge_id,type,"
+            String sql = "SELECT e.type,k.record_id,k.record_type,k.source_path,e.evidence FROM (SELECT edge_id,type,evidence,"
                     + (out ? "target_id" : "source_id") + " other FROM edges INDEXED BY " + (out ? "edges_out" : "edges_in")
                     + " WHERE sdk_version=? AND " + (out ? "source_id" : "target_id") + "=? ORDER BY edge_id LIMIT ?) e"
                     + " LEFT JOIN knowledge_records k ON k.record_id=e.other AND k.sdk_version=? ORDER BY e.edge_id";
@@ -166,7 +166,7 @@ public final class SqliteRelationshipStore implements RelationshipStore {
                         var type = RelationshipType.valueOf(rs.getString(1));
                         if (types.contains(type) && rs.getString(2) != null && !rs.getString(2).equals(recordId))
                             found.add(new Neighbor(type, out, rs.getString(2),
-                                    com.luciadmcp.knowledge.domain.KnowledgeRecord.RecordType.valueOf(rs.getString(3)), rs.getString(4)));
+                                    com.luciadmcp.knowledge.domain.KnowledgeRecord.RecordType.valueOf(rs.getString(3)), rs.getString(4), rs.getString(5)));
                     }
                 }
             } catch (SQLException e) {
@@ -262,6 +262,16 @@ public final class SqliteRelationshipStore implements RelationshipStore {
     }
 
     @Override
+    public int deleteRecordLinks(String sdkVersion, com.luciadmcp.knowledge.domain.RelationshipType type) {
+        try (PreparedStatement ps = connection.prepareStatement("DELETE FROM edges WHERE sdk_version=? AND type=?")) {
+            ps.setString(1, sdkVersion); ps.setString(2, type.name());
+            int removed = ps.executeUpdate();
+            if (batched) { connection.commit(); uncommitted = 0; }
+            return removed;
+        } catch (SQLException e) { throw new IllegalStateException("could not delete record links", e); }
+    }
+
+    @Override
     public PutResult putRecordLink(String sdkVersion, String sourceRecordId,
             com.luciadmcp.knowledge.domain.RelationshipType type, String targetKey, String evidence) {
         if (evidence == null || evidence.isBlank() || evidence.length() > 2048) throw new IllegalArgumentException("bounded evidence required");
@@ -283,7 +293,7 @@ public final class SqliteRelationshipStore implements RelationshipStore {
         if (!permitted)
             throw new IllegalArgumentException("not a " + sourceType.toLowerCase(java.util.Locale.ROOT) + " relationship type: " + type);
         String targetId = switch (type) {
-            case CITES_SAMPLE, DESCRIBES_SAMPLE -> contentTarget(sdkVersion, targetKey, "EXAMPLE");
+            case CITES_SAMPLE, DESCRIBES_SAMPLE, APPLICATION_FILE -> contentTarget(sdkVersion, targetKey, "EXAMPLE");
             case RELATED_EXPLANATION, IDEA_NARROWER, IDEA_RELATED -> contentTarget(sdkVersion, targetKey, "EXPLANATION");
             case IDEA_MEMBER -> contentTarget(sdkVersion, targetKey, "GUIDE", "EXAMPLE");
             // A Javadoc picture is shown by an API record, named by its canonical key like EXPLAINS_API targets.

@@ -35,7 +35,11 @@ public interface RelationshipStore extends AutoCloseable {
     }
 
     /** A record one stored edge away. {@code outgoing} means the edge starts at the record asked about. */
-    record Neighbor(RelationshipType type, boolean outgoing, String recordId, KnowledgeRecord.RecordType recordType, String path) { }
+    record Neighbor(RelationshipType type, boolean outgoing, String recordId, KnowledgeRecord.RecordType recordType, String path, String evidence) {
+        public Neighbor(RelationshipType type, boolean outgoing, String recordId, KnowledgeRecord.RecordType recordType, String path) {
+            this(type, outgoing, recordId, recordType, path, "");
+        }
+    }
 
     /** Neighbors in edge order. {@code complete} is false when more edges exist than were scanned. */
     record Neighbors(List<Neighbor> items, boolean complete) { public Neighbors { items = List.copyOf(items); } }
@@ -74,7 +78,7 @@ public interface RelationshipStore extends AutoCloseable {
 
     /** Relationship types a guide record may be the source of (Story 3.5). */
     java.util.Set<RelationshipType> GUIDE_TYPES = java.util.Set.of(RelationshipType.SEE_ALSO,
-            RelationshipType.DESCRIBES_SAMPLE, RelationshipType.RELATED_EXPLANATION);
+            RelationshipType.DESCRIBES_SAMPLE, RelationshipType.APPLICATION_FILE, RelationshipType.RELATED_EXPLANATION);
     java.util.Set<RelationshipType> EXPLANATION_TYPES = java.util.Set.of(RelationshipType.EXPLAINS_API,
             RelationshipType.CITES_SAMPLE, RelationshipType.IDEA_MEMBER, RelationshipType.IDEA_PICTURE,
             RelationshipType.IDEA_NARROWER, RelationshipType.IDEA_RELATED);
@@ -83,6 +87,11 @@ public interface RelationshipStore extends AutoCloseable {
      * Stores an evidence-backed link from a content record to a catalog symbol key or a content record ID.
      */
     default PutResult putRecordLink(String sdkVersion, String sourceRecordId, RelationshipType type, String targetKey, String evidence) {
+        throw new UnsupportedOperationException("record links require a catalog-backed store");
+    }
+
+    /** Removes every record link of {@code type} in the SDK version, so an ingest can write them again. */
+    default int deleteRecordLinks(String sdkVersion, RelationshipType type) {
         throw new UnsupportedOperationException("record links require a catalog-backed store");
     }
 

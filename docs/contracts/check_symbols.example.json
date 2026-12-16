@@ -1,13 +1,13 @@
 {
   "request": {
-    "contractVersion": "read-tools/2",
+    "contractVersion": "read-tools/5",
     "symbols": [
       "com.example.Widget"
     ],
     "targetSdkVersion": "2024.0"
   },
   "response": {
-    "contractVersion": "read-tools/2",
+    "contractVersion": "read-tools/5",
     "tool": "check_symbols",
     "sdkVersion": "2024.0",
     "buildId": "synthetic-build",
