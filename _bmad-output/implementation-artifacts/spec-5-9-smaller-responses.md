@@ -754,7 +754,8 @@ Review pass 2 (2026-12-16, parts E, C, F and H; diff since `d8df376`), one layer
   describes the whole application, so it is not a file's summary either.
 - The wrong `TLcyXMLAddOnLoader` usage rule: a separate bug.
 - `toImplement` (23% of `check_symbols` bytes in the stage 1 Haiku run): it lists every method a class must write,
-  even when the agent only checks that the type exists. Whether to send it only on request is the owner's call.
+  even when the agent only checks that the type exists. **Owner, 2026-12-16: keep it on every exact abstract type;**
+  a class that leaves one out does not compile.
 - `usageRules` repeated across calls: Haiku checks the same names more than once. The server does not remember
   earlier calls.
 
