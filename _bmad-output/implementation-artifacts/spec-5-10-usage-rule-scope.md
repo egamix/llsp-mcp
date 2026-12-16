@@ -83,7 +83,7 @@ Code `e865c02`, results `619e153`, [note](verification/5-10-usage-rule-scope.md)
 Old code = `master` (`b39a74d`), new code = this branch, same index (`D:/tmp/5-9-c/index-root`, port 8767).
 
 1. **Nothing lost per request.** On the 67 replayed `check_symbols` requests (attempt 1's set), every rule sentence the
-   old code returns anywhere in a response is somewhere in the new response (`usageRules` or `classRules`), Zero
+   old code returns anywhere in a response is somewhere in the new response (`usageRules` or `classRules`). Zero
    missing.
 2. **Reported cases:** neither the `TLcyXMLAddOnLoader` sentence nor the layer-node sentence is in a member's
    `usageRules`; the layer-node sentence appears only under `ILcdTreeLayered` in `classRules`.
