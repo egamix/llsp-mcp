@@ -879,11 +879,14 @@ public final class ReadTools {
         return trace(r,String.join(", ",strings(q,"symbols")));
     }
     /**
-     * read-tools/4: the Javadoc rule sentences of each exact name: its own documentation, then the class description
-     * of the type the input names (when the member is inherited), of the declaring type and of the declaring type's
-     * nearest SDK supertypes ({@link MemberFacts#MAX_RULE_TYPES} types at most), at most {@link MemberFacts#MAX_RULES}
-     * per name, rules for callers before rules for implementers. A sentence already returned for an earlier name is not repeated; usageRulesTruncated says whether the
-     * cap left rules out. Runs last, from the budget left; names it cannot reach keep null and say so.
+     * read-tools/4: the Javadoc rule sentences of each exact name. A type name gets its own class description, then
+     * those of its nearest SDK supertypes. A member gets its own documentation and the class description of the type
+     * that declares it; from the class description of the type the input names (when the member is inherited) and of
+     * the declaring type's supertypes, only the sentences that name the member. At most
+     * {@link MemberFacts#MAX_RULE_TYPES} types are read and at most {@link MemberFacts#MAX_RULES} rules returned per
+     * name, rules for callers before rules for implementers. A sentence already returned for an earlier name is not
+     * repeated; usageRulesTruncated says whether the cap left rules out. Runs last, from the budget left; names it
+     * cannot reach keep null and say so.
      */
     private void usageRules(List<Map.Entry<Map<String,Object>,String>> facts,TypeFacts reader,Budget budget) {
         var seen=new HashSet<String>();var typeRules=new HashMap<String,List<MemberFacts.Rule>>();var lineages=new HashMap<String,List<String>>();
@@ -899,10 +902,14 @@ public final class ReadTools {
                     :symbols.canonical(record.record().typeFqn()).map(StoredCatalogRecord::recordId).orElse(null);
                 if(declaring!=null)types.addAll(lineages.computeIfAbsent(declaring,reader::lineage));
                 types.remove(record.recordId());
+                boolean member=!record.record().kind().equals("TYPE");
                 int n=0;
                 for(String id:types) {
                     if(n++==MemberFacts.MAX_RULE_TYPES)break;
-                    for(var rule:typeRules.computeIfAbsent(id,reader::rulesOf))found.add(Map.entry(id,rule));
+                    // A member takes every rule of the type that declares it; of other types, the sentences naming it.
+                    boolean whole=!member || id.equals(declaring);
+                    for(var rule:typeRules.computeIfAbsent(id,reader::rulesOf))
+                        if(whole || MemberFacts.names(rule.text(),record.record().simpleName()))found.add(Map.entry(id,rule));
                 }
                 // Rules for callers first, then those for implementers; nearest source first within each.
                 found.sort(Comparator.comparing(e->e.getValue().forImplementers()));
