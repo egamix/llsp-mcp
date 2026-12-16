@@ -7,7 +7,8 @@ import java.util.Optional;
 /**
  * Stories 3.13, 9.4 and Javadoc pictures: reads the picture files a source page shows. Paths are
  * {@code /}-separated and relative to the source root. Extraction stays a function of its inputs: the same
- * files give the same records.
+ * files give the same records. Javadoc pages are read in parallel, so {@code read} and {@code description} must be
+ * thread-safe.
  */
 @FunctionalInterface
 public interface PictureFiles {

@@ -38,22 +38,36 @@ public final class JavadocCatalogSource {
 
     /** As {@link #ingest(Path)}, keeping the pictures {@code pictureFiles} reads under the Javadoc root. */
     public Result ingest(Path javadocRoot, com.luciadmcp.knowledge.domain.PictureFiles pictureFiles) {
-        var pictures = new com.luciadmcp.knowledge.domain.PictureTally();
-        var extractor = new JavadocFieldExtractor(pictureFiles, pictures);
         DiscoveryResult discovered = discovery.classify(javadocRoot);
-        List<PageResult> pages = new ArrayList<>();
-        for (ClassifiedPage page : discovered.memberPages()) {
-            String relativePath = page.relativePath();
-            ExtractionResult extracted = extractor.extract(javadocRoot.resolve(relativePath), relativePath);
-            SymbolMintResult minted = minter.mint(extracted.type());
-
-            List<String> issues = new ArrayList<>(extracted.issues());
-            issues.addAll(minted.issues());
-            pages.add(new PageResult(relativePath, minted.records(), issues, extracted.type(), extracted.sourceHash()));
-        }
-        List<NarrativePage> narratives=new ArrayList<>();
-        for(ClassifiedPage page:discovered.narrativePages())narratives.add(narrative(javadocRoot,page,pictureFiles,pictures));
+        var pictures = new com.luciadmcp.knowledge.domain.PictureTally();
+        List<PageResult> pages = tallied(discovered.memberPages(), pictures,
+                (page, tally) -> typePage(javadocRoot, page, pictureFiles, tally));
+        List<NarrativePage> narratives = tallied(discovered.narrativePages(), pictures,
+                (page, tally) -> narrative(javadocRoot, page, pictureFiles, tally));
         return new Result(discovered.warnings(), pages,narratives,discovered.pages(),pictures.counts());
+    }
+
+    /** Reads the pages in parallel, each with its own picture tally, and keeps their order. */
+    private static <R> List<R> tallied(List<ClassifiedPage> pages, com.luciadmcp.knowledge.domain.PictureTally total,
+            java.util.function.BiFunction<ClassifiedPage, com.luciadmcp.knowledge.domain.PictureTally, R> read) {
+        record Read<R>(R result, com.luciadmcp.knowledge.domain.PictureTally pictures) {}
+        List<Read<R>> reads = PageWorkers.map(pages, page -> {
+            var tally = new com.luciadmcp.knowledge.domain.PictureTally();
+            return new Read<>(read.apply(page, tally), tally);
+        });
+        for (Read<R> each : reads) total.add(each.pictures());
+        return reads.stream().map(Read::result).toList();
+    }
+
+    private PageResult typePage(Path root, ClassifiedPage page, com.luciadmcp.knowledge.domain.PictureFiles pictureFiles,
+            com.luciadmcp.knowledge.domain.PictureTally pictures) {
+        String relativePath = page.relativePath();
+        ExtractionResult extracted = new JavadocFieldExtractor(pictureFiles, pictures).extract(root.resolve(relativePath), relativePath);
+        SymbolMintResult minted = minter.mint(extracted.type());
+
+        List<String> issues = new ArrayList<>(extracted.issues());
+        issues.addAll(minted.issues());
+        return new PageResult(relativePath, minted.records(), issues, extracted.type(), extracted.sourceHash());
     }
 
     public record NarrativePage(String relativePath,PageType kind,List<com.luciadmcp.knowledge.domain.DocumentationPayload.Block> blocks,java.util.Optional<String> anchor,java.util.Optional<String> sourceHash,List<String> issues) {

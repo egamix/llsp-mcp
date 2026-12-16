@@ -5,10 +5,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import javax.imageio.ImageIO;
 
 /**
@@ -20,7 +20,7 @@ final class DiskPictureFiles implements PictureFiles {
     private static final Map<String, String> TYPES = Map.of("png", "image/png", "jpg", "image/jpeg", "jpeg", "image/jpeg",
             "gif", "image/gif", "svg", "image/svg+xml", "webp", "image/webp", "bmp", "image/bmp");
     private final Path root;
-    private final Map<String, Optional<File>> cache = new HashMap<>();
+    private final Map<String, Optional<File>> cache = new ConcurrentHashMap<>();
 
     DiskPictureFiles(Path root) { this.root = root.toAbsolutePath().normalize(); }
 

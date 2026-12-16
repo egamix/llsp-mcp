@@ -84,41 +84,53 @@ public final class JavadocDiscovery {
         List<Path> htmlFiles = walkHtml(base);
         int total = htmlFiles.size();
         LOG.log(Level.INFO, "discovery: found {0} HTML pages; classifying", total);
+        List<Classified> classified = PageWorkers.map(htmlFiles, file -> classifyPage(base, file));
         List<ClassifiedPage> pages = new ArrayList<>(total);
         int done = 0;
-        for (Path file : htmlFiles) {
-            String relativePath = relativeKey(base, file);
-            PageType type;
-            ClassifiedPage.Reason reason=null;
-            try {
-                // charset=null lets JSoup honor a BOM/meta charset (legacy trees may be ISO-8859-1),
-                // falling back to UTF-8 when none is declared. Still a local-bytes parse (AD-9).
-                Document doc = Jsoup.parse(new java.io.ByteArrayInputStream(com.luciadmcp.knowledge.domain.SourceAdmission.read(file)), null, "");
-                if (LOG.isLoggable(Level.DEBUG)) {
-                    // Per-page breakdown is DEBUG so proprietary class names are not logged by default
-                    // (brief §logging). This is the full extent of the current "understanding": the
-                    // kind, the signal that decided it, the heading, and whether members are present.
-                    JavadocPageClassifier.Analysis a = classifier.analyze(doc);
-                    type = a.type();
-                    LOG.log(Level.DEBUG, "discovery: {0} -> {1}  [signal={2}, heading=\"{3}\", members={4}]",
-                            relativePath, type, a.signal(),
-                            a.heading() == null ? "" : a.heading(), a.hasMembers() ? "yes" : "no");
-                } else {
-                    type = classifier.classify(doc);
-                }
-            } catch (IOException e) {
-                // A page we cannot read/parse is UNKNOWN, not a crash (AC 7); recorded for later policy.
-                warnings.add("failed to read/parse " + relativePath + ": " + e.getMessage());
-                LOG.log(Level.WARNING, "discovery: failed to read/parse {0}: {1}", relativePath, e.getMessage());
-                type = PageType.UNKNOWN;
-                reason="SOURCE_FILE_TOO_LARGE".equals(e.getMessage())?ClassifiedPage.Reason.SOURCE_FILE_TOO_LARGE:ClassifiedPage.Reason.SOURCE_READ_FAILED;
+        for (Classified each : classified) {
+            if (each.warning() != null) {
+                warnings.add(each.warning());
+                LOG.log(Level.WARNING, "discovery: {0}", each.warning());
             }
-            pages.add(reason==null ? new ClassifiedPage(relativePath, type) : new ClassifiedPage(relativePath,type,reason));
+            pages.add(each.page());
             if (++done % PROGRESS_EVERY == 0 && done < total) {
                 LOG.log(Level.INFO, "discovery: classified {0}/{1} pages", done, total);
             }
         }
         return pages;
+    }
+
+    /** One classified page and, when it could not be read, the warning for it. */
+    private record Classified(ClassifiedPage page, String warning) {}
+
+    private Classified classifyPage(Path base, Path file) {
+        String relativePath = relativeKey(base, file);
+        PageType type;
+        ClassifiedPage.Reason reason=null;
+        String warning=null;
+        try {
+            // charset=null lets JSoup honor a BOM/meta charset (legacy trees may be ISO-8859-1),
+            // falling back to UTF-8 when none is declared. Still a local-bytes parse (AD-9).
+            Document doc = Jsoup.parse(new java.io.ByteArrayInputStream(com.luciadmcp.knowledge.domain.SourceAdmission.read(file)), null, "");
+            if (LOG.isLoggable(Level.DEBUG)) {
+                // Per-page breakdown is DEBUG so proprietary class names are not logged by default
+                // (brief §logging). This is the full extent of the current "understanding": the
+                // kind, the signal that decided it, the heading, and whether members are present.
+                JavadocPageClassifier.Analysis a = classifier.analyze(doc);
+                type = a.type();
+                LOG.log(Level.DEBUG, "discovery: {0} -> {1}  [signal={2}, heading=\"{3}\", members={4}]",
+                        relativePath, type, a.signal(),
+                        a.heading() == null ? "" : a.heading(), a.hasMembers() ? "yes" : "no");
+            } else {
+                type = classifier.classify(doc);
+            }
+        } catch (IOException e) {
+            // A page we cannot read/parse is UNKNOWN, not a crash (AC 7); recorded for later policy.
+            warning = "failed to read/parse " + relativePath + ": " + e.getMessage();
+            type = PageType.UNKNOWN;
+            reason="SOURCE_FILE_TOO_LARGE".equals(e.getMessage())?ClassifiedPage.Reason.SOURCE_FILE_TOO_LARGE:ClassifiedPage.Reason.SOURCE_READ_FAILED;
+        }
+        return new Classified(reason==null ? new ClassifiedPage(relativePath, type) : new ClassifiedPage(relativePath,type,reason), warning);
     }
 
     /** Compact "TYPE=210, EXCLUDED=218, ..." breakdown for the summary log line (counts only). */
