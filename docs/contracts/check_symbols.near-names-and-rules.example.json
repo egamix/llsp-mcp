@@ -31,7 +31,8 @@
           "modifiers": null,
           "toImplement": null,
           "usageRules": null,
-          "usageRulesTruncated": null
+          "usageRulesTruncated": null,
+          "ruleClasses": null
         },
         {
           "input": "ILcdModel#addElement(Object,int)",
@@ -46,36 +47,39 @@
             "abstract"
           ],
           "toImplement": null,
-          "usageRules": [
+          "usageRules": [],
+          "usageRulesTruncated": false,
+          "ruleClasses": [
+            "com.luciad.model.ILcdModel"
+          ]
+        }
+      ],
+      "classRules": {
+        "com.luciad.model.ILcdModel": {
+          "rules": [
             {
               "text": "You can typically access data in a model on any thread, but you must take a read lock:",
-              "recordId": "7413ea195489fe1ca24d7e49238583f57b826e081f754081d64598ba62fd9a12",
               "forImplementers": false
             },
             {
               "text": "External changes to the elements of the model (for example, the bounds of an element) have to be reported to the model through elementChanged, so it can update its internal structures and send out events to its listeners.",
-              "recordId": "7413ea195489fe1ca24d7e49238583f57b826e081f754081d64598ba62fd9a12",
               "forImplementers": false
             },
             {
               "text": "When you do changes to the model or one of its elements, you must take a write lock:",
-              "recordId": "7413ea195489fe1ca24d7e49238583f57b826e081f754081d64598ba62fd9a12",
               "forImplementers": false
             },
             {
               "text": "By default, you have to do this on the view's painting thread, but if this is a performance problem you can use another thread.",
-              "recordId": "7413ea195489fe1ca24d7e49238583f57b826e081f754081d64598ba62fd9a12",
               "forImplementers": false
             },
             {
               "text": "You have to flush the events through fireCollectedModelChanges() outside the write lock.",
-              "recordId": "7413ea195489fe1ca24d7e49238583f57b826e081f754081d64598ba62fd9a12",
               "forImplementers": false
             }
-          ],
-          "usageRulesTruncated": false
+          ]
         }
-      ]
+      }
     },
     "error": null,
     "counts": {
