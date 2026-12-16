@@ -307,7 +307,7 @@ the server, so a client must not validate responses against an older copy of the
 
 **Only `read-tools/5` (owner, 2026-12-16).** "This is all still in Dev. Stop holding on to the versions and just
 upgrade." The server answers `read-tools/5` only; `/2`, `/3` and `/4` are refused with `INVALID_REQUEST`, and a
-request without a version is served as `/5`. Built on branch `5-9-smaller-responses`; the schemas describe the long
+request without a version is served as `/5`. Merged into `master` 2026-12-16 (live server not yet changed); the schemas describe the long
 form the server checks before compacting ([contract notes](contracts/CHANGELOG.md)).
 
 **No backwards compatibility in dev (owner, 2026-12-16).** "Going forward, whatever changes are just the latest
@@ -381,7 +381,7 @@ practices) is open. [Fixes plan](../_bmad-output/planning-artifacts/mvp-check-20
   10. Part E, bigger rerankers and 512-token passages did not help. Problem, evidence, failed attempts and how to
   measure a fix: [problem statement](../_bmad-output/planning-artifacts/problem-everyday-words-search-2026-12-16.md).
 
-- **Response size (5.9, built and live 2026-12-14; owner review pending).** `read-tools/5` answers as `/4`
+- **Response size (5.9, built and live 2026-12-14; follow-up accepted by the owner and merged 2026-12-16, not yet live).** `read-tools/5` answers as `/4`
   without null, empty and repeated fields, with 16-character record IDs where unique and readable symbol
   names; search lists linked records once, without citations; implied defaults and `trace` left out; check_symbols
   leaves out what an `EXACT` verdict repeats (30% smaller on the re-run's responses; live in image `41438fe`). Search
@@ -406,7 +406,9 @@ practices) is open. [Fixes plan](../_bmad-output/planning-artifacts/mvp-check-20
   with any reranker; bigger rerankers not shown better. **Owner kept E on 2026-12-16 despite the missed target.**
   **C missed its target**: embedded 2026-12-16 (1,253 passages, Ollama patch versions reuse vectors by owner rule); 1 of 5 "create"
   phrasings reaches the hybrid top 10 (needs 3; the others moved from past 100 to 13-50), the gate fails on 1 name query, judged
-  relevance unchanged. **Owner kept C on 2026-12-16 despite the missed target.** Sample summaries come from Javadoc only. Response-format ideas from research are parked
+  relevance unchanged. **Owner kept C on 2026-12-16 despite the missed target.** Sample summaries come from Javadoc only. **Owner accepted the follow-up on 2026-12-16** (60-hit summary sample included,
+  after the summary was changed to skip Javadoc's "Description copied from" note); merged into `master` the same day; the
+  live server still runs image `41438fe` until it is redeployed. Response-format ideas from research are parked
   at the end of the spec.
 
 - **MVP check 2026-12-11 (Lucy add-on, compile only).** The agent built all five parts and compiled
