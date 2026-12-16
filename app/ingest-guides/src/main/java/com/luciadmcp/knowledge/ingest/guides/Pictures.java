@@ -1,5 +1,7 @@
 package com.luciadmcp.knowledge.ingest.guides;
 
+import org.jsoup.select.Evaluator;
+import org.jsoup.select.QueryParser;
 import com.luciadmcp.knowledge.domain.DocumentationPayload;
 import com.luciadmcp.knowledge.domain.PictureFiles;
 import com.luciadmcp.knowledge.domain.PictureRule;
@@ -16,6 +18,7 @@ import org.jsoup.nodes.Element;
  * over a section starts with {@link #walk()}, so a section built twice gets its pictures twice.
  */
 final class Pictures {
+    private static final Evaluator IMG = QueryParser.parse("img");
     static final String LABEL = PictureRule.LABEL;
 
     private final PictureRule rule;
@@ -45,7 +48,7 @@ final class Pictures {
      * The block text is {@code caption} when given, else the alt text.
      */
     void emit(Element e, String caption, List<DocumentationPayload.Block> out) {
-        for (Element img : e.is("img") ? List.of(e) : e.select("img")) {
+        for (Element img : e.is(IMG) ? List.of(e) : e.select(IMG)) {
             if (!done.add(img)) continue;
             var picture = resolve(img).picture();
             if (picture.isEmpty()) continue;

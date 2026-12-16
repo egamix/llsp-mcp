@@ -1,5 +1,7 @@
 package com.luciadmcp.knowledge.ingest.javadoc;
 
+import org.jsoup.select.Evaluator;
+import org.jsoup.select.QueryParser;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -39,21 +41,34 @@ import org.jsoup.nodes.Element;
  * </ul>
  */
 public final class JavadocFieldExtractor {
+    private static final Evaluator IMG = QueryParser.parse("img");
+    private static final Evaluator DETAIL_SECTION = QueryParser.parse("section.detail");
+    private static final Evaluator BLOCK_LIST_ITEM = QueryParser.parse("li.blockList, li.blockListLast");
+    private static final Evaluator LINK = QueryParser.parse("a[href]");
+    private static final Evaluator ANNOTATIONS = QueryParser.parse(".annotations");
+    private static final Evaluator SECTION_HEADING = QueryParser.parse("h2, h3, h4");
+    private static final Evaluator NOTES_LIST = QueryParser.parse("dl.notes");
+    private static final Evaluator DEFINITION_LIST = QueryParser.parse("dl");
+    private static final Evaluator CODE_OR_LINK = QueryParser.parse("code, a");
+    private static final Evaluator NOT_OWNED = QueryParser.parse("section.detail,nav,.summary,.details,.member-summary,.memberSummary");
+    private static final Evaluator ANY_BLOCK_LIST_ITEM = QueryParser.parse("li.blockList,li.blockListLast");
+    private static final Evaluator TYPE_SIGNATURE = QueryParser.parse(".type-signature, .typeSignature");
+    private static final Evaluator PRE = QueryParser.parse("pre");
+    private static final Evaluator SUMMARY_OR_DETAIL = QueryParser.parse(".summary, .details, section.detail, nav");
+    private static final Evaluator TYPE_SIGNATURE_OR_PRE = QueryParser.parse(".type-signature, .typeSignature, pre");
 
     // Type-level description container: modern section.class-description (JDK 17+ / 11–16), the
     // intermediate HTML5 doclet's section.description, and legacy div.description.
-    private static final String TYPE_DESC_SCOPE =
-            "section.class-description, section.description, div.description";
+    private static final Evaluator TYPE_DESC_SCOPE = QueryParser.parse("section.class-description, section.description, div.description");
 
     // A member's description/deprecation-comment block, and the deprecation markers, across eras.
-    private static final String BLOCK = ".block";
-    private static final String DEPRECATED_LABEL = "span.deprecated-label, span.deprecatedLabel";
-    private static final String DEPRECATION_BLOCK =
-            "div.deprecation-block, .deprecation-block, .deprecationBlock";
-    private static final String DEPRECATION_COMMENT = ".deprecation-comment, .deprecationComment";
+    private static final Evaluator BLOCK = QueryParser.parse(".block");
+    private static final Evaluator DEPRECATED_LABEL = QueryParser.parse("span.deprecated-label, span.deprecatedLabel");
+    private static final Evaluator DEPRECATION_BLOCK = QueryParser.parse("div.deprecation-block, .deprecation-block, .deprecationBlock");
+    private static final Evaluator DEPRECATION_COMMENT = QueryParser.parse(".deprecation-comment, .deprecationComment");
 
     // A member's signature text container across eras.
-    private static final String SIGNATURE = ".member-signature, .memberSignature, pre";
+    private static final Evaluator SIGNATURE = QueryParser.parse(".member-signature, .memberSignature, pre");
 
     private final JavadocPageClassifier classifier = new JavadocPageClassifier();
     private final com.luciadmcp.knowledge.domain.PictureFiles pictureFiles;
@@ -114,7 +129,7 @@ public final class JavadocFieldExtractor {
         }
 
         List<String> issues = new ArrayList<>();
-        if (pictureFiles != com.luciadmcp.knowledge.domain.PictureFiles.NONE) pictureTally.found(doc.select("img").size());
+        if (pictureFiles != com.luciadmcp.knowledge.domain.PictureFiles.NONE) pictureTally.found(doc.select(IMG).size());
 
         // --- Type-level fields ---
         Element scope = doc.selectFirst(TYPE_DESC_SCOPE);
@@ -151,7 +166,7 @@ public final class JavadocFieldExtractor {
         ExtractedType type = new ExtractedType(
                 relativePath, typeDescription, typeSince, typeDeprecation, members,
                 header.superclass(), header.superInterfaces(), header.implementedInterfaces(), typeSeeAlso,
-                scope == null || firstOwned(scope,".type-signature, .typeSignature, pre") == null ? "" : norm(firstOwned(scope,".type-signature, .typeSignature, pre")),
+                scope == null || firstOwned(scope,TYPE_SIGNATURE_OR_PRE) == null ? "" : norm(firstOwned(scope,TYPE_SIGNATURE_OR_PRE)),
                 scope == null ? List.of() : parseNotes(scope, relativePath, "type", issues).typeParameters,
                 scope == null ? Optional.empty() : actualAnchor(scope),OwnedDocumentationExtractor.extract(scope,relativePath,issues,pictureFiles,pictureTally),
                 allInterfaceRefs(doc, scope, relativePath));
@@ -164,12 +179,12 @@ public final class JavadocFieldExtractor {
      * {@code h4} heading). A page is one era, so exactly one of the two is non-empty.
      */
     private static List<Element> memberBlocks(Document doc) {
-        List<Element> modern = doc.select("section.detail");
+        List<Element> modern = doc.select(DETAIL_SECTION);
         if (!modern.isEmpty()) {
             return modern;
         }
         List<Element> legacy = new ArrayList<>();
-        for (Element li : doc.select("li.blockList, li.blockListLast")) {
+        for (Element li : doc.select(BLOCK_LIST_ITEM)) {
             if (hasDirectChild(li, "h4")) {
                 legacy.add(li);
             }
@@ -280,8 +295,8 @@ public final class JavadocFieldExtractor {
     private static TypeRef positionedSignatureRef(Element sig, String token, String relativePath, int slot) {
         if (sig == null) return TypeRef.ofName(token);
         Element masked = sig.clone();
-        List<Element> links = new ArrayList<>(sig.select("a[href]"));
-        List<Element> maskedLinks = new ArrayList<>(masked.select("a[href]"));
+        List<Element> links = new ArrayList<>(sig.select(LINK));
+        List<Element> maskedLinks = new ArrayList<>(masked.select(LINK));
         for (int i = 0; i < maskedLinks.size(); i++) maskedLinks.get(i).text("__linkedType" + i + "__");
         String maskedToken;
         if (slot == -1) maskedToken = SignatureNormalizer.leadingType(norm(masked)).orElse("");
@@ -303,8 +318,8 @@ public final class JavadocFieldExtractor {
     private static TypeRef signatureTypeRef(Element sig, String token, String relativePath) {
         String base = token.replace("[]", "").replace("...", "");
         if (sig != null) {
-            for (Element a : sig.select("a[href]")) {
-                if (a.closest(".annotations") != null) continue;
+            for (Element a : sig.select(LINK)) {
+                if (a.closest(ANNOTATIONS) != null) continue;
                 if (a.previousSibling() != null && a.previousSibling().toString().stripTrailing().endsWith("@")) continue;
                 String text = a.text().trim();
                 if (text.equals(base) || text.equals(lastDotSegment(base))) {
@@ -397,7 +412,7 @@ public final class JavadocFieldExtractor {
 
     /** First member/type heading text ({@code h2}/{@code h3}/{@code h4}) within {@code block}, or "". */
     private static String headingText(Element block) {
-        Element h = block.selectFirst("h2, h3, h4");
+        Element h = block.selectFirst(SECTION_HEADING);
         return h == null ? "" : h.text().trim();
     }
 
@@ -438,13 +453,13 @@ public final class JavadocFieldExtractor {
      */
     private static List<Element> notesLists(Element scope) {
         List<Element> lists = new ArrayList<>();
-        for (Element dl : scope.select("dl.notes")) {
+        for (Element dl : scope.select(NOTES_LIST)) {
             if (owned(scope, dl)) lists.add(dl);
         }
         if (!lists.isEmpty()) {
             return lists;
         }
-        for (Element candidate : scope.select("dl")) {
+        for (Element candidate : scope.select(DEFINITION_LIST)) {
             if (owned(scope,candidate) && candidate.closest(BLOCK) == null) {
                 lists.add(candidate);
             }
@@ -487,7 +502,7 @@ public final class JavadocFieldExtractor {
      * when present; otherwise the text is split on the first {@code " - "} separator.
      */
     private static <T> T splitNameProse(Element dd, java.util.function.BiFunction<String, String, T> ctor) {
-        Element codeEl = dd.selectFirst("code, a");
+        Element codeEl = dd.selectFirst(CODE_OR_LINK);
         String name = codeEl == null ? "" : codeEl.text().trim();
         String full = norm(dd);
         String prose;
@@ -531,11 +546,11 @@ public final class JavadocFieldExtractor {
 
     private static boolean owned(Element scope,Element element) {
         for(Element current=element;current!=null && current!=scope;current=current.parent()) {
-            if(current.is("section.detail,nav,.summary,.details,.member-summary,.memberSummary") || current.is("li.blockList,li.blockListLast") && hasDirectChild(current,"h4"))return false;
+            if(current.is(NOT_OWNED) || current.is(ANY_BLOCK_LIST_ITEM) && hasDirectChild(current,"h4"))return false;
         }
         return true;
     }
-    static Element firstOwned(Element scope,String selector) {
+    static Element firstOwned(Element scope,Evaluator selector) {
         for(Element element:scope.select(selector))if(owned(scope,element))return element;
         return null;
     }
@@ -638,9 +653,9 @@ public final class JavadocFieldExtractor {
      * where present; an undocumented header (no signature element) yields {@link TypeHeader#EMPTY}.
      */
     private static TypeHeader parseTypeHeader(Element scope, String relativePath) {
-        Element sig = scope.selectFirst(".type-signature, .typeSignature");
+        Element sig = scope.selectFirst(TYPE_SIGNATURE);
         if (sig == null) {
-            for (Element pre : scope.select("pre")) {
+            for (Element pre : scope.select(PRE)) {
                 if (pre.closest(BLOCK) == null) { // not a prose code sample
                     sig = pre;
                     break;
@@ -672,7 +687,7 @@ public final class JavadocFieldExtractor {
     /** Link text &rarr; reference, for every {@code <a href>} in a signature element. */
     private static Map<String, TypeRef> signatureLinks(Element sig, String relativePath) {
         Map<String, TypeRef> links = new HashMap<>();
-        for (Element a : sig.select("a[href]")) {
+        for (Element a : sig.select(LINK)) {
             String key = a.text().trim();
             if (!key.isEmpty()) {
                 links.putIfAbsent(key, makeRef(key, a.attr("href"), relativePath));
@@ -762,13 +777,13 @@ public final class JavadocFieldExtractor {
     private static List<TypeRef> allInterfaceRefs(Document doc, Element scope, String relativePath) {
         List<Element> lists = new ArrayList<>();
         if (scope != null) {
-            for (Element dl : scope.select("dl")) {
+            for (Element dl : scope.select(DEFINITION_LIST)) {
                 if (owned(scope, dl) && dl.closest(BLOCK) == null) lists.add(dl);
             }
         }
         if (lists.isEmpty()) {
-            for (Element dl : doc.select("dl")) {
-                if (dl.closest(BLOCK) == null && dl.closest(".summary, .details, section.detail, nav") == null) lists.add(dl);
+            for (Element dl : doc.select(DEFINITION_LIST)) {
+                if (dl.closest(BLOCK) == null && dl.closest(SUMMARY_OR_DETAIL) == null) lists.add(dl);
             }
         }
         List<TypeRef> refs = new ArrayList<>();
@@ -789,14 +804,14 @@ public final class JavadocFieldExtractor {
 
     /** The reference for the first {@code <a href>} in {@code dd}, or {@code null} if none. */
     private static TypeRef firstLinkRef(Element dd, String relativePath) {
-        Element a = dd.selectFirst("a[href]");
+        Element a = dd.selectFirst(LINK);
         return a == null ? null : makeRef(a.text().trim(), a.attr("href"), relativePath);
     }
 
     /** References for every {@code <a href>} in {@code dd}, in document order. */
     private static List<TypeRef> allLinkRefs(Element dd, String relativePath) {
         List<TypeRef> refs = new ArrayList<>();
-        for (Element a : dd.select("a[href]")) {
+        for (Element a : dd.select(LINK)) {
             refs.add(makeRef(a.text().trim(), a.attr("href"), relativePath));
         }
         return refs;

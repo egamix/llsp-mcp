@@ -1,5 +1,7 @@
 package com.luciadmcp.knowledge.ingest.guides;
 
+import org.jsoup.select.Evaluator;
+import org.jsoup.select.QueryParser;
 import com.luciadmcp.knowledge.domain.PictureFiles;
 import static com.luciadmcp.knowledge.ingest.guides.GuideExtractor.SAMPLE_PAGE_PATH;
 
@@ -18,6 +20,11 @@ import org.jsoup.parser.Parser;
  * thumbnail becomes a picture block; its file name must name the launcher's package or one above it.
  */
 final class SamplePageExtractor {
+    private static final Evaluator CARD_HEADING = QueryParser.parse(".media > .media-body > h4.media-heading:has(> small)");
+    private static final Evaluator CHILD_SMALL = QueryParser.parse("> small");
+    private static final Evaluator CARD_CHROME = QueryParser.parse("h4.media-heading, button, .btn, img");
+    private static final Evaluator THUMBNAIL = QueryParser.parse("> .media-left img");
+    private static final Evaluator IMG = QueryParser.parse("img");
     private static final Pattern CLASS_NAME = Pattern.compile("[A-Za-z_$][\\w$]*(?:\\.[A-Za-z_$][\\w$]*)+");
 
     static GuideSection.Result extract(String sdk, String html, byte[] bytes) { return extract(sdk, html, bytes, PictureFiles.NONE); }
@@ -27,18 +34,18 @@ final class SamplePageExtractor {
         var pictures = files == PictureFiles.NONE ? null : new Pictures(files, SAMPLE_PAGE_PATH);
         var cardImages = new java.util.ArrayList<org.jsoup.nodes.Element>();
         var warnings = new ArrayList<String>();
-        var headings = document.select(".media > .media-body > h4.media-heading:has(> small)");
+        var headings = document.select(CARD_HEADING);
         var sections = new ArrayList<GuideSection>();
         var failures = new ArrayList<String>();
         var seen = new HashSet<String>();
         String sourceHash = ContentHashes.sourceHash(bytes);
         if (headings.isEmpty()) failures.add(SAMPLE_PAGE_PATH + ": no official sample cards found");
         for (var heading : headings) {
-            String launcher = heading.selectFirst("> small").text();
+            String launcher = heading.selectFirst(CHILD_SMALL).text();
             String title = heading.ownText();
             var body = heading.parent();
             var contents = body.clone();
-            contents.select("h4.media-heading, button, .btn, img").remove();
+            contents.select(CARD_CHROME).remove();
             var blocks = HtmlGuideExtractor.blocks(contents.children());
             int first = heading.sourceRange().start().lineNumber();
             int last = body.endSourceRange().end().lineNumber();
@@ -49,7 +56,7 @@ final class SamplePageExtractor {
             }
             if (pictures != null) {
                 var card = body.parent();
-                for (var img : card == null ? List.<org.jsoup.nodes.Element>of() : card.select("> .media-left img")) {
+                for (var img : card == null ? List.<org.jsoup.nodes.Element>of() : card.select(THUMBNAIL)) {
                     cardImages.add(img);
                     String name = img.attr("src").replaceAll("^.*/", "").replaceAll("(-highlighted)?[.][A-Za-z0-9]+$", "");
                     if (!launcher.startsWith(name + "."))
@@ -69,7 +76,7 @@ final class SamplePageExtractor {
         var counts = GuideSection.PictureCounts.NONE;
         if (pictures != null) {
             var inCards = pictures.count(cardImages, null, warnings, SAMPLE_PAGE_PATH);
-            long all = document.select("img").size();
+            long all = document.select(IMG).size();
             counts = new GuideSection.PictureCounts(all, all - cardImages.size(), inCards.icons(), inCards.unresolved());
         }
         return new GuideSection.Result(sections, failures, warnings, counts);

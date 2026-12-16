@@ -1,5 +1,7 @@
 package com.luciadmcp.knowledge.ingest.guides;
 
+import org.jsoup.select.Evaluator;
+import org.jsoup.select.QueryParser;
 import com.luciadmcp.knowledge.domain.PictureFiles;
 import com.luciadmcp.knowledge.domain.ContentHashes;
 import com.luciadmcp.knowledge.domain.DocumentationPayload;
@@ -24,6 +26,29 @@ import org.jsoup.nodes.Element;
  * alerts are dropped. Pages without the Asciidoctor structure are split at their top-level {@code <h2>}s.
  */
 public final class HtmlGuideExtractor {
+    private static final Evaluator IMG = QueryParser.parse("img");
+    private static final Evaluator CHROME = QueryParser.parse("script,style,noscript,nav,footer,link,meta,#toc,.toc,#toctitle,.subcategories,.breadcrumb,.alert.hidden,[hidden],a.anchor");
+    private static final Evaluator MAIN = QueryParser.parse("[role=main]");
+    private static final Evaluator SECT2 = QueryParser.parse("> .sectionbody > .sect2, > .sect2");
+    private static final Evaluator HEADER_H1 = QueryParser.parse("#header h1");
+    private static final Evaluator H1 = QueryParser.parse("h1");
+    private static final Evaluator CHILD_SECT1 = QueryParser.parse("> .sect1");
+    private static final Evaluator CHILD_H2 = QueryParser.parse("> h2");
+    private static final Evaluator CHILD_H3 = QueryParser.parse("> h3");
+    private static final Evaluator LINK = QueryParser.parse("a[href]");
+    private static final Evaluator CHILD_LIST = QueryParser.parse("> ul, > ol");
+    private static final Evaluator TABLE = QueryParser.parse("table");
+    private static final Evaluator DL = QueryParser.parse("dl");
+    private static final Evaluator CHILD_TITLE = QueryParser.parse("> .title");
+    private static final Evaluator CHILD_P = QueryParser.parse("> p");
+    private static final Evaluator PRE = QueryParser.parse("pre");
+    private static final Evaluator LANG_CODE = QueryParser.parse("code[data-lang]");
+    private static final Evaluator CONTENT_CELL = QueryParser.parse("td.content");
+    private static final Evaluator CHILD_LI = QueryParser.parse("> li");
+    private static final Evaluator CHILD_SUBLIST = QueryParser.parse("> ul, > ol, > div > ul, > div > ol");
+    private static final Evaluator CHILD_CAPTION = QueryParser.parse("> caption");
+    private static final Evaluator CHILD_ROW = QueryParser.parse("> thead > tr, > tbody > tr, > tfoot > tr, > tr");
+    private static final Evaluator CHILD_CELL = QueryParser.parse("> th, > td");
     private static final String TITLE_SEPARATOR = " > ";
 
     /** One unit of the article: a heading (null for the preamble) and the elements under it. */
@@ -36,11 +61,11 @@ public final class HtmlGuideExtractor {
     /** Story 3.13: as {@link #extract(String, String, String, byte[])}, keeping the pictures {@code files} can read. */
     public GuideSection.Result extract(String sdk, String relativePath, String html, byte[] bytes, PictureFiles files) {
         Document doc = Jsoup.parse(html);
-        List<Element> images = List.copyOf(doc.select("img"));
+        List<Element> images = List.copyOf(doc.select(IMG));
         var pictures = files == PictureFiles.NONE ? null : new Pictures(files, relativePath);
-        doc.select("script,style,noscript,nav,footer,link,meta,#toc,.toc,#toctitle,.subcategories,.breadcrumb,.alert.hidden,[hidden],a.anchor").remove();
+        doc.select(CHROME).remove();
         String title = title(doc, relativePath);
-        Element root = Optional.ofNullable(doc.getElementById("content")).or(() -> Optional.ofNullable(doc.selectFirst("[role=main]")))
+        Element root = Optional.ofNullable(doc.getElementById("content")).or(() -> Optional.ofNullable(doc.selectFirst(MAIN)))
                 .orElse(doc.body());
         String sourceHash = ContentHashes.sourceHash(bytes);
         var sections = new ArrayList<GuideSection>();
@@ -65,7 +90,7 @@ public final class HtmlGuideExtractor {
             try {
                 sections.add(build(sdk, relativePath, key, sectionTitle, anchor, heading, blocks, unit.contents(), sourceHash));
             } catch (IllegalArgumentException tooLarge) {
-                if (unit.sect1() == null || unit.sect1().select("> .sectionbody > .sect2, > .sect2").isEmpty()) {
+                if (unit.sect1() == null || unit.sect1().select(SECT2).isEmpty()) {
                     failures.add(relativePath + ": section '" + heading + "' not stored: " + tooLarge.getMessage());
                     continue;
                 }
@@ -102,7 +127,7 @@ public final class HtmlGuideExtractor {
     }
 
     static String title(Document doc, String relativePath) {
-        Element h1 = Optional.ofNullable(doc.selectFirst("#header h1")).orElse(doc.selectFirst("h1"));
+        Element h1 = Optional.ofNullable(doc.selectFirst(HEADER_H1)).orElse(doc.selectFirst(H1));
         if (h1 != null && !h1.text().isBlank()) return h1.text().strip();
         if (!doc.title().isBlank()) return doc.title().strip();
         String name = relativePath.substring(relativePath.lastIndexOf('/') + 1);
@@ -125,11 +150,11 @@ public final class HtmlGuideExtractor {
         var units = new ArrayList<Unit>();
         var preamble = new ArrayList<Element>();
         units.add(new Unit(null, preamble, null));
-        boolean asciidoc = !root.select("> .sect1").isEmpty();
+        boolean asciidoc = !root.select(CHILD_SECT1).isEmpty();
         List<Element> current = preamble;
         for (Element child : root.children()) {
             if (asciidoc && child.hasClass("sect1")) {
-                Element h2 = child.selectFirst("> h2");
+                Element h2 = child.selectFirst(CHILD_H2);
                 var contents = new ArrayList<Element>();
                 for (Element c : child.children()) if (c != h2) contents.add(c);
                 if (h2 == null) { current.addAll(contents); continue; }
@@ -158,7 +183,7 @@ public final class HtmlGuideExtractor {
         }
         for (Element c : flat) {
             if (c.hasClass("sect2")) {
-                Element h3 = c.selectFirst("> h3");
+                Element h3 = c.selectFirst(CHILD_H3);
                 var contents = new ArrayList<Element>();
                 for (Element g : c.children()) if (g != h3) contents.add(g);
                 if (h3 == null) { current.addAll(contents); continue; }
@@ -176,7 +201,7 @@ public final class HtmlGuideExtractor {
         var out = new ArrayList<NameMention>();
         for (Element e : contents) {
             Element copy = e.clone();
-            for (Element a : copy.select("a[href]")) {
+            for (Element a : copy.select(LINK)) {
                 var link = NameMention.javadocLink(a.text(), a.attr("href"));
                 if (link == null) continue;
                 out.add(link);
@@ -210,17 +235,17 @@ public final class HtmlGuideExtractor {
         if (e.hasClass("paragraph")) { paragraphs(e, out); return; }
         if (e.hasClass("ulist") || e.hasClass("olist") || e.hasClass("colist")) {
             caption(e, out);
-            Element list = e.selectFirst("> ul, > ol");
-            if (list != null) list(list, out, depth, pics); else if (e.selectFirst("table") != null) table(e.selectFirst("table"), out); else text(e, out);
+            Element list = e.selectFirst(CHILD_LIST);
+            if (list != null) list(list, out, depth, pics); else if (e.selectFirst(TABLE) != null) table(e.selectFirst(TABLE), out); else text(e, out);
             return;
         }
-        if (e.hasClass("dlist") || tag.equals("dl")) { caption(e, out); definitions(tag.equals("dl") ? e : e.selectFirst("dl"), e, out, depth, pics); return; }
+        if (e.hasClass("dlist") || tag.equals("dl")) { caption(e, out); definitions(tag.equals("dl") ? e : e.selectFirst(DL), e, out, depth, pics); return; }
         if (e.hasClass("listingblock") || e.hasClass("literalblock") || tag.equals("pre")) { listing(e, out); return; }
         if (e.className().startsWith("admonitionblock")) { admonition(e, out, depth, pics); return; }
         if (e.hasClass("tableblock") && tag.equals("table") || tag.equals("table")) { table(e, out); return; }
         if (e.hasClass("imageblock")) {
             int before = out.size();
-            Element title = e.selectFirst("> .title");
+            Element title = e.selectFirst(CHILD_TITLE);
             if (pics != null) pics.emit(e, title == null ? "" : title.text().strip(), out);
             if (out.size() == before) caption(e, out); // no stored picture: keep the caption text as before
             return;
@@ -242,37 +267,38 @@ public final class HtmlGuideExtractor {
 
     private static void paragraphs(Element e, List<DocumentationPayload.Block> out) {
         caption(e, out);
-        var ps = e.select("> p");
+        var ps = e.select(CHILD_P);
         if (ps.isEmpty()) { text(e, out); return; }
         for (Element p : ps) if (!p.text().isBlank()) out.add(GuideSection.paragraph("text", p.text().strip()));
     }
 
     private static void caption(Element e, List<DocumentationPayload.Block> out) {
-        Element title = e.selectFirst("> .title");
+        Element title = e.selectFirst(CHILD_TITLE);
         if (title != null && !title.text().isBlank()) out.add(GuideSection.paragraph("caption", title.text().strip()));
     }
 
     private static void listing(Element e, List<DocumentationPayload.Block> out) {
         caption(e, out);
-        Element pre = e.tagName().equals("pre") ? e : e.selectFirst("pre");
+        Element pre = e.tagName().equals("pre") ? e : e.selectFirst(PRE);
         if (pre == null) return; // a title-only listing wrapper: the caption is all there is
         String text = pre.wholeText().replace("\r\n", "\n").stripTrailing();
         while (text.startsWith("\n")) text = text.substring(1);
         if (text.isBlank()) return;
-        Element code = pre.selectFirst("code[data-lang]");
+        Element code = pre.selectFirst(LANG_CODE);
         String lang = code != null ? code.attr("data-lang").strip().toLowerCase(Locale.ROOT) : "";
         out.add(GuideSection.code(lang.isEmpty() ? "code" : "code " + lang, text));
     }
 
     /** Block content that keeps its own block when it sits inside a note. */
-    private static final String NOTE_BLOCKS = ".listingblock, .literalblock, pre, table, .admonitionblock";
+    private static final String NOTE_SELECTOR = ".listingblock, .literalblock, pre, table, .admonitionblock";
+    private static final Evaluator NOTE_BLOCKS = QueryParser.parse(NOTE_SELECTOR);
     /** Block content that keeps its own block when it sits inside a list item or definition. */
-    private static final String ITEM_BLOCKS = NOTE_BLOCKS + ", .dlist, dl, ul, ol";
+    private static final Evaluator ITEM_BLOCKS = QueryParser.parse(NOTE_SELECTOR + ", .dlist, dl, ul, ol");
 
     private static void admonition(Element e, List<DocumentationPayload.Block> out, int depth, Pictures pics) {
         String kind = "note";
         for (String c : e.classNames()) if (!c.equals("admonitionblock")) { kind = c.toLowerCase(Locale.ROOT); break; }
-        Element content = Optional.ofNullable(e.selectFirst("td.content")).orElse(e);
+        Element content = Optional.ofNullable(e.selectFirst(CONTENT_CELL)).orElse(e);
         String text = prose(content, NOTE_BLOCKS);
         if (!text.isEmpty()) out.add(GuideSection.note(kind, text));
         nested(content, NOTE_BLOCKS, Set.of(), null, out, 0, depth, pics);
@@ -286,7 +312,7 @@ public final class HtmlGuideExtractor {
     private static void list(Element list, List<DocumentationPayload.Block> out, int depth, Pictures pics) {
         boolean ordered = list.tagName().equals("ol");
         var items = new ArrayList<DocumentationPayload.ListItem>();
-        for (Element li : list.select("> li")) {
+        for (Element li : list.select(CHILD_LI)) {
             var pending = new ArrayList<DocumentationPayload.Block>();
             items.add(item(li, 0, pending, depth, pics));
             if (!pending.isEmpty()) {
@@ -300,7 +326,7 @@ public final class HtmlGuideExtractor {
 
     private static DocumentationPayload.ListItem item(Element li, int level, List<DocumentationPayload.Block> pending, int depth, Pictures pics) {
         Set<Element> structural = Collections.newSetFromMap(new IdentityHashMap<>());
-        structural.addAll(li.select("> ul, > ol, > div > ul, > div > ol"));
+        structural.addAll(li.select(CHILD_SUBLIST));
         var children = new ArrayList<DocumentationPayload.ListItem>();
         nested(li, ITEM_BLOCKS, structural, children, pending, level, depth, pics);
         return new DocumentationPayload.ListItem(prose(li, ITEM_BLOCKS), children);
@@ -310,11 +336,11 @@ public final class HtmlGuideExtractor {
      * Walks {@code node}'s descendants in source order: structural sub-lists become child items, the outermost
      * elements matching {@code blocks} go through {@link #block}; the rest is prose, taken by {@link #prose}.
      */
-    private static void nested(Element node, String blocks, Set<Element> structural, List<DocumentationPayload.ListItem> children,
+    private static void nested(Element node, Evaluator blocks, Set<Element> structural, List<DocumentationPayload.ListItem> children,
             List<DocumentationPayload.Block> out, int level, int depth, Pictures pics) {
         for (Element c : node.children()) {
             if (structural.contains(c)) {
-                if (level < 30) for (Element li : c.select("> li")) children.add(item(li, level + 1, out, depth, pics));
+                if (level < 30) for (Element li : c.select(CHILD_LI)) children.add(item(li, level + 1, out, depth, pics));
             } else if (c.is(blocks)) {
                 block(c, out, depth + 1, pics);
             } else {
@@ -324,7 +350,7 @@ public final class HtmlGuideExtractor {
     }
 
     /** Text of {@code e} without the block content that is emitted on its own. */
-    private static String prose(Element e, String blocks) {
+    private static String prose(Element e, Evaluator blocks) {
         Element copy = e.clone();
         copy.select(blocks).remove();
         return copy.text().strip();
@@ -357,13 +383,13 @@ public final class HtmlGuideExtractor {
     }
 
     private static void table(Element table, List<DocumentationPayload.Block> out) {
-        Element caption = table.selectFirst("> caption");
+        Element caption = table.selectFirst(CHILD_CAPTION);
         if (caption != null && !caption.text().isBlank()) out.add(GuideSection.paragraph("caption", caption.text().strip()));
         var headers = new ArrayList<String>();
         var rows = new ArrayList<List<String>>();
-        for (Element tr : table.select("> thead > tr, > tbody > tr, > tfoot > tr, > tr")) {
+        for (Element tr : table.select(CHILD_ROW)) {
             var cells = new ArrayList<String>();
-            for (Element cell : tr.select("> th, > td")) cells.add(cell.text().strip());
+            for (Element cell : tr.select(CHILD_CELL)) cells.add(cell.text().strip());
             if (cells.isEmpty()) continue;
             if (tr.parent() != null && tr.parent().tagName().equals("thead") && headers.isEmpty()) headers.addAll(cells);
             else rows.add(cells);

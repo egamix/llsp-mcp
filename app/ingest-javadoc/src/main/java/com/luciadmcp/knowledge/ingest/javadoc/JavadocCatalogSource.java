@@ -1,5 +1,7 @@
 package com.luciadmcp.knowledge.ingest.javadoc;
 
+import org.jsoup.select.Evaluator;
+import org.jsoup.select.QueryParser;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,6 +18,11 @@ import java.util.List;
  * makes no failure-policy decision (that is the caller's, per AD-1).
  */
 public final class JavadocCatalogSource {
+    private static final Evaluator IMG = QueryParser.parse("img");
+    private static final Evaluator DESCRIPTION = QueryParser.parse("div.description");
+    private static final Evaluator HEADER_BLOCK = QueryParser.parse("main > .header > .block, .contentContainer > .block");
+    private static final Evaluator PACKAGE_DESCRIPTION = QueryParser.parse("section.package-description, .packageDescription, #package-description, [id='package.description']");
+    private static final Evaluator OVERVIEW_DESCRIPTION = QueryParser.parse("section.overview-description, .overview-description, #overview-description, [id='overview.description'], .overviewDescription");
 
     private final JavadocDiscovery discovery = new JavadocDiscovery();
     private final CanonicalSymbolMinter minter = new CanonicalSymbolMinter();
@@ -57,15 +64,15 @@ public final class JavadocCatalogSource {
         try {
             byte[] bytes=com.luciadmcp.knowledge.domain.SourceAdmission.read(root.resolve(path));
             var doc=org.jsoup.Jsoup.parse(new java.io.ByteArrayInputStream(bytes),null,"");
-            if(pictureFiles!=com.luciadmcp.knowledge.domain.PictureFiles.NONE)pictures.found(doc.select("img").size());
-            String selector=page.type()==PageType.PACKAGE?"section.package-description, .packageDescription, #package-description, [id='package.description']":"section.overview-description, .overview-description, #overview-description, [id='overview.description'], .overviewDescription";
+            if(pictureFiles!=com.luciadmcp.knowledge.domain.PictureFiles.NONE)pictures.found(doc.select(IMG).size());
+            Evaluator selector=page.type()==PageType.PACKAGE?PACKAGE_DESCRIPTION:OVERVIEW_DESCRIPTION;
             var owners=doc.select(selector);
             var markers=new org.jsoup.select.Elements(owners.stream().filter(el->el.tagName().equals("a") && el.text().isBlank() && el.children().isEmpty()).toList());
             owners=new org.jsoup.select.Elements(owners.stream().filter(el->!markers.contains(el)).toList());
             // Legacy descriptions are wrapped separately from summary tables and navigation.
-            if(owners.isEmpty())owners=doc.select("div.description");
+            if(owners.isEmpty())owners=doc.select(DESCRIPTION);
             // Doclet root overviews commonly use a single header block as the overview prose.
-            if(owners.isEmpty() && page.type()==PageType.OVERVIEW)owners=doc.select("main > .header > .block, .contentContainer > .block");
+            if(owners.isEmpty() && page.type()==PageType.OVERVIEW)owners=doc.select(HEADER_BLOCK);
             var aliases=owners;
             owners=new org.jsoup.select.Elements(aliases.stream().filter(el->el.parents().stream().noneMatch(aliases::contains)).toList());
             if(owners.size()!=1) {

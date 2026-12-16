@@ -1,5 +1,7 @@
 package com.luciadmcp.knowledge.ingest.javadoc;
 
+import org.jsoup.select.Evaluator;
+import org.jsoup.select.QueryParser;
 import java.util.Locale;
 import java.util.Set;
 import org.jsoup.nodes.Document;
@@ -22,6 +24,7 @@ import org.jsoup.nodes.Element;
  * NOT extract members (names, kinds, signatures) — that is the canonical catalog work in Epic 3.
  */
 final class JavadocPageClassifier {
+    private static final Evaluator OVERVIEW_TABLE = QueryParser.parse("table.overviewSummary");
 
     // Modern <body> class tokens that denote a member-bearing type page.
     private static final Set<String> TYPE_BODY_CLASSES = Set.of(
@@ -51,16 +54,16 @@ final class JavadocPageClassifier {
             "preview-list-page",
             "system-properties-page");
 
-    private static final String MEMBER_BLOCK_SELECTOR =
+    private static final Evaluator MEMBER_BLOCK_SELECTOR = QueryParser.parse(
             "section.class-description, table.memberSummary, .memberSummary, "
-                    + "ul.blockList > li.blockList, ul.memberSummary";
+                    + "ul.blockList > li.blockList, ul.memberSummary");
 
     // Heading selectors in PRIORITY order — queried one at a time, not as a grouped selector.
     // A grouped "a, b" selectFirst returns the first match in *document* order, which on a legacy
     // page with a stray leading heading would pick that over the real title. Trying each selector
     // in turn keeps the specific title class (h1.title/h2.title) ahead of any bare h1/h2.
-    private static final String[] HEADING_SELECTORS = {
-            "h1.title", "h2.title", "main h1", "main h2", "h1", "h2"};
+    private static final Evaluator[] HEADING_SELECTORS = {
+            QueryParser.parse("h1.title"), QueryParser.parse("h2.title"), QueryParser.parse("main h1"), QueryParser.parse("main h2"), QueryParser.parse("h1"), QueryParser.parse("h2")};
 
     /**
      * Diagnostic breakdown of how a page was classified — the full extent of what this stage
@@ -111,7 +114,7 @@ final class JavadocPageClassifier {
         }
 
         // Legacy overview titles are customizable with -doctitle; the package table is stable.
-        if (doc.selectFirst("table.overviewSummary") != null) {
+        if (doc.selectFirst(OVERVIEW_TABLE) != null) {
             return new Analysis(PageType.OVERVIEW, "overview-summary", heading, hasMembers);
         }
 
@@ -179,7 +182,7 @@ final class JavadocPageClassifier {
      * {@code h1}.
      */
     private static String primaryHeading(Document doc) {
-        for (String selector : HEADING_SELECTORS) {
+        for (Evaluator selector : HEADING_SELECTORS) {
             Element h = doc.selectFirst(selector);
             if (h != null) {
                 String text = h.text().trim();
