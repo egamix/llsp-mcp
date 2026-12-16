@@ -129,7 +129,7 @@ final class MemberFacts {
      * method names such as {@code writeLock} and an imperative "do not" / "don't" (plan review 2026-12-14).
      */
     private static final Pattern RULE = Pattern.compile(
-            "\\b(?:must|never|should always|only be called|ha(?:ve|s) to|not thread[- ]safe|event dispatch thread|(?:write|read)[- ]?lock(?:s|ed|ing)?)\\b",
+            "\\b(?:must|never|should always|only be called|ha(?:ve|s) to|needs? to be|not thread[- ]safe|event dispatch thread|(?:write|read)[- ]?lock(?:s|ed|ing)?)\\b",
             Pattern.CASE_INSENSITIVE);
     /** "Do not" / "don't" as a command: at the start of a sentence or a clause, not "elements do not implement". */
     private static final Pattern IMPERATIVE = Pattern.compile("(?:^|[,;:(]\\s*)(?:do not|don['\u2019]t)\\b", Pattern.CASE_INSENSITIVE);

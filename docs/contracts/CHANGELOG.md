@@ -7,7 +7,6 @@ A change within `read-tools/5` (only the newest version is served). No request c
 - A verdict's `usageRules` holds only the rule sentences of the record's own Javadoc (a type name: its own class description). It no longer holds the class-description rules of other types.
 - A verdict's new `ruleClasses` names the classes whose class-description rules apply, nearest first: for a member, the input-named type (when inherited), the declaring type and its nearest SDK supertypes; for a type name, its nearest SDK supertypes. At most 10 types are read; one without rule sentences is left out.
 - The new `data.classRules` lists each of those classes once, keyed by name: `{"rules": [{"text", "forImplementers"}], "truncated": true}`, callers' rules first, at most 30 sentences; `truncated` only when some are left out, `forImplementers` only when true.
-- "need to be" / "needs to be" alone no longer makes a sentence a rule.
 
 ## 2026-12-16 — `read-tools/5` only (Work Item 5.9, owner decision)
 

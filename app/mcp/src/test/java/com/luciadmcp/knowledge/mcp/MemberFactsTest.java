@@ -84,12 +84,6 @@ class MemberFactsTest {
         assertFalse(MemberFacts.parameterValue("Listeners must never receive null.", List.of()));
     }
 
-    @Test void needToBeAloneIsNotARule() {
-        var blocks = List.of(block(DocumentationPayload.BlockKind.PARAGRAPH, "description",
-                "The file lists which addons need to be loaded. A cell needs to be populated. The addon must be loaded first."));
-        assertEquals(List.of(new MemberFacts.Rule("The addon must be loaded first.", false)), MemberFacts.rules(blocks));
-    }
-
     @Test void parameterNamesComeFromTheSignature() {
         assertEquals(List.of("aElement", "aEventMode"), MemberFacts.parameterNames("void addElement(Object aElement, int aEventMode)"));
         assertEquals(List.of("aMap"), MemberFacts.parameterNames("<T> void put(Map<String, T> aMap)"));

@@ -10,7 +10,6 @@ A sentence counts as returned when it is in a verdict's usageRules or in data.cl
 server must serve read-tools/5. (The comparison for attempt 1 is at commit 619e153.)
 """
 import json
-import re
 import sys
 from pathlib import Path
 
@@ -25,17 +24,6 @@ CASES = ["com.luciad.lucy.addons.ALcyAddOn#unplugFrom(ILcyLucyEnv)",
          "com.luciad.model.ILcd2DBoundsIndexedModel#addModelListener(ILcdModelListener)"]
 ADDON_SENTENCE = "TLcyXMLAddOnLoader, which reads an XML file"
 LAYER_SENTENCE = "layernode must not be inserted"
-# MemberFacts.RULE and IMPERATIVE as they are now, and the wording 5.10 removed.
-RULE = re.compile(r"\b(?:must|never|should always|only be called|ha(?:ve|s) to|not thread[- ]safe|event dispatch thread"
-                  r"|(?:write|read)[- ]?lock(?:s|ed|ing)?)\b", re.IGNORECASE)
-IMPERATIVE = re.compile(r"(?:^|[,;:(]\s*)(?:do not|don['\u2019]t)\b", re.IGNORECASE)
-NEED_TO_BE = re.compile(r"\bneeds? to be\b", re.IGNORECASE)
-
-
-def need_to_be_only(text):
-    return bool(NEED_TO_BE.search(text)) and not (RULE.search(text) or IMPERATIVE.search(text))
-
-
 def record(url, catalog, out, transcripts):
     client = Client(url)
     data = {"replay": [], "sample": [], "cases": {}, "caseClasses": {}}
@@ -90,15 +78,11 @@ def rule_bytes(row):
 
 
 def show_lost(lost):
-    """lost: {sentence: [where]}; returns how many are not explained by the removed wording."""
-    other = 0
-    for label, keep in (("only through \"need(s) to be\"", True), ("OTHER", False)):
-        chosen = {t: w for t, w in lost.items() if need_to_be_only(t) == keep}
-        print(f"  matched {label}: {len(chosen)} distinct sentences, {sum(map(len, chosen.values()))} occurrences")
-        for t, where in sorted(chosen.items(), key=lambda e: (-len(e[1]), e[0])):
-            print(f"    {len(where)} | {t} | " + ", ".join(sorted(set(where))))
-        other = len(chosen) if not keep else other
-    return other
+    """lost: {sentence: [where]}; prints each and returns how many there are."""
+    print(f"  lost: {len(lost)} distinct sentences, {sum(map(len, lost.values()))} occurrences")
+    for t, where in sorted(lost.items(), key=lambda e: (-len(e[1]), e[0])):
+        print(f"    {len(where)} | {t} | " + ", ".join(sorted(set(where))))
+    return len(lost)
 
 
 def compare(old_path, new_path):
@@ -113,8 +97,8 @@ def compare(old_path, new_path):
         for t in before - texts(b["verdicts"], b["classRules"]):
             lost.setdefault(t, []).append(f"request {number}")
     print(f"  {len(old['replay'])} requests, {carried} (request, sentence) pairs in the old answers")
-    other = show_lost(lost)
-    print(f"  result: {'PASS' if not other else 'FAIL'}")
+    count = show_lost(lost)
+    print(f"  result: {'PASS' if not count else 'FAIL'}")
 
     print("== 2. reported cases")
     everywhere = [(row["verdicts"], row["classRules"]) for row in new["replay"]]
@@ -153,8 +137,8 @@ def compare(old_path, new_path):
         for (before, _), (after, classes) in zip(calls(a), calls(b), strict=True):
             for t in texts(before) - texts(after, classes):
                 lost.setdefault(t, []).append(a["name"].rsplit(".", 1)[-1])
-    other = show_lost(lost)
-    print(f"  result: {'PASS' if not other else 'FAIL'}")
+    count = show_lost(lost)
+    print(f"  result: {'PASS' if not count else 'FAIL'}")
 
     print("== 5. class rule entries in the answers")
     entries = {name: (len(entry["rules"]), entry.get("truncated", False)) for _, classes in everywhere for name, entry in classes.items()}
