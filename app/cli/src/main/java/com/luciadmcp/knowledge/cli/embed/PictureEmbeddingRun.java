@@ -67,6 +67,8 @@ public final class PictureEmbeddingRun {
         log.printf(Locale.ROOT, "Picture model probe: %d texts, lowest cosine %.6f%n", EmbeddingProbe.INPUTS.size(), cosine);
         // Throws EMBEDDING_NOT_EQUIVALENT below the required cosine, before any vector is saved.
         var fingerprint = text.withPictures(new EmbeddingFingerprint.Pictures(pictures.producer(), Math.min(1, cosine)));
+        if (VectorCache.seedPicturesFromSameProducer(out, fingerprint))
+            log.println("Picture vectors of the same producer under another identity were copied; only new pictures are embedded.");
         try (var cache = VectorCache.picturesWriter(out, fingerprint)) {
             var coverage = SavedVectors.pictureCoverage(source, cache);
             log.printf("Pictures: %d files in %d passages, %d to embed%n", coverage.files(), coverage.passages(), coverage.missing().size());

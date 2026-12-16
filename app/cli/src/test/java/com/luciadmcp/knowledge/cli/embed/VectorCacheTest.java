@@ -128,6 +128,30 @@ class VectorCacheTest {
         assertFalse(VectorCache.sameRelease("0.40.21", "0.40.21.1"));
     }
 
+    private static EmbeddingFingerprint withPictures(EmbeddingFingerprint text, String version) {
+        return text.withPictures(new EmbeddingFingerprint.Pictures(
+                new Producer(EmbeddingFingerprint.Runtime.OLLAMA, "vision", "e".repeat(64), version, "d".repeat(64)), 0.9995));
+    }
+
+    @Test void pictureVectorsOfAnotherPatchVersionAndRecipeAreCopied() throws Exception {
+        var old = withPictures(fingerprint("0.40.21"), "0.40.21");
+        try (var cache = VectorCache.picturesWriter(out, old)) { cache.append(KEYS, VECTORS); }
+        try (var cache = VectorCache.writer(out, old)) { cache.append(KEYS.subList(0, 1), VECTORS.subList(0, 1)); }
+        var newer = withPictures(otherRecipe("0.40.22", "recipe;parent-text/1"), "0.40.22");
+        assertNotEquals(old.picturesDigest(), newer.picturesDigest());
+        assertTrue(VectorCache.seedPicturesFromSameProducer(out, newer));
+        try (var cache = VectorCache.picturesReader(out, newer)) { assertEquals(2, cache.size()); assertArrayEquals(VECTORS.get(0), cache.get(KEYS.get(0))); }
+        var identity = Files.readString(VectorCache.picturesFile(out, newer).resolveSibling("identity.json"));
+        assertTrue(identity.contains("\"pictures\"") && identity.contains("0.40.22"), identity);
+        assertFalse(VectorCache.seedPicturesFromSameProducer(out, newer));
+    }
+
+    @Test void textVectorsAreNeverCopiedAsPictureVectors() {
+        try (var cache = VectorCache.writer(out, fingerprint("0.40.21"))) { cache.append(KEYS, VECTORS); }
+        assertFalse(VectorCache.seedPicturesFromSameProducer(out, withPictures(otherRecipe("0.40.21", "recipe;parent-text/1"), "0.40.21")));
+        assertFalse(VectorCache.seedPicturesFromSameProducer(out, withPictures(fingerprint("0.40.22"), "0.41.0")));
+    }
+
     @Test void vectorsOfAnotherProducerVersionAreNotCopied() {
         try (var cache = VectorCache.writer(out, fingerprint("1"))) { cache.append(KEYS, VECTORS); }
         assertFalse(VectorCache.seedFromSameProducer(out, otherRecipe("2", "recipe;parent-text/1")));
