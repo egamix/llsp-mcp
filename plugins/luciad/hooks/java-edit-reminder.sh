@@ -7,6 +7,6 @@
 input=$(cat)
 files=$(printf '%s' "$input" | grep -oE '"file_path"[[:space:]]*:[[:space:]]*"[^"]*"|\*\*\* (Add|Update) File: ([^"\\]|\\\\)*')
 if printf '%s\n' "$files" | grep -qE '\.java("|[[:space:]]*$)'; then
-  printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"A .java file was edited. Before compiling, run check_symbols (luciad MCP server, read-tools/5) on every Luciad import and member in the finished file, not on a list made before writing; fix anything not EXACT and follow the usageRules it returns."}}'
+  printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"A .java file was edited. Before compiling, run check_symbols (luciad MCP server, read-tools/5) on every Luciad import and member in the finished file, not on a list made before writing; fix anything not EXACT and follow the usageRules and the classRules of each name\u0027s ruleClasses."}}'
 fi
 exit 0

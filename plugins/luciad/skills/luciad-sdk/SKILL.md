@@ -54,8 +54,9 @@ The active build determines which samples, guides and approved explanations are 
    files (not a list made before writing) and `check_symbols` them, up to 50 per call, before
    compiling. Write imports from `qualifiedName`. Inherited members come back `EXACT` with
    `inheritedFrom`. For a class extending an abstract class or implementing an interface, check
-   that type and write every method in its `toImplement`. Respect `modifiers`. Follow each name's
-   `usageRules` (Javadoc rule sentences; `forImplementers` ones apply when you implement or override).
+   that type and write every method in its `toImplement`. Respect `modifiers`. Follow the
+   `usageRules` and the `classRules` of each name's `ruleClasses` (Javadoc rule sentences;
+   `forImplementers` ones apply when you implement or override).
    Fix or flag anything not `EXACT`: `UNKNOWN_IN_SCOPE` means the name is not on that type in this
    build; its reason names the real overloads, the sample file, or near names (`candidateRecordIds`).
 6. Compile and run tests if the project allows it; on failure, look up the failing symbol

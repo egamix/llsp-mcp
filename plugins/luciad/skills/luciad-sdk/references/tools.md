@@ -214,7 +214,8 @@ for non-guides. Available source kinds depend on the active build.
 {"contractVersion":"read-tools/5","symbols":["TLcdLonLatPoint","ILcdShape#contains2D(double,double)","TLspShapeLayerBuilder#newBuilder()"]}
 ```
 - Up to 50 names per call, in the same formats as `resolve_symbol`.
-- `data.verdicts[]`: `{input, proof, recordId, candidateRecordIds, reason, qualifiedName, inheritedFrom, modifiers, path, throws, toImplement, usageRules, usageRulesTruncated}`.
+- `data.verdicts[]`: `{input, proof, recordId, candidateRecordIds, reason, qualifiedName, inheritedFrom, modifiers, path, throws, toImplement, usageRules, usageRulesTruncated, ruleClasses}`.
+- `data.classRules`: the class-description rules the verdicts point to, see `ruleClasses` below.
 - `path` (`EXACT` verdicts with a record): the file the name is documented in, the file of the top-level
   type also for members and nested types. Cite `path` and the member's full name; do not build a path from
   a class name. A path that two or more verdicts share is listed once in `data.paths`,
@@ -257,15 +258,24 @@ for non-guides. Available source kinds depend on the active build.
   member with that name. The names (up to 5, from the type and its supertypes, most shared name
   parts first; unrelated names are left out, so there may be none) are suggestions, not matches; their records are in `candidateRecordIds`. Check the
   one you choose.
-- `usageRules` (`EXACT` names with a record): rule sentences from the name's own
-  Javadoc, then from the class descriptions of the type you named, the declaring type and its
-  nearest supertypes, e.g. "When you do changes to the model or one of its elements, you must take
-  a write lock". Each `{text, recordId, forImplementers}`, at most 8 per name, rules for callers
-  first; `usageRulesTruncated: true` means more were left out (fetch the type's record for the
-  rest). Under `/5` a rule has no `recordId` when it comes from the verdict's own record
-  (the verdict's `recordId`), `forImplementers` and `usageRulesTruncated` appear only when true. A sentence already returned for an earlier name in the same call is not repeated.
+- Rules are Javadoc rule sentences (must, never, do not, write lock and the like). Follow the `usageRules`
+  and the `classRules` of each name's `ruleClasses`.
   `forImplementers: true` applies when you implement or override the API. Notes on parameter
-  values (null, ranges) are left out. Null when the request budget ran out; the reason says so.
+  values (null, ranges) are left out.
+- `usageRules` (`EXACT` names with a record): only the rule sentences of the name's own Javadoc; for a type
+  name, its own class description. Each `{text, recordId, forImplementers}`, at most 8 per name, rules for
+  callers first; `usageRulesTruncated: true` means more were left out (fetch the record for the rest).
+  Under `/5` a rule has no `recordId` (it is the verdict's `recordId`), and `forImplementers` and
+  `usageRulesTruncated` appear only when true. A sentence already returned in an earlier verdict's
+  `usageRules` of the same call is not repeated. Null when the request budget ran out; the reason says so.
+- `ruleClasses` (`EXACT` names with a record): the classes whose class-description rules apply to the name,
+  nearest first. For a member: the type you named (when the member is inherited), the declaring type and its
+  nearest supertypes. For a type name: its nearest supertypes. At most 10 types are read; one without
+  rule sentences is not listed. Left out under `/5` when empty.
+- `data.classRules`: each class named in a `ruleClasses`, once per response, keyed by its name:
+  `{"com.luciad.model.ILcdModel": {"rules": [{"text": "When you do changes to the model or one of its elements, you must take a write lock:"}]}}`.
+  Each rule is `{text, forImplementers}`, rules for callers first, at most 30 per class;
+  `truncated: true` means more were left out. These apply to every name that lists the class.
 - Envelope `proof`: `EXACT` only if every name is exact. Otherwise it is the worst verdict.
 
 ## index_status

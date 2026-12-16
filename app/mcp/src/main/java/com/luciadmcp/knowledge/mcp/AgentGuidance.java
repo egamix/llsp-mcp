@@ -12,7 +12,7 @@ final class AgentGuidance {
         sourceSdkVersion and buildId are explicit restrictive source filters. targetSdkVersion is optional context: a target/source mismatch never blocks retrieval or creates an automatic warning. Use actual-source evidence normally; only concrete cited target-relevant change evidence supports a specific compatibility notice. Source proof is not compilation or runtime verification. These instructions guide agent behavior; they do not mechanically guarantee obedience.
 
         Before writing code, search_knowledge how to work correctly in each SDK area the code changes (models, threads, layers and views, controllers, add-on lifecycle, workspaces) and follow the rules returned.
-        After the last edit, check_symbols every Luciad import and member taken from the finished files, not from a list made before writing, and follow the usageRules it returns.
+        After the last edit, check_symbols every Luciad import and member taken from the finished files, not from a list made before writing, and follow the usageRules and the classRules of each name's ruleClasses.
         """;
 
     static String description(String name) {
