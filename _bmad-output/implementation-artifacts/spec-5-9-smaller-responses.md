@@ -776,3 +776,19 @@ Not part of this build. Measure and test before any spec.
   ([arXiv 2411.10541](https://arxiv.org/abs/2411.10541)) found no format best everywhere, with smaller models
   swinging up to 40%.
 - First step when picked up: size savings of the first two on the re-run (c) responses, offline.
+
+## Owner decision 2026-12-16: serve read-tools/5 only (not built)
+
+"This is all still in Dev. Stop holding on to the versions and just upgrade." Mapped, not changed yet:
+
+- `ReadTools.java`: `VERSIONS` becomes `/5` only; any other value is refused; remove `contextualVersion`,
+  `currentVersion`, `compactVersion` and their branches (lines 56, 111, 162, 177, 234, 236, 239, 308, 313, 320,
+  340, 435, 790, 801, 809, 961, 962) so all behaviour is the `/5` behaviour; `toolVersion` returns `/5`.
+- `ContractVersions`: drop `LEGACY_INTERFACE`, `CONTEXTUAL_INTERFACE`; `INTERFACE` stays only as the internal long
+  form used by cursors and fingerprints. Leave `STORED_INTERFACE` (changing it forces a rebuild for no behaviour change).
+- Schemas `docs/contracts/*.request.schema.json` and `*.response.schema.json`: `contractVersion` becomes `/5` only;
+  remove the version conditions in `search_knowledge.request` allOf[1..2], `search_knowledge.response` allOf[0],
+  `index_status.response` allOf[0] (keep "data requires vectorSearch"), `get_relationships.request` CONTEXTUAL branch.
+- Tests using `/2`, `/3`, `/4`: MvpConnectionTest (28), ApplicationOutlineTest (6), ReadToolsBoundaryTest (6),
+  ReadToolsErrorMessagesTest (5), HybridBuildTest (3), and 7 more files with 1–2 each.
+- Docs: `docs/contracts/README.md`, examples, `plugins/luciad/skills/luciad-sdk/references/tools.md`, `AgentGuidance`.
