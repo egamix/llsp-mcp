@@ -1,6 +1,6 @@
 # 5.10 usage rule scope: verification (2026-12-16)
 
-Two attempts, both failed: [attempt 2](#attempt-2-2026-12-16-class-rules-labelled-not-filtered) is at the end.
+Three measured builds, none passes all five: [attempt 2b](#attempt-2b-2026-12-16-attempt-2-with-needs-to-be-kept), the current code, is at the end.
 
 ## Attempt 1 (2026-12-16): class rules filtered per member
 
@@ -165,3 +165,40 @@ Sentences lost for a name (alone or after its class name): only "need(s) to be" 
 
 Largest class: 14 rule sentences (`ILcdGXYPainter`), then 7 (`TLcdLockUtil`) and 6. No class of the whole catalog
 is over 30 (7,432 types, 704 with rules), so nothing is truncated. The answers list 69 classes.
+
+## Attempt 2b (2026-12-16): attempt 2 with "need(s) to be" kept
+
+Owner, 2026-12-16: the removal dropped real rules; `MemberFacts.RULE` is as on `master` again. Nothing else in the
+design changed. The CHANGELOG line about the wording is removed.
+
+**Result: acceptance 1, 2, 4 and 5 pass; acceptance 3 is still missed (`check_symbols` bytes up 11.0%). Nothing is
+merged.** The size is the owner's open question.
+
+Old code: `b39a74d` (same recorded answers, `rules-old.json`). New code: `a324bb5`. Same index, requests and sample.
+Raw files: `rules-attempt2b.json`, `rules-sample-attempt2b.jsonl`, `compare-attempt2b.txt`. Tests: `app/gradlew -p app
+test checkDependencyDirection` passes (710 tests, 0 failures, 9 skipped; the "need to be" test is removed).
+
+| Acceptance | Result |
+|---|---|
+| 1. Nothing lost per request | Passed: 0 of 798 (request, sentence) pairs missing. |
+| 2. Reported cases | Passed as written: neither sentence is in a member's `usageRules` (360 answers). |
+| 3. Not larger | **Failed: old 529,435, new 587,417 bytes (+11.0%).** Larger in all six sessions (+9.4% to +13.6%). |
+| 4. 150-name sample | Passed: no sentence lost. |
+| 5. Cap of 30 | Largest class 14 rule sentences; none over 30 (7,432 types, 786 with rules). 77 classes listed in the answers. |
+
+**The `TLcyXMLAddOnLoader` sentence is back in the answer for `ALcyAddOn#unplugFrom`.** It is a "need to be" sentence of
+the `ALcyAddOn` class description. It is now under `ALcyAddOn` in `classRules`, not on the member, and `unplugFrom`
+lists that class in `ruleClasses`, so an agent that follows the guidance still reads it for that name.
+
+Size, against attempt 2:
+
+| Rule fields in the answers, bytes | Old | New |
+|---|---:|---:|
+| `usageRules` | 117,507 | 32,847 |
+| `classRules` | — | 102,394 |
+| `ruleClasses` (836 class names, without the field name) | — | 33,920 |
+
+Both parts grow. The rule text is now 135,241 bytes against 117,507: class rules return 20 (request, sentence)
+pairs (2,009 bytes of text) that the old code's 8-per-name cap never returned. The class names add 33,920 bytes on
+634 verdicts. Estimates from the recorded answers, not built: positions instead of names about 555,856 bytes (+5.0%);
+no `ruleClasses` field at all 543,987 (+2.8%). Neither would pass acceptance 3.

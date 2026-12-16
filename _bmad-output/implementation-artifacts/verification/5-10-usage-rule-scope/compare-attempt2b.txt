@@ -1,0 +1,32 @@
+== 1. sentences the old answer returns anywhere and the new one does not, per replayed request
+  67 requests, 798 (request, sentence) pairs in the old answers
+  lost: 0 distinct sentences, 0 occurrences
+  result: PASS
+== 2. reported cases
+  TLcyXMLAddOnLoader: in a member's usageRules 0 times (of 360 answers); classRules entries: ['com.luciad.lucy.addons.ALcyAddOn']
+  layer node: in a member's usageRules 0 times (of 360 answers); classRules entries: ['com.luciad.view.ILcdTreeLayered']
+  old com.luciad.lucy.addons.ALcyAddOn#unplugFrom(ILcyLucyEnv) EXACT: usageRules 1, ruleClasses []
+  new com.luciad.lucy.addons.ALcyAddOn#unplugFrom(ILcyLucyEnv) EXACT: usageRules 0, ruleClasses [('ALcyAddOn', 1)]
+  old com.luciad.view.lightspeed.ILspView#getXYZWorldReference() EXACT: usageRules 1, ruleClasses []
+  new com.luciad.view.lightspeed.ILspView#getXYZWorldReference() EXACT: usageRules 0, ruleClasses [('ILcdTreeLayered', 1)]
+  new com.luciad.model.ILcdModel#addElement(Object,int) EXACT: usageRules 0, ruleClasses [('ILcdModel', 5)]
+  old com.luciad.model.ILcdModel#addModelListener(ILcdModelListener) EXACT: usageRules 5, ruleClasses []
+  new com.luciad.model.ILcdModel#addModelListener(ILcdModelListener) EXACT: usageRules 0, ruleClasses [('ILcdModel', 5)]
+  old com.luciad.model.ILcd2DBoundsIndexedModel#addModelListener(ILcdModelListener) EXACT: usageRules 5, ruleClasses []
+  new com.luciad.model.ILcd2DBoundsIndexedModel#addModelListener(ILcdModelListener) EXACT: usageRules 0, ruleClasses [('ILcdModel', 5)]
+== 3. check_symbols bytes on the replays
+  old 529435, new 587417: +11.0%; result: FAIL
+  old rule fields: usageRules 117507, ruleClasses 0, classRules 0
+  new rule fields: usageRules 32847, ruleClasses 33920, classRules 102394
+  per transcript (old -> new bytes):
+    rerun-2026-12-14/transcript-mcp.jsonl: 155341 -> 172265 (+10.9%)
+    rerun-2026-12-14b/99d8418d-c136-45b3-880c-bb3c3466a653.jsonl: 134356 -> 146961 (+9.4%)
+    rerun-2026-12-14c/4751b013-3873-4e2d-9563-853a55449f01.jsonl: 97340 -> 108166 (+11.1%)
+    haiku-2026-12-14/mcp5.jsonl: 55714 -> 63302 (+13.6%)
+    haiku-2026-12-15/stage1.jsonl: 58943 -> 66001 (+12.0%)
+    haiku-2026-12-16/part-h.jsonl: 27741 -> 30722 (+10.7%)
+== 4. sentences lost on the 150-name sample (alone and after the class name)
+  lost: 0 distinct sentences, 0 occurrences
+  result: PASS
+== 5. class rule entries in the answers
+  77 classes listed; largest 14 sentences; truncated: []
