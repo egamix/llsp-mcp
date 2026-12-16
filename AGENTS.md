@@ -42,6 +42,7 @@ no API key, $0).
 
 ## Default workflow
 
+- **Open work comes first.** `docs/roadmap.md` starts with an "Open work" list of important unfinished tasks the owner wants finished. Read it before planning or picking new work, offer its items before new ideas, and keep it current: a merge that finishes, drops or changes the state of one of its items updates the list. Do not delete a branch the list names. Its "Left for a stronger model" items are not for ordinary sessions: take one only when the owner asks for it by name, or when you are a model newer than Claude Opus 5.5 and the owner agrees.
 - For status and planning questions, git history on `master` is the source of truth. Read `git log --first-parent master` first, then `docs/roadmap.md` and the sprint tracker; where they disagree with git, git wins. Use the configured build's ingestion report when asked what is loaded.
 - For a routine code change, find the relevant code, make the change, and run the smallest check that verifies the result. Broaden verification when the change affects more behavior or a check reveals a specific problem.
 - Treat a failed search query as a regression example. Diagnose the underlying retrieval problem before editing. Fix the general behavior and verify it on several different real queries. Add query-specific or topic-specific rules only when the user explicitly asks for that behavior.

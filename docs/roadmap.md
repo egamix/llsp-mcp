@@ -5,6 +5,30 @@ development index, and delivery order. The support and Work Item status below re
 holds individual Work Item states. If a decision is missing, check the relevant chats and saved
 notes from both agents and add the confirmed decision here. Last refreshed 2026-12-03.
 
+## Open work (read this first)
+
+**These tasks are important and unfinished. The owner wants them picked up and finished; take them before starting
+anything new.** Each line names its state, where the work is and the next step. Branches named here hold work that
+is not on `master` yet: do not delete them. When an item is finished or dropped, update this list in the same merge.
+Last updated 2026-12-16.
+
+| # | Task | Why it matters | State | Where | Next step |
+|---|---|---|---|---|---|
+| 1 | **Show the server beats plain file reading** | The project rule: every piece of work must show luciad-mcp beats reading the SDK files; the last comparison (2026-12-14) lost on time and design | 5.9 (smaller responses, read-tools/5 only) merged 2026-12-16, **not deployed**: the live server still runs image `41438fe` | `master`; [last comparison](../_bmad-output/implementation-artifacts/verification/rerun-2026-12-14/report.md); [server guide](server-guide.md) | Deploy 5.9 to the live container, then a comparison run on a task the server was not tuned on (owner: later) |
+| 2 | **Multithreaded ingest** | Asked by the owner on 2026-12-03, 12-10 and 12-16 | Two changes verified, not merged: page parsing on 8 workers, CSS selectors parsed once; full ingest 302-429 s to 219-262 s, same build ID. The largest remaining cost is SQLite writes on one thread (about 60 s) | Branch `claude/ingest-speedup-c1ae31`; record `verification/ingest-speedup-2026-12-16.md` on that branch | Speed up the catalog writes (statement reuse, transaction size), measure, then owner review and merge |
+| 3 | **Ideas for the rest of the corpus (3.11)** | Approved explanations are how agents find a topic's docs, samples and pictures; 119 of 159 groups have them | 40 groups left | Sprint tracker 3.11; [idea pilot](../_bmad-output/implementation-artifacts/verification/3-9-idea-pilot.md) | Owner go-ahead for the batch run |
+
+### Left for a stronger model
+
+**Do not start these in an ordinary session.** Opus 5.5 sessions tried them and failed. Take one only when the owner asks
+for it by name, or when you are a model newer than Claude Opus 5.5 and the owner agrees. Read its problem statement,
+including the lessons, before proposing anything.
+
+| Task | Why it matters | State | Where |
+|---|---|---|---|
+| **Search in everyday task words** | The biggest search gap: on 20 plain-word queries the live search has 1.4 directly answering records in its top 10, none for 4 of them; agents then build by hand what the SDK already offers | Five fixes by Opus 5.5 failed (reranking more hits, two bigger rerankers, longer passages, parent text). Untried idea with a reviewed draft spec: doc2query, generated task questions in the keyword index | [Problem statement](../_bmad-output/planning-artifacts/problem-everyday-words-search-2026-12-16.md); doc2query spec `spec-4-9-task-questions.md` on branch `4-9-task-questions` |
+| **Usage rules that do not apply to the checked name** | `check_symbols` gives agents unrelated rule sentences (e.g. a `TLcyXMLAddOnLoader` sentence on `ALcyAddOn#unplugFrom`); the `ILcdModel` lock rules must keep arriving | Three fixes by Opus 5.5 tried and dropped 2026-12-16 (lost needed rules, or 11% larger responses and the wrong sentence still shown); no run has shown harm yet | [Problem statement](../_bmad-output/planning-artifacts/problem-usage-rule-attribution-2026-12-16.md); spec and results on `master`; attempts' code on branch `5-10-usage-rule-scope` |
+
 ## What it is
 
 A local server that helps a coding agent write correct Luciad code. The goal agreed on 2026-11-06
@@ -384,6 +408,12 @@ practices) is open. [Fixes plan](../_bmad-output/planning-artifacts/mvp-check-20
 - Fixed on `codex/check-symbols-fixes`, merged to `master` 2026-12-05: `check_symbols` now returns
   the package, finds inherited members and accepts `Type#<init>(...)` constructors. Sonnet runs
   that follow the skill went from 2–3 compiles to 1. [Verification](../_bmad-output/implementation-artifacts/verification/CHECK-SYMBOLS-FIXES-VERIFICATION.md)
+
+- **check_symbols returns usage rules that do not apply to the checked name (open, 2026-12-16).** Class-description
+  rules go to every member, and some sentences only look like rules. Three fixes were built on branch
+  `5-10-usage-rule-scope` and dropped (owner, 2026-12-16): filtering lost the `ILcdModel` lock rules, labelling made
+  `check_symbols` 11% larger and still showed the wrong sentence. No run has shown it causing a mistake. Left for a later
+  agent: [problem statement](../_bmad-output/planning-artifacts/problem-usage-rule-attribution-2026-12-16.md).
 
 - **Searches in everyday task words miss the right records (open, 2026-12-16).** Without API names, search ranks the
   records that solve a task low; for 4 of 20 judged queries no tested setup has a directly answering record in its top
