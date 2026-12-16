@@ -1,6 +1,9 @@
 # Open problem: searches in everyday task words miss the right records (2026-12-16)
 
-Written for the next agent that takes this on. It states the problem, the evidence, what has been tried and failed, and
+**Left for a stronger model** (owner, 2026-12-16): Claude Opus 5.5 sessions tried five fixes and failed. Do not
+start it in an ordinary session; take it only when the owner asks for it by name, or when you are a newer model and
+the owner agrees. An untried idea has a reviewed draft spec: doc2query (`spec-4-9-task-questions.md` on branch
+`4-9-task-questions`). Written for that agent. It states the problem, the evidence, what has been tried and failed, and
 how to measure a fix. It does not prescribe a solution.
 
 ## The problem

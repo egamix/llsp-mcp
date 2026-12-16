@@ -1,0 +1,54 @@
+== 1. sentences the old answer returns anywhere and the new one does not, per replayed request
+  67 requests, 798 (request, sentence) pairs in the old answers
+  matched only through "need(s) to be": 11 distinct sentences, 77 occurrences
+    32 | The default frontend uses the TLcyXMLAddOnLoader, which reads an XML file to determine which addons need to be loaded and what their configuration source names are. | request 0, request 1, request 10, request 11, request 16, request 21, request 22, request 23, request 25, request 26, request 28, request 30, request 33, request 36, request 37, request 38, request 39, request 4, request 41, request 42, request 44, request 49, request 50, request 51, request 52, request 53, request 59, request 60, request 63, request 64, request 65, request 8
+    24 | Implementations need to be a subclass of java.awt.Container (or one of its subclasses, e.g. JPanel) because a map needs to be displayed to a user. | request 1, request 11, request 21, request 23, request 26, request 30, request 31, request 32, request 34, request 39, request 4, request 42, request 46, request 49, request 51, request 53, request 54, request 57, request 59, request 60, request 63, request 65, request 8, request 9
+    8 | Exporting a model however can be done to a different place and can involve a conversion from the model's contents if it is exported to another format than the one it originated from (for example, a model decoded from a SHP file will need to be converted when exported by a GML encoder). | request 0, request 18, request 20, request 23, request 24, request 3, request 5, request 8
+    3 | Whenever file/directory names need to be encoded/decoded by any ALcyWorkspaceCodecDelegate or ALcyWorkspaceObjectCodec, it is advised to use encodePath(String) and decodePath(String). | request 33, request 34, request 41
+    2 | For example, for "Undo {0}" it needs to be able to translate "Undo {0}" itself and "Create object", but not "Undo Create object". | request 17, request 4
+    2 | If references need to be stored to an object, an ALcyWorkspaceObjectCodec for that type of object is required. | request 33, request 37
+    2 | The ILcdStringTranslator needs to be able to translate what is passed in {0}, but not the entire formatted String. | request 17, request 4
+    1 | In order to be able to create cyclic dependencies between data models, multiple data models need to be created at the same time. | request 63
+    1 | The layer determines asynchronously what objects need to be painted. | request 55
+    1 | When a map is removed, it needs to be removed from the TLcyGenericMapManager. | request 34
+    1 | Whenever a new ILcyGenericMapComponent is created, it needs to be added to the TLcyGenericMapManager. | request 34
+  matched OTHER: 0 distinct sentences, 0 occurrences
+  result: PASS
+== 2. reported cases
+  TLcyXMLAddOnLoader: in a member's usageRules 0 times (of 360 answers); classRules entries: []
+  layer node: in a member's usageRules 0 times (of 360 answers); classRules entries: ['com.luciad.view.ILcdTreeLayered']
+  old com.luciad.lucy.addons.ALcyAddOn#unplugFrom(ILcyLucyEnv) EXACT: usageRules 1, ruleClasses []
+  new com.luciad.lucy.addons.ALcyAddOn#unplugFrom(ILcyLucyEnv) EXACT: usageRules 0, ruleClasses []
+  old com.luciad.view.lightspeed.ILspView#getXYZWorldReference() EXACT: usageRules 1, ruleClasses []
+  new com.luciad.view.lightspeed.ILspView#getXYZWorldReference() EXACT: usageRules 0, ruleClasses [('ILcdTreeLayered', 1)]
+  new com.luciad.model.ILcdModel#addElement(Object,int) EXACT: usageRules 0, ruleClasses [('ILcdModel', 5)]
+  old com.luciad.model.ILcdModel#addModelListener(ILcdModelListener) EXACT: usageRules 5, ruleClasses []
+  new com.luciad.model.ILcdModel#addModelListener(ILcdModelListener) EXACT: usageRules 0, ruleClasses [('ILcdModel', 5)]
+  old com.luciad.model.ILcd2DBoundsIndexedModel#addModelListener(ILcdModelListener) EXACT: usageRules 5, ruleClasses []
+  new com.luciad.model.ILcd2DBoundsIndexedModel#addModelListener(ILcdModelListener) EXACT: usageRules 0, ruleClasses [('ILcdModel', 5)]
+== 3. check_symbols bytes on the replays
+  old 529435, new 560597: +5.9%; result: FAIL
+  old rule fields: usageRules 117507, ruleClasses 0, classRules 0
+  new rule fields: usageRules 29973, ruleClasses 27526, classRules 87406
+  per transcript (old -> new bytes):
+    rerun-2026-12-14/transcript-mcp.jsonl: 155341 -> 164646 (+6.0%)
+    rerun-2026-12-14b/99d8418d-c136-45b3-880c-bb3c3466a653.jsonl: 134356 -> 140722 (+4.7%)
+    rerun-2026-12-14c/4751b013-3873-4e2d-9563-853a55449f01.jsonl: 97340 -> 103136 (+6.0%)
+    haiku-2026-12-14/mcp5.jsonl: 55714 -> 60293 (+8.2%)
+    haiku-2026-12-15/stage1.jsonl: 58943 -> 62926 (+6.8%)
+    haiku-2026-12-16/part-h.jsonl: 27741 -> 28874 (+4.1%)
+== 4. sentences lost on the 150-name sample (alone and after the class name)
+  matched only through "need(s) to be": 9 distinct sentences, 17 occurrences
+    4 | The default frontend uses the TLcyXMLAddOnLoader, which reads an XML file to determine which addons need to be loaded and what their configuration source names are. | TLcyLspDEMFormatAddOn#TLcyLspDEMFormatAddOn(), TLcyVisibilityAddOn#QUALITY_DESCRIPTIONS_KEY
+    2 | If items needs to be added from for example another add-on, it might be convenient to use TLcyActionBarUtil with action bar id DRAWING_TOOL_BAR_ID. | ALcyDrawingToolBarFactory#NEW_LAYER_ACTION
+    2 | In other words, although the tiles on each detail level form a regular grid, not all cells in this grid need to be populated. | ILcdEarthTileSet#produceTile(ILcdEarthTileSetCoverage,int,long,long,ILcdGeoReference,TLcdEarthTileFormat,Object)
+    2 | The bounds returned by the ILcdGXYLabelPainter2 need to be independent of the location of the label for this algorithm to work well. | TLcdContinuousDeclutteringLabelPainter#isTraceOn()
+    2 | When the preferences need to be saved, to the workspace or to the user or system preferences of the TLcyPreferencesManager, this TLcyPreferencesTool uses its TLcyCompositePropertyConverter to convert these values to Strings. | TLcyPreferencesTool#TLcyPreferencesTool(ALcyProperties,ALcyProperties,String,String,String)
+    2 | the current color, normal or texture coordinates) do not need to be reverted. | TLspShapePainter#registerLayer(ILspInteractivePaintableLayer,TLspPaintRepresentation)
+    1 | These cached values need to be recomputed whenever the fields that were used to compute the value have changed. | TLcdGML32MultiPoint#addShapes(ILcdShape[])
+    1 | These properties are not taken into account when an object needs to be painted in the paint mode POINT or POLYLINE. | TLcdVPFPointListPainter
+    1 | When an object (parent) is composited of multiple other objects (children) which are mutable themselves, and the parent object cannot register itself as a listener to its children, the parent object won't have a mechanism to know when its cached values need to be invalidated. | TLcdGML32MultiPoint#addShapes(ILcdShape[])
+  matched OTHER: 0 distinct sentences, 0 occurrences
+  result: PASS
+== 5. class rule entries in the answers
+  69 classes listed; largest 14 sentences; truncated: []
