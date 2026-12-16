@@ -393,8 +393,9 @@ practices) is open. [Fixes plan](../_bmad-output/planning-artifacts/mvp-check-20
   outline median 2.6 KB, largest 18.6 KB). **E missed its target**: 1 of 5 buried answers moved up (needs 3); its gate and time checks pass. Re-judged over every
   top-10 record (314 pairs, [diagnosis](../_bmad-output/implementation-artifacts/verification/5-9-smaller-responses/rerank-diagnosis/README.md)): no gain or loss in judged relevance
   with any reranker; bigger rerankers not shown better. **Owner kept E on 2026-12-16 despite the missed target.**
-  **C is not finished**: the vector side needs 1,253 changed passages embedded (1,558 types get parent text), which waits for the owner's
-  confirmation; keyword-only checks moved 10 of 10 drawn types up, but not the 5 "create" phrasings. Sample summaries come from Javadoc only. Response-format ideas from research are parked
+  **C missed its target**: embedded 2026-12-16 (1,253 passages, Ollama patch versions reuse vectors by owner rule); 1 of 5 "create"
+  phrasings reaches the hybrid top 10 (needs 3; the others moved from past 100 to 13-50), the gate fails on 1 name query, judged
+  relevance unchanged. **Owner kept C on 2026-12-16 despite the missed target.** Sample summaries come from Javadoc only. Response-format ideas from research are parked
   at the end of the spec.
 
 - **MVP check 2026-12-11 (Lucy add-on, compile only).** The agent built all five parts and compiled
