@@ -339,6 +339,12 @@ practices) is open. [Fixes plan](../_bmad-output/planning-artifacts/mvp-check-20
   not the Javadoc usage rules (for example model locking), which only `check_symbols` returns. Possible fix:
   match the JetBrains edit tools and word the reminder around the rules. Check the tool names and input
   fields on a live IntelliJ server first.
+- **Fusion weighted by measured reliability (parked 2026-12-16, owner).** Replace the fixed reciprocal-rank
+  fusion (keyword, vector, reranker) with a probabilistic one: estimate P(relevant | rank) for each search from
+  judged data and add the log-odds, like a sensor-fusion measurement update. Prior art: Bayes-fuse (Aslam and
+  Montague, 2001). The reranker's score is already close to a log-odds of relevance. Blocked on judged data: a few
+  hundred judged query–result pairs, against the 20 judged search tasks today. Resume once that judged set
+  exists; compare with the live fusion on the same gate as 5.9 part E.
 - **Other ideas.** Tags on records other than practices, a separate concept tool, cross-version lookup
   and migration, conversation mining and automatic promotion of
   learnings remain deferred. Reviewed corrections from failed coding tasks belong to 10.4.
