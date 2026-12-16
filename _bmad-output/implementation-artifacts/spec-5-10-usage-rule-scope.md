@@ -66,8 +66,9 @@ Code `e865c02`, results `619e153`, [note](verification/5-10-usage-rule-scope.md)
   simple; do not cross-dedupe between the two).
 - **Cap per class:** at most 30 sentences per class (today's largest count is measured and reported; if any class has
   more, its entry gets `truncated: true`). The per-name cap `MAX_RULES` (8) applies to `usageRules` only.
-- **Wording:** remove `needs? to be` from `MemberFacts.RULE` (6 of 7 sampled sentences that matched only through it
-  were descriptions). No other wording change.
+- **Wording: unchanged.** Attempt 2 removed `needs? to be` on the strength of a 7-sentence sample; on the 67
+  requests that dropped real rules ("When a map is removed, it needs to be removed from the TLcyGenericMapManager.").
+  Owner, 2026-12-16: overfitting. `MemberFacts.RULE` stays as on `master`.
 - **Guidance text** says to follow both: `AgentGuidance` (server instructions), `plugins/luciad/hooks/java-edit-reminder.sh`,
   `plugins/luciad/skills/luciad-sdk/SKILL.md` and `references/tools.md`: "follow the usageRules and the classRules of
   each name's ruleClasses".
@@ -82,18 +83,17 @@ Code `e865c02`, results `619e153`, [note](verification/5-10-usage-rule-scope.md)
 Old code = `master` (`b39a74d`), new code = this branch, same index (`D:/tmp/5-9-c/index-root`, port 8767).
 
 1. **Nothing lost per request.** On the 67 replayed `check_symbols` requests (attempt 1's set), every rule sentence the
-   old code returns anywhere in a response is somewhere in the new response (`usageRules` or `classRules`), except
-   sentences that matched only through "need(s) to be", which are listed. Zero other missing.
+   old code returns anywhere in a response is somewhere in the new response (`usageRules` or `classRules`), Zero
+   missing.
 2. **Reported cases:** neither the `TLcyXMLAddOnLoader` sentence nor the layer-node sentence is in a member's
    `usageRules`; the layer-node sentence appears only under `ILcdTreeLayered` in `classRules`.
 3. **Not larger:** total `check_symbols` bytes on the 67 requests are at most the old total. Report both.
-4. **Sample:** on attempt 1's 150-name sample (seed 7), list every sentence lost against the old code; only
-   "need(s) to be" sentences may be on it.
+4. **Sample:** on attempt 1's 150-name sample (seed 7), list every sentence lost against the old code; the list
+   must be empty.
 5. Report the largest number of rule sentences of any one class, and how many classes hit the cap of 30.
 
 ## Tests
 
-- `MemberFacts`: "need to be" alone is not a rule; "must" still is.
 - `usageRules` holds only the record's own rules, for a member and for a type name.
 - `ruleClasses` order and limit: inherited member, declared member, type name; `MAX_RULE_TYPES` respected.
 - `classRules`: one entry per class per response when several names share a class; a class without rules is absent
