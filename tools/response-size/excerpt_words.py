@@ -8,6 +8,8 @@ read-tools/4 needs. Each record is fetched under read-tools/4 and read-tools/5 w
 record and every `source excerpt` paragraph, the visible text of the /4 excerpt (text nodes outside script and style, read with
 html.parser) must appear word for word, in order, in the /5 text; extra words (the ` | ` between table cells) are allowed.
 Standard library only.
+
+Historical: needs a server that still answers read-tools/4, as built before 2026-12-16. Servers since answer read-tools/5 only.
 """
 import argparse
 import html.parser

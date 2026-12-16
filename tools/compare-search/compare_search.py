@@ -1,9 +1,10 @@
 """Compare keyword-only and hybrid search on committed tasks, through MCP, against a running server.
 
 Usage: python compare_search.py --tasks <tasks.json> --exact <exact-symbols.json> --out <results.json>
-           [--url http://127.0.0.1:8770/mcp] [--contract read-tools/4] [--pid <server-pid>] [--rounds 5] [--concurrent 4]
+           [--url http://127.0.0.1:8770/mcp] [--contract read-tools/5] [--pid <server-pid>] [--rounds 5] [--concurrent 4]
 
-The contract version is always sent: a request without one is served as read-tools/5.
+The server answers read-tools/5 only: short record IDs, renamed keys (type, path, recordId), no citations on an API hit
+with a symbol, and no matchedBy when it is LEXICAL_AND_VECTOR. The hit reader below puts those back.
 
 Every task runs in both modes with pageSize 10 and no filters, modes alternating, so neither mode gets the
 warmer caches. Standard library only; it connects to the given server and nothing else.
@@ -18,7 +19,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-CONTRACT = "read-tools/4"
+CONTRACT = "read-tools/5"
 MODES = ("LEXICAL", "HYBRID")
 
 
@@ -69,16 +70,31 @@ def percentile(values, share):
     return ordered[max(0, math.ceil(share * len(ordered)) - 1)]
 
 
+def api_page(symbol):
+    """The page of an API symbol (H2): packages joined by "/", the type and its nested types by ".", then ".html"."""
+    parts = symbol.split("#", 1)[0].split(".")
+    first = next((i for i, p in enumerate(parts) if p[:1].isupper()), len(parts) - 1)
+    return "/".join(parts[:first] + [".".join(parts[first:])]) + ".html"
+
+
+def citation_paths(hit):
+    paths = [c["locator"].get("path", c["locator"].get("relativePath")) for c in hit.get("citations", [])]
+    if not paths and hit.get("symbol"):
+        paths = [api_page(hit["symbol"])]
+    return paths
+
+
 def judge(response, expected):
     hits = []
     for hit in response["data"]["hits"]:
-        paths = [c["locator"]["relativePath"] for c in hit["citations"]]
-        hits.append({"recordType": hit["recordType"], "matchedBy": hit["matchedBy"], "path": paths[0],
-                     "section": hit["citations"][0]["locator"].get("section"), "symbol": hit["symbol"],
+        paths = citation_paths(hit)
+        citations = hit.get("citations") or [{"locator": {}}]
+        hits.append({"recordType": hit.get("type", hit.get("recordType")), "matchedBy": hit.get("matchedBy", "LEXICAL_AND_VECTOR"),
+                     "path": paths[0], "section": citations[0]["locator"].get("section"), "symbol": hit.get("symbol"),
                      "relevant": any(relevant(p, expected) for p in paths)})
     ranks = [i + 1 for i, hit in enumerate(hits) if hit["relevant"]]
     return {"firstRelevantRank": ranks[0] if ranks else None, "relevantInTop10": len(ranks),
-            "truncated": response["truncated"], "hits": hits}
+            "truncated": response.get("truncated", False), "hits": hits}
 
 
 def verdict(lexical, hybrid):
@@ -101,7 +117,7 @@ def run_tasks(client, tasks, rounds):
         for number in range(rounds):
             for mode in MODES if number % 2 == 0 else MODES[::-1]:
                 response, millis = client.search(task["query"], mode)
-                if response["error"]:
+                if response.get("error"):
                     raise SystemExit(f"{task['id']} {mode}: {response['error']}")
                 latency[mode].append(millis)
                 judged = judge(response, task["expected"])
@@ -122,17 +138,19 @@ def run_exact(client, names):
     failures, unresolved = [], []
     for name in names:
         verdicts, _ = client.call("check_symbols", symbols=[name])
-        record = verdicts["data"]["verdicts"][0]["selectedRecordId"]
+        verdict_ = verdicts["data"]["verdicts"][0]
+        record = verdict_.get("recordId", verdict_.get("selectedRecordId"))
         if record is None:
             unresolved.append(name)
             continue
         # The default mode, not an explicit one: this is what agents get.
         response, _ = client.call("search_knowledge", query=name)
-        hits = response["data"]["hits"] if response["data"] else []
+        hits = response["data"]["hits"] if response.get("data") else []
         first = hits[0] if hits else {"recordId": None, "matchedBy": None}
-        if first["recordId"] != record or first["matchedBy"] != "COORDINATE":
-            failures.append({"name": name, "expected": record, "first": first["recordId"], "matchedBy": first["matchedBy"],
-                             "error": response["error"]})
+        matched = first.get("matchedBy", "LEXICAL_AND_VECTOR") if hits else None
+        if first["recordId"] != record or matched != "COORDINATE":
+            failures.append({"name": name, "expected": record, "first": first["recordId"], "matchedBy": matched,
+                             "error": response.get("error")})
     return {"names": len(names), "notOneExactRecord": unresolved, "rankedFirst": len(names) - len(failures) - len(unresolved),
             "failures": failures}
 
@@ -145,7 +163,7 @@ def run_concurrent(url, tasks, threads, rounds, mode):
         if not hasattr(local, "client"):
             local.client = Client(url)
         response, millis = local.client.search(*item)
-        if response["error"]:
+        if response.get("error"):
             with lock:
                 errors.append(response["error"]["code"])
         return millis

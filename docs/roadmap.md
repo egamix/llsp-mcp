@@ -305,6 +305,11 @@ the meaning of a field needs a new version (`read-tools/5`, built for 5.9 on 202
 and stays in `/4`. The `/4` response schemas set `additionalProperties: false` and are updated with
 the server, so a client must not validate responses against an older copy of them.
 
+**Only `read-tools/5` (owner, 2026-12-16).** "This is all still in Dev. Stop holding on to the versions and just
+upgrade." The server answers `read-tools/5` only; `/2`, `/3` and `/4` are refused with `INVALID_REQUEST`, and a
+request without a version is served as `/5`. Built on branch `5-9-smaller-responses`; the schemas describe the long
+form the server checks before compacting ([contract notes](contracts/CHANGELOG.md)).
+
 **Coding rules, one plan (owner, 2026-12-11).** The server returns the rules an API's Javadoc states
 with each confirmed name (5.10). Rules that no single API states would become approved practices,
 tagged by SDK area and linked to the APIs they govern (3.6). The August technique tags and concept

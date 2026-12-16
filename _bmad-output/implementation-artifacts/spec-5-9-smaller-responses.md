@@ -777,7 +777,7 @@ Not part of this build. Measure and test before any spec.
   swinging up to 40%.
 - First step when picked up: size savings of the first two on the re-run (c) responses, offline.
 
-## Owner decision 2026-12-16: serve read-tools/5 only (not built)
+## Owner decision 2026-12-16: serve read-tools/5 only (built 2026-12-16)
 
 "This is all still in Dev. Stop holding on to the versions and just upgrade." Mapped, not changed yet:
 
@@ -792,3 +792,19 @@ Not part of this build. Measure and test before any spec.
 - Tests using `/2`, `/3`, `/4`: MvpConnectionTest (28), ApplicationOutlineTest (6), ReadToolsBoundaryTest (6),
   ReadToolsErrorMessagesTest (5), HybridBuildTest (3), and 7 more files with 1–2 each.
 - Docs: `docs/contracts/README.md`, examples, `plugins/luciad/skills/luciad-sdk/references/tools.md`, `AgentGuidance`.
+
+Built on the same branch:
+
+- `ReadTools` answers `/5` only; the version branches are gone, and so is the wrapped-size measure that only `/2`–`/4`
+  `get_record` used. `uncompacted(name, request)` returns the long form before compaction, for tests; it is not served.
+- `ContractVersions`: `LEGACY_INTERFACE` and `CONTEXTUAL_INTERFACE` removed; `INTERFACE` stays internal.
+- Schemas: `contractVersion` is `read-tools/5` (or null in requests); the version conditions are removed. The
+  `index_status` example gains `vectorSearch`, now always required.
+- Tests: calls that read the long form use `uncompacted`; checks of `/2`–`/3` behaviour are removed; the
+  `get_record` sizing tests use explicit budgets and the client-size measure (a first section larger than the budget
+  now comes in pieces, also with an explicit limit). `p.Big`'s constant names are longer so its 200 members pass the
+  65,536-byte minimum and the halving path is still tested.
+- Scripts: `compare_search.py`, `hit_lists.py`, `idea-groups/report.py` and `response-size/measure.py` send `/5` and
+  read its shape (short IDs, renamed keys, API page from the symbol); `excerpt_words.py` is marked historical;
+  `verify_contracts.py` updated (not run here: `jsonschema` is not installed).
+- Docs: contracts README and CHANGELOG, server guide, `app/mcp/CONTRACTS.md`, roadmap.

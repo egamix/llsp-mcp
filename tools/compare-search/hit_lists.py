@@ -1,11 +1,11 @@
 """Save the hits of every committed query from a running server, and compare two saved lists (Work Item 5.9 gate).
 
-Usage: python hit_lists.py --url http://127.0.0.1:8767/mcp --out <hits.json> [--contract read-tools/4]
+Usage: python hit_lists.py --url http://127.0.0.1:8767/mcp --out <hits.json> [--contract read-tools/5]
        python hit_lists.py --compare <hits-a.json> <hits-b.json>
 
 Runs the 20 search tasks, the 42 name queries and the 130 exact names, each as a default search (no mode, 10 hits),
-and saves the record IDs of the hits in order. The contract version is always sent; read-tools/4 keeps full record IDs,
-so two servers can be compared ID for ID. Standard library only; it connects to the given server and nothing else.
+and saves the record IDs of the hits in order. read-tools/5 gives IDs by their first 16 characters; the comparison
+uses that form, so lists saved earlier with full IDs compare ID for ID. Standard library only; it connects to the given server and nothing else.
 """
 import argparse
 import json
@@ -34,7 +34,8 @@ def queries():
 
 def compare(a, b):
     left, right = a["queries"], b["queries"]
-    differ = [k for k in left if left[k] != right.get(k)]
+    short = lambda ids: [i[:16] for i in ids or []]
+    differ = [k for k in left if short(left[k]) != short(right.get(k))]
     print(f"{len(left)} queries, {len(differ)} differ")
     for key in differ:
         print(" ", key, "\n    A:", [i[:8] for i in left[key]], "\n    B:", [i[:8] for i in right.get(key, [])])
@@ -44,7 +45,7 @@ def compare(a, b):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--url", default="http://127.0.0.1:8767/mcp")
-    parser.add_argument("--contract", default="read-tools/4")
+    parser.add_argument("--contract", default="read-tools/5")
     parser.add_argument("--out")
     parser.add_argument("--compare", nargs=2)
     args = parser.parse_args()
@@ -56,7 +57,7 @@ def main():
     result = {"url": args.url, "contract": args.contract, "buildId": status["buildId"], "mode": status["mode"], "queries": {}}
     for label, query in queries().items():
         response, _ = client.call("search_knowledge", query=query, pageSize=10)
-        if response["error"]:
+        if response.get("error"):
             raise SystemExit(f"{label}: {response['error']}")
         result["queries"][label] = [h["recordId"] for h in response["data"]["hits"]]
     Path(args.out).write_text(json.dumps(result, indent=1), encoding="utf-8")
