@@ -11,7 +11,7 @@ dependencies {
     annotationProcessor(micronaut)
     annotationProcessor(libs.micronaut.inject.java)
     implementation(libs.micronaut.mcp.server)
-    implementation(libs.micronaut.http.server.netty)
+    implementation(libs.micronaut.http.server.jetty)
     implementation(libs.micronaut.management)
     implementation(libs.micronaut.jackson.databind)
     runtimeOnly(libs.logback.classic)

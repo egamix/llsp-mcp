@@ -134,8 +134,9 @@ class McpApplicationTest {
             ready.set(false);
             assertEquals(503,status(port,"GET","/health",podHost,""));
         }
-        try(var server=McpApplication.start(McpApplication.Settings.loopback(port),readiness(()-> { throw new IllegalStateException("SERVICE_CLOSED"); }))) {
-            assertEquals(503,status(port,"GET","/health",podHost,""));
+        int other=freePort();
+        try(var server=McpApplication.start(McpApplication.Settings.loopback(other),readiness(()-> { throw new IllegalStateException("SERVICE_CLOSED"); }))) {
+            assertEquals(503,status(other,"GET","/health","10.128.4.17:"+other,""));
         }
         assertTrue(lines().isEmpty(),"health checks are not logged: "+lines());
     }
@@ -154,6 +155,12 @@ class McpApplicationTest {
         assertTrue(tool.getFirst().matches("\\S+ mcp transport=http tool=resolve_symbol outcome=CANCELLED ms=\\d+ bytes=\\d+"),tool.getFirst());
         assertFalse(tool.getFirst().contains("SecretWidget"));
         assertTrue(lines().stream().anyMatch(l->l.matches("\\S+ http status=421 method=GET path=/mcp host=evil\\.invalid")),lines().toString());
+    }
+
+    @Test void takenPortFailsInsteadOfWaiting() throws Exception {
+        try(var taken=new ServerSocket(0,1,java.net.InetAddress.getLoopbackAddress())) {
+            assertThrows(RuntimeException.class,()->McpApplication.start(McpApplication.Settings.loopback(taken.getLocalPort()),(name,q)->ReadTools.error(name,q,"CANCELLED")));
+        }
     }
 
     @Test void requestTextIsKeptToOneLine() {
@@ -182,14 +189,13 @@ class McpApplicationTest {
 
     private static int freePort() throws Exception { try(var socket=new ServerSocket(0)) { return socket.getLocalPort(); } }
 
-    /** Declares a body over the limit without sending it: the server answers from the header alone. */
+    /** Java's HTTP client reads an answer the server sends before it has read the whole body. */
     private static int statusForDeclaredLength(int port,String host,int length) throws Exception {
-        try(var socket=new Socket("127.0.0.1",port)) {
-            socket.setSoTimeout(10_000);
-            String head="POST /mcp HTTP/1.1\r\nHost: "+host+"\r\nContent-Type: application/json\r\nContent-Length: "+length+"\r\nConnection: close\r\n\r\n";
-            socket.getOutputStream().write(head.getBytes(StandardCharsets.ISO_8859_1));
-            return Integer.parseInt(new String(socket.getInputStream().readNBytes(64),StandardCharsets.ISO_8859_1).substring(9,12));
-        }
+        var request=java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://"+host+"/mcp"))
+            .header("Content-Type","application/json")
+            .POST(java.net.http.HttpRequest.BodyPublishers.ofByteArray(new byte[length]))
+            .build();
+        return java.net.http.HttpClient.newHttpClient().send(request,java.net.http.HttpResponse.BodyHandlers.discarding()).statusCode();
     }
 
     /** Raw HTTP, because java.net.http does not let a caller set the Host header. */

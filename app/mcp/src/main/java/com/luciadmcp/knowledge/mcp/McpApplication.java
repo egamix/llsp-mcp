@@ -1,7 +1,6 @@
 package com.luciadmcp.knowledge.mcp;
 
 import io.micronaut.context.ApplicationContext;
-import io.micronaut.runtime.Micronaut;
 import io.micronaut.runtime.server.EmbeddedServer;
 import java.util.List;
 import java.util.Map;
@@ -30,12 +29,17 @@ public final class McpApplication implements AutoCloseable {
 
     private McpApplication(ApplicationContext context) { this.context=context; }
 
+    /** Fails, rather than waits, when the port is taken or a bean cannot be built. */
     public static McpApplication start(Settings settings,ToolDispatcher dispatcher) {
-        var context=Micronaut.build(new String[0])
-            .banner(false)
+        var context=ApplicationContext.builder()
             .properties(properties(settings))
             .singletons(dispatcher)
             .start();
+        try { context.getBean(EmbeddedServer.class).start(); }
+        catch(RuntimeException e) {
+            context.close();
+            throw e;
+        }
         return new McpApplication(context);
     }
 

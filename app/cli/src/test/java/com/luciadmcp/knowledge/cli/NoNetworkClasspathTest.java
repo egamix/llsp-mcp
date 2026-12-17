@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
  * stage). This is a structural, JDK-version-proof guard that complements {@code
  * :checkDependencyDirection}: that task bans the engine/parser groups as direct module edges; this
  * catches outbound-client and unsanctioned network libraries wherever they appear.
- * The exact Jetty server/servlet artifact families required by Story 5.5 are permitted;
+ * The exact inbound Jetty server/servlet artifacts the MCP server runs on are permitted;
  * Jetty client and other Jetty modules remain forbidden.
  *
  * <p>The training-materials network tooling (docling) is the AD-28 exception and ships only in the
@@ -45,10 +45,16 @@ class NoNetworkClasspathTest {
             // needing the parser at all, so the guard for jsoup lives with its usage, not here.
             "crawler", "webmagic", "jaunt");
 
-    /** Only the inbound SDK servlet container and its required server dependencies. */
+    /**
+     * Only the inbound server parts of Jetty, which Micronaut's Jetty runtime serves MCP with (owner, 2026-12-17):
+     * servlet layer, HTTP/1.1, HTTP/2 and ALPN on the server side. No Jetty client module is allowed.
+     */
     private static final List<String> INBOUND_JETTY_ARTIFACTS = List.of(
-            "jetty-ee11-servlet", "jetty-server", "jetty-security", "jetty-session",
-            "jetty-http", "jetty-io", "jetty-util");
+            "jetty-ee10-servlet", "jetty-server", "jetty-security", "jetty-session",
+            "jetty-http", "jetty-io", "jetty-util",
+            "jetty-http2-server", "jetty-http2-common", "jetty-http2-hpack",
+            "jetty-alpn-server", "jetty-alpn-java-server",
+            "micronaut-http-server-jetty");
 
     private static boolean inboundJettyArtifact(String name) {
         return INBOUND_JETTY_ARTIFACTS.stream().anyMatch(artifact ->
