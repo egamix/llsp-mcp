@@ -77,11 +77,11 @@ Stated by the owner on 2026-12-03.
   guides. Import as approved recipes or practices is still pending (3.3, 3.4). Practices (3.6) were
   reactivated 2026-12-11 and are blocked; see Agreed order.
 - **Images** (added by the owner, 2026-12-03). Article pictures and sample thumbnails (3.13) are
-  merged to `master` on 2026-12-08, not yet ingested: on the 2024.0.07 install they give 767 pictures
+  merged to `master` on 2026-12-08 and in the configured build since 2026-12-09 (`b-65e0e2254119`, sprint tracker 3.13, 4.7, 9.4): on the 2024.0.07 install they give 767 pictures
   in 347 article sections and 195 sample thumbnails, all named after their sample. The general rule
   leaves out 929 site logos, 97 icons (larger side at most 64 px) and the 9 featured-sample copies.
   The index keeps each picture's path and file hash, not the file. The configured guides folder holds
-  only HTML, so copy the picture folders in before the next ingest ([setup](server-guide.md#3-ingest)).
+  only HTML, so copy the picture folders in before each ingest ([setup](server-guide.md#3-ingest)).
   Training slide pictures (9.4) were added on 2026-12-08: the Docling converter now keeps 130 pictures
   from the Lightspeed deck and 47 from the Lucy deck. It leaves out 425 copies of the repeated logo and
   one icon. With the picture lines removed, the converted markdown is byte-identical to the current
@@ -355,7 +355,9 @@ practices) is open. [Fixes plan](../_bmad-output/planning-artifacts/mvp-check-20
   the docs leave unclear. Use the documented API catalogue to choose APIs for generated code.
   Parked pending a licence check, an AD-10 amendment, an evidence format and a small pilot.
 - **Clickable source citations.** Keep imported original documents and their assets so a citation
-  can open the exact original page or section, even after the input folder moves.
+  can open the exact original page or section, even after the input folder moves. A different, lighter form
+  (an operator-run static web server and a base URL per input folder) was drafted on 2026-12-11 and is also
+  parked: [spec](../_bmad-output/implementation-artifacts/spec-citation-doc-urls.md).
 - **Feature 11 — Local ingestion console and knowledge viewer.** A separate webpage for choosing
   source folders, running conversion and ingestion, seeing progress and failures, and browsing
   stored knowledge in a searchable list and expandable relationship graph.
