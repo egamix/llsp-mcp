@@ -72,15 +72,19 @@ class IngestPipelineRunnerTest {
 
         assertFalse(result.aborted(), "collect-and-continue must not abort on a recoverable failure");
         assertTrue(result.activationOccurred(), "the run should reach ACTIVATION");
-        assertEquals(
-                EnumSet.complementOf(EnumSet.of(PipelineStage.EXAMPLES_WORKFLOWS)),
-                result.completedStages(),
-                "a stage that recorded a recoverable failure must not be checkpointed, so a resume re-runs it");
+        assertEquals(EnumSet.allOf(PipelineStage.class), result.completedStages(),
+                "a stage with only recoverable failures is done; its failures are recorded with the checkpoint");
         assertEquals(1, result.failures().size());
         StageFailure recorded = result.failures().get(0);
         assertEquals(PipelineStage.EXAMPLES_WORKFLOWS, recorded.stage());
         assertEquals(FailureSeverity.RECOVERABLE, recorded.severity());
         assertEquals(Optional.of(badExample), recorded.file(), "failure must carry the offending file");
+
+        // Same inputs and code: a resume runs nothing again and reports the same failure.
+        log.clear();
+        PipelineResult resumed = new IngestPipelineRunner(stages, FailurePolicy.COLLECT_AND_CONTINUE).runToResult(args);
+        assertEquals(List.of(), log, "a resume runs no finished stage again");
+        assertEquals(List.of(recorded), resumed.failures(), "the recorded failure is reported again");
     }
 
     /** AC 3: fail-fast aborts on the first recoverable failure; later stages do not run. */

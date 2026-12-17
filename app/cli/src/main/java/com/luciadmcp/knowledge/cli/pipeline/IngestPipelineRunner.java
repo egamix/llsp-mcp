@@ -72,6 +72,8 @@ public final class IngestPipelineRunner implements IngestPipeline {
     private final FailurePolicy policy;
     private java.util.Set<PipelineStage> unsupported = java.util.Set.of();
     private StepTimes times = new StepTimes();
+    /** Whether the Javadoc stages may be copied from an earlier build: only with the real stages wired. */
+    private boolean copiesStages;
 
     /**
      * @param stages exactly one stage per {@link PipelineStage}, in {@link PipelineStage} order
@@ -192,6 +194,7 @@ public final class IngestPipelineRunner implements IngestPipeline {
         }
         IngestPipelineRunner runner = new IngestPipelineRunner(stages, policy);
         runner.times = times;
+        runner.copiesStages = true;
         runner.unsupported = java.util.Set.of(PipelineStage.EMBEDDINGS, PipelineStage.VECTOR_INDEX, PipelineStage.ACTIVATION);
         return runner;
     }
@@ -244,6 +247,12 @@ public final class IngestPipelineRunner implements IngestPipeline {
         }
         var reused = ReusedRecords.restore(context);
         CheckpointStore checkpoint = new CheckpointStore(context);
+        if (copiesStages && reused.isEmpty()) {
+            String javadocKey = inputs.javadocKey(context.embedding());
+            EarlierBuild.writeKey(context, javadocKey);
+            times.time("prepare: copy " + EarlierBuild.STAGES + " from an earlier build",
+                    () -> EarlierBuild.copyJavadocStages(context, javadocKey, checkpoint));
+        }
 
         List<StageFailure> collected = new ArrayList<>();
         PipelineStage[] all = PipelineStage.values();
@@ -314,9 +323,15 @@ public final class IngestPipelineRunner implements IngestPipeline {
             if (checkpoint.isCompleted(stage) && stages.get(i) instanceof RevalidatedStage revalidated && !stillValid(revalidated, context))
                 checkpoint.markIncomplete(stage);
             if (checkpoint.isCompleted(stage) && !(stage == PipelineStage.VALIDATION && !unsupported.isEmpty())) {
-                statuses.put(stage, StageStatus.SKIPPED_ON_RESUME);
-                note[0] = StageStatus.SKIPPED_ON_RESUME.name();
-                continue; // resume: already done in a prior run
+                // Resume, or copied from an earlier build: done before. Its recorded failures are reported again,
+                // as a run would report them.
+                var carried = EarlierBuild.failures(context.stagingDir(), stage);
+                collected.addAll(carried);
+                statuses.put(stage, carried.isEmpty() ? StageStatus.SKIPPED_ON_RESUME : StageStatus.FAILED);
+                note[0] = EarlierBuild.STAGES.contains(stage) && EarlierBuild.source(context.stagingDir()).isPresent()
+                        ? "COPIED" : StageStatus.SKIPPED_ON_RESUME.name();
+                if (!carried.isEmpty() && policy == FailurePolicy.FAIL_FAST) return aborted(args, context, manifest, checkpoint, collected, statuses);
+                continue;
             }
 
             List<StageFailure> stageFailures = new ArrayList<>();
@@ -337,16 +352,13 @@ public final class IngestPipelineRunner implements IngestPipeline {
                 return aborted(args, context, manifest, checkpoint, collected, statuses);
             }
 
-            if (stageFailures.isEmpty()) {
-                // Clean: the stage is done, so record it. Recording lets a resumed run skip it.
-                checkpoint.markCompleted(stage);
-                statuses.put(stage, StageStatus.COMPLETED);
-            } else {
-                // Recoverable under collect-and-continue: recorded above, run continues, but the
-                // stage is NOT checkpointed — a resume must re-run it so its failure is reproduced
-                // rather than silently dropped from a later run's results.
-                statuses.put(stage, StageStatus.FAILED);
-            }
+            // Done, with no failure or only recoverable ones under collect-and-continue. The failures are recorded
+            // before the checkpoint, so a resume reports them without running the stage again: the build ID covers
+            // the inputs and the code, so a second run would find the same failures.
+            EarlierBuild.recordFailures(context, stage, stageFailures);
+            if (copiesStages && stage == PipelineStage.RELATIONSHIPS) EarlierBuild.snapshot(context);
+            checkpoint.markCompleted(stage);
+            statuses.put(stage, stageFailures.isEmpty() ? StageStatus.COMPLETED : StageStatus.FAILED);
             } finally {
                 times.add(stage.name(), (System.nanoTime() - stageStart) / 1_000_000, note[0]);
             }
@@ -449,7 +461,8 @@ public final class IngestPipelineRunner implements IngestPipeline {
                         args.out().resolve(".staging").resolve(manifest.buildId()),manifest.sdkVersion())).orElse(null),
                 GuidesReport.restore(args.out().resolve(".staging").resolve(manifest.buildId())).orElse(null),
                 EmbeddingsReport.restore(args.out().resolve(".staging").resolve(manifest.buildId())).orElse(null),
-                ReusedRecords.source(args.out().resolve(".staging").resolve(manifest.buildId())).orElse(null),
+                ReusedRecords.source(args.out().resolve(".staging").resolve(manifest.buildId()))
+                        .or(() -> EarlierBuild.source(args.out().resolve(".staging").resolve(manifest.buildId()))).orElse(null),
                 JavadocPicturesReport.restore(args.out().resolve(".staging").resolve(manifest.buildId())).orElse(null));
 
         Path reportPath = args.out().resolve(manifest.buildId()).resolve(REPORT_FILE);

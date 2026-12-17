@@ -127,6 +127,22 @@ public record BuildContext(String buildId, String sealedInputDigest, Path stagin
         static Inputs read(IngestArguments args) { return readInputs(args); }
 
         /** The sealed input digest of these inputs with the given embedding model, or without one. */
+        /**
+         * Key of {@link PipelineStage#CATALOG} and {@link PipelineStage#RELATIONSHIPS}: what they read (Javadoc and
+         * picture descriptions), the build's scope and the code they can run. Two builds with the same key write the
+         * same catalog up to the end of RELATIONSHIPS, so one may start from the other's.
+         */
+        String javadocKey(java.util.Optional<com.luciadmcp.knowledge.domain.EmbeddingFingerprint.Model> embedding) {
+            var fields = new ArrayList<String>();
+            for (var list : List.of(beforeModel, afterModel))
+                for (String field : list)
+                    if (field.startsWith("profile=") || field.startsWith("recipe=") || field.startsWith("runtime=") || field.startsWith("code=")
+                            || field.startsWith("sdkVersion=") || field.startsWith("file:javadoc/") || field.startsWith("file:picture-descriptions/"))
+                        fields.add(field);
+            fields.add("embedding=" + embedding.map(com.luciadmcp.knowledge.domain.EmbeddingFingerprint.Model::digest).orElse("none"));
+            return ContentHashes.digest("javadoc-stages/1", fields);
+        }
+
         String digest(java.util.Optional<com.luciadmcp.knowledge.domain.EmbeddingFingerprint.Model> embedding) {
             var ordered = new ArrayList<>(beforeModel);
             // Without a model the identity is the keyword-only build's, unchanged.
@@ -161,6 +177,9 @@ public record BuildContext(String buildId, String sealedInputDigest, Path stagin
         ordered.add("profile=" + com.luciadmcp.knowledge.domain.ContractVersions.PROFILE);
         ordered.add("recipe=" + ContentHashes.recipeFingerprint(com.luciadmcp.knowledge.domain.ContractVersions.PROFILE, List.of()));
         ordered.add("runtime=" + ContentHashes.runtimeFingerprint());
+        // The code is part of the build: a changed extractor is a new build, never a resume of the old one.
+        ordered.add("code=" + CodeIdentity.javadocCode());
+        ordered.add("examples-code=" + CodeIdentity.examplesCode());
         ordered.add("trainings=" + args.trainings().map(root -> "present").orElse("absent"));
         if (Files.isRegularFile(args.guides().resolve(com.luciadmcp.knowledge.ingest.guides.GuideExtractor.SAMPLE_PAGE_PATH))) {
             ordered.add("sample-page-recipe=sample-cards/1");
