@@ -9,16 +9,28 @@ import io.micronaut.http.annotation.RequestFilter;
 import io.micronaut.http.annotation.ServerFilter;
 import java.util.List;
 
-/** Refuses MCP requests that name a host not in {@code luciad.allowed-hosts} (421), against DNS rebinding. */
+/**
+ * Against DNS rebinding and web pages in the user's browser: refuses MCP requests that name a host not in
+ * {@code luciad.allowed-hosts} (421), or that come from a page whose origin is not in {@code luciad.allowed-origins}
+ * (403). Requests without an {@code Origin} header (agents, command-line clients) pass the origin check.
+ */
 @ServerFilter(McpApplication.MCP_PATH)
 final class HostCheck {
     private final List<String> allowedHosts;
+    private final List<String> allowedOrigins;
 
-    HostCheck(@Value("${luciad.allowed-hosts}") List<String> allowedHosts) { this.allowedHosts=allowedHosts; }
+    HostCheck(@Value("${luciad.allowed-hosts}") List<String> allowedHosts,
+              @Value("${luciad.allowed-origins}") List<String> allowedOrigins) {
+        this.allowedHosts=allowedHosts;
+        this.allowedOrigins=allowedOrigins;
+    }
 
     @RequestFilter
     @Nullable HttpResponse<?> check(HttpRequest<?> request) {
         String host=request.getHeaders().get("Host");
-        return host!=null && allowedHosts.contains(host)?null:HttpResponse.status(HttpStatus.MISDIRECTED_REQUEST);
+        if(host==null || !allowedHosts.contains(host))return HttpResponse.status(HttpStatus.MISDIRECTED_REQUEST);
+        String origin=request.getHeaders().get("Origin");
+        if(origin!=null && !allowedOrigins.contains(origin))return HttpResponse.status(HttpStatus.FORBIDDEN);
+        return null;
     }
 }

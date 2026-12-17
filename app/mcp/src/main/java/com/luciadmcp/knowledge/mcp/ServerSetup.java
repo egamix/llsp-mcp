@@ -7,17 +7,16 @@ import io.modelcontextprotocol.server.McpServerFeatures;
 import io.modelcontextprotocol.server.McpStatelessServerFeatures;
 import io.modelcontextprotocol.spec.McpSchema;
 import jakarta.inject.Singleton;
-import java.time.Duration;
 import java.util.Comparator;
 import java.util.List;
 
 /**
- * Hands the tool beans to the MCP server, with what the MCP module has no property for: agent instructions, our own
- * input checks (the tools check their requests themselves) and the request time limit. HTTP runs the SDK's stateless
- * server; stdio runs its session server.
+ * Hands the tool beans to the MCP server, with what the MCP module has no property for: agent instructions and our own
+ * input checks (the tools check their requests themselves). HTTP runs the SDK's stateless server; stdio runs its
+ * session server. There is no time limit on a tool call: the SDK's request timeout applies only to requests the
+ * server sends to the client, which this server never does.
  */
 final class ServerSetup {
-    private static final Duration REQUEST_TIMEOUT=Duration.ofSeconds(10);
     /** Set here because Micronaut decides capabilities before these listeners add the tools. */
     private static final McpSchema.ServerCapabilities CAPABILITIES=McpSchema.ServerCapabilities.builder().tools(false).build();
 
@@ -42,7 +41,6 @@ final class ServerSetup {
                 .capabilities(CAPABILITIES)
                 .instructions(AgentGuidance.INSTRUCTIONS)
                 .validateToolInputs(false)
-                .requestTimeout(REQUEST_TIMEOUT)
                 .tools(specifications);
         }
     }
@@ -64,7 +62,6 @@ final class ServerSetup {
             specification.capabilities(CAPABILITIES)
                 .instructions(AgentGuidance.INSTRUCTIONS)
                 .validateToolInputs(false)
-                .requestTimeout(REQUEST_TIMEOUT)
                 .tools(specifications);
             return specification;
         }

@@ -153,6 +153,9 @@ cli serve
 - The server runs on Micronaut 5 (Netty) with the official MCP Java SDK (code in `app/mcp`, started by
   `McpApplication`). It fetches nothing at runtime: no downloads, no model pulls. Over HTTP it answers each request with JSON, without sessions or streaming. With
   `stdio: true` the tools are served over standard input and output instead of HTTP; `/health` stays on HTTP.
+- `/mcp` accepts only the host names `127.0.0.1:<port>` and `localhost:<port>` (else 421), and refuses requests
+  from a web page whose origin is not `http://127.0.0.1:<port>` or `http://localhost:<port>` (403). Agents send no
+  origin and pass.
 - Requests to `/mcp` with a repeated field name, data after the JSON value or a request ID over 4 KB get 400;
   bodies over 8 MB get 413.
 - `GET /health` answers 200 with status `UP` while a validated build can serve tool calls and 503 with status
