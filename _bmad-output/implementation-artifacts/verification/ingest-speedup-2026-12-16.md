@@ -351,6 +351,13 @@ Not changed:
 
 - "sample links" (1.7 s on the sample) is mostly the first catalog reader opened in the process: JVM warm-up of
   the open check. Later opens take about 0.06 s.
-- Vector index: Lucene's multi-threaded graph merge was slower (7.5 s against 6.3 s), because each small segment
-  builds its own graph first. A build on several threads also gives a different graph each run, so nearest-neighbour
-  results of two builds of the same input can differ.
+- Vector index, first try: Lucene's merge workers on many small flushed segments were slower (7.5 s against 6.3 s):
+  each segment built its graph on the main thread, then the merge built it again.
+
+Vector index on threads (owner: use Lucene's own multi-threading):
+
+- Up to 8 slices are indexed on their own threads and catalog readers, joined in ID order, then merged into one
+  segment by Lucene's HNSW merge workers (default format and graph settings).
+- Build alone 6.3 → 3.2 s; VECTOR_INDEX in the sample chain 7.9 → 5.0 s; the whole sample chain 86 → 73 s.
+- The merged graph depends on thread timing. On the sample, 300 queries (stored vectors): recall@10 against exact
+  search 0.986 for both the one-thread and the threaded index; 281 of 300 top-10 lists are equal, 296 first hits.

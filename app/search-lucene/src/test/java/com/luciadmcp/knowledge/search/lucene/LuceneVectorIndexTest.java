@@ -84,7 +84,7 @@ class LuceneVectorIndexTest {
         }
     }
 
-    @Test void returnsTheTrueNearestRecords() {
+    @Test void returnsTheTrueNearestRecords() throws Exception {
         var source = new Source();
         var random = new Random(7);
         var vectors = new TreeMap<String, float[]>();
@@ -99,9 +99,19 @@ class LuceneVectorIndexTest {
             source.guide(id, i % 3 == 0 ? "pdf" : "guide");
         }
         var binding = new VectorIndex.Binding(source.binding(), source.runtimeFingerprint(), "embedding", 32, VectorIndex.RECIPE);
-        Path path = temp.resolve("exact");
-        LuceneVectorIndex.build(path, source, binding, (record, sections) ->
-                List.of(new VectorIndex.Entry(new EmbeddingPassage("s", "text", "e", record.id()), vectors.get(record.id()))));
+        java.util.function.BiFunction<KnowledgeRecord, List<DocumentationPayload.Section>, List<VectorIndex.Entry>> entries = (record, sections) ->
+                List.of(new VectorIndex.Entry(new EmbeddingPassage("s", "text", "e", record.id()), vectors.get(record.id())));
+        // One thread, then 4000 records in slices on several threads, merged by Lucene's merge workers.
+        for (boolean threads : new boolean[] {false, true}) {
+        Path path = temp.resolve(threads ? "exact-threads" : "exact");
+        if (threads) LuceneVectorIndex.build(path, source, binding, () -> source, reader -> entries);
+        else LuceneVectorIndex.build(path, source, binding, entries);
+        try (var directory = org.apache.lucene.store.FSDirectory.open(path); var reader = org.apache.lucene.index.DirectoryReader.open(directory)) {
+            assertEquals(1, reader.leaves().size(), "one segment");
+            var ids = new ArrayList<String>();
+            for (int d = 0; d < reader.maxDoc(); d++) ids.add(reader.storedFields().document(d).get("id"));
+            assertEquals(new ArrayList<>(vectors.keySet()), ids, "documents in ID order");
+        }
         try (var index = new LuceneVectorIndex(path, binding)) {
             for (String query : List.of("r0000", "r0777", "r3999")) for (String kind : List.of("", "pdf")) {
                 float[] target = vectors.get(query);
@@ -112,6 +122,8 @@ class LuceneVectorIndexTest {
                 if (kind.isEmpty()) assertEquals(query, found.getFirst().recordId());
             }
         }
+        }
+        try (var left = Files.list(temp)) { assertEquals(Set.of(temp.resolve("exact"), temp.resolve("exact-threads")), Set.copyOf(left.toList()), "slice folders are removed"); }
     }
     private static double dot(float[] a, float[] b) { double sum = 0; for (int i = 0; i < a.length; i++) sum += (double) a[i] * b[i]; return sum; }
 

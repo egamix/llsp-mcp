@@ -21,22 +21,48 @@ public interface DocumentationSource extends AutoCloseable {
             var ids = documentationIdsAfter(cursor, 128);
             for (String id : ids) {
                 if (id.compareTo(cursor) <= 0) throw new IllegalStateException("SOURCE_CURSOR_ORDER");
-                var record = knowledgeRecord(id).orElseThrow(() -> new IllegalStateException("MISSING_METADATA"));
-                if (!record.id().equals(id) || !record.sdkVersion().equals(binding().sdkVersion()))
-                    throw new IllegalStateException("FOREIGN_SOURCE_RECORD");
-                var all = new java.util.ArrayList<DocumentationPayload.Section>();
-                while (true) {
-                    var batch = sections(id, all.size(), 16);
-                    all.addAll(batch);
-                    if (all.size() > DocumentationPayload.MAX_SECTIONS) throw new IllegalStateException("SOURCE_SECTION_LIMIT");
-                    if (batch.size() < 16) break;
-                }
-                if (all.isEmpty()) throw new IllegalStateException("MISSING_CONTENT");
-                visitor.accept(record, List.copyOf(all));
+                visit(id, visitor);
                 cursor = id;
             }
             if (ids.size() < 128) return;
         }
+    }
+    /** Every documented record ID, in order. */
+    default List<String> documentationIds() {
+        var all = new java.util.ArrayList<String>();
+        String cursor = "";
+        while (true) {
+            var ids = documentationIdsAfter(cursor, 128);
+            for (String id : ids) {
+                if (id.compareTo(cursor) <= 0) throw new IllegalStateException("SOURCE_CURSOR_ORDER");
+                all.add(id);
+                cursor = id;
+            }
+            if (ids.size() < 128) return all;
+        }
+    }
+    /** As {@link #forEachRecord(java.util.function.BiConsumer)}, for the given IDs, which must be in order. */
+    default void forEachRecord(List<String> ids, java.util.function.BiConsumer<KnowledgeRecord, List<DocumentationPayload.Section>> visitor) {
+        String cursor = "";
+        for (String id : ids) {
+            if (id.compareTo(cursor) <= 0) throw new IllegalStateException("SOURCE_CURSOR_ORDER");
+            visit(id, visitor);
+            cursor = id;
+        }
+    }
+    private void visit(String id, java.util.function.BiConsumer<KnowledgeRecord, List<DocumentationPayload.Section>> visitor) {
+        var record = knowledgeRecord(id).orElseThrow(() -> new IllegalStateException("MISSING_METADATA"));
+        if (!record.id().equals(id) || !record.sdkVersion().equals(binding().sdkVersion()))
+            throw new IllegalStateException("FOREIGN_SOURCE_RECORD");
+        var all = new java.util.ArrayList<DocumentationPayload.Section>();
+        while (true) {
+            var batch = sections(id, all.size(), 16);
+            all.addAll(batch);
+            if (all.size() > DocumentationPayload.MAX_SECTIONS) throw new IllegalStateException("SOURCE_SECTION_LIMIT");
+            if (batch.size() < 16) break;
+        }
+        if (all.isEmpty()) throw new IllegalStateException("MISSING_CONTENT");
+        visitor.accept(record, List.copyOf(all));
     }
     /**
      * Example records from the sample source file at {@code relativePath} (such as
