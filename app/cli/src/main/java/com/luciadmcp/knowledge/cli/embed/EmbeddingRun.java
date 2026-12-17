@@ -31,9 +31,11 @@ public final class EmbeddingRun {
      */
     public static EmbeddingFingerprint execute(Path out, Path stagingDir, DocumentationSource source, EmbeddingFingerprint.Model model,
             PassageEmbedder embedder, Function<List<String>, List<float[]>> reference, boolean newTextVectors, PrintStream log) {
+        long started = System.nanoTime();
         double cosine = embedder.producer().runtime() == EmbeddingFingerprint.Runtime.ONNX ? 1
                 : EmbeddingProbe.minimumCosine(reference.apply(EmbeddingProbe.INPUTS), embedder.embed(EmbeddingProbe.INPUTS));
         log.printf(java.util.Locale.ROOT, "Probe: %d texts, lowest cosine %.6f%n", EmbeddingProbe.INPUTS.size(), cosine);
+        log.printf(java.util.Locale.ROOT, "TIME probe %.1f s%n", seconds(started));
         // Throws EMBEDDING_NOT_EQUIVALENT below the required cosine, before any vector is saved.
         var fingerprint = new EmbeddingFingerprint(model, embedder.producer(), Math.min(1, cosine));
         // A change of the text recipe moves the identity but not the vectors of unchanged passages: keep them.
@@ -45,11 +47,17 @@ public final class EmbeddingRun {
                     + " and would embed every passage again. Use the same model and version, or pass --new-text-vectors");
         }
         try (var cache = VectorCache.writer(out, fingerprint)) {
+            long checked = System.nanoTime();
             var coverage = SavedVectors.coverage(source, cache);
             log.printf("Passages: %d in %d records, %d to embed%n", coverage.passages(), coverage.embedded(), coverage.missing().size());
+            log.printf(java.util.Locale.ROOT, "TIME saved-vector check %.1f s%n", seconds(checked));
             refuseLargeRun(coverage.missing().size(), coverage.passages(), newTextVectors);
             long mark = cache.mark();
+            long embedding = System.nanoTime();
             embedMissing(cache, new ArrayList<>(coverage.missing().entrySet().stream().map(e -> new Text(e.getKey(), e.getValue())).toList()), embedder, log);
+            double took = seconds(embedding);
+            log.printf(java.util.Locale.ROOT, "TIME embed passages %.1f s, %d passages, %.1f a second%n", took, coverage.missing().size(),
+                    took > 0 ? coverage.missing().size() / took : 0.0);
             try { embedder.verifyUnchanged(); }
             catch (RuntimeException changed) { cache.rollback(mark); throw changed; }
         }
@@ -100,5 +108,9 @@ public final class EmbeddingRun {
         } catch (ExecutionException e) {
             throw e.getCause() instanceof RuntimeException failure ? failure : new IllegalStateException("EMBEDDING_FAILED", e.getCause());
         } finally { pool.shutdownNow(); pool.close(); }
+    }
+
+    private static double seconds(long since) {
+        return (System.nanoTime() - since) / 1e9;
     }
 }

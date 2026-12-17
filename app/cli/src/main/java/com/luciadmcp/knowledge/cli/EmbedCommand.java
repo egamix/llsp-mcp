@@ -48,11 +48,13 @@ public final class EmbedCommand {
             throw new CliException(CliError.of(CliErrorCode.MISSING_REQUIRED_OPTION, "--javadoc and --guides are read only for pictures; also give", "--picture-model"));
         Path output = Path.of(options.get("--out"));
         var context = new BuildContext(build, build.substring(2), output.resolve(".staging").resolve(build), sdk);
+        long started = System.nanoTime();
         try (var writer = BundleRepository.writer(output)) {
             var fingerprint = EmbedService.run(output, context.stagingDir(), context.catalogDbPath(), Path.of(options.get("--model")),
                     new EmbedService.Options(options.get("--ollama-model"), options.getOrDefault("--ollama-url", "http://127.0.0.1:11434"),
                             workers(options.get("--workers")), options.get("--picture-model"), pictureFolders, newTextVectors), out);
             out.println("EMBEDDED " + sdk + " " + build + " " + fingerprint.digest());
+            out.printf(java.util.Locale.ROOT, "TIME embed %.1f s%n", (System.nanoTime() - started) / 1e9);
         }
     }
 

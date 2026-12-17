@@ -20,6 +20,7 @@ import os
 import re
 import socket
 import sys
+import time
 import unicodedata
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
@@ -701,6 +702,7 @@ def run(in_dir, out_dir, models_dir, converter_factory=make_converter):
     models = model_ids(models_dir)
     results = []
     claimed = {}  # output path (case-folded) -> the source that writes it
+    started = time.monotonic()
     with network_blocked():
         converter = None
         for source, baseline in plan_inputs(in_dir):
@@ -708,6 +710,7 @@ def run(in_dir, out_dir, models_dir, converter_factory=make_converter):
             out_rel = rel[: -len(source.suffix)] + ".md"
             out_path = out_dir / out_rel
             result = Result(rel, "FAILED", output=out_rel, notesBaseline=baseline.name if baseline else None)
+            file_started = time.monotonic()
             try:
                 if out_rel.casefold() in claimed:
                     raise ValueError(f"output {out_rel} is already written for {claimed[out_rel.casefold()]}; "
@@ -731,6 +734,8 @@ def run(in_dir, out_dir, models_dir, converter_factory=make_converter):
                 result.reason = f"{type(e).__name__}: {e}"
             results.append(result)
             print(f"{result.status} {rel}" + (f" ({result.reason})" if result.reason else ""), flush=True)
+            print(f"TIME {rel} {time.monotonic() - file_started:.1f} s", flush=True)
+    print(f"TIME all files {time.monotonic() - started:.1f} s", flush=True)
     stale = stale_outputs(out_dir, set(claimed))
     for rel in stale:
         print(f"STALE {rel} (its source is gone or is now a notes baseline; delete it before ingest)", flush=True)

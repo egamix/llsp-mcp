@@ -65,10 +65,13 @@ public final class IngestPipelineRunner implements IngestPipeline {
 
     /** Fixed name of the machine-readable report, under the per-build output directory. */
     static final String REPORT_FILE = "ingestion-report.json";
+    /** Wall time of each step, next to the report; kept out of the report so equal inputs still give an equal report. */
+    static final String TIMES_FILE = "ingestion-times.json";
 
     private final List<Stage> stages;
     private final FailurePolicy policy;
     private java.util.Set<PipelineStage> unsupported = java.util.Set.of();
+    private StepTimes times = new StepTimes();
 
     /**
      * @param stages exactly one stage per {@link PipelineStage}, in {@link PipelineStage} order
@@ -120,6 +123,8 @@ public final class IngestPipelineRunner implements IngestPipeline {
     public static IngestPipelineRunner withCatalogStage(FailurePolicy policy, IngestArguments args) {
         JavadocCatalogSource source = new JavadocCatalogSource();
         var pictureDescriptions = args.pictureDescriptions().map(PictureDescriptions::load).orElse(java.util.Map.of());
+        // The examples stage times its parts into the runner's step times.
+        StepTimes times = new StepTimes();
         // The catalog and relationship stages are each the build file's only writer while their store is
         // open, so they bulk-load through batched writers instead of one transaction per row.
         Stage catalog = new CatalogStage(
@@ -155,21 +160,27 @@ public final class IngestPipelineRunner implements IngestPipeline {
                             ctx -> { try (var store = new SqliteCatalogStore(ctx.catalogDbPath())) { return store.allRecords(); } },
                             ctx -> SqliteRelationshipStore.batchedWriter(ctx.catalogDbPath())));
                     yield (ctx, failures) -> {
-                        examples.execute(ctx, failures);
-                        configFiles.ifPresent(config -> config.execute(ctx, failures));
-                        var sampleDescriptions = guides.stage(ctx, failures);
-                        if (ctx.analysis().isPresent()) try {
-                            ExplanationCompiler.stage(ctx);
-                        } catch (java.io.IOException | RuntimeException e) {
-                            failures.accept(StageFailure.of(PipelineStage.EXAMPLES_WORKFLOWS,
-                                    FailureSeverity.BUILD_INVALIDATING, "EXPLANATION_COMPILATION_FAILED: " + e.getMessage()));
-                        }
-                        try {
-                            SampleDescriptionLinks.stage(ctx, sampleDescriptions, failures);
-                        } catch (RuntimeException e) {
-                            failures.accept(StageFailure.of(PipelineStage.EXAMPLES_WORKFLOWS,
-                                    FailureSeverity.BUILD_INVALIDATING, "SAMPLE_DESCRIPTION_LINKS_FAILED: " + e.getMessage()));
-                        }
+                        String part = PipelineStage.EXAMPLES_WORKFLOWS.name() + ": ";
+                        times.time(part + "examples", () -> examples.execute(ctx, failures));
+                        configFiles.ifPresent(config -> times.time(part + "config files", () -> config.execute(ctx, failures)));
+                        var sampleDescriptions = new java.util.concurrent.atomic.AtomicReference<java.util.List<com.luciadmcp.knowledge.ingest.guides.GuideSection>>();
+                        times.time(part + "guides", () -> sampleDescriptions.set(guides.stage(ctx, failures)));
+                        if (ctx.analysis().isPresent()) times.time(part + "explanations", () -> {
+                            try {
+                                ExplanationCompiler.stage(ctx);
+                            } catch (java.io.IOException | RuntimeException e) {
+                                failures.accept(StageFailure.of(PipelineStage.EXAMPLES_WORKFLOWS,
+                                        FailureSeverity.BUILD_INVALIDATING, "EXPLANATION_COMPILATION_FAILED: " + e.getMessage()));
+                            }
+                        });
+                        times.time(part + "sample links", () -> {
+                            try {
+                                SampleDescriptionLinks.stage(ctx, sampleDescriptions.get(), failures);
+                            } catch (RuntimeException e) {
+                                failures.accept(StageFailure.of(PipelineStage.EXAMPLES_WORKFLOWS,
+                                        FailureSeverity.BUILD_INVALIDATING, "SAMPLE_DESCRIPTION_LINKS_FAILED: " + e.getMessage()));
+                            }
+                        });
                     };
                 }
                 case LEXICAL_INDEX -> new LexicalIndexStage();
@@ -180,6 +191,7 @@ public final class IngestPipelineRunner implements IngestPipeline {
             });
         }
         IngestPipelineRunner runner = new IngestPipelineRunner(stages, policy);
+        runner.times = times;
         runner.unsupported = java.util.Set.of(PipelineStage.EMBEDDINGS, PipelineStage.VECTOR_INDEX, PipelineStage.ACTIVATION);
         return runner;
     }
@@ -209,7 +221,10 @@ public final class IngestPipelineRunner implements IngestPipeline {
      * @return the outcome: completed stages, collected failures, and whether activation occurred
      */
     public PipelineResult runToResult(IngestArguments args) {
-        BuildContext.Inputs inputs = BuildContext.Inputs.read(args);
+        times.restart();
+        var read = new java.util.concurrent.atomic.AtomicReference<BuildContext.Inputs>();
+        times.time("read inputs", () -> read.set(BuildContext.Inputs.read(args)));
+        BuildContext.Inputs inputs = read.get();
         BuildContext context = inputs.context(args);
         // Without a model folder the build is keyword-only, as before.
         var unsupported = new java.util.HashSet<>(this.unsupported);
@@ -222,7 +237,10 @@ public final class IngestPipelineRunner implements IngestPipeline {
                 unsupported.isEmpty() ? new IndexManifest(context.buildId(), context.sdkVersion(), toolchainFingerprint)
                         : IndexManifest.withDocumentation(context.buildId(), context.sdkVersion(), toolchainFingerprint, context.analysis().isPresent(), context.embedding().isPresent());
 
-        if (args.reuse().isPresent()) ReusedRecords.copy(args.reuse().get(), inputs, context, manifest);
+        if (args.reuse().isPresent()) {
+            IndexManifest bound = manifest;
+            times.time("copy reused records", () -> ReusedRecords.copy(args.reuse().get(), inputs, context, bound));
+        }
         var reused = ReusedRecords.restore(context);
         CheckpointStore checkpoint = new CheckpointStore(context);
 
@@ -239,9 +257,11 @@ public final class IngestPipelineRunner implements IngestPipeline {
             PipelineStage stage = all[i];
             if (unsupported.contains(stage)) {
                 statuses.put(stage, StageStatus.SKIPPED_UNSUPPORTED);
+                times.skipped(stage.name(), StageStatus.SKIPPED_UNSUPPORTED.name());
                 continue;
             }
             if (reused.isPresent() && ReusedRecords.STAGES.contains(stage)) {
+                long reuseStart = System.nanoTime();
                 if (stage == PipelineStage.EXAMPLES_WORKFLOWS && reused.get().recompileExplanations()) {
                     var compiled = new ArrayList<StageFailure>();
                     ReusedRecords.compileExplanations(context, compiled::add);
@@ -265,6 +285,7 @@ public final class IngestPipelineRunner implements IngestPipeline {
                 collected.addAll(carried);
                 // A stage with recorded failures stays FAILED, as it was in the source build's report.
                 statuses.put(stage, carried.isEmpty() ? StageStatus.SKIPPED_ON_RESUME : StageStatus.FAILED);
+                times.add(stage.name(), (System.nanoTime() - reuseStart) / 1_000_000, "REUSED");
                 if (carried.isEmpty()) checkpoint.markCompleted(stage);
                 else if (policy == FailurePolicy.FAIL_FAST) return aborted(args, context, manifest, checkpoint, collected, statuses);
                 continue;
@@ -289,11 +310,13 @@ public final class IngestPipelineRunner implements IngestPipeline {
                 checkpoint.markIncomplete(stage);
             if (checkpoint.isCompleted(stage) && !(stage == PipelineStage.VALIDATION && !unsupported.isEmpty())) {
                 statuses.put(stage, StageStatus.SKIPPED_ON_RESUME);
+                times.skipped(stage.name(), StageStatus.SKIPPED_ON_RESUME.name());
                 continue; // resume: already done in a prior run
             }
 
             List<StageFailure> stageFailures = new ArrayList<>();
-            stages.get(i).execute(context, stageFailures::add);
+            Stage running = stages.get(i);
+            times.time(stage.name(), () -> running.execute(context, stageFailures::add));
             collected.addAll(stageFailures);
 
             if (containsSeverity(stageFailures, FailureSeverity.BUILD_INVALIDATING)) {
@@ -351,7 +374,7 @@ public final class IngestPipelineRunner implements IngestPipeline {
         try { return stage.stillValid(context); } catch (RuntimeException stale) { return false; }
     }
 
-    private static PipelineResult aborted(
+    private PipelineResult aborted(
             IngestArguments args,
             BuildContext context,
             IndexManifest manifest,
@@ -364,7 +387,7 @@ public final class IngestPipelineRunner implements IngestPipeline {
     }
 
     /** Builds the report from run state and writes it to {@code {out}/{buildId}/ingestion-report.json}. */
-    private static void writeReport(
+    private void writeReport(
             IngestArguments args,
             IndexManifest manifest,
             Map<PipelineStage, StageStatus> statuses,
@@ -424,6 +447,9 @@ public final class IngestPipelineRunner implements IngestPipeline {
         Path reportPath = args.out().resolve(manifest.buildId()).resolve(REPORT_FILE);
         try {
             report.writeTo(reportPath);
+            java.nio.file.Files.writeString(reportPath.resolveSibling(TIMES_FILE), times.toJson() + "\n");
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("BUILD_INVALID: REQUIRED_REPORT_WRITE_FAILED", e);
         } catch (UncheckedIOException e) {
             // The in-memory result (already computed by the caller) is still returned; a report-write
             // failure must not mask a run's actual outcome behind an unrelated I/O exception.

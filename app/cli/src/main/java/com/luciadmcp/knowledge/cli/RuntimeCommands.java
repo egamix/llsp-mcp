@@ -15,6 +15,7 @@ final class RuntimeCommands {
         Path configPath=Path.of("application.yaml");int at=0;
         if(args.length>=2 && args[0].equals("--config")) { configPath=Path.of(args[1]);at=2; }
         var config=ApplicationConfig.load(configPath);var repo=new BundleRepository(config);
+        long started=System.nanoTime();
         switch(command) {
             case "activate","validate" -> {
                 if(args.length-at!=2)throw new IllegalArgumentException("Expected SDK and build ID");
@@ -22,6 +23,7 @@ final class RuntimeCommands {
                 if(command.equals("validate"))try(var handle=repo.validate(sdk,build)) { out.println("VALID "+sdk+" "+build); }
                 else try(var writer=BundleRepository.writer(config.indexRoot())) {
                     repo.activate(sdk,build);out.println("ACTIVATED "+sdk+" "+build);
+                    out.printf(java.util.Locale.ROOT,"TIME activate %.1f s%n",(System.nanoTime()-started)/1e9);
                 }
             }
             case "publish-staged" -> {
@@ -41,6 +43,7 @@ final class RuntimeCommands {
                         .orElseThrow(()->new IllegalStateException("BUILD_INVALID: EMBEDDINGS_MISSING")));
                     var result=new PipelineResult(context,manifest,Set.of(),List.of(),false,false);
                     Path path=repo.publish(result);out.println("PUBLISHED "+path.getFileName());
+                    out.printf(java.util.Locale.ROOT,"TIME publish-staged %.1f s%n",(System.nanoTime()-started)/1e9);
                 }
             }
             case "query" -> {

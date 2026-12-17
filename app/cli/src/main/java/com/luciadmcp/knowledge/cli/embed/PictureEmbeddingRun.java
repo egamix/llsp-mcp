@@ -83,6 +83,7 @@ public final class PictureEmbeddingRun {
                 throw new IllegalStateException("PICTURES_UNREADABLE: " + unreadable.size() + " picture files are missing or changed under "
                         + folders.roots() + ", first " + unreadable.get(0));
             long mark = cache.mark();
+            long embedding = System.nanoTime();
             var keys = new ArrayList<>(files.keySet());
             for (int i = 0; i < keys.size(); i += BATCH) {
                 var batch = keys.subList(i, Math.min(keys.size(), i + BATCH));
@@ -92,6 +93,7 @@ public final class PictureEmbeddingRun {
                 int done = Math.min(keys.size(), i + BATCH);
                 if (done % 200 < BATCH || done == keys.size()) log.printf("Embedded %d of %d pictures%n", done, keys.size());
             }
+            log.printf(Locale.ROOT, "TIME embed pictures %.1f s, %d pictures%n", (System.nanoTime() - embedding) / 1e9, keys.size());
             try { pictures.verifyUnchanged(); }
             catch (RuntimeException changed) { cache.rollback(mark); throw changed; }
         }
