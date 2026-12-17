@@ -20,12 +20,23 @@ def one(pattern):
     return found[0]
 
 
+def build_id(out):
+    found = glob.glob(os.path.join(out, "b-*", "ingestion-report.json")) or glob.glob(os.path.join(out, ".staging", "*", "ingestion-report.json"))
+    return json.load(open(found[0], encoding="utf-8")).get("buildId") if len(found) == 1 else None
+
+
+def unbound(text, build):
+    """The text with the build ID and its digest replaced, so two builds of other code compare by content."""
+    return text.replace(build, "<build>").replace(build[2:], "<digest>") if build else text
+
+
 def catalog(out):
+    build = build_id(out)
     db = one(os.path.join(out, ".staging", "*", "*", "catalog.sqlite"))
     c = sqlite3.connect("file:" + db + "?mode=ro", uri=True)
     lines = {}
     for (t,) in c.execute("select name from sqlite_master where type='table' order by name").fetchall():
-        rows = sorted(repr(r) for r in c.execute('select * from "%s"' % t))
+        rows = sorted(unbound(repr(r), build) for r in c.execute('select * from "%s"' % t))
         h = hashlib.sha256()
         for r in rows:
             h.update(r.encode("utf-8", "surrogatepass"))
@@ -43,7 +54,8 @@ def reports(out):
     report = json.load(open(found[0], encoding="utf-8"))
     lines["report buildId"] = report.get("buildId")
     lines["report coverage"] = json.dumps(report.get("coverage"), sort_keys=True)
-    lines["report failures"] = hashlib.sha256(json.dumps(sorted(json.dumps(f, sort_keys=True) for f in report.get("failures", []))).encode()).hexdigest()[:16] \
+    build = report.get("buildId")
+    lines["report failures"] = hashlib.sha256(json.dumps(sorted(unbound(json.dumps(f, sort_keys=True), build) for f in report.get("failures", []))).encode()).hexdigest()[:16] \
         + " (%d)" % len(report.get("failures", []))
     for name in ("guides-report.json", "javadoc-pictures.json"):
         found = glob.glob(os.path.join(out, ".staging", "*", name))
@@ -76,11 +88,17 @@ def main():
             failed |= not same
             print("same" if same else "DIFF", k, a.get(k) if same else "%s != %s" % (a.get(k), b.get(k)))
     content_a, content_b = index(args.a, args.cli_lib, True), index(args.b, args.cli_lib, True)
+    if build_id(args.a) != build_id(args.b):
+        # The commit data names the build; with two build IDs it differs by design.
+        for d in (content_a, content_b): d.pop("commit data", None)
+        print("info", "index commit data not compared: the builds have different IDs")
     for k in sorted(set(content_a) | set(content_b)):
         same = content_a.get(k) == content_b.get(k)
         failed |= not same
         print("same" if same else "DIFF", "index content", k, "" if same else "%s != %s" % (content_a.get(k), content_b.get(k)))
     ordered_a, ordered_b = index(args.a, args.cli_lib, False), index(args.b, args.cli_lib, False)
+    if build_id(args.a) != build_id(args.b):
+        for d in (ordered_a, ordered_b): d.pop("commit data", None)
     differ = [k for k in sorted(set(ordered_a) | set(ordered_b)) if ordered_a.get(k) != ordered_b.get(k)]
     if differ:
         order_only = not failed
