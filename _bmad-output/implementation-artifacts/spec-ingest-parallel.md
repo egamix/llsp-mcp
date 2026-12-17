@@ -2,7 +2,7 @@
 title: 'Fast rebuild after a small ingest change'
 type: 'feature'
 created: '2026-12-17'
-status: draft
+status: approved
 baseline_commit: 'f4692e3'
 context: ['{project-root}/_bmad-output/implementation-artifacts/verification/ingest-speedup-2026-12-16.md']
 ---
@@ -31,7 +31,7 @@ workers). Everything happens on that branch.
 
 | # | Work | State |
 |---|---|---|
-| 0 | Output check, timing sample, check the 2 existing commits | Not done |
+| 0 | Output check, timing sample, check the 2 existing commits | Done 2026-12-17, pass |
 | 1 | Time per step, for the whole chain | Not done |
 | 2 | Reuse: redo only what a change affects, embedding included | Not done |
 | 3 | Catalog writes (SQLite) | Not done |
@@ -84,12 +84,12 @@ stage gives.
 - The ingest report: same counts, same failures.
 
 **Tasks.**
-- [ ] Merge `master` into the branch (no rebase: the 2 commits stay as they are)
-- [ ] Pick the timing sample and save its file list
-- [ ] `tools/ingest-speed/compare_builds.py <staging A> <staging B>`: catalog and keyword index as above; one line per
+- [x] Merge `master` into the branch (no rebase: the 2 commits stay as they are)
+- [x] Pick the timing sample and save its file list
+- [x] `tools/ingest-speed/compare_builds.py <staging A> <staging B>`: catalog and keyword index as above; one line per
   table or field; non-zero exit on any difference
-- [ ] Hit lists with `tools/compare-search/hit_lists.py` against two check servers
-- [ ] Master against the branch, on the sample. The note gives the result.
+- [x] Hit lists with `tools/compare-search/hit_lists.py` against two check servers (not needed: same index content and order, see the note)
+- [x] Master against the branch, on the sample. The note gives the result.
 
 **Acceptance.** Same output by every rule. If not, the 2 commits are fixed before any other part.
 

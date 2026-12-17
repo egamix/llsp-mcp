@@ -98,3 +98,47 @@ Process:
 `prof/` holds partial text vectors from the killed runs; nothing uses them. `jfr/embed*.jfr` and `jfr/ingest3.jfr`
 are from killed runs. The run folders (`before*`, `selectors*`, `threads*`, `cwd-*`) and the `cli-*` installs are
 the test builds behind the times above. Keep `logs/`, `jfr/ingest1.jfr` and `threads1.jfr` as evidence; the rest can be deleted.
+
+## Part 0 of the spec (2026-12-17)
+
+Spec: [`spec-ingest-parallel.md`](../spec-ingest-parallel.md). Branch at `master` `d98f87e` (merged in, `cdbe08f`).
+
+**Tools.** `tools/ingest-speed/compare_builds.py` compares two `--out` folders: every catalog table (rows sorted), the
+ingest report's counts and failures, the guide and picture reports, and the keyword index twice with
+`IndexDigest.java`: by record ID (content) and in document order (search ties follow it). `make_sample.py` builds the
+timing sample, `run_sample.sh` times one sample ingest.
+
+**The 2 commits, full inputs, no new run.** The full runs of 2026-12-16 were still in `D:/tmp/ingest-speedup`
+(`before`, `before2` on the old `master` base `741c4a3`; `threads1`, `threads2` with both commits):
+
+| Pair | Catalog | Index content | Index document order |
+|---|---|---|---|
+| `before2` vs `threads1`, `threads2` | identical (file bytes equal) | identical | identical |
+| `before` vs `threads1` | identical (file bytes equal) | identical | **differs** |
+| `before` vs `before2` (both `master`) | identical | identical | **differs** |
+| `threads1` vs `threads2` | identical | identical | identical |
+
+The 2 commits give the same output. Hit lists on check servers were not run: both builds have the same index content
+in the same document order and the same server code, so keyword hits cannot differ.
+
+**Found: the keyword index's document order is not repeatable on `master`.** Two `master` runs of the same inputs
+gave the same index content in a different document order (`before`: 3 segments, `before2`: 10). Lucene breaks score
+ties by document number, so two builds of the same inputs can order tied hits differently. Likely cause, not yet
+checked: `LuceneLexicalIndex` uses Lucene's default merge policy and scheduler (no setting in `app/search-lucene`),
+which may merge segments that are not next to each other, at times that depend on the machine. Not fixed here.
+
+**Timing sample.** `make_sample.py --share 15` (list in [`ingest-speedup/sample-files.txt`](ingest-speedup/sample-files.txt),
+4,199 files): 256 of 1,763 Javadoc package folders, 68 of 508 sample package folders, 137 of 931 guide pages and decks
+(plus `docs/samples.html` and the allowlist), 77 of 540 config files; all picture descriptions. The approved analysis is
+left out: on the sample it fails with `EXPLANATION_COMPILATION_FAILED: STALE_OR_MISSING_STAGED_EVIDENCE` (its cited
+sources are not all in the sample). Every run ends at the expected `VECTORS_MISSING` (exit 2).
+
+| Code | Sample runs (s) | Median |
+|---|---|---|
+| `master` `d98f87e` | 29.8, 29.1, 29.9 | 29.8 |
+| branch `e3f2985` (both commits) | 23.3, 21.2, 22.2 | 22.2 |
+
+Output on the sample: `master` vs `master`, branch vs branch and `master` vs branch are identical (catalog, reports,
+index content and document order). JDK 25 (`master` now builds with it).
+
+Part 0 acceptance: pass.

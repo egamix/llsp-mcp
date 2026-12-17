@@ -1,0 +1,5 @@
+share 15%
+javadoc: 256 of 1763 package folders
+samples: 68 of 508 package folders
+guides: 137 of 931 pages and decks (docs/samples.html and allowlist kept)
+config: 77 of 540 files
