@@ -58,7 +58,8 @@ public final class McpApplication implements AutoCloseable {
             Map.entry("endpoints.all.enabled",false),
             Map.entry("endpoints.health.enabled",true),
             Map.entry("endpoints.health.disk-space.enabled",false),
-            Map.entry("luciad.allowed-hosts",List.of("127.0.0.1:"+settings.port(),"localhost:"+settings.port())));
+            Map.entry("luciad.allowed-hosts",List.of("127.0.0.1:"+settings.port(),"localhost:"+settings.port())),
+            Map.entry("luciad.allowed-origins",List.of("http://127.0.0.1:"+settings.port(),"http://localhost:"+settings.port())));
     }
 
     public int port() { return context.getBean(EmbeddedServer.class).getPort(); }

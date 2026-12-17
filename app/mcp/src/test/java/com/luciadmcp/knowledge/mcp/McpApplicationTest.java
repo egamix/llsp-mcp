@@ -111,6 +111,18 @@ class McpApplicationTest {
         }
     }
 
+    @Test void foreignOriginIsRefused() throws Exception {
+        int port=freePort();
+        String list="{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}";
+        try(var server=McpApplication.start(McpApplication.Settings.loopback(port),(name,q)->ReadTools.error(name,q,"CANCELLED"))) {
+            String host="127.0.0.1:"+port;
+            assertEquals(403,status(port,"POST","/mcp",host,list,"http://evil.invalid"));
+            assertEquals(403,status(port,"POST","/mcp",host,list,"http://127.0.0.1:"+(port+1)));
+            assertEquals(200,status(port,"POST","/mcp",host,list,"http://localhost:"+port));
+            assertEquals(200,status(port,"POST","/mcp",host,list,null));
+        }
+    }
+
     @Test void malformedRequestsAreRefused() throws Exception {
         int port=freePort();
         String host="127.0.0.1:"+port;
@@ -200,10 +212,14 @@ class McpApplicationTest {
 
     /** Raw HTTP, because java.net.http does not let a caller set the Host header. */
     private static int status(int port,String method,String path,String host,String body) throws Exception {
+        return status(port,method,path,host,body,null);
+    }
+
+    private static int status(int port,String method,String path,String host,String body,String origin) throws Exception {
         byte[] bytes=body.getBytes(StandardCharsets.UTF_8);
         try(var socket=new Socket("127.0.0.1",port)) {
             socket.setSoTimeout(10_000);
-            String head=method+" "+path+" HTTP/1.1\r\nHost: "+host+"\r\nContent-Type: application/json\r\n"
+            String head=method+" "+path+" HTTP/1.1\r\nHost: "+host+"\r\n"+(origin==null?"":"Origin: "+origin+"\r\n")+"Content-Type: application/json\r\n"
                 +"Accept: application/json, text/event-stream\r\nContent-Length: "+bytes.length+"\r\nConnection: close\r\n\r\n";
             var out=socket.getOutputStream();
             out.write(head.getBytes(StandardCharsets.ISO_8859_1));
