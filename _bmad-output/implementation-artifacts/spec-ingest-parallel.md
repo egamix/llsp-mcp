@@ -16,25 +16,27 @@ everything between the raw files and the running server**, as in the [system dia
 PDF and deck conversion (Docling), extraction of each source, the SQLite catalog and links, the keyword index,
 embedding, the vector index, validation, publish and activate.
 
-The goal: no test or change ever redoes the whole chain again. Owner, 2026-12-17: "previously for whatever reason,
-you would start ingesting everything again for some stupid test and waste all my time". Work whose inputs and code did
-not change is reused, anywhere in the chain; only the affected work is redone, with the same output as building
-everything again. Faster steps
-(catalog writes, parallel work) help too, but come second. Writing and approving AI explanations is not redone: those
-are frozen inputs.
+**The goal, all three (owner, 2026-12-17: "i want it all"):**
+1. **Every step is fast when it runs in full.** Each step of the chain uses the threads and the GPU the machine has,
+   embedding included (parts 3, 4, 5). The owner asked for a multithreaded ingest on 2026-12-03, 12-10 and 12-16.
+2. **Nothing is redone without a reason.** Work whose inputs and code did not change is reused, anywhere in the chain;
+   only the affected work is redone (part 2). Owner: "previously for whatever reason, you would start ingesting
+   everything again for some stupid test and waste all my time".
+3. **Tests never run the whole chain.** Every test and timing uses the sample (Never rules, below).
 
-Earlier requests for a multithreaded ingest (2026-12-03, 12-10, 12-16) are covered by parts 3 and 4. Branch
+Every part keeps the output the same as building everything again (part 0). Writing and approving AI explanations is
+not redone: those are frozen inputs. Branch
 `claude/ingest-speedup-c1ae31` already has `fab0028` (selectors parsed once) and `8ab3e38` (Javadoc pages on up to 8
 workers). Everything happens on that branch.
 
 | # | Work | State |
 |---|---|---|
 | 0 | Output check, timing sample, check the 2 existing commits | Not done |
-| 1 | Time per stage in the ingest report | Not done |
-| 2 | Rebuild only what a change affects, embedding included (main part) | Not done |
+| 1 | Time per step, for the whole chain | Not done |
+| 2 | Reuse: redo only what a change affects, embedding included | Not done |
 | 3 | Catalog writes (SQLite) | Not done |
-| 4 | Parallel work in stages that are still slow | Not done |
-| 5 | Ollama runs several texts at once | Owner decides first |
+| 4 | Parallel work in every step of the chain | Not done |
+| 5 | Embedding speed (Ollama several texts at once) | Not done; a full re-embed needs the owner's OK |
 
 Out of scope: the two server findings in the record (`SqliteSymbolSource` reads take turns, `/5` page budget).
 
@@ -93,19 +95,21 @@ stage gives.
 
 ---
 
-## Part 1: time per stage
+## Part 1: time per step, for the whole chain
 
 **Problem.** The ingest report gives each stage a status only (`IngestionReport.StageEntry`,
 `app/cli/.../pipeline/IngestionReport.java:58`). Part 2 needs to know what each stage costs; parts 3 and 4 need to
 know which stage to speed up.
 
-**Rule.** The ingest report gives each stage's wall time in milliseconds, and the steps of `EXAMPLES_WORKFLOWS`
-(examples, config files, guides, explanation compile, sample links). A stage that is copied or skipped reports 0 and
-says so. Times are not part of any digest.
+**Rule.** Every step of the chain reports its wall time in milliseconds: Docling conversion, each ingest stage and
+the steps of `EXAMPLES_WORKFLOWS` (examples, config files, guides, explanation compile, sample links), embedding,
+the keyword and vector index, validate, publish and activate. A step that is reused or skipped reports 0 and says so.
+Times are not part of any digest.
 
 **Tasks.**
-- [ ] Stage and step times in `IngestionReport` and `IngestPipelineRunner.writeReport`
-- [ ] 3 sample ingests; the note gives the stage table
+- [ ] Step times in `IngestionReport` and `IngestPipelineRunner.writeReport`, and in `embed`, publish, activate and the
+  Docling conversion
+- [ ] 3 sample runs; the note gives the step table for the whole chain
 
 **Acceptance.** A run's stage times add up to its total within 5%.
 
@@ -187,33 +191,40 @@ catalog-writing stages (part 1 times) at least 30% faster; same output.
 
 ---
 
-## Part 4: parallel work in stages that are still slow
+## Part 4: parallel work in every step of the chain
 
-**Rule.** After parts 2 and 3, take each stage over 10% of a sample ingest, largest first. Parse and project on
-workers (`PageWorkers` or the same pattern, at most 8); write, number and add in today's order. Lucene documents are
+**Rule.** Every step of the chain over 5% of the sample's chain time (part 1), largest first, Docling conversion
+included. Independent work (files, pages, records, passages) runs on workers (`PageWorkers` or the same pattern;
+the number of workers is an option, default the machine's cores, at most 8 for page parsing as today); writes,
+numbering and Lucene adds happen in today's order. Lucene documents are
 added in today's order (several threads adding to one `IndexWriter` give a document order that changes per run), or
 part 0's hit lists show the same order.
 
-**Acceptance.** Every stage changed here at least 30% faster on the sample; same output.
+**Acceptance.** Every step changed here at least 30% faster on the sample; the note lists every step over 5% and why
+any of them was not changed; same output.
 
 ---
 
-## Part 5: Ollama runs several texts at once (owner decides first)
+## Part 5: embedding speed
 
 **Known.** `embed` sends 4 requests of 64 texts at a time (`--workers`, default 4). Ollama ran with `n_seq_max = 1`:
 about 33 passages a second, GPU about 50%, RTX 3080 Ti. `OLLAMA_NUM_PARALLEL` is a server setting, not a version
 change. Batched inference can give vectors that differ in the last bits, and text vectors are reused by passage hash,
 so old and new vectors would mix in one index.
 
-**Proposed check (needs the owner's OK).** About 2,000 passages, setting off and at 8: passages per second and the
-largest cosine difference per vector. If any vector differs, the owner decides between a full re-embed and dropping
-the setting.
+**Rule.** Measure on about 2,000 passages (allowed by the embed rule), setting off and at 2, 4 and 8, with `--workers`
+matched: passages per second, GPU use, and the largest cosine difference per vector against the saved vectors.
+Use the fastest setting whose vectors equal the saved ones. If the fastest setting gives different vectors, the owner
+decides between a full re-embed (about 45 minutes of GPU today) and the fastest equal setting.
+
+**Acceptance.** Passages per second at least 2× today's 33, with vectors equal to the saved ones; or the owner's
+decision in the note.
 
 ---
 
 ## Done when
 
-- Parts 0 to 4 pass on the sample, written in the note. Part 5 has the owner's decision.
+- Parts 0 to 5 pass on the sample, written in the note.
 - `app/gradlew -p app test` passes (with `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=D:/tmp/jdk`).
 - `docs/roadmap.md` (Open work #2) and the sprint tracker are updated in the same merge.
 - The owner reviews and merges. The first full ingest with this code is the next real build (Open work #1); the part 0
@@ -256,3 +267,5 @@ Not owner intent; choices for the build:
   chain in the system diagram, Docling to activate.
 - 2026-12-17: owner: the point is that tests and changes never redo everything; "one command" is not asked for and
   was removed.
+- 2026-12-17: owner: "i want it all": every step fast in full, reuse, and tests on samples are all goals. Parts 1, 4
+  and 5 widened to the whole chain; part 5 measures without waiting for the owner.
