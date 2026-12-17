@@ -127,13 +127,27 @@ public final class SqliteCatalogStore implements CatalogStore {
         try {
             opened = DriverManager.getConnection("jdbc:sqlite:" + absolute);
             SchemaCompatibility.initialize(opened, true);
-            if (batched) opened.setAutoCommit(false);
+            if (batched) { bulkLoad(opened); opened.setAutoCommit(false); }
             this.connection = opened;
         } catch (SQLException e) {
             // If the connection opened but the DDL failed, close it so the half-constructed, now
             // unreachable object does not leak the connection.
             closeQuietly(opened);
             throw new IllegalStateException("could not open catalog store at " + absolute, e);
+        }
+    }
+
+    /**
+     * Settings for a build's bulk-load writer, for this connection only. No sync to disk on commit: a killed process
+     * loses nothing (the OS still has the pages), only a power cut or OS crash can damage the file, and a build is
+     * redone then. A larger page cache keeps the indexes in memory. The rollback journal stays on, so savepoints and a
+     * killed process roll back as before, and no WAL file is left next to the catalog.
+     */
+    static void bulkLoad(Connection db) throws SQLException {
+        try (Statement s = db.createStatement()) {
+            s.execute("PRAGMA synchronous=OFF");
+            s.execute("PRAGMA cache_size=-262144");
+            s.execute("PRAGMA temp_store=MEMORY");
         }
     }
 

@@ -361,3 +361,8 @@ Vector index on threads (owner: use Lucene's own multi-threading):
 - Build alone 6.3 → 3.2 s; VECTOR_INDEX in the sample chain 7.9 → 5.0 s; the whole sample chain 86 → 73 s.
 - The merged graph depends on thread timing. On the sample, 300 queries (stored vectors): recall@10 against exact
   search 0.986 for both the one-thread and the threaded index; 281 of 300 top-10 lists are equal, 296 first hits.
+
+Bulk-load settings (2026-12-17): the build's batched writers set `synchronous=OFF`, a 256 MB page cache and
+in-memory temp storage; the rollback journal stays, so savepoints and a killed process roll back as before, and no
+journal or WAL file is left. Sample: CATALOG 4.5 → 3.9 s, RELATIONSHIPS 2.4 → 2.2 s; same output. A profile after
+this shows about 1 s of SQLite work in CATALOG; the rest is HTML page parsing on the 8 page workers.

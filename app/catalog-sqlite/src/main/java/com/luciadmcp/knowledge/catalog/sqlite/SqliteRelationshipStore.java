@@ -236,7 +236,7 @@ public final class SqliteRelationshipStore implements RelationshipStore {
                         + "resolution_id INTEGER NOT NULL, candidate_id TEXT NOT NULL, "
                         + "PRIMARY KEY(resolution_id,candidate_id))");
             }
-            if (batched) opened.setAutoCommit(false);
+            if (batched) { SqliteCatalogStore.bulkLoad(opened); opened.setAutoCommit(false); }
             this.connection = opened;
         } catch (SQLException e) {
             closeQuietly(opened);
