@@ -32,12 +32,16 @@ public final class EmbeddingRun {
     public static EmbeddingFingerprint execute(Path out, Path stagingDir, DocumentationSource source, EmbeddingFingerprint.Model model,
             PassageEmbedder embedder, Function<List<String>, List<float[]>> reference, boolean newTextVectors, PrintStream log) {
         long started = System.nanoTime();
-        double cosine = embedder.producer().runtime() == EmbeddingFingerprint.Runtime.ONNX ? 1
+        boolean onnx = embedder.producer().runtime() == EmbeddingFingerprint.Runtime.ONNX;
+        var saved = onnx ? java.util.OptionalDouble.of(1) : SavedProbes.find(out, "text", model, embedder.producer());
+        double cosine = saved.isPresent() ? saved.getAsDouble()
                 : EmbeddingProbe.minimumCosine(reference.apply(EmbeddingProbe.INPUTS), embedder.embed(EmbeddingProbe.INPUTS));
-        log.printf(java.util.Locale.ROOT, "Probe: %d texts, lowest cosine %.6f%n", EmbeddingProbe.INPUTS.size(), cosine);
+        log.printf(java.util.Locale.ROOT, "Probe: %d texts, lowest cosine %.6f%s%n", EmbeddingProbe.INPUTS.size(), cosine,
+                saved.isPresent() && !onnx ? " (saved result of the same model and producer)" : "");
         log.printf(java.util.Locale.ROOT, "TIME probe %.1f s%n", seconds(started));
         // Throws EMBEDDING_NOT_EQUIVALENT below the required cosine, before any vector is saved.
         var fingerprint = new EmbeddingFingerprint(model, embedder.producer(), Math.min(1, cosine));
+        if (!onnx && saved.isEmpty()) SavedProbes.save(out, "text", model, embedder.producer(), cosine);
         // A change of the text recipe moves the identity but not the vectors of unchanged passages: keep them.
         if (VectorCache.seedFromSameProducer(out, fingerprint)) log.println("Text vectors of the same producer under another recipe were copied; only changed passages are embedded.");
         if (!newTextVectors && !VectorCache.exists(out, fingerprint)) {

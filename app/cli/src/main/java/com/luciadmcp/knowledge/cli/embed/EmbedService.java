@@ -29,16 +29,17 @@ public final class EmbedService {
         var folder = ModelFolder.open(modelFolder);
         boolean ollama = options.ollamaModel() != null;
         int cores = Runtime.getRuntime().availableProcessors();
-        try (var local = new OnnxEmbedder(folder, 1); var source = new SqliteSymbolSource(catalog);
+        // The ONNX reference is loaded only when a probe or local embedding needs it; a saved probe result needs none.
+        try (var local = new LazyOnnx(folder); var source = new SqliteSymbolSource(catalog);
                 PassageEmbedder embedder = ollama
                         ? new OllamaEmbedder(options.ollamaUrl(), options.ollamaModel(), folder.model().dimension(), options.workers() > 0 ? options.workers() : 4)
-                        : new LocalEmbedder(local, options.workers() > 0 ? options.workers() : cores)) {
+                        : new LocalEmbedder(local.get(), options.workers() > 0 ? options.workers() : cores)) {
             // The text and picture probes check the same inputs: embed each once, in parallel. One thread per input
             // keeps every vector identical to a sequential run.
             var probed = new java.util.concurrent.ConcurrentHashMap<String, float[]>();
             java.util.function.Function<java.util.List<String>, java.util.List<float[]>> reference = inputs -> {
                 inputs.parallelStream().filter(input -> !probed.containsKey(input)).distinct()
-                        .forEach(input -> probed.put(input, local.embedInput(input)));
+                        .forEach(input -> probed.put(input, local.get().embedInput(input)));
                 return inputs.stream().map(probed::get).toList();
             };
             log.printf(java.util.Locale.ROOT, "TIME open models %.1f s%n", (System.nanoTime() - started) / 1e9);
@@ -50,5 +51,17 @@ public final class EmbedService {
             EmbeddingSelection.write(stagingDir, withPictures);
             return withPictures;
         }
+    }
+
+    /** The ONNX model, opened on first use. */
+    private static final class LazyOnnx implements AutoCloseable {
+        private final ModelFolder folder;
+        private OnnxEmbedder opened;
+        LazyOnnx(ModelFolder folder) { this.folder = folder; }
+        synchronized OnnxEmbedder get() {
+            if (opened == null) opened = new OnnxEmbedder(folder, 1);
+            return opened;
+        }
+        @Override public synchronized void close() { if (opened != null) opened.close(); }
     }
 }

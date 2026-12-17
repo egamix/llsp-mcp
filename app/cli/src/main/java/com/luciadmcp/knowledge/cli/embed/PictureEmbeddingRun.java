@@ -64,11 +64,15 @@ public final class PictureEmbeddingRun {
     public static EmbeddingFingerprint execute(Path out, DocumentationSource source, EmbeddingFingerprint text, PictureEmbedder pictures,
             Function<List<String>, List<float[]>> reference, Folders folders, PrintStream log) {
         long started = System.nanoTime();
-        double cosine = EmbeddingProbe.minimumCosine(reference.apply(EmbeddingProbe.INPUTS), pictures.embed(EmbeddingProbe.INPUTS));
-        log.printf(Locale.ROOT, "Picture model probe: %d texts, lowest cosine %.6f%n", EmbeddingProbe.INPUTS.size(), cosine);
+        var saved = SavedProbes.find(out, "pictures", text.model(), pictures.producer());
+        double cosine = saved.isPresent() ? saved.getAsDouble()
+                : EmbeddingProbe.minimumCosine(reference.apply(EmbeddingProbe.INPUTS), pictures.embed(EmbeddingProbe.INPUTS));
+        log.printf(Locale.ROOT, "Picture model probe: %d texts, lowest cosine %.6f%s%n", EmbeddingProbe.INPUTS.size(), cosine,
+                saved.isPresent() ? " (saved result of the same model and producer)" : "");
         log.printf(Locale.ROOT, "TIME picture probe %.1f s%n", (System.nanoTime() - started) / 1e9);
         // Throws EMBEDDING_NOT_EQUIVALENT below the required cosine, before any vector is saved.
         var fingerprint = text.withPictures(new EmbeddingFingerprint.Pictures(pictures.producer(), Math.min(1, cosine)));
+        if (saved.isEmpty()) SavedProbes.save(out, "pictures", text.model(), pictures.producer(), cosine);
         if (VectorCache.seedPicturesFromSameProducer(out, fingerprint))
             log.println("Picture vectors of the same producer under another identity were copied; only new pictures are embedded.");
         try (var cache = VectorCache.picturesWriter(out, fingerprint)) {
