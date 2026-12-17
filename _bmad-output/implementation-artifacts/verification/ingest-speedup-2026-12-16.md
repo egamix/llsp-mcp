@@ -230,3 +230,59 @@ What the times show, for parts 2–5 (facts only, not yet changed):
 - VECTOR_INDEX (7.8 s) is the largest stage of the second ingest.
 - The first chain run (c1) took 222 s instead of 86 s because it started right after a Gradle build while the machine
   was busy. It was not used.
+
+## Part 2 of the spec (2026-12-17): reuse
+
+### The chain today
+
+Times are part 1 medians on the sample (first ingest / second ingest).
+
+| Step | Reads | Writes | Sample s | Reuse today |
+|---|---|---|---|---|
+| Docling convert | PDF, PPTX, notes baselines | guide `.md` with source and converter hashes in the header | not in sample | Per file: `UNCHANGED` when the source, baseline, converter and worker hashes match |
+| read inputs | every input root | build ID | 0.5 | File hashes are cached in `out/.file-hashes.json` |
+| CATALOG | Javadoc, picture descriptions | API records and documentation in `catalog.sqlite`, `ingestion-coverage.bin`, `javadoc-pictures.json` | 5.2 / 4.4 | Same build folder only, and only when the stage had no recoverable failure. `--reuse <bundle>`: only for the same inputs and the same toolchain |
+| RELATIONSHIPS | Javadoc, API records | `edges`, `reference_resolutions`, `reference_candidates` | 3.3 / 0 | Same as CATALOG |
+| EXAMPLES_WORKFLOWS | samples, config, guides, approved analysis, picture descriptions, API records | EXAMPLE, GUIDE and NARRATIVE records, documentation, edges, `guides-report.json` | 5.6 / 5.6 | Same as CATALOG |
+| LEXICAL_INDEX | catalog | `lexical-index` (commit data names the build) | 5.8 / 1.8 (check) | Same build folder only |
+| `cli embed` (separate command) | catalog, Ollama, ONNX reference model | `out/.vectors/<identity>/`, `embedding.json` | 28 (24 of it: opening the models and the two probes) | A passage with saved vector text is not embedded again, but only inside the same `--out` folder |
+| EMBEDDINGS | catalog, saved vectors | `embeddings-report.json` | 3.1 | Same build folder; checked again on resume |
+| VECTOR_INDEX | catalog, saved vectors | `vector-index` (commit data names the build) | 7.8 | Same build folder; checked again on resume |
+| VALIDATION | catalog, indexes | report | 1.7 | Always runs |
+| publish-staged | staging folder | copy in the index root | 4.6 | None |
+| activate | index root | active build | 3.7 | None |
+
+Two faults in today's reuse:
+- The code is not part of the build ID. After a code change with the same inputs, ingest resumes the same build folder
+  and skips the stages the old code finished. The output can then differ from a full ingest with the new code.
+- The second ingest runs CATALOG and EXAMPLES_WORKFLOWS again (10 s of 25.5 s): a stage with a recoverable failure is
+  not checkpointed, so every resume runs it again.
+
+### Design
+
+- **Code identity.** The digest of every class and resource file in the app's own jars (`*-0.1.0-SNAPSHOT.jar`, or
+  the class folders in tests), per module, plus the names of the other jars (names carry versions). Jar bytes are
+  not used, because a jar carries timestamps. It becomes part of the build ID, so a build folder always holds the work
+  of one input set and one code.
+- **Stage keys,** a chain in stage order:
+  - Javadoc key (CATALOG, RELATIONSHIPS): SDK version, profile, recipe and runtime; Javadoc files; picture
+    descriptions; the code of every module except `ingest-examples`, `ingest-guides` and `ingest-trainings`.
+  - Examples key (EXAMPLES_WORKFLOWS): Javadoc key; samples, config, guides, trainings, approved analysis; the code of
+    those three modules.
+  - LEXICAL_INDEX: Examples key. VECTOR_INDEX: Examples key and the identity of the selected vectors.
+- **Copy from the newest earlier build of the same `--out`** with matching keys:
+  - Javadoc key matches: copy that build's catalog as it was after RELATIONSHIPS (a snapshot each build keeps), with
+    coverage, Javadoc pictures and the recorded failures. Then run the rest.
+  - Examples key matches too: copy the final catalog, guides report and failures, and the indexes whose keys match.
+    The index files are hard-linked, then committed again with the new build in the commit data.
+  - Nothing matches, or a copy fails: the stage runs (when in doubt, run).
+- **A stage with a recoverable failure** is checkpointed together with its failures. Resume and copies carry the
+  failures, as `--reuse` already does.
+- **Embedding inside ingest:** `ingest --ollama-model …` embeds the passages with no saved vector, keeping the
+  5,000-passage and same-producer guards. The probe result is saved with the vectors, keyed by the model digest and
+  Ollama version, so an unchanged model is not probed again.
+
+Estimate before any code (part 1 times, to check against measurements): a guide-code change runs read inputs, a
+catalog copy, EXAMPLES_WORKFLOWS, LEXICAL_INDEX, the embed checks, VECTOR_INDEX and VALIDATION, about 27 s. A full
+sample ingest with embedding in one command is about 52 s. 27 s is about 52%, more than the 40% target. Reaching
+40% needs faster index stages (part 4) or indexes that update only the changed records. Measured times decide.
