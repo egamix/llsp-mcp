@@ -473,7 +473,7 @@ practices) is open. [Fixes plan](../_bmad-output/planning-artifacts/mvp-check-20
 - **B2** What retrieval quality counts as good enough.
 - **B3** Legal sign-off on distributing the corpus and index.
 - **B4** Who approves practices.
-- **B5** JDK 21 or 25.
+- **B5** JDK 21 or 25. Decided 2026-12-17 (owner): JDK 25, so the server can use Micronaut 5, which requires it.
 - **B6** The test protocol for the real-task check (10.1).
 
 ## Requirements and evidence

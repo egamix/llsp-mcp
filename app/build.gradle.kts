@@ -54,12 +54,13 @@ subprojects {
     }
 
     extensions.configure<JavaPluginExtension> {
-        sourceCompatibility = JavaVersion.VERSION_21
-        targetCompatibility = JavaVersion.VERSION_21
+        // Java 25 (owner, 2026-12-17; replaces the Java 21 pin of blocker B5). Gradle itself may run on an older JDK;
+        // it compiles, tests and runs with an installed JDK 25 and never downloads one.
+        toolchain { languageVersion.set(JavaLanguageVersion.of(25)) }
     }
 
     tasks.withType<JavaCompile>().configureEach {
-        options.release.set(21)
+        options.release.set(25)
         options.encoding = "UTF-8"
     }
 
