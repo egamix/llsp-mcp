@@ -78,7 +78,7 @@ public final class LuceneLexicalIndex implements LexicalIndex {
     public static void build(Path path, DocumentationSource source, ParentText.Source parents) {
         Objects.requireNonNull(source);Objects.requireNonNull(parents);Binding binding=Binding.of(source);
         try(var directory=FSDirectory.open(path);var analyzer=new PerFieldAnalyzerWrapper(new StandardAnalyzer(),Map.of(TOPIC,topicAnalyzer()))) {
-            var config=new IndexWriterConfig(analyzer).setOpenMode(IndexWriterConfig.OpenMode.CREATE).setCommitOnClose(false);
+            var config=AddOrder.keep(new IndexWriterConfig(analyzer).setOpenMode(IndexWriterConfig.OpenMode.CREATE).setCommitOnClose(false));
             config.setSimilarity(new BM25Similarity());
             var writer=new IndexWriter(directory,config);
             try {

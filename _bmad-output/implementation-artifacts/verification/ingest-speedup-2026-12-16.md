@@ -122,10 +122,25 @@ The 2 commits give the same output. Hit lists on check servers were not run: bot
 in the same document order and the same server code, so keyword hits cannot differ.
 
 **Found: the keyword index's document order is not repeatable on `master`.** Two `master` runs of the same inputs
-gave the same index content in a different document order (`before`: 3 segments, `before2`: 10). Lucene breaks score
-ties by document number, so two builds of the same inputs can order tied hits differently. Likely cause, not yet
-checked: `LuceneLexicalIndex` uses Lucene's default merge policy and scheduler (no setting in `app/search-lucene`),
-which may merge segments that are not next to each other, at times that depend on the machine. Not fixed here.
+gave the same index content in a different document order (`before`: 3 segments, `before2`: 10).
+
+Effect (corrected 2026-12-17; first written as "tied hits can swap"): ordinary keyword search breaks score ties by
+record ID (`LuceneLexicalIndex.ORDER`), so its hits do not depend on document order. Document order matters only when a
+search reaches its work or time limit: the top hits are then taken with Lucene's own top-k, which breaks ties by
+document number. It also makes two builds of the same inputs differ in bytes, which the output checks must allow for.
+
+Cause, checked: ingest adds documents in record-ID order. `before` has 5 places where the stored order breaks that
+order; `before2`, `threads1` and a keyword index built twice more from the `before2` catalog have none. Lucene's
+default merge policy (no setting in `app/search-lucene`) may merge segments that are not next to each other; which
+merges finish before the commit depends on timing. With the default policy, 5,000 tiny documents (2 per segment)
+broke the order in 5 of 5 runs, with 2 to 6 segments.
+
+Fix (`AddOrder.keep`, used by `LuceneLexicalIndex` and `LuceneVectorIndex`): `LogByteSizeMergePolicy`, which merges
+neighbouring segments only, so the stored order is always the order documents were added. Checked: `AddOrderTest`
+(same 5,000-document case, and after `forceMerge(1)`); the keyword index built from the full `before2` catalog with
+the fix has no order breaks and equals a normal build in content and order (54.6 s); a sample ingest with the fix is
+identical to the branch sample run (21.2 s). Not checked on real vectors: the vector index uses the same setting before
+its `forceMerge(1)`, but no embedding was run.
 
 **Timing sample.** `make_sample.py --share 15` (list in [`ingest-speedup/sample-files.txt`](ingest-speedup/sample-files.txt),
 4,200 files): 256 of 1,763 Javadoc package folders, 68 of 508 sample package folders, 137 of 931 guide pages and decks

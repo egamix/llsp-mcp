@@ -70,8 +70,8 @@ public final class LuceneVectorIndex implements VectorIndex {
     public static void build(Path path, DocumentationSource source, Binding binding,
             BiFunction<KnowledgeRecord, List<DocumentationPayload.Section>, List<Entry>> entries) {
         try (var directory = FSDirectory.open(path); var analyzer = new KeywordAnalyzer()) {
-            var writer = new IndexWriter(directory, new IndexWriterConfig(analyzer).setOpenMode(IndexWriterConfig.OpenMode.CREATE)
-                    .setCommitOnClose(false).setRAMBufferSizeMB(512));
+            var writer = new IndexWriter(directory, AddOrder.keep(new IndexWriterConfig(analyzer).setOpenMode(IndexWriterConfig.OpenMode.CREATE)
+                    .setCommitOnClose(false).setRAMBufferSizeMB(512)));
             try {
                 source.forEachRecord((record, sections) -> {
                     var vectors = entries.apply(record, sections);
