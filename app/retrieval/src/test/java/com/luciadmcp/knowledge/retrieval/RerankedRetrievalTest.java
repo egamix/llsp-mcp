@@ -270,6 +270,93 @@ class RerankedRetrievalTest {
                 new CitedRetrieval.Limits(1000, 5000, millis, page, 1_048_576), cursor, Mode.HYBRID);
     }
 
+    /** The corpus plus {@code kw} keyword-only records (no vector) and {@code vec} vector-only ones (no query word). */
+    private static Map<String, String> withHidden(int kw, int vec) {
+        var texts = corpus();
+        for (int i = 0; i < kw; i++) texts.put("Kw" + i, "labelling labelling labelling labelling s=" + (500 + i));
+        for (int i = 0; i < vec; i++) texts.put("Vec" + i, "other words s=" + (600 + i) + " @" + (i + 1));
+        return texts;
+    }
+
+    @Test void aKeywordOnlyRecordFusedBelowThirtyIsAlsoScoredAndMovesUp() {
+        var texts = withHidden(1, 0);
+        open(texts, Set.of());
+        var off = names(service(Optional.empty()).search(request("labelling", 50, "", Mode.HYBRID)));
+        assertEquals(41, off.size());
+        assertEquals("Kw0", off.getLast(), "fused last: it is in the keyword list only");
+        var fake = new Fake("m");
+        var on = names(service(Optional.of(fake)).search(request("labelling", 50, "", Mode.HYBRID)));
+        assertEquals("Kw0", on.getFirst(), "keyword rank 1 and model rank 1");
+        assertEquals(31, fake.seen.size(), "30 in the window and the added one");
+        assertEquals(41, on.size());
+        assertEquals(41, new HashSet<>(on).size(), "no record is listed twice");
+        assertEquals(off.subList(30, 40), on.subList(31, 41), "the other hits below 30 keep their order");
+    }
+
+    @Test void aVectorOnlyRecordIsAddedToo() {
+        open(withHidden(0, 1), Set.of());
+        var on = names(service(Optional.of(new Fake("m"))).search(request("labelling", 50, "", Mode.HYBRID)));
+        assertEquals("Vec0", on.getFirst());
+        assertEquals(41, new HashSet<>(on).size());
+    }
+
+    @Test void aRecordAlreadyInTheTopThirtyIsNotScoredTwice() {
+        var texts = corpus();
+        open(texts, Set.of());
+        var fake = new Fake("m");
+        service(Optional.of(fake)).search(request("labelling", 50, "", Mode.HYBRID));
+        assertEquals(30, fake.seen.size());
+        assertEquals(30, new HashSet<>(fake.seen).size());
+    }
+
+    @Test void anAddedRecordWithoutPassageIsNotAdded() {
+        open(withHidden(1, 0), Set.of("Kw0"));
+        var off = names(service(Optional.empty()).search(request("labelling", 50, "", Mode.HYBRID)));
+        var fake = new Fake("m");
+        var on = names(service(Optional.of(fake)).search(request("labelling", 50, "", Mode.HYBRID)));
+        assertEquals(30, fake.seen.size());
+        assertEquals(off.indexOf("Kw0"), on.indexOf("Kw0"), "it stays at its fused place");
+    }
+
+    @Test void candidatesAreCappedAtFiftyAndExactHitsAreNotAdded() {
+        var texts = withHidden(10, 10);
+        open(texts, Set.of());
+        var off = names(service(Optional.empty()).search(request("labelling", 50, "", Mode.HYBRID)));
+        var fake = new Fake("m");
+        var on = names(service(Optional.of(fake)).search(request("labelling", 50, "", Mode.HYBRID)));
+        assertEquals(50, fake.seen.size(), "30 + 10 keyword + 10 vector");
+        assertEquals(off.size(), on.size());
+        assertEquals(off.size(), new HashSet<>(on).size());
+        // The reranked block holds the scored candidates; the model prefers the highest "s=", so a Vec (s=6xx) leads.
+        assertTrue(on.getFirst().startsWith("Vec"), on.getFirst());
+        // An exact symbol that is also in a list stays first and is not scored again.
+        var exactFake = new Fake("m");
+        var exact = names(service(Optional.of(exactFake)).search(request("p.Kw3", 50, "", Mode.HYBRID)));
+        assertEquals("Kw3", exact.getFirst());
+        assertTrue(exactFake.seen.stream().noneMatch(p -> p.contains("s=503")), "the exact hit is not scored");
+    }
+
+    @Test void aStopAfterTheTopThirtyAreScoredKeepsThemAndReturnsLaterAddedRecordsToTheirPlaces() {
+        open(withHidden(10, 10), Set.of());
+        var off = names(service(Optional.empty()).search(timed(2000, 50, "")));
+        var slow = new Fake("m");
+        slow.sleepMillis = 600;
+        var page = service(Optional.of(slow)).search(timed(2000, 50, ""));
+        var on = names(page);
+        // 50 passages make four batches; the third would end after the 1,600 ms mark, so two batches (32 passages) ran:
+        // the 30 window passages and the first two added candidates.
+        assertEquals(32, slow.seen.size());
+        var added = off.subList(30, off.size()).stream().filter(n -> !n.startsWith("Item")).toList();
+        assertEquals(10, added.size(), "a page holds 50 hits, so the last ten fused hits are on page two");
+        var scored = new HashSet<>(off.subList(0, 30));
+        scored.addAll(added.subList(0, 2));
+        assertEquals(scored, new HashSet<>(on.subList(0, 32)));
+        var rest = new ArrayList<>(off.subList(30, off.size()));
+        rest.removeAll(added.subList(0, 2));
+        assertEquals(rest.subList(0, on.size() - 32), on.subList(32, on.size()), "added candidates not scored are back in their fused places");
+        assertEquals("", page.continuation(), "a stopped rerank issues no continuation");
+    }
+
     @Test void aStoppedOrFailedRerankIssuesNoContinuation() {
         open(corpus(), Set.of());
         var off = service(Optional.empty()).search(timed(2000, 7, ""));

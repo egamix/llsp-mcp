@@ -251,6 +251,16 @@ public final class IngestPipelineRunner implements IngestPipeline {
                         return aborted(args, context, manifest, checkpoint, collected, statuses);
                     }
                 }
+                if (stage == PipelineStage.EXAMPLES_WORKFLOWS) {
+                    // The application links come from the frozen context alone, so every reuse writes them again.
+                    var linked = new ArrayList<StageFailure>();
+                    ReusedRecords.linkApplications(context, linked::add);
+                    collected.addAll(linked);
+                    if (containsSeverity(linked, FailureSeverity.BUILD_INVALIDATING)) {
+                        statuses.put(stage, StageStatus.FAILED);
+                        return aborted(args, context, manifest, checkpoint, collected, statuses);
+                    }
+                }
                 var carried = reused.get().failures(stage);
                 collected.addAll(carried);
                 // A stage with recorded failures stays FAILED, as it was in the source build's report.

@@ -43,7 +43,7 @@ class Mcp:
 
     def search(self, query, build, **extra):
         result = self.call("tools/call", {"name": "search_knowledge", "arguments": {
-            "contractVersion": "read-tools/4", "query": query, "pageSize": 50, "buildId": build, **extra}})["result"]
+            "contractVersion": "read-tools/5", "query": query, "pageSize": 50, "buildId": build, **extra}})["result"]
         data = result.get("structuredContent") or json.loads(result["content"][0]["text"])
         if result.get("isError") or "data" not in data:
             raise SystemExit(f"search failed for {query!r}: {json.dumps(data)[:300]}")
@@ -56,7 +56,7 @@ def main():
     unit_of = collections.defaultdict(set)
     for i, u in enumerate(units):
         for r in u["records"]:
-            unit_of[r].add(i)
+            unit_of[r[:16]].add(i)  # read-tools/5 hits give record IDs by their first 16 characters
     d = json.loads((work / "groups-B.json").read_text(encoding="utf8"))
     by_id = {g["group"]: g for g in d["list"]}
     mcp = Mcp(url)
@@ -71,7 +71,7 @@ def main():
              "used by this group's members.", ""]
     for topic in topics:
         records = mcp.search(topic, build) + mcp.search(topic, build, sourceKind="guide")
-        hits = {i for r in records for i in unit_of.get(r, ())}
+        hits = {i for r in records for i in unit_of.get(r[:16], ())}
         lines += [f"## {topic}", "", f"{len(hits)} of the hits are article sections, training sections or samples.", ""]
         holding = collections.Counter({g["group"]: len({x["unit"] for x in g["members"]} & hits) for g in d["list"]})
         for gid, n in holding.most_common(SHOWN):

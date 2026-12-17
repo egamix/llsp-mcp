@@ -139,10 +139,10 @@ class HybridBuildTest {
     }
 
     private static Map<String, Object> call(BundleRepository.Serving service, String tool, Object... pairs) {
-        var request = map("contractVersion", "read-tools/4");
+        var request = map("contractVersion", "read-tools/5");
         for (int i = 0; i < pairs.length; i += 2) request.put((String) pairs[i], pairs[i + 1]);
         try (var lease = service.lease()) {
-            var response = lease.tools().call(tool, request);
+            var response = lease.tools().uncompacted(tool, request);
             Wire.validate(tool + ".response", response);
             return response;
         }
@@ -295,14 +295,6 @@ class HybridBuildTest {
             assertEquals(List.of(), hits(call(service, "search_knowledge", "query", "rotor", "sourceKind", "pdf")));
             assertFalse(hits(call(service, "search_knowledge", "query", "", "mode", "BROWSE")).isEmpty());
 
-            // Earlier contract versions stay keyword-only.
-            for (String version : List.of("read-tools/2", "read-tools/3")) {
-                assertEquals(List.of(), hits(call(service, "search_knowledge", "contractVersion", version, "query", "rotor")));
-                assertEquals("INVALID_REQUEST", errorCode(call(service, "search_knowledge", "contractVersion", version, "query", "rotor", "mode", "HYBRID")));
-                var earlier = (Map<?, ?>) call(service, "index_status", "contractVersion", version).get("data");
-                assertFalse(earlier.containsKey("vectorSearch"));
-                assertEquals("LEXICAL", earlier.get("mode"));
-            }
             String token = (String) call(service, "search_knowledge", "query", "widget", "pageSize", 1).get("continuation");
             assertNotNull(token);
             assertEquals(1, hits(call(service, "search_knowledge", "query", "widget", "pageSize", 1, "continuation", token)).size());
@@ -452,9 +444,6 @@ class HybridBuildTest {
             assertEquals(false, example.get("linkedTruncated"));
 
             assertFalse(linked(hits(call(service, "search_knowledge", "query", "p.T", "mode", "LEXICAL")).getFirst()).isEmpty(), "keyword search has links too");
-            for (String version : List.of("read-tools/2", "read-tools/3"))
-                for (var earlier : hits(call(service, "search_knowledge", "contractVersion", version, "query", "p.T")))
-                    assertFalse(earlier.containsKey("linked") || earlier.containsKey("linkedTruncated"));
             var all = hits(call(service, "search_knowledge", "query", "", "mode", "BROWSE", "pageSize", 50));
             assertTrue(all.size() > 5);
             assertTrue(all.stream().limit(5).allMatch(h -> h.containsKey("linked")) && all.stream().skip(5).noneMatch(h -> h.containsKey("linked")));

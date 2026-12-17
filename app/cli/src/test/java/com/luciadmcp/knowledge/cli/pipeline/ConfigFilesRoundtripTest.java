@@ -96,7 +96,7 @@ class ConfigFilesRoundtripTest {
     private static Map<String, Object> data(Map<String, Object> body) { return (Map<String, Object>) body.get("data"); }
 
     private static Map<String, Object> call(BundleRepository.Serving.Lease lease, String tool, Map<String, Object> request) {
-        var body = lease.tools().call(tool, request);
+        var body = lease.tools().uncompacted(tool, request);
         Wire.validate(tool + ".response", body);
         assertNull(body.get("error"), body.toString());
         return body;

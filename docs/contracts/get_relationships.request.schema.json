@@ -4,12 +4,15 @@
   "type": "object",
   "properties": {
     "contractVersion": {
-      "enum": [
-        "read-tools/2",
-        "read-tools/3",
-        "read-tools/4",
-        "read-tools/5"
-      ]
+      "anyOf": [
+        {
+          "const": "read-tools/5"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Optional. Missing or null means read-tools/5."
     },
     "buildId": {
       "anyOf": [
@@ -117,7 +120,6 @@
     }
   },
   "required": [
-    "contractVersion",
     "seed"
   ],
   "additionalProperties": false,
@@ -159,19 +161,13 @@
         },
         "then": {
           "properties": {
-            "contractVersion": {
-              "enum": [
-                "read-tools/3",
-                "read-tools/4",
-                "read-tools/5"
-              ]
-            },
             "types": {
               "items": {
                 "enum": [
                   "EXPLAINS_API",
                   "CITES_SAMPLE",
                   "DESCRIBES_SAMPLE",
+                  "APPLICATION_FILE",
                   "RELATED_EXPLANATION",
                   "IDEA_MEMBER",
                   "IDEA_PICTURE",

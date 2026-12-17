@@ -1,0 +1,18 @@
+minilm-512 {"buriedRanks": {"1": 29, "2": 7, "4": 33, "8": 10, "19": 18}, "tasksRelevantInTop10": 39, "tasksFirstRelevantMean": 3.05, "medianMillis": 303.0, "p95Millis": 394}
+minilm-512 rerank stops: 0
+mxbai-256 {"buriedRanks": {"1": 30, "2": 17, "4": 33, "8": 5, "19": 18}, "tasksRelevantInTop10": 41, "tasksFirstRelevantMean": 3.05, "medianMillis": 255.5, "p95Millis": 280}
+mxbai-256 rerank stops: 0
+mxbai-512 {"buriedRanks": {"1": 30, "2": 16, "4": 33, "8": 6, "19": 18}, "tasksRelevantInTop10": 39, "tasksFirstRelevantMean": 3.05, "medianMillis": 500.5, "p95Millis": 552}
+mxbai-512 rerank stops: 0
+gte-256 {"buriedRanks": {"1": 29, "2": 20, "4": 33, "8": 14, "19": 17}, "tasksRelevantInTop10": 42, "tasksFirstRelevantMean": 3.55, "medianMillis": 473.5, "p95Millis": 514}
+gte-256 rerank stops: 0
+minilm-256-E {"buriedRanks": {"1": 30, "2": 8, "4": 20, "8": 10, "19": 18}, "tasksRelevantInTop10": 41, "tasksFirstRelevantMean": 3.05, "medianMillis": 178.0, "p95Millis": 209}
+minilm-256-E rerank stops: 0
+minilm-512-E {"buriedRanks": {"1": 29, "2": 7, "4": 19, "8": 10, "19": 18}, "tasksRelevantInTop10": 39, "tasksFirstRelevantMean": 3.05, "medianMillis": 238.5, "p95Millis": 282}
+minilm-512-E rerank stops: 0
+mxbai-512-E {"buriedRanks": {"1": 30, "2": 16, "4": 11, "8": 6, "19": 18}, "tasksRelevantInTop10": 38, "tasksFirstRelevantMean": 3.05, "medianMillis": 505.5, "p95Millis": 596}
+mxbai-512-E rerank stops: 0
+gte-256-E {"buriedRanks": {"1": 29, "2": 20, "4": 25, "8": 14, "19": 17}, "tasksRelevantInTop10": 42, "tasksFirstRelevantMean": 3.55, "medianMillis": 477.5, "p95Millis": 558}
+gte-256-E rerank stops: 0
+gte-512-E {"buriedRanks": {"1": 30, "2": 9, "4": 26, "8": 10, "19": 17}, "tasksRelevantInTop10": 43, "tasksFirstRelevantMean": 3.4, "medianMillis": 907.0, "p95Millis": 1108}
+gte-512-E rerank stops: 0

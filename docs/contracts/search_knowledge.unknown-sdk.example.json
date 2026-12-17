@@ -1,12 +1,12 @@
 {
   "request": {
-    "contractVersion": "read-tools/2",
+    "contractVersion": "read-tools/5",
     "query": "Widget",
     "targetSdkVersion": "unknown-sdk",
     "sourceSdkVersion": "unconfigured-source"
   },
   "response": {
-    "contractVersion": "read-tools/2",
+    "contractVersion": "read-tools/5",
     "tool": "search_knowledge",
     "sdkVersion": null,
     "buildId": null,

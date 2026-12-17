@@ -48,8 +48,8 @@ public final class CitedRetrieval {
     public enum Matched { LEXICAL, VECTOR, LEXICAL_AND_VECTOR }
     public record Item(KnowledgeRecord record,SymbolSourceBinding source,String sectionId,SourceLocator locator,Optional<DocumentationPayload.Citation> citation,
             String label,String snippet,List<LexicalIndex.Span> highlights,float score,boolean exactIdentity,
-            boolean snippetTruncated,Matched matched) {
-        public Item { highlights=List.copyOf(highlights); }
+            boolean snippetTruncated,Matched matched,Optional<String> summary) {
+        public Item { highlights=List.copyOf(highlights);Objects.requireNonNull(summary); }
     }
     public enum CountRelation { EXACT, LOWER_BOUND, UNKNOWN }
     public enum Outcome { MATCHES, NO_MATCH, FILTERED_CONTENT, INSUFFICIENT_EVIDENCE }
@@ -71,6 +71,8 @@ public final class CitedRetrieval {
     static final int FUSION_WINDOW=100, FUSION_OFFSET=60;
     /** Reranking: candidates scored after fusion, pairs per scoring call, and snippet characters that locate a passage. */
     static final int RERANK_WINDOW=30, RERANK_BATCH=16, RERANK_SNIPPET=80;
+    /** Also reranked: the top {@code RERANK_LIST} non-exact hits of the keyword list and of the vector list; at most {@code RERANK_MAX} candidates. */
+    static final int RERANK_LIST=10, RERANK_MAX=50;
     /** Reranking leaves the last 1/RERANK_RESERVE of the request's time limit to page assembly. */
     static final int RERANK_RESERVE=5;
     private static final System.Logger LOG=System.getLogger(CitedRetrieval.class.getName());
@@ -153,7 +155,7 @@ public final class CitedRetrieval {
         budget.refund(lexicalWork-lexical.workCharged());
         var fused=hybrid?fuse(lexical.hits(),near,priority):lexical.hits().stream().map(h->new Candidate(h,Matched.LEXICAL)).toList();
         boolean reranked=true;
-        if(hybrid && reranker.isPresent()) { var r=rerank(request.text(),fused,priority,budget);fused=r.order();reranked=r.complete(); }
+        if(hybrid && reranker.isPresent()) { var r=rerank(request.text(),fused,lexical.hits(),near,priority,budget);fused=r.order();reranked=r.complete(); }
         int known=fused.size();boolean cut=hybrid && known>windowLimit;
         if(cut)fused=fused.subList(0,windowLimit);
         // Only a timed-out scan is unrepeatable; a work-limited one is ranked over the whole match set. A stopped or failed
@@ -281,33 +283,63 @@ public final class CitedRetrieval {
             .map(c->new Candidate(new LexicalIndex.Hit(c.hit().recordId(),scores.get(c.hit().recordId()).floatValue(),c.hit().sectionId(),c.hit().label(),c.hit().excerpt(),c.hit().highlights()),c.matched())).toList();
     }
     /**
-     * Fuses the fused order of the first {@link #RERANK_WINDOW} non-exact candidates with the reranker's order by the
-     * same reciprocal-rank rule, ties by fused rank. Exact hits stay first; candidates without a passage and later
-     * candidates keep their places. The reranker has no time limit of its own: it stops before a batch that would end
-     * within the last {@link #RERANK_RESERVE} of the request's time limit, which is left for page assembly; the first batch
-     * is estimated by the slowest batch of earlier requests. Stopping early and any scoring failure keep the fused order
-     * and report the rerank incomplete; the reranker never fails a search.
+     * Reorders the head of the fused list with the reranker. Candidates are the first {@link #RERANK_WINDOW} non-exact
+     * fused hits, then every non-exact record in the first {@link #RERANK_LIST} non-exact hits of the keyword list or of
+     * the vector list that is not already among them (taken out of its fused place, in fused order, at most
+     * {@link #RERANK_MAX} candidates in all; one without a passage is not added). The order rule is reciprocal rank
+     * fusion of the candidate's rank and the model's rank, ties by fused rank; a top-30 candidate's rank is its fused
+     * rank, an added one's rank is its best rank in the keyword or vector list. Reranked candidates take the first places
+     * after the exact hits, the rest of the fused order follows; window candidates without a passage keep their places.
+     * The reranker has no time limit of its own: it stops before a batch that would end within the last
+     * {@link #RERANK_RESERVE} of the request's time limit, which is left for page assembly; the first batch is
+     * estimated by the slowest batch of earlier requests. The top 30 are scored first. A stop before all of them are
+     * scored, and any scoring failure, keep the fused order; a stop after that orders the scored candidates and puts
+     * added candidates not yet scored back in their fused places. A stop reports the rerank incomplete; the reranker
+     * never fails a search.
      */
     private record Reranked(List<Candidate> order,boolean complete) { }
-    private Reranked rerank(String query,List<Candidate> fused,Set<String> priority,Budget budget) {
+    private Reranked rerank(String query,List<Candidate> fused,List<LexicalIndex.Hit> keyword,List<VectorIndex.Hit> near,Set<String> priority,Budget budget) {
         int start=0;
         while(start<fused.size() && priority.contains(fused.get(start).hit().recordId()))start++;
         var window=fused.subList(start,Math.min(fused.size(),start+RERANK_WINDOW));
+        int w=window.size();
         long stopAt=budget.deadline-budget.limits.timeoutMillis()*1_000_000L/RERANK_RESERVE;
         try {
+            // Best rank of each non-exact record in the head of the keyword list or the vector list.
+            var listRank=new HashMap<String,Integer>();int r=0;
+            for(var hit:keyword) { if(priority.contains(hit.recordId()))continue;if(++r>RERANK_LIST)break;listRank.merge(hit.recordId(),r,Math::min); }
+            r=0;
+            for(var hit:near) { if(priority.contains(hit.recordId()))continue;if(++r>RERANK_LIST)break;listRank.merge(hit.recordId(),r,Math::min); }
+            var candidates=new ArrayList<Candidate>(window);var rank=new ArrayList<Integer>();var fusedPos=new ArrayList<Integer>();
+            for(int i=0;i<w;i++) { rank.add(i+1);fusedPos.add(start+i); }
             var texts=new ArrayList<String>();var owners=new ArrayList<Integer>();
-            for(int i=0;i<window.size();i++) {
+            for(int i=0;i<w;i++) {
                 if(System.nanoTime()>=stopAt)return stopped(fused,"while reading passages");
                 for(String text:passages(window.get(i).hit())) { texts.add(text);owners.add(i); }
             }
-            var best=new HashMap<Integer,Float>();long longest=slowestBatch.get();
+            int windowTexts=texts.size();boolean cutShort=false;
+            var lastText=new HashMap<Integer,Integer>();
+            for(int p=start+w;p<fused.size() && candidates.size()<RERANK_MAX;p++) {
+                var candidate=fused.get(p);var wanted=listRank.get(candidate.hit().recordId());
+                if(wanted==null)continue;
+                if(System.nanoTime()>=stopAt) { cutShort=true;break; }
+                var found=passages(candidate.hit());
+                if(found.isEmpty())continue;
+                int k=candidates.size();candidates.add(candidate);rank.add(wanted);fusedPos.add(p);
+                for(String text:found) { texts.add(text);owners.add(k); }
+                lastText.put(k,texts.size()-1);
+            }
+            var best=new HashMap<Integer,Float>();long longest=slowestBatch.get();int scoredTexts=0;boolean stoppedEarly=cutShort;
             for(int from=0;from<texts.size();from+=RERANK_BATCH) {
                 // The longest batch so far, or the latest batch of an earlier request, estimates the next one.
                 long started=System.nanoTime();
                 if(started+longest>=stopAt) {
                     // Halve the shared estimate so one slow spell cannot switch reranking off for good.
                     if(from==0)slowestBatch.updateAndGet(v->v/2);
-                    return stopped(fused,"before batch "+(from/RERANK_BATCH+1)+" of "+((texts.size()+RERANK_BATCH-1)/RERANK_BATCH));
+                    if(from<windowTexts)return stopped(fused,"before batch "+(from/RERANK_BATCH+1)+" of "+((texts.size()+RERANK_BATCH-1)/RERANK_BATCH));
+                    LOG.log(System.Logger.Level.WARNING,"Reranking stopped before batch "+(from/RERANK_BATCH+1)+" of "+((texts.size()+RERANK_BATCH-1)/RERANK_BATCH)
+                            +" to keep the request's time limit; the top "+RERANK_WINDOW+" were scored");
+                    stoppedEarly=true;break;
                 }
                 var batch=texts.subList(from,Math.min(texts.size(),from+RERANK_BATCH));
                 float[] scores=reranker.orElseThrow().score(query,batch);
@@ -316,21 +348,34 @@ public final class CitedRetrieval {
                     if(!Float.isFinite(scores[j]))throw new IllegalStateException("reranker returned a non-finite score");
                     best.merge(owners.get(from+j),scores[j],Math::max);
                 }
+                scoredTexts=from+scores.length;
                 long took=System.nanoTime()-started;
                 longest=Math.max(longest,took);slowestBatch.set(took);
             }
             // A batch that ran into the reserve leaves page assembly too little time for anything but the fused order.
-            if(System.nanoTime()>=stopAt)return stopped(fused,"after the last batch");
-            if(best.isEmpty())return new Reranked(fused,true);
-            var scored=new ArrayList<>(new TreeSet<>(best.keySet()));
-            var byModel=new ArrayList<>(scored);byModel.sort(Comparator.comparing((Integer i)->-best.get(i)).thenComparing(i->i));
+            if(!stoppedEarly && System.nanoTime()>=stopAt)return stopped(fused,"after the last batch");
+            if(best.isEmpty())return new Reranked(fused,!stoppedEarly);
+            // An added candidate counts as scored only when all of its passages were.
+            var scoredSet=new TreeSet<Integer>();int addedScored=0;
+            for(int k:best.keySet()) {
+                if(k>=w && lastText.get(k)>=scoredTexts)continue;
+                scoredSet.add(k);if(k>=w)addedScored++;
+            }
+            var scored=new ArrayList<>(scoredSet);
+            var byModel=new ArrayList<>(scored);byModel.sort(Comparator.comparing((Integer k)->-best.get(k)).thenComparing(k->fusedPos.get(k)));
             var fusion=new HashMap<Integer,Double>();
-            for(int rank=0;rank<byModel.size();rank++) { int i=byModel.get(rank);fusion.put(i,1d/(FUSION_OFFSET+i+1)+1d/(FUSION_OFFSET+rank+1)); }
-            scored.sort(Comparator.comparing((Integer i)->-fusion.get(i)).thenComparing(i->i));
-            var order=new ArrayList<Candidate>(fused.subList(0,start));var next=scored.iterator();
-            for(int i=0;i<window.size();i++)order.add(window.get(best.containsKey(i)?next.next():i));
-            order.addAll(fused.subList(start+window.size(),fused.size()));
-            return new Reranked(order,true);
+            for(int modelRank=0;modelRank<byModel.size();modelRank++) { int k=byModel.get(modelRank);fusion.put(k,1d/(FUSION_OFFSET+rank.get(k))+1d/(FUSION_OFFSET+modelRank+1)); }
+            scored.sort(Comparator.comparing((Integer k)->-fusion.get(k)).thenComparing(k->fusedPos.get(k)));
+            var block=new Candidate[w+addedScored];
+            for(int i=0;i<w;i++)if(!scoredSet.contains(i))block[i]=window.get(i);
+            var next=scored.iterator();
+            for(int i=0;i<block.length;i++)if(block[i]==null)block[i]=candidates.get(next.next());
+            var taken=new HashSet<Integer>();
+            for(int k:scoredSet)if(k>=w)taken.add(fusedPos.get(k));
+            var order=new ArrayList<Candidate>(fused.subList(0,start));order.addAll(Arrays.asList(block));
+            for(int p=start+w;p<fused.size();p++)if(!taken.contains(p))order.add(fused.get(p));
+            if(addedScored>0 || stoppedEarly)LOG.log(System.Logger.Level.DEBUG,"Reranked "+w+" top candidates and "+addedScored+" of "+(candidates.size()-w)+" added from the keyword and vector lists"+(stoppedEarly?" (stopped)":""));
+            return new Reranked(order,!stoppedEarly);
         } catch(RuntimeException e) {
             LOG.log(System.Logger.Level.WARNING,"Reranking failed; the fused order was kept: "+e);
             return new Reranked(fused,false);
@@ -384,11 +429,14 @@ public final class CitedRetrieval {
     private Item verify(KnowledgeRecord record,LexicalIndex.Hit hit,boolean exact,Matched matched,Budget budget) {
         if(record.locator().kind()!=SourceLocator.Kind.SOURCE)throw error(Failure.INVALID_CONTENT,"content citation requires source locator");
         if(hit.excerpt().isEmpty() || hit.excerpt().length()>512 || !Float.isFinite(hit.score()))throw error(Failure.INVALID_CONTENT,"invalid excerpt");
+        Optional<String> summary=Optional.empty();
         for(int offset=0;offset<DocumentationPayload.MAX_SECTIONS;offset++) {
             budget.charge(1);var sections=content.sections(record.id(),offset,1);
             if(sections.isEmpty())break;
             if(sections.size()!=1)throw error(Failure.INVALID_CONTENT,"unbounded section response");
             var section=sections.getFirst();
+            // The first section is always read before the cited one: one sentence from it says what the record is.
+            if(offset==0)summary=RecordSummary.of(record,section);
             if(record.recordType()==KnowledgeRecord.RecordType.EXPLANATION ? section.citation().isEmpty() : !section.locator().equals(record.locator()))
                 throw error(Failure.INVALID_CONTENT,"foreign section locator");
             if(!section.id().equals(hit.sectionId()))continue;
@@ -399,7 +447,7 @@ public final class CitedRetrieval {
             }
             if(projection==null)throw error(Failure.INVALID_CONTENT,"excerpt is not from cited section");
             if(hit.highlights().size()>32 || hit.highlights().stream().anyMatch(s->s.end()>hit.excerpt().length()))throw error(Failure.INVALID_CONTENT,"invalid highlights");
-            return new Item(record,binding.source(),section.id(),section.locator(),section.citation(),hit.label(),hit.excerpt(),hit.highlights(),hit.score(),exact,projection.length()>hit.excerpt().length(),matched);
+            return new Item(record,binding.source(),section.id(),section.locator(),section.citation(),hit.label(),hit.excerpt(),hit.highlights(),hit.score(),exact,projection.length()>hit.excerpt().length(),matched,summary);
         }
         throw error(Failure.INVALID_CONTENT,"missing cited section");
     }
@@ -447,7 +495,7 @@ public final class CitedRetrieval {
         values.add(ContractVersions.INTERFACE);values.add(ContractVersions.IDENTITY);values.add(Integer.toString(ContractVersions.SCHEMA));
         values.add(request.text());values.add(request.sourceSdk().orElse(""));values.add(request.buildId().orElse(""));values.add(request.targetSdk().orElse(""));values.add(request.limits().toString());
         if(request.mode()==Mode.HYBRID)vectors.ifPresent(v->{ values.add("hybrid/"+FUSION_WINDOW+"/"+FUSION_OFFSET);values.add(v.fingerprint().digest()); });
-        if(request.mode()==Mode.HYBRID && !request.text().isEmpty() && vectors.isPresent())reranker.ifPresent(r->{ values.add("rerank/"+RERANK_WINDOW+"/"+FUSION_OFFSET);values.add(r.modelHash()); });
+        if(request.mode()==Mode.HYBRID && !request.text().isEmpty() && vectors.isPresent())reranker.ifPresent(r->{ values.add("rerank/"+RERANK_WINDOW+"+"+RERANK_LIST+"+"+RERANK_LIST+"/"+FUSION_OFFSET);values.add(r.modelHash()); });
         new TreeMap<>(request.filters()).forEach((k,v)->{values.add(k);values.add(v);});
         return ContentHashes.digest("retrieval-cursor/1",values);
     }

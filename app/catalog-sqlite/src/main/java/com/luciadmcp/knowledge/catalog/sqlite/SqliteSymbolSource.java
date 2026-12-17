@@ -138,6 +138,19 @@ public final class SqliteSymbolSource implements SymbolSource, DocumentationSour
             return List.copyOf(ids);
         }catch(SQLException e) { throw new SymbolSourceException(BUILD_UNAVAILABLE,"Pinned knowledge read failed",e); }
     }
+    @Override public synchronized List<String> directSupertypeIds(String recordId) {
+        if(recordId==null || recordId.isBlank())throw new IllegalArgumentException("record ID required");
+        try(var p=db.prepareStatement("SELECT target_id FROM edges WHERE sdk_version=? AND source_id=? AND type IN ('EXTENDS_CLASS','EXTENDS_INTERFACE','IMPLEMENTS') ORDER BY edge_id LIMIT 64")) {
+            p.setString(1,binding.sdkVersion());p.setString(2,recordId);
+            var ids=new ArrayList<String>();
+            try(var r=p.executeQuery()) { while(r.next())ids.add(r.getString(1)); }
+            return List.copyOf(ids);
+        }catch(SQLException e) {
+            // A source built before any edge was written has no edges table.
+            if(String.valueOf(e.getMessage()).contains("no such table"))return List.of();
+            throw new SymbolSourceException(BUILD_UNAVAILABLE,"Pinned knowledge read failed",e);
+        }
+    }
     @Override public synchronized List<DocumentationPayload.Section> sections(String id,int offset,int limit) {
         boundedBatch(id,limit);
         if(offset<0 || offset>DocumentationPayload.MAX_SECTIONS)throw new IllegalArgumentException("INVALID_OFFSET");

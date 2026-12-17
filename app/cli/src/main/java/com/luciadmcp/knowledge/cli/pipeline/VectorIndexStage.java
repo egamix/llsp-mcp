@@ -14,7 +14,7 @@ final class VectorIndexStage implements Stage, RevalidatedStage {
             var fingerprint = EmbeddingsStage.selected(context);
             try (var source = new SqliteSymbolSource(context.catalogDbPath()); var cache = VectorCache.reader(context.out(), fingerprint);
                     var pictures = fingerprint.pictures() == null ? null : VectorCache.picturesReader(context.out(), fingerprint)) {
-                LuceneVectorIndex.build(context.vectorIndexPath(), source, VectorIndex.Binding.of(source, fingerprint), SavedVectors.entries(cache, pictures));
+                LuceneVectorIndex.build(context.vectorIndexPath(), source, VectorIndex.Binding.of(source, fingerprint), SavedVectors.entries(source, cache, pictures));
             }
             if (!stillValid(context)) throw new IllegalStateException("vector index did not reopen");
         } catch (RuntimeException failure) {

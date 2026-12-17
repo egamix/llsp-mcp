@@ -93,7 +93,7 @@ def main():
         {"kind":"ABSENT","relativePath":"","anchor":"fake","reason":"","lines":None,"section":None}):
         invalid("locator",locator);checked+=1
     for family,kind in (("SDK","REQUIRED"),("KNOWLEDGE_DEPENDENCY","SEE_ALSO"),("SDK","invented")):
-        bad={"contractVersion":"read-tools/2","targetSdkVersion":"2024.0","seed":"T","family":family,"types":[kind]}
+        bad={"contractVersion":"read-tools/5","targetSdkVersion":"2024.0","seed":"T","family":family,"types":[kind]}
         assert list(validator("get_relationships","request").iter_errors(bad));checked+=1
     populated=json.loads((DIRECTORY/"get_record.example.json").read_text())
     assert [r["inputRecordId"] for r in populated["response"]["data"]["records"]]==populated["request"]["recordIds"];checked+=1
@@ -125,12 +125,12 @@ def main():
     bad["data"]["records"][0]["record"]["citations"]=[]
     assert list(validator("get_record","response").iter_errors(bad));checked+=1
     for request in (
-        {"contractVersion":"read-tools/2","targetSdkVersion":"2024.0"},
-        {"contractVersion":"read-tools/2","targetSdkVersion":"2024.0","mode":"LEXICAL","query":""},
-        {"contractVersion":"read-tools/2","targetSdkVersion":"2024.0","query":"   "},
-        {"contractVersion":"read-tools/2","targetSdkVersion":"2024.0","mode":"BROWSE","query":"dummy"}):
+        {"contractVersion":"read-tools/5","targetSdkVersion":"2024.0"},
+        {"contractVersion":"read-tools/5","targetSdkVersion":"2024.0","mode":"LEXICAL","query":""},
+        {"contractVersion":"read-tools/5","targetSdkVersion":"2024.0","query":"   "},
+        {"contractVersion":"read-tools/5","targetSdkVersion":"2024.0","mode":"BROWSE","query":"dummy"}):
         assert list(validator("search_knowledge","request").iter_errors(request));checked+=1
-    validator("search_knowledge","request").validate({"contractVersion":"read-tools/2","targetSdkVersion":"2024.0","mode":"BROWSE","query":""});checked+=1
+    validator("search_knowledge","request").validate({"contractVersion":"read-tools/5","targetSdkVersion":"2024.0","mode":"BROWSE","query":""});checked+=1
     for tool in TOOLS:
         request=json.loads((DIRECTORY/f"{tool}.example.json").read_text())["request"]
         request.pop("targetSdkVersion",None)
@@ -185,7 +185,8 @@ def main():
     hybrid=json.loads((DIRECTORY/"search_knowledge.hybrid.example.json").read_text())
     validator("search_knowledge","request").validate(hybrid["request"])
     validator("search_knowledge","response").validate(hybrid["response"]);semantic(hybrid["response"]);checked+=2
-    for version in ("read-tools/2","read-tools/3"):
+    # Only read-tools/5 is served; every other version is refused.
+    for version in ("read-tools/2","read-tools/3","read-tools/4"):
         for kind in ("request","response"):
             bad=copy.deepcopy(hybrid[kind]);bad["contractVersion"]=version
             assert list(validator("search_knowledge",kind).iter_errors(bad)),(version,kind);checked+=1
@@ -195,19 +196,14 @@ def main():
         if mutation=="relation":hit["linked"][0]["relation"]="PARAMETER_TYPE"
         if mutation=="too-many":hit["linked"]=hit["linked"]*7
         assert list(validator("search_knowledge","response").iter_errors(bad)),mutation;checked+=1
-    for version in ("read-tools/2","read-tools/3"):
-        bad=copy.deepcopy(hybrid["response"]);bad["contractVersion"]=version
-        bad["data"]["hits"]=bad["data"]["hits"][:1];bad["data"]["hits"][0]["matchedBy"]="LEXICAL"
-        assert list(validator("search_knowledge","response").iter_errors(bad)),(version,"linked");checked+=1
-        del bad["data"]["hits"][0]["linked"],bad["data"]["hits"][0]["linkedTruncated"]
-        validator("search_knowledge","response").validate(bad);checked+=1
     bad=copy.deepcopy(hybrid["response"]);bad["data"]["hits"][0]["matchedBy"]="SEMANTIC"
     assert list(validator("search_knowledge","response").iter_errors(bad));checked+=1
     status=json.loads((DIRECTORY/"index_status.example.json").read_text())["response"]
-    bad=copy.deepcopy(status);bad["contractVersion"]="read-tools/4"
+    validator("index_status","response").validate(status);checked+=1
+    bad=copy.deepcopy(status);del bad["data"]["vectorSearch"]
     assert list(validator("index_status","response").iter_errors(bad));checked+=1
     for state,reason,digest in (("ACTIVE",None,"0"*64),("FALLBACK","MODEL_UNAVAILABLE","0"*64),("NONE",None,None)):
-        vectors=copy.deepcopy(status);vectors["contractVersion"]="read-tools/4"
+        vectors=copy.deepcopy(status)
         vectors["data"]["vectorSearch"]={"state":state,"reason":reason,"fingerprint":digest}
         validator("index_status","response").validate(vectors);checked+=1
         vectors["contractVersion"]="read-tools/3"

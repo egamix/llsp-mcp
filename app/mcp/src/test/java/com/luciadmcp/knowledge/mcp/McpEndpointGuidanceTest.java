@@ -18,7 +18,7 @@ class McpEndpointGuidanceTest {
             try {
                 System.setIn(input);System.setOut(new PrintStream(output,true,StandardCharsets.UTF_8));
                 endpoint=new McpEndpoint(0,true,(name,args)-> {
-                    assertEquals("resolve_symbol",name);assertEquals("read-tools/2",args.get("contractVersion"));
+                    assertEquals("resolve_symbol",name);assertEquals("read-tools/5",args.get("contractVersion"));
                     return ReadTools.error(name,args,"CANCELLED");
                 });
             } finally { System.setIn(originalIn);System.setOut(originalOut); }
@@ -38,7 +38,7 @@ class McpEndpointGuidanceTest {
                 }
                 assertEquals(ReadTools.NAMES,names);
                 send(requests,Wire.map("jsonrpc","2.0","id",3,"method","tools/call","params",Wire.map(
-                    "name","resolve_symbol","arguments",Wire.map("contractVersion","read-tools/2","symbol","unresolved"))));
+                    "name","resolve_symbol","arguments",Wire.map("contractVersion","read-tools/5","symbol","unresolved"))));
                 var called=Wire.parse(workers.submit(reader::readLine).get(10,TimeUnit.SECONDS).getBytes(StandardCharsets.UTF_8));
                 assertEquals("CANCELLED",called.path("result").path("structuredContent").path("error").path("code").asText());
             }

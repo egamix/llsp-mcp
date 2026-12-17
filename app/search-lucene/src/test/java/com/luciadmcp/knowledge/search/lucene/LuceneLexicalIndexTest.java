@@ -51,6 +51,31 @@ class LuceneLexicalIndexTest {
             assertEquals(Optional.of("future-sdk"),index.search(query("elevation",10,100,100,Map.of())).targetSdkVersion());
         }
     }
+    @Test void parentTextIsSearchableButNeverShown() {
+        var source=new Source();
+        source.add("base","p.CreateModel","Controls how a user clicks on the map to create objects.");
+        source.add("sub","p.CreateSub","Extension of CreateModel which has a currentLayer property.");
+        source.add("other","p.Other","Draws something unrelated.");
+        ParentText.Source parents=ParentText.from(new DocumentationSource() {
+            public SymbolSourceBinding binding() { return source.binding(); }
+            public String runtimeFingerprint() { return "runtime"; }
+            public List<String> documentationIdsAfter(String after,int limit) { return source.documentationIdsAfter(after,limit); }
+            public Optional<KnowledgeRecord> knowledgeRecord(String id) { return source.knowledgeRecord(id); }
+            public List<DocumentationPayload.Section> sections(String id,int offset,int limit) { return source.sections(id,offset,limit); }
+            @Override public List<String> directSupertypeIds(String id) { return id.equals("sub")?List.of("base"):List.of(); }
+            public void close() { }
+        });
+        Path with=temp.resolve("with"),without=temp.resolve("without");
+        LuceneLexicalIndex.build(with,source,parents);LuceneLexicalIndex.build(without,source);
+        try(var plain=new LuceneLexicalIndex(without,LexicalIndex.Binding.of(source));var added=new LuceneLexicalIndex(with,LexicalIndex.Binding.of(source))) {
+            var query=new LexicalIndex.Query("user clicks map objects");
+            assertFalse(plain.search(query).hits().stream().anyMatch(h->h.recordId().equals("sub")));
+            var hit=added.search(query).hits().stream().filter(h->h.recordId().equals("sub")).findFirst().orElseThrow();
+            assertEquals("description",hit.label());
+            assertEquals("Extension of CreateModel which has a currentLayer property.",hit.excerpt(),"a hit that matched only the added text shows the type's own description");
+            assertEquals(1,added.search(new LexicalIndex.Query("clicks")).hits().stream().filter(h->h.recordId().equals("sub")).count());
+        }
+    }
     @Test void tiesBrowseCandidateAndWorkLimitsAreDeterministicAndTruthful() {
         var source=new Source();for(String id:List.of("c","a","b"))source.add(id,"","identical lexeme");
         Path path=temp.resolve("index");LuceneLexicalIndex.build(path,source);

@@ -151,7 +151,7 @@ class GuidesRoundtripTest {
             assertTrue(record.contains(page), record);
             for (var direction : List.of("OUT", "IN")) {
                 String seed = direction.equals("OUT") ? description : example;
-                var graph = data(call(lease, "get_relationships", request("contractVersion", "read-tools/3", "seed", seed,
+                var graph = data(call(lease, "get_relationships", request("contractVersion", "read-tools/5", "seed", seed,
                         "family", "CONTEXTUAL", "direction", direction, "types", List.of("DESCRIBES_SAMPLE"))));
                 assertTrue(graph.toString().contains("DESCRIBES_SAMPLE"), graph.toString());
                 assertTrue(graph.toString().contains(description) && graph.toString().contains(example), graph.toString());
@@ -288,7 +288,7 @@ class GuidesRoundtripTest {
     }
 
     private static Map<String, Object> call(BundleRepository.Serving.Lease lease, String tool, Map<String, Object> request) {
-        var body = lease.tools().call(tool, request);
+        var body = lease.tools().uncompacted(tool, request);
         Wire.validate(tool + ".response", body);
         assertNull(body.get("error"), body.toString());
         return body;

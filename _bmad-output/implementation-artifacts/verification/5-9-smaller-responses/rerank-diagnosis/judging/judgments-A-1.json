@@ -1,0 +1,782 @@
+[
+ {
+  "pair": "q1-01",
+  "grade": 1,
+  "reason": "Drawing add-on lets users draw points; architecture, not how-to"
+ },
+ {
+  "pair": "q1-02",
+  "grade": 0,
+  "reason": "Map add-on description, nothing on creating points"
+ },
+ {
+  "pair": "q1-03",
+  "grade": 0,
+  "reason": "Customizer panels, unrelated to point creation"
+ },
+ {
+  "pair": "q1-04",
+  "grade": 0,
+  "reason": "Status message utility only, not the creation itself"
+ },
+ {
+  "pair": "q1-05",
+  "grade": 1,
+  "reason": "CLICK creation mode is Lightspeed, not Lucy"
+ },
+ {
+  "pair": "q1-06",
+  "grade": 0,
+  "reason": "Frontend choice, unrelated"
+ },
+ {
+  "pair": "q1-07",
+  "grade": 1,
+  "reason": "Drawing add-on overview mentions drawing points"
+ },
+ {
+  "pair": "q1-08",
+  "grade": 0,
+  "reason": "Tooltip controller toggle, not object creation"
+ },
+ {
+  "pair": "q1-09",
+  "grade": 0,
+  "reason": "Map manager, unrelated"
+ },
+ {
+  "pair": "q1-10",
+  "grade": 2,
+  "reason": "Exercise integrates Navaid object creation by map click in Lucy"
+ },
+ {
+  "pair": "q1-11",
+  "grade": 0,
+  "reason": "Map add-on, unrelated"
+ },
+ {
+  "pair": "q1-12",
+  "grade": 2,
+  "reason": "Active settable that creates objects on the map in Lucy"
+ },
+ {
+  "pair": "q1-13",
+  "grade": 1,
+  "reason": "End-user drawing guide lists points; not developer how-to"
+ },
+ {
+  "pair": "q1-14",
+  "grade": 0,
+  "reason": "Create layers action, not point creation"
+ },
+ {
+  "pair": "q1-15",
+  "grade": 0,
+  "reason": "Getting started overview, unrelated"
+ },
+ {
+  "pair": "q1-16",
+  "grade": 0,
+  "reason": "Customizing circle painting, not point creation"
+ },
+ {
+  "pair": "q2-01",
+  "grade": 0,
+  "reason": "Config file for 3D map, unrelated"
+ },
+ {
+  "pair": "q2-02",
+  "grade": 0,
+  "reason": "Map manager, unrelated"
+ },
+ {
+  "pair": "q2-03",
+  "grade": 0,
+  "reason": "Map add-on, unrelated"
+ },
+ {
+  "pair": "q2-04",
+  "grade": 0,
+  "reason": "Getting started, unrelated"
+ },
+ {
+  "pair": "q2-05",
+  "grade": 0,
+  "reason": "Terrain analysis, unrelated"
+ },
+ {
+  "pair": "q2-06",
+  "grade": 1,
+  "reason": "Editable format tutorial: users add waypoints; partial text"
+ },
+ {
+  "pair": "q2-07",
+  "grade": 1,
+  "reason": "End-user guide on drawing shapes including points"
+ },
+ {
+  "pair": "q2-08",
+  "grade": 0,
+  "reason": "Add-on overview, unrelated"
+ },
+ {
+  "pair": "q2-09",
+  "grade": 0,
+  "reason": "Application pane tutorial, unrelated"
+ },
+ {
+  "pair": "q2-10",
+  "grade": 0,
+  "reason": "Map add-on, unrelated"
+ },
+ {
+  "pair": "q2-11",
+  "grade": 0,
+  "reason": "Map manager exercise, unrelated"
+ },
+ {
+  "pair": "q2-12",
+  "grade": 0,
+  "reason": "Status message only"
+ },
+ {
+  "pair": "q2-13",
+  "grade": 0,
+  "reason": "Map projection, unrelated"
+ },
+ {
+  "pair": "q2-14",
+  "grade": 2,
+  "reason": "Goal inserts active settable to create objects on the map"
+ },
+ {
+  "pair": "q2-15",
+  "grade": 0,
+  "reason": "Map manager, unrelated"
+ },
+ {
+  "pair": "q2-16",
+  "grade": 0,
+  "reason": "Loads data on startup, unrelated"
+ },
+ {
+  "pair": "q2-17",
+  "grade": 0,
+  "reason": "Workspaces, unrelated"
+ },
+ {
+  "pair": "q2-18",
+  "grade": 0,
+  "reason": "Map manager, unrelated"
+ },
+ {
+  "pair": "q3-01",
+  "grade": 1,
+  "reason": "End-user loading of data; not developer API"
+ },
+ {
+  "pair": "q3-02",
+  "grade": 1,
+  "reason": "Layer ordering for new layers, a side piece"
+ },
+ {
+  "pair": "q3-03",
+  "grade": 2,
+  "reason": "Tutorial builds custom data format, layer factory and create layer action"
+ },
+ {
+  "pair": "q3-04",
+  "grade": 0,
+  "reason": "Getting started, unrelated"
+ },
+ {
+  "pair": "q3-05",
+  "grade": 1,
+  "reason": "Adds WMS data at startup, not own data"
+ },
+ {
+  "pair": "q3-06",
+  "grade": 2,
+  "reason": "Sample adds generated model to every map"
+ },
+ {
+  "pair": "q3-07",
+  "grade": 1,
+  "reason": "Add-on adds data source layer to Lightspeed map; focus is styling"
+ },
+ {
+  "pair": "q3-08",
+  "grade": 0,
+  "reason": "General add-on overview"
+ },
+ {
+  "pair": "q3-09",
+  "grade": 0,
+  "reason": "Drawing shapes, not own data"
+ },
+ {
+  "pair": "q3-10",
+  "grade": 2,
+  "reason": "Building blocks for new formats in Lightspeed views"
+ },
+ {
+  "pair": "q3-11",
+  "grade": 2,
+  "reason": "Tutorial adds custom business data format to Lucy map"
+ },
+ {
+  "pair": "q3-12",
+  "grade": 0,
+  "reason": "Map add-on description"
+ },
+ {
+  "pair": "q3-13",
+  "grade": 1,
+  "reason": "Create layer action for waypoints, a piece"
+ },
+ {
+  "pair": "q3-14",
+  "grade": 1,
+  "reason": "Full code of custom data format add-on"
+ },
+ {
+  "pair": "q3-15",
+  "grade": 0,
+  "reason": "Map manager, unrelated"
+ },
+ {
+  "pair": "q3-16",
+  "grade": 1,
+  "reason": "Adds WMTS data via data format manager, not own data"
+ },
+ {
+  "pair": "q3-17",
+  "grade": 0,
+  "reason": "Custom map UI, layer only incidental"
+ },
+ {
+  "pair": "q3-18",
+  "grade": 0,
+  "reason": "Map component configuration, unrelated"
+ },
+ {
+  "pair": "q3-19",
+  "grade": 0,
+  "reason": "General add-on overview"
+ },
+ {
+  "pair": "q4-01",
+  "grade": 1,
+  "reason": "Add-on overview; points to formats, not layers"
+ },
+ {
+  "pair": "q4-02",
+  "grade": 0,
+  "reason": "Overview add-on, unrelated"
+ },
+ {
+  "pair": "q4-03",
+  "grade": 2,
+  "reason": "Add-on activates Lightspeed map and adds trajectories layer"
+ },
+ {
+  "pair": "q4-04",
+  "grade": 1,
+  "reason": "Sample adds an extra layer, focus on GUI factory"
+ },
+ {
+  "pair": "q4-05",
+  "grade": 0,
+  "reason": "Overview package, unrelated"
+ },
+ {
+  "pair": "q4-06",
+  "grade": 0,
+  "reason": "Specific grid add-on, not how to add a layer"
+ },
+ {
+  "pair": "q4-07",
+  "grade": 0,
+  "reason": "Multiple map types, unrelated"
+ },
+ {
+  "pair": "q4-08",
+  "grade": 1,
+  "reason": "Map manager gives access to map components"
+ },
+ {
+  "pair": "q4-09",
+  "grade": 0,
+  "reason": "Layer styling, unrelated"
+ },
+ {
+  "pair": "q4-10",
+  "grade": 0,
+  "reason": "Hypsometry add-on, specific feature"
+ },
+ {
+  "pair": "q4-11",
+  "grade": 0,
+  "reason": "Frontend overview, unrelated"
+ },
+ {
+  "pair": "q4-12",
+  "grade": 0,
+  "reason": "Grid add-on package, specific feature"
+ },
+ {
+  "pair": "q4-13",
+  "grade": 0,
+  "reason": "Grid add-on, specific feature"
+ },
+ {
+  "pair": "q4-14",
+  "grade": 0,
+  "reason": "Georef grid add-on, specific feature"
+ },
+ {
+  "pair": "q4-15",
+  "grade": 2,
+  "reason": "plugInto adds data source layer to Lightspeed map"
+ },
+ {
+  "pair": "q4-16",
+  "grade": 2,
+  "reason": "plugInto activates Lightspeed map and adds data source"
+ },
+ {
+  "pair": "q4-17",
+  "grade": 0,
+  "reason": "Map add-on description"
+ },
+ {
+  "pair": "q4-18",
+  "grade": 0,
+  "reason": "Map component configuration, unrelated"
+ },
+ {
+  "pair": "q5-01",
+  "grade": 2,
+  "reason": "Training on storing preferences with workspace save and restore"
+ },
+ {
+  "pair": "q5-02",
+  "grade": 0,
+  "reason": "General add-on overview"
+ },
+ {
+  "pair": "q5-03",
+  "grade": 1,
+  "reason": "Workspace overview, no add-on specifics"
+ },
+ {
+  "pair": "q5-04",
+  "grade": 1,
+  "reason": "Persisting GXY layers, not add-on state"
+ },
+ {
+  "pair": "q5-05",
+  "grade": 2,
+  "reason": "Section on workspace support for own add-ons"
+ },
+ {
+  "pair": "q5-06",
+  "grade": 1,
+  "reason": "Workspace guide intro and guidelines"
+ },
+ {
+  "pair": "q5-07",
+  "grade": 1,
+  "reason": "User preferences encoded at exit, not workspace"
+ },
+ {
+  "pair": "q5-08",
+  "grade": 0,
+  "reason": "Fusion engine session handler, unrelated"
+ },
+ {
+  "pair": "q5-09",
+  "grade": 0,
+  "reason": "Application pane tutorial, unrelated"
+ },
+ {
+  "pair": "q5-10",
+  "grade": 1,
+  "reason": "Workspace encode and decode flow"
+ },
+ {
+  "pair": "q5-11",
+  "grade": 1,
+  "reason": "Workspace object graph restoration, general"
+ },
+ {
+  "pair": "q6-01",
+  "grade": 0,
+  "reason": "Application pane tutorial, unrelated"
+ },
+ {
+  "pair": "q6-02",
+  "grade": 0,
+  "reason": "Drawing add-on, unrelated"
+ },
+ {
+  "pair": "q6-03",
+  "grade": 0,
+  "reason": "Config include file, unrelated"
+ },
+ {
+  "pair": "q6-04",
+  "grade": 1,
+  "reason": "Workspace add-on and loading at startup"
+ },
+ {
+  "pair": "q6-05",
+  "grade": 0,
+  "reason": "General add-on overview"
+ },
+ {
+  "pair": "q6-06",
+  "grade": 0,
+  "reason": "Config includeConfig, unrelated"
+ },
+ {
+  "pair": "q6-07",
+  "grade": 0,
+  "reason": "ReadMe config, unrelated"
+ },
+ {
+  "pair": "q6-08",
+  "grade": 1,
+  "reason": "Preferences add-on config, persistent storage"
+ },
+ {
+  "pair": "q6-09",
+  "grade": 0,
+  "reason": "Frontend overview, unrelated"
+ },
+ {
+  "pair": "q6-10",
+  "grade": 0,
+  "reason": "Custom add-on config, unrelated"
+ },
+ {
+  "pair": "q6-11",
+  "grade": 0,
+  "reason": "Add-ons list, unrelated"
+ },
+ {
+  "pair": "q6-12",
+  "grade": 0,
+  "reason": "Config file, unrelated"
+ },
+ {
+  "pair": "q6-13",
+  "grade": 1,
+  "reason": "Workspace guide, general restoration"
+ },
+ {
+  "pair": "q6-14",
+  "grade": 0,
+  "reason": "Config file, unrelated"
+ },
+ {
+  "pair": "q6-15",
+  "grade": 0,
+  "reason": "Workspace menu config, not state"
+ },
+ {
+  "pair": "q7-01",
+  "grade": 2,
+  "reason": "Customizer panels guide for editing layer properties"
+ },
+ {
+  "pair": "q7-02",
+  "grade": 1,
+  "reason": "Wrapper for async layer customizer panels, narrow"
+ },
+ {
+  "pair": "q7-03",
+  "grade": 1,
+  "reason": "Sample shows existing layer properties panel in a pane"
+ },
+ {
+  "pair": "q7-04",
+  "grade": 1,
+  "reason": "Lightspeed layer style panels, partly relevant"
+ },
+ {
+  "pair": "q7-05",
+  "grade": 1,
+  "reason": "Lightspeed styled layer panel factory"
+ },
+ {
+  "pair": "q7-06",
+  "grade": 1,
+  "reason": "Sample adds panel to modify selected layer properties"
+ },
+ {
+  "pair": "q7-07",
+  "grade": 2,
+  "reason": "Customizer panels guide for editing layer properties"
+ },
+ {
+  "pair": "q7-08",
+  "grade": 0,
+  "reason": "Listener for panel name, minor"
+ },
+ {
+  "pair": "q7-09",
+  "grade": 0,
+  "reason": "UI description of layer properties panel"
+ },
+ {
+  "pair": "q7-10",
+  "grade": 0,
+  "reason": "Layer styling intro, not panels"
+ },
+ {
+  "pair": "q7-11",
+  "grade": 0,
+  "reason": "Constructor of async wrapper, narrow"
+ },
+ {
+  "pair": "q7-12",
+  "grade": 1,
+  "reason": "Add-on providing layer properties panel for Lightspeed layers"
+ },
+ {
+  "pair": "q7-13",
+  "grade": 2,
+  "reason": "Sample builds custom layer panel reusing default UI"
+ },
+ {
+  "pair": "q7-14",
+  "grade": 2,
+  "reason": "Training on customizer panel showing layer properties"
+ },
+ {
+  "pair": "q8-01",
+  "grade": 2,
+  "reason": "Sample adds panel showing properties of selected layer"
+ },
+ {
+  "pair": "q8-02",
+  "grade": 0,
+  "reason": "Loading data guide, unrelated"
+ },
+ {
+  "pair": "q8-03",
+  "grade": 2,
+  "reason": "Add-on creates customizer panel for selected layer"
+ },
+ {
+  "pair": "q8-04",
+  "grade": 2,
+  "reason": "Panel showing customizer for selected layer"
+ },
+ {
+  "pair": "q8-05",
+  "grade": 1,
+  "reason": "Describes the layer properties panel, UI only"
+ },
+ {
+  "pair": "q8-06",
+  "grade": 1,
+  "reason": "Launcher for layer property editor sample"
+ },
+ {
+  "pair": "q8-07",
+  "grade": 1,
+  "reason": "Add-on providing Lightspeed layer properties panel"
+ },
+ {
+  "pair": "q8-08",
+  "grade": 0,
+  "reason": "Layer control config, unrelated"
+ },
+ {
+  "pair": "q8-09",
+  "grade": 0,
+  "reason": "Menu config only"
+ },
+ {
+  "pair": "q8-10",
+  "grade": 1,
+  "reason": "Constructor of the editor active settable"
+ },
+ {
+  "pair": "q8-11",
+  "grade": 1,
+  "reason": "Customizer panel infrastructure"
+ },
+ {
+  "pair": "q8-12",
+  "grade": 2,
+  "reason": "Sample using customizer panel factories for layer properties"
+ },
+ {
+  "pair": "q8-13",
+  "grade": 2,
+  "reason": "LAYER_PROPERTIES_ACTION shows layer properties of selected layers"
+ },
+ {
+  "pair": "q8-14",
+  "grade": 0,
+  "reason": "Controller model, unrelated"
+ },
+ {
+  "pair": "q8-15",
+  "grade": 0,
+  "reason": "Layer styling guide, not dialog"
+ },
+ {
+  "pair": "q9-01",
+  "grade": 0,
+  "reason": "Fixed property labels, not overlap"
+ },
+ {
+  "pair": "q9-02",
+  "grade": 1,
+  "reason": "Lightspeed continuous labeling reduces overlap, real-time"
+ },
+ {
+  "pair": "q9-03",
+  "grade": 0,
+  "reason": "Label refresh in track sample, minor"
+ },
+ {
+  "pair": "q9-04",
+  "grade": 0,
+  "reason": "Fixed property labels in GXY"
+ },
+ {
+  "pair": "q9-05",
+  "grade": 1,
+  "reason": "GXY continuous labeling behavior, narrow"
+ },
+ {
+  "pair": "q9-06",
+  "grade": 2,
+  "reason": "Lightspeed decluttering ensures labels never overlap"
+ },
+ {
+  "pair": "q9-07",
+  "grade": 0,
+  "reason": "Label invalidation, minor"
+ },
+ {
+  "pair": "q9-08",
+  "grade": 1,
+  "reason": "Wrapper removes overlapping labels in GXY"
+ },
+ {
+  "pair": "q9-09",
+  "grade": 1,
+  "reason": "Customizing label placement in Lucy GXY"
+ },
+ {
+  "pair": "q9-10",
+  "grade": 1,
+  "reason": "Label placement locations, partial"
+ },
+ {
+  "pair": "q9-11",
+  "grade": 1,
+  "reason": "User guide mentions label decluttering"
+ },
+ {
+  "pair": "q9-12",
+  "grade": 0,
+  "reason": "Sticky labels, unrelated"
+ },
+ {
+  "pair": "q9-13",
+  "grade": 0,
+  "reason": "Label sample on styles, not overlap"
+ },
+ {
+  "pair": "q9-14",
+  "grade": 0,
+  "reason": "Visual guide on labels, no decluttering"
+ },
+ {
+  "pair": "q10-01",
+  "grade": 1,
+  "reason": "Obstacle providers avoid labels in areas, extra"
+ },
+ {
+  "pair": "q10-02",
+  "grade": 0,
+  "reason": "Hidden properties, unrelated"
+ },
+ {
+  "pair": "q10-03",
+  "grade": 1,
+  "reason": "Removes dependent labels, a piece"
+ },
+ {
+  "pair": "q10-04",
+  "grade": 0,
+  "reason": "Overlay labels over transparent objects"
+ },
+ {
+  "pair": "q10-05",
+  "grade": 0,
+  "reason": "Sticky edit flag, unrelated"
+ },
+ {
+  "pair": "q10-06",
+  "grade": 0,
+  "reason": "Sub-label dependency, narrow"
+ },
+ {
+  "pair": "q10-07",
+  "grade": 0,
+  "reason": "Label painting util, unrelated"
+ },
+ {
+  "pair": "q10-08",
+  "grade": 0,
+  "reason": "Mixed labeling algorithms, unrelated"
+ },
+ {
+  "pair": "q10-09",
+  "grade": 0,
+  "reason": "APP6A labels, unrelated"
+ },
+ {
+  "pair": "q10-10",
+  "grade": 0,
+  "reason": "Minimal movement, moves not hides"
+ },
+ {
+  "pair": "q10-11",
+  "grade": 0,
+  "reason": "Fixed property labels, not collisions"
+ },
+ {
+  "pair": "q10-12",
+  "grade": 0,
+  "reason": "Sticky edit flag, unrelated"
+ },
+ {
+  "pair": "q10-13",
+  "grade": 2,
+  "reason": "Decluttering with conflict checker so no labels overlap"
+ },
+ {
+  "pair": "q10-14",
+  "grade": 2,
+  "reason": "Sample removes overlapping labels and obstacle overlaps"
+ },
+ {
+  "pair": "q10-15",
+  "grade": 2,
+  "reason": "Wrapper removes all overlapping labels"
+ },
+ {
+  "pair": "q10-16",
+  "grade": 1,
+  "reason": "Real-time label decluttering, moves labels"
+ }
+]

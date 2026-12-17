@@ -73,4 +73,27 @@ class EmbeddingTextTest {
                 new Section("citation-1", "source excerpt", source, List.of(block(BlockKind.PARAGRAPH, "text", "Raw source.")))));
         assertEquals(List.of("title: Topic | text: Why."), prepared.passages().stream().map(EmbeddingPassage::input).toList());
     }
+
+    private KnowledgeRecord type() {
+        return record(KnowledgeRecord.RecordType.API, new SymbolCoordinate("LuciadLightspeed", "1", "java", "com.example",
+                "com.example.Widget", "", List.of(), "TYPE"));
+    }
+
+    @Test void parentTextIsAppendedToTheDescriptionPassageAndChangesItsHash() {
+        var sections = List.of(section("API documentation", block(BlockKind.CODE, "signature", "public class Widget"),
+                block(BlockKind.PARAGRAPH, "description", "Extension of Base which has a layer.")));
+        var plain = text.prepare(type(), sections).passages().getFirst();
+        var withParent = new EmbeddingText(r -> List.of(new ParentText.Parent("Base", Optional.of("Controls how objects are created."))))
+                .prepare(type(), sections).passages().getFirst();
+        assertEquals(plain.input() + "\nControls how objects are created.", withParent.input());
+        assertEquals(plain.excerpt(), withParent.excerpt(), "the excerpt stays the type's own text");
+        assertEquals(plain.label(), withParent.label());
+        assertNotEquals(plain.input(), withParent.input());
+        // A type that does not name its parent, a member, and a type without description passage are unchanged.
+        var other = List.of(section("API documentation", block(BlockKind.PARAGRAPH, "description", "Draws a widget.")));
+        assertEquals(text.prepare(type(), other), new EmbeddingText(r -> List.of(new ParentText.Parent("Base", Optional.of("X.")))).prepare(type(), other));
+        var signatureOnly = List.of(section("t", block(BlockKind.CODE, "signature", "public class Widget extends Base")));
+        assertEquals(EmbeddingPassage.Skip.SIGNATURE_ONLY, new EmbeddingText(r -> List.of(new ParentText.Parent("Base", Optional.of("X.")))).prepare(type(), signatureOnly).skipped());
+        assertEquals(text.prepare(method(), sections), new EmbeddingText(r -> List.of(new ParentText.Parent("Base", Optional.of("X.")))).prepare(method(), sections));
+    }
 }

@@ -80,8 +80,8 @@ class ReusedExplanationsTest {
         String card = query(reused.buildContext().catalogDbPath(), "SELECT target_id FROM edges WHERE type='IDEA_MEMBER'").getFirst();
         try (var service = new BundleRepository.Serving(repo); var lease = service.lease()) {
             for (var direction : List.of("OUT", "IN")) {
-                var body = lease.tools().call("get_relationships", new HashMap<String, Object>(Map.of(
-                        "contractVersion", "read-tools/4", "seed", direction.equals("OUT") ? idea : card,
+                var body = lease.tools().uncompacted("get_relationships", new HashMap<String, Object>(Map.of(
+                        "contractVersion", "read-tools/5", "seed", direction.equals("OUT") ? idea : card,
                         "family", "CONTEXTUAL", "direction", direction, "types", List.of("IDEA_MEMBER", "IDEA_PICTURE"))));
                 com.luciadmcp.knowledge.mcp.Wire.validate("get_relationships.response", body);
                 String graph = body.get("data").toString();
@@ -91,8 +91,8 @@ class ReusedExplanationsTest {
             // Down from the topic, up from an idea, and across to the related idea.
             for (var step : List.of(List.of(topic, "OUT", "IDEA_NARROWER", idea), List.of(idea, "IN", "IDEA_NARROWER", topic),
                     List.of(idea, "OUT", "IDEA_RELATED", other))) {
-                var body = lease.tools().call("get_relationships", new HashMap<String, Object>(Map.of(
-                        "contractVersion", "read-tools/4", "seed", step.get(0), "family", "CONTEXTUAL", "direction", step.get(1),
+                var body = lease.tools().uncompacted("get_relationships", new HashMap<String, Object>(Map.of(
+                        "contractVersion", "read-tools/5", "seed", step.get(0), "family", "CONTEXTUAL", "direction", step.get(1),
                         "types", List.of(step.get(2)))));
                 com.luciadmcp.knowledge.mcp.Wire.validate("get_relationships.response", body);
                 String graph = body.get("data").toString();

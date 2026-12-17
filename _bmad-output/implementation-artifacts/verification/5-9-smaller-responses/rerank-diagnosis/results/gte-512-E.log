@@ -1,0 +1,15 @@
+WARNING: Using incubator modules: jdk.incubator.vector
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+WARNING: A restricted method in java.lang.foreign.Linker has been called
+WARNING: java.lang.foreign.Linker::downcallHandle has been called by the unnamed module
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this module
+
+Dec 16, 2026 5:13:36 AM org.apache.lucene.internal.vectorization.PanamaVectorizationProvider <init>
+INFO: Java vector incubator API enabled; uses preferredBitSize=256; FMA enabled
+[0;93m2026-12-16 05:13:40.082562552 [W:onnxruntime:ort-java, telemetry.cc:800 operator()] Failed to persist telemetry device ID; using an in-memory identifier[m
+[0;93m2026-12-16 05:13:48.184983236 [W:onnxruntime:, session_state.cc:1398 VerifyEachNodeIsAssignedToAnEp] Some nodes were not assigned to the preferred execution providers which may or may not have an negative impact on performance. e.g. ORT explicitly assigns shape related ops to CPU to improve perf.[m
+[0;93m2026-12-16 05:13:48.185035173 [W:onnxruntime:, session_state.cc:1400 VerifyEachNodeIsAssignedToAnEp] Rerunning with verbose output on a non-minimal build will show node assignments.[m
+Reranking the top hybrid hits with model a86f6a9a85b964884f2ff2a0a68c72388d4b44cb6e0b8fd07f5d2eec497574c4 from /models/rerank (512 tokens per pair, on gpu)
+Luciad MCP listening at http://127.0.0.1:8767/mcp (bound to 0.0.0.0)

@@ -44,5 +44,10 @@ public interface DocumentationSource extends AutoCloseable {
      * folder; ordered by path, then first line. Empty when the source cannot look this up.
      */
     default List<String> exampleRecordsInFile(String relativePath, int limit) { return List.of(); }
+    /**
+     * Records the type record {@code recordId} extends or implements directly ({@code EXTENDS_CLASS},
+     * {@code EXTENDS_INTERFACE}, {@code IMPLEMENTS} edges), in edge order. Empty when the source holds no edges.
+     */
+    default List<String> directSupertypeIds(String recordId) { return List.of(); }
     @Override void close();
 }

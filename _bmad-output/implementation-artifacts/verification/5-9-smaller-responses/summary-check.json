@@ -1,0 +1,376 @@
+{
+ "hits": 619,
+ "withSummary": 618,
+ "withoutSummary": [
+  {
+   "query": "task:T01",
+   "recordType": "GUIDE",
+   "path": "articles/tutorial/vectorpainting/labeling/basic_labeling.html",
+   "snippet": "Program: The full code"
+  }
+ ],
+ "tooLong": [],
+ "notInText": [],
+ "sample": [
+  {
+   "recordType": "GUIDE",
+   "path": "articles/tutorial/obfuscation/obfuscation_lf.html",
+   "snippet": "In these instructions, it is assumed that you are using a recent version of the obfuscation program ProGuard, which we highly recommend.",
+   "summary": "In these instructions, it is assumed that you are using a recent version of the obfuscation program ProGuard, which we highly recommend."
+  },
+  {
+   "recordType": "API",
+   "path": "com/luciad/lucy/map/lightspeed/controller/ALcyLspCreateControllerModel.html",
+   "snippet": "protected ALcyLspCreateControllerModel(ILcyLspMapComponent aMapComponent, TLcyLspCreateLayerAction aCreateLayerAction)\nILcyLspMapComponent\nTLcyLspCreateLayerAction",
+   "summary": "Creates a new controller model that is capable of creating new layers for the given map"
+  },
+  {
+   "recordType": "EXAMPLE",
+   "path": "samples/resources/samples/gxy/custommapui/addons_custommapui_sample.xml",
+   "snippet": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<addonConfiguration xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\n                    xsi:noNamespaceSchemaLocation=\"config/lucy/addons.xsd\">\n  <addons>\n    <addon>\n      <priority>early</priority>\n      <name>Preferences</name>\n      <class>com.luciad.lucy.addons.preferences.TLcyPersistentPreferencesAddOn</class>\n      <configFile>lucy/preferences/preferences_addon.cfg</configFile>\n    </addon>\n    <addon>\n      <name>Layer Control</name>\n      <class>com.luci",
+   "summary": "Lucy add-ons file addons_custommapui_sample: samples/resources/samples/gxy/custommapui/addons_custommapui_sample.xml"
+  },
+  {
+   "recordType": "API",
+   "path": "com/luciad/earth/tileset/terrain/TLcdEarthAssetTerrainElevationTileSet.html",
+   "snippet": "public void setModelHeightProviderFactory(ILcdModelHeightProviderFactory aModelHeightProviderFactory)\nILcdModelHeightProviderFactory",
+   "summary": "Sets the model height provider factory to use for retrieving heights from models."
+  },
+  {
+   "recordType": "EXAMPLE",
+   "path": "samples/lucy/tableview/TFitCenterSelectionActiveSettableSupport.java",
+   "snippet": "Listener which adjusts the view/layer when the table selection changes",
+   "summary": "Listener which adjusts the view/layer when the table selection changes"
+  },
+  {
+   "recordType": "GUIDE",
+   "path": "articles/guide/wcsserver/wcs_sample.html",
+   "snippet": "The WCS server samples > Configuration of data sources",
+   "summary": "The sample relies on an XML file wcs.coverages.xml that defines the data to be offered as WCS coverages."
+  },
+  {
+   "recordType": "GUIDE",
+   "path": "articles/tutorial/technology/luciad_product_suite.html",
+   "snippet": "LuciadFusion is an all-in-one server solution for geospatial data management and data publication. Highlights include capabilities to serve geospatial data to applications using standardized protocols (such as OGC WMS, WFS, and WCS) and the processing and fusion of large volumes of data for efficient access and exchange, for instance, the combination of multiple LIDAR point clouds of data into one coherent, optimized data set.",
+   "summary": "LuciadFusion is an all-in-one server solution for geospatial data management and data publication."
+  },
+  {
+   "recordType": "API",
+   "path": "com/luciad/view/lightspeed/layer/TLspLayerTreeNode.html",
+   "snippet": "This layer will only be informed when child layers are added, removed or moved in this layer node. To receive the events of the whole hierarchical structure, the listener must be added as a hierarchical listener (see ILcdLayerTreeNode.addHierarchyLayeredListener(ILcdLayeredListener)).\nILcdLayerTreeNode.addHierarchyLayeredListener(ILcdLayeredListener)",
+   "summary": "Description copied from interface: ILcdLayerTreeNode"
+  },
+  {
+   "recordType": "API",
+   "path": "com/luciad/tea/TLcdProfileGenerator.html",
+   "snippet": "public ALcdTerrainElevationProvider getTerrainElevationProvider()\nALcdTerrainElevationProvider",
+   "summary": "Gets the elevation provider to use for getting the terrain elevation."
+  },
+  {
+   "recordType": "GUIDE",
+   "path": "articles/guide/lucy/customdata/gxy_formats.html",
+   "snippet": "Adding support for a new data format to Lucy involves multiple concepts:",
+   "summary": "Adding support for a new data format to Lucy involves multiple concepts:"
+  },
+  {
+   "recordType": "API",
+   "path": "com/luciad/view/lightspeed/style/TLspIconStyle.Builder.html",
+   "snippet": "Sets the icon size in meters. This size only affects the style if the scaling mode is set to ScalingMode.WORLD_SCALING or ScalingMode.WORLD_SCALING_CLAMPED.",
+   "summary": "Sets the icon size in meters."
+  },
+  {
+   "recordType": "EXAMPLE",
+   "path": "samples/lucy/lightspeed/missionmap/MapSynchronizerListener.java",
+   "snippet": "Returns the preview layer created for the model of <code>aPreparationLayer</code>. The layer is\r\nalso added to the preview map component",
+   "summary": "Returns the preview layer created for the model of aPreparationLayer."
+  },
+  {
+   "recordType": "EXAMPLE",
+   "path": "samples/lucy/frontend/mapcentric/modelcustomizer/LazyLoader.java",
+   "snippet": "import com.luciad.gui.TLcdAWTUtil;\nimport com.luciad.lucy.ILcyLucyEnv;\nimport com.luciad.lucy.util.context.TLcyModelContext;\nimport com.luciad.lucy.util.language.TLcyLang;\nimport com.luciad.model.ILcdIntegerIndexedModel;\nimport com.luciad.model.ILcdModel;\nimport com.luciad.util.TLcdStatusEvent;\n\n/**\n * <p>\n *   Showing a table view might trigger lazy-loading of the model data.\n *   If we would just update the table view on the EDT, the UI will be blocked during the data loading.\n *    This class ensures the",
+   "summary": "Showing a table view might trigger lazy-loading of the model data."
+  },
+  {
+   "recordType": "API",
+   "path": "com/luciad/wms/sld/model/TLcdSLDUserLayer.html",
+   "snippet": "Returns the inline feature associated with this user-defined layer.",
+   "summary": "Returns the inline feature associated with this user-defined layer."
+  },
+  {
+   "recordType": "API",
+   "path": "com/luciad/format/nvg/lightspeed/TLspNVGLayerBuilder.html",
+   "snippet": "public TLspNVGLayerBuilder labelStyler(TLspPaintState aPaintState, ILspStyler aLabelStyler)\nTLspNVGLayerBuilder\nTLspPaintState\nILspStyler",
+   "summary": "Sets the given label styler for the given paint state."
+  },
+  {
+   "recordType": "EXAMPLE",
+   "path": "samples/network/numeric/preprocessor/SHPModelDecoder.java",
+   "snippet": "A decoder that decodes a directory with SHP files (recursively, with subdirectories).\r\n<p/>\r\nThe directory structure should contain:\r\n<ul>\r\n<li>edge files: ending with edges.shp</li>\r\n<li>node files: ending with nodes.shp</li>\r\n</ul>",
+   "summary": "A decoder that decodes a directory with SHP files (recursively, with subdirectories)."
+  },
+  {
+   "recordType": "EXAMPLE",
+   "path": "samples/decoder/gdf/view/gxy/GDFRenderingSettings.java",
+   "snippet": "Example samples.decoder.gdf.view.gxy.GDFRenderingSettings",
+   "summary": "Contains configurable GDF rendering settings."
+  },
+  {
+   "recordType": "API",
+   "path": "com/luciad/lucy/format/ALcyFormat.html",
+   "snippet": "This class provides the basic support facilities for adding another data format to Lucy. It defines factory methods, some abstract, some with a default implementation, that clients are supposed to implement for their specific data format. For instance there is a factory method for the model decoder and layer factory.",
+   "summary": "This class provides the basic support facilities for adding another data format to Lucy."
+  },
+  {
+   "recordType": "API",
+   "path": "com/luciad/format/raster/TLcdGeoTIFFModelDecoder.html",
+   "snippet": "<ul>\n <li>The decoder supports tiled images. Tiling can greatly improve access times and reduce memory usage, since only the required parts of the images are decoded and cached.</li>\n <li>The decoder also supports TIFF files containing multiple images at different resolutions. The first image is assumed to be at the highest resolution; any subsequent images are thumbnails at decreasing resolutions. These precomputed levels of detail can greatly improve raster painting performance and quality of the image re",
+   "summary": "This model decoder decodes GeoTIFF files, or more generally, georeferenced TIFF files."
+  },
+  {
+   "recordType": "API",
+   "path": "com/luciad/tea/ALcdTerrainElevationProvider.html",
+   "snippet": "Returns TLcdCoverageAltitudeMode.ABOVE_GEOID. All altitudes returned by this provider should be interpreted as defined above the geoid of the specified location reference.\nTLcdCoverageAltitudeMode.ABOVE_GEOID",
+   "summary": "Returns TLcdCoverageAltitudeMode.ABOVE_GEOID."
+  },
+  {
+   "recordType": "API",
+   "path": "com/luciad/format/dafif/lightspeed/TLspDAFIFLayerBuilder.html",
+   "snippet": "public TLspDAFIFLayerBuilder labelStyler(TLspPaintState aPaintState, ILspStyler aLabelStyler)\nTLspDAFIFLayerBuilder\nTLspPaintState\nILspStyler",
+   "summary": "Sets the given label styler for the given paint state."
+  },
+  {
+   "recordType": "API",
+   "path": "com/luciad/format/mif/gxy/TLcdMIFBrushGXYPainterStyle.html",
+   "snippet": "public TLcdMIFBrushGXYPainterStyle(Color aSelectionColor)\nColor",
+   "summary": "Constructs a style to fill MIF objects."
+  },
+  {
+   "recordType": "EXPLANATION",
+   "path": "articles/guide/lucy/actionbars/actionbars_api.html",
+   "snippet": "The Lucy action bar guide says an action bar (ILcyActionBar) is a container whose items are either an ILcdAction, a user action shown as a button or menu item, or an ILcyActiveSettable, a toggle shown as a toggle or radio button whose setActive method runs the code. Use this API when add-ons must add items to Lucy's menu and tool bars; a plain JToolBar is enough otherwise. TLcyActionBarManager, from lucy.getUserInterfaceManager().getActionBarManager(), is the central repository: add-ons register actions for",
+   "summary": "The Lucy action bar guide says an action bar (ILcyActionBar) is a container whose items are either an ILcdAction, a user action shown as a button or menu item, or an ILcyActiveSettable, a toggle shown as a toggle or radio button whose…"
+  },
+  {
+   "recordType": "API",
+   "path": "com/luciad/gui/TLcdSymbol.html",
+   "snippet": "public static final int POLYGON",
+   "summary": "Constant for a polygon symbol."
+  },
+  {
+   "recordType": "API",
+   "path": "com/luciad/view/lightspeed/services/terrain/ILspTerrainSupport.html",
+   "snippet": "An important advantage of the view-based height provider vs. model-based height provider is that the returned heights are the same as those visible in the view (e.g. WYSIWYG). This is for example important when you want to put an object on top of a 3D terrain or when you have a label that displays the height at the cursor position. Another important advantage is that using a view-based height provider typically results in significantly better performance than the model-based counterpart because all necessar",
+   "summary": "Returns a height provider that computes heights based on the tiles that are currently loaded by the terrain painter associated with the terrain layer."
+  },
+  {
+   "recordType": "API",
+   "path": "com/luciad/ogc/wcs/ALcdOGCWCSCommandDispatcherFactory.html",
+   "snippet": "This factory class creates a command dispatcher following the OGC WCS specification.",
+   "summary": "This factory class creates a command dispatcher following the OGC WCS specification."
+  },
+  {
+   "recordType": "EXAMPLE",
+   "path": "samples/lucy/symbology/lightspeed/LspSymbologyCreateControllerModel.java",
+   "snippet": ", license to use,\n * modify and redistribute this software in source and binary code form,\n * provided that i) this copyright notice and license appear on all copies of\n * the software; and ii) Licensee does not utilize the software in a manner\n * which is disparaging to Luciad.\n *\n * This software is provided \"AS IS,\" without a warranty of any kind. ALL\n * EXPRESS OR IMPLIED CONDITIONS, REPRESENTATIONS AND WARRANTIES, INCLUDING ANY\n * IMPLIED WARRANTY OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE OR",
+   "summary": "Lightspeed create controller model for a certain symbology."
+  },
+  {
+   "recordType": "GUIDE",
+   "path": "articles/guide/systemrequirements_lls.html",
+   "snippet": "\nPlatform\nVersion\nOperating System Architecture\nSupported GPU Vendors\nWindows\nWindows 8.1 and above\nx86-64\nNVIDIA, AMD, Intel HD\nWindows Server\n2012 and above\nx86-64\nNVIDIA, AMD, Intel HD\nLinux\nVarious distributions\nx86-64\nNVIDIA, AMD\nmacOS\n10.9 and above\n64-bit\nNVIDIA, AMD, Intel HD",
+   "summary": "You can develop and deploy LuciadLightspeed applications with hardware acceleration on the following platforms:"
+  },
+  {
+   "recordType": "GUIDE",
+   "path": "articles/tutorial/lucy/los/line_of_sight.html",
+   "snippet": "Starting from a TLcyLOSManager instance, you can add line-of-sight visualizations to domain objects on the map, and remove them again. The TLcyLOSManager also helps you configure the properties of the line-of-sight coverage. This article shows you how to use the TLcyLOSManager.",
+   "summary": "Lucy allows you to visualize LOS coverages on Lightspeed maps."
+  },
+  {
+   "recordType": "GUIDE",
+   "path": "articles/howto/vectorpainting/density.html",
+   "snippet": "lls vectorpainting density defaultcolor\nPicture (rendered map or 3D view): A window titled Density painting with default colors showing Africa with a blue to red heat map of point density. A window titled \"Density painting with default colors\" on a light blue background. Points over Africa are colored by density: blue for sparse, then cyan, green, yellow, orange and red for the densest areas, such as central Africa near the Great Lakes and north Africa. Search terms: density painting default colors, heat ma",
+   "summary": "You visualize density plots of vector data with the TLspShapeLayerBuilder in combination with these ALspDensityStyle instances:"
+  },
+  {
+   "recordType": "API",
+   "path": "com/luciad/view/lightspeed/style/TLspParameterizedIconStyle.Builder.html",
+   "snippet": "public B scalingMode(TLspIconStyle.ScalingMode aScalingMode)\nB\nTLspIconStyle.ScalingMode",
+   "summary": "Sets the scaling mode of the icons."
+  },
+  {
+   "recordType": "EXPLANATION",
+   "path": "samples/lightspeed/editing/MainPanel.java",
+   "snippet": "application: Lightspeed: Editing geometric shapes",
+   "summary": "An editable layer created by EditableLayerFactory holds the sample shapes."
+  },
+  {
+   "recordType": "API",
+   "path": "com/luciad/ogc/wcs/model/ILcdCoverageOfferingList.html",
+   "snippet": "The WCS server uses this interface as central access point to determine the coverages to be offered, to retrieve the coverage metadata and to access the actual data behind the coverage.",
+   "summary": "An interface representing the list of coverages offered by a WCS server."
+  },
+  {
+   "recordType": "API",
+   "path": "com/luciad/view/gxy/asynchronous/TLcdGXYAsynchronousLayerTreeNodeWrapper.html",
+   "snippet": "This layer will only be informed when child layers are added, removed or moved in this layer node. To receive the events of the whole hierarchical structure, the listener must be added as a hierarchical listener (see ILcdLayerTreeNode.addHierarchyLayeredListener(ILcdLayeredListener)).\nILcdLayerTreeNode.addHierarchyLayeredListener(ILcdLayeredListener)",
+   "summary": "Description copied from interface: ILcdLayerTreeNode"
+  },
+  {
+   "recordType": "API",
+   "path": "com/luciad/lucy/map/action/lightspeed/TLcyLspCreateControllerActiveSettable.html",
+   "snippet": "An extension of TLcyLspSetControllerActiveSettable for new controllers. It allows to double click or shift-click to keep the creation controller active. This allows to easily create multiple objects/ When it is kept active, a little plus icon is displayed on top of the regular icon.",
+   "summary": "An extension of TLcyLspSetControllerActiveSettable for new controllers."
+  },
+  {
+   "recordType": "API",
+   "path": "com/luciad/lucy/addons/tea/lineofsight/TLcyLOSDomainObject.html",
+   "snippet": "\nsetLOSProperties(TLspLOSProperties)\ncenter point\nits altitude mode\nTLcyLOSAddOn.createCenterPointShapeProvider()\nthe end-user makes a change through the line-of-sight properties UI panel. If you replace the UI with a custom UI, it should apply those UI settings using the setLOSProperties(TLspLOSProperties) method.\nthe domain object for which the line-of-sight is calculated is changed. To (re)calculate the center point and its altitude mode the TLcyLOSAddOn.createCenterPointShapeProvider() method is used.",
+   "summary": "The domain object holding all the calculation data related to a line-of-sight (LOS) coverage."
+  },
+  {
+   "recordType": "API",
+   "path": "com/luciad/lucy/map/action/TLcyGXYSetControllerActiveSettable.html",
+   "snippet": "Note: this active settable does nothing when calling setActive(false). To de-activate it, you need to install another controller on the view. This means that typically you use multiple instances of this class, allowing the user of your application to switch between different controllers. To ensure that this is reflected in the UI, you need to indicate that de-activation of this active settable is not possible when inserting it into the UI. For example by passing false as last argument in TLcyActionBarUtil#i",
+   "summary": "An active settable implementation which allows to activate a controller on a GXY view."
+  },
+  {
+   "recordType": "API",
+   "path": "com/luciad/view/lightspeed/painter/label/TLspLabelPainter.html",
+   "snippet": "A label painter that draws a screen-aligned images for domain objects. These can be either images/icons or text.",
+   "summary": "A label painter that draws a screen-aligned images for domain objects."
+  },
+  {
+   "recordType": "API",
+   "path": "com/luciad/view/lightspeed/layer/shape/TLspShapeLayerBuilder.html",
+   "snippet": "\nTLspTextStyle\nTLspIconStyle\nALspLabelTextProviderStyle\nTLspDataObjectLabelTextProviderStyle\nTLspLabelBoxStyle\nTLspLabelOpacityStyle\nTLspPinLineStyle\nTLspLabelPainter\nTLspTextStyle to get text with a specific font, font color, size, halo etc.\nTLspIconStyle to get custom images.\nALspLabelTextProviderStyle to specify which text to use (default is toString()). See also TLspDataObjectLabelTextProviderStyle.\nTLspLabelBoxStyle to specify fill color or frames\nTLspLabelOpacityStyle to specify the opacity and modula",
+   "summary": "Sets the given label styler for the given paint state."
+  },
+  {
+   "recordType": "API",
+   "path": "com/luciad/lucy/addons/ALcyFormatAddOn.html",
+   "snippet": "\nALcyAddOn.unplugFrom(com.luciad.lucy.ILcyLucyEnv)\nALcyAddOn.unplugFrom(com.luciad.lucy.ILcyLucyEnv)",
+   "summary": "Creates and plugs in the add-on's format."
+  },
+  {
+   "recordType": "GUIDE",
+   "path": "articles/tutorial/threading/threading_fundamentals.html",
+   "snippet": "\nExplicitly lock your models for all model writing, and use TLcdLockUtil to do so.\nUse the application toolkit thread — the Event Dispatch Thread for Swing/AWT or the JavaFX Application Thread — for write locks.\nFire the TLcdModelChangedEvent for model operations outside the TLcdLockUtil lock.",
+   "summary": "LuciadLightspeed uses various threads to prepare, process and display data."
+  },
+  {
+   "recordType": "API",
+   "path": "com/luciad/view/lightspeed/editor/TLsp2DEditableShapeEditor.html",
+   "snippet": "Translating a shape.\nPicture (geometry or concept sketch): A red point list shape translated from its original gray position, shown by an arrow. Two polylines are drawn. The original shape is gray, with points joined in a zigzag, plus a separate gray segment at upper right. The translated copy is red and shifted down and to the right. A black arrow points in the direction of the move. No text appears. Search terms: translate shape editor, move whole polyline, object translation handle, point list translatio",
+   "summary": "Enables visual editing of ILcd2DEditableShape objects in an ILspView."
+  },
+  {
+   "recordType": "API",
+   "path": "com/luciad/geometry/cartesian/TLcdCartesian.html",
+   "snippet": "Surface area of a polygon given with cartesian coordinates. The segments of the polygon must not be self-intersecting. The area of a polygon is positive if the points are given counterclockwise, negative otherwise.",
+   "summary": "Surface area of a polygon given with cartesian coordinates."
+  },
+  {
+   "recordType": "API",
+   "path": "com/luciad/lucy/format/lightspeed/TLcyLspLayerTreeNodeFormatWrapper.html",
+   "snippet": "This ALcyLspFormatWrapper adds support for working with ILcdLayerTreeNodes. When an ILcdModelTreeNode is given to its ILspLayerFactory it automatically creates a matching layer tree node structure. The creation of the layers for the sub-models is left to the delegate ALcyFormat. Consider this model structure:",
+   "summary": "This ALcyLspFormatWrapper adds support for working with ILcdLayerTreeNodes."
+  },
+  {
+   "recordType": "API",
+   "path": "com/luciad/tea/TLcdGXYViewBasedTerrainElevationProvider.html",
+   "snippet": "public TLcdGXYViewBasedTerrainElevationProvider(ALcdModelBasedTerrainElevationProvider aTerrainElevationProvider)\nALcdModelBasedTerrainElevationProvider",
+   "summary": "Constructs a new view based terrain elevation provider which is based on an ALcdModelBasedTerrainElevationProvider."
+  },
+  {
+   "recordType": "EXAMPLE",
+   "path": "samples/realtime/lightspeed/tracksimulator/TrackLayerFactory.java",
+   "snippet": "Example samples.realtime.lightspeed.tracksimulator.TrackLayerFactory.TrailHistoryProvider#TrailHistoryProvider(int)",
+   "summary": "Creates a new trail history provider with the given index"
+  },
+  {
+   "recordType": "API",
+   "path": "com/luciad/view/lightspeed/style/TLspParameterizedIconStyle.html",
+   "snippet": "Returns the expression that determines the icon size in meters. This size only affects the style if the scaling mode is set to ScalingMode.WORLD_SCALING or ScalingMode.WORLD_SCALING_CLAMPED.",
+   "summary": "Returns the expression that determines the icon size in meters."
+  },
+  {
+   "recordType": "API",
+   "path": "com/luciad/view/ILcdLayerTreeNode.html",
+   "snippet": "An ILcdLayerTreeNode is an ILcdLayer which can also have child layers. This allows to create a hierarchical layer structure.\nILcdLayer",
+   "summary": "An ILcdLayerTreeNode is an ILcdLayer which can also have child layers."
+  },
+  {
+   "recordType": "API",
+   "path": "com/luciad/lucy/map/TLcyMapComponentFactory.html",
+   "snippet": "Constant for an action to let the user choose a new background color for the map.",
+   "summary": "Constant for an action to let the user choose a new background color for the map."
+  },
+  {
+   "recordType": "EXPLANATION",
+   "path": "LuciadLightspeed Training (with notes).md",
+   "snippet": "The Lightspeed training says TLspLabelStyler is the default ALspLabelStyler; its builder sets the label styles, the labeling algorithm, the locations and the priority. Label styles include TLspTextStyle (font, color, halo, alignment), TLspIconStyle (an icon as label), ALspLabelTextProviderStyle (the text; TLspDataObjectLabelTextProviderStyle for ILcdDataObject), TLspLabelBoxStyle (background and frame), TLspPinLineStyle (the line from label to anchor) and TLspLabelOpacityStyle (fast transparency, for fading",
+   "summary": "The Lightspeed training says TLspLabelStyler is the default ALspLabelStyler; its builder sets the label styles, the labeling algorithm, the locations and the priority."
+  },
+  {
+   "recordType": "EXAMPLE",
+   "path": "samples/lightspeed/style/editable/LayerFactory.java",
+   "snippet": "private ILspLayer createMySHPLayer(ILcdModel aModel) {\n  SelectionStyler sel = new SelectionStyler(fStyler);\n  return TLspShapeLayerBuilder.newBuilder().\n      model(aModel)\n                              .bodyStyler(TLspPaintState.REGULAR, fStyler)\n                              .bodyStyler(TLspPaintState.SELECTED, sel)\n                              .selectable(true)\n                              .build();\n}",
+   "summary": "private ILspLayer createMySHPLayer(ILcdModel aModel) {"
+  },
+  {
+   "recordType": "API",
+   "path": "com/luciad/view/TLcdLayer.html",
+   "snippet": "Changes the selection state of any element contained in the ILcdModel this ILcdLayer refers to. This method shall have an effect only if isSelectableSupported and isSelectable return true.",
+   "summary": "Changes the selection state of any element contained in the ILcdModel this ILcdLayer refers to."
+  },
+  {
+   "recordType": "EXAMPLE",
+   "path": "samples/csw/server/CSWCommandDispatcherFactory.java",
+   "snippet": "Example samples.csw.server.CSWCommandDispatcherFactory#getInspireConfiguration()",
+   "summary": "public TLcdCSWInspireProfile.InspireConfiguration getInspireConfiguration() {"
+  },
+  {
+   "recordType": "API",
+   "path": "com/luciad/view/lightspeed/style/TLspPointCloudStyle.Builder.html",
+   "snippet": "Sets the scaling mode of the icons. By default this is set to TLspPointCloudStyle.ScalingMode.ADAPTIVE_WORLD_SIZE. This setting determines the behavior of scale(ILcdExpression).\nTLspPointCloudStyle.ScalingMode.ADAPTIVE_WORLD_SIZE\nscale(ILcdExpression)",
+   "summary": "Sets the scaling mode of the icons."
+  },
+  {
+   "recordType": "API",
+   "path": "com/luciad/lucy/format/lightspeed/ALcyLspFormatWrapper.html",
+   "snippet": "Creates the ALcyWorkspaceObjectCodecs that can encode the state of the layers created by the layer factory of this format.",
+   "summary": "Creates the ALcyWorkspaceObjectCodecs that can encode the state of the layers created by the layer factory of this format."
+  },
+  {
+   "recordType": "API",
+   "path": "com/luciad/earth/tileset/raster/TLcdEarthTileSetElevationMultilevelRaster.html",
+   "snippet": "public TLcdEarthTileSetElevationMultilevelRaster(ILcdEarthTileSet aTileSet)\nILcdEarthTileSet",
+   "summary": "Creates a multilevel elevation raster wrapper for the given tileset."
+  },
+  {
+   "recordType": "GUIDE",
+   "path": "docs/samples.html",
+   "snippet": "The input consists of two parameters: (1) the path to the input vector file (for example, in SHP format), and (2), the path of the output GeoJson file.",
+   "summary": "This is a command-line sample."
+  },
+  {
+   "recordType": "GUIDE",
+   "path": "docs/samples.html",
+   "snippet": "Preview\nPicture (rendered map or 3D view): An elevation map with a measuring line between two points and a blue label \"50515,50 m\". A terrain map in brown, orange and green with a valley. A white line with two white end circles crosses it, and a bold blue label reads \"50515,50 m\" beside the line. Search terms: distance measurement sample, measure distance on terrain, ruler tool map, TEA distance GXY, line distance label.",
+   "summary": "This sample demonstrates the terrain distance controller."
+  },
+  {
+   "recordType": "API",
+   "path": "com/luciad/view/lightspeed/style/TLspIconStyle.ScalingMode.html",
+   "snippet": "\nTLspIconStyle.getWorldSize()\nTLspIconStyle.getWorldSize()",
+   "summary": "Fixed size in meters."
+  },
+  {
+   "recordType": "GUIDE",
+   "path": "articles/tutorial/mssql/add_elements_to_table.html",
+   "snippet": "You can load data from and external file — a JSON file in this example — and add the elements to the table. Start by decoding the GeoJSON data into an ILcdModel using an ILcdModelDecoder.",
+   "summary": "After creating an empty table, as explained in Create an empty MSSQL table, you can start adding spatial data to the table."
+  }
+ ]
+}

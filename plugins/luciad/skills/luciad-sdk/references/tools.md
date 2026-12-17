@@ -1,14 +1,14 @@
 # luciad MCP tool reference
 
-All six tools are read-only. Requests below use `"contractVersion": "read-tools/5"`: the same
-answers as `read-tools/4`, without null, empty and repeated fields. Record IDs are 16 characters
+All six tools are read-only. Requests below use `"contractVersion": "read-tools/5"`: answers
+without null, empty and repeated fields. Record IDs are 16 characters
 when that is unique in the build (send them back as they are; full IDs are accepted too), a
 citation omits the record ID, SDK version and build ID it shares with its hit and the response,
 `applicability`, `governance` and `knowledgeKind` appear only when they are not the default (a
 record's own `proof` too, when it would be `NOT_APPLICABLE`; the response `proof` always stays), and `symbol` is a
-readable name that `resolve_symbol` and `check_symbols` accept. If the server advertises only
-`read-tools/4`, use it: every field is present. If it advertises only `read-tools/3`, use that version; search is then keyword-only and `HYBRID`
-is rejected. If it advertises only `read-tools/2`, use its version for SDK, sample and guide lookups.
+readable name that `resolve_symbol` and `check_symbols` accept. `contractVersion` may be left out: the server then answers as `read-tools/5`. A version it does not know is refused with
+`INVALID_REQUEST`.
+A response has no `tool` or `contractVersion` (you sent both). `buildId` is `b-` and 16 characters; send it back as it is or in full. `coverage` is left out when it is the build's standing "Partial ingestion coverage" (`index_status` always gives it). An error response is only `{error, buildId}`. Four keys have plain short names: `path` (in a locator, not `relativePath`), `type` (a record's type, not `recordType`), `recordId` (the record a `check_symbols` verdict selected, not `selectedRecordId`) and `moreLinks` (not `linkedTruncated`).
 Check `index_status` for the active build's `approved-explanations` capability.
 
 ## Fields every request accepts
@@ -17,7 +17,7 @@ Check `index_status` for the active build's `approved-explanations` capability.
 |---|---|
 | `pageSize` | Items per page, 1–50, default 10 |
 | `continuation` | Value from a previous response's `continuation`; send it with an otherwise identical request |
-| `limits` | Defaults: work 5000, candidates 1000, responseBytes 1048576; omitted executionMillis is 5000 for search_knowledge/check_symbols and 1000 for other tools. Maxima: 50000 / 10000 / 5000 ms / 1048576 bytes. Explicit shorter budgets apply unchanged |
+| `limits` | Defaults: work 5000, candidates 1000, responseBytes 1048576 (`get_record` under `read-tools/5`: 32768, see `get_record`); omitted executionMillis is 5000 for search_knowledge/check_symbols and 1000 for other tools. Maxima: 50000 / 10000 / 5000 ms / 1048576 bytes. Explicit shorter budgets apply unchanged |
 | `targetSdkVersion` | The version the user's project uses. Context only: never filters results |
 | `sourceSdkVersion`, `buildId` | Restrict to that served source/build; a mismatch returns an `UNKNOWN_SDK` / `BUILD_UNAVAILABLE` error |
 
@@ -32,36 +32,37 @@ possible; use resolve_symbol for signature discovery or disambiguation.
 |---|---|
 | `sdkVersion`, `buildId` | The SDK build that actually answered |
 | `proof` | `EXACT`, `AMBIGUOUS`, `UNKNOWN_IN_SCOPE`, `INCOMPLETE_EVIDENCE`, `NOT_APPLICABLE` |
-| `data` | Tool-specific payload (below); `null` on error |
-| `error` | `null`, or `{code, message, retryable}`. Codes: `INVALID_REQUEST`, `UNKNOWN_SDK`, `BUILD_UNAVAILABLE`, `INCOMPATIBLE_BUILD`, `INVALID_CONTINUATION`, `PAYLOAD_TOO_LARGE`, `WORK_LIMIT`, `DEADLINE`, `CANCELLED`, `INTERNAL_ERROR` |
+| `data` | Tool-specific payload (below); absent on error |
+| `error` | `null`, or `{code, message, retryable}`; `message` names the field and the value sent, and the limit or the allowed values. Codes: `INVALID_REQUEST`, `UNKNOWN_SDK`, `BUILD_UNAVAILABLE`, `INCOMPATIBLE_BUILD`, `INVALID_CONTINUATION`, `PAYLOAD_TOO_LARGE`, `WORK_LIMIT`, `DEADLINE`, `CANCELLED`, `INTERNAL_ERROR` |
 | `counts` | `{value, relation}`; `relation` `LOWER_BOUND` means "at least" |
 | `truncated`, `continuation` | More results available, and the token to get them |
 | `emptyReason` | Why `data` is empty: `NO_MATCH`, `UNKNOWN_IN_SCOPE`, `INCOMPLETE_EVIDENCE`, `NOT_APPLICABLE` |
 | `coverage` | `{complete, reason}`: whether the ingested docs are complete |
 
 Records (search hits, resolve matches, fetched records) share one shape:
-`recordId`, `recordType` (`API`, `NARRATIVE`, `EXAMPLE`, `GUIDE`, `EXPLANATION`, …), `symbol` (readable name such as
-`com.luciad.model.TLcdVectorModel#addElement(Object,int)` under `read-tools/5`, an encoded coordinate
-under `/4`; absent or null for examples, guides, explanations and narratives), `proof`, `matchedBy` (`COORDINATE`, `ALIAS`, `LEXICAL`, `VECTOR`, `LEXICAL_AND_VECTOR`, …),
-`citations[]` with `locator` = `{relativePath, anchor, lines: {first, last}, section, …}`, and `snippet`.
+`recordId`, `type` (`API`, `NARRATIVE`, `EXAMPLE`, `GUIDE`, `EXPLANATION`, …), `symbol` (readable name such as
+`com.luciad.model.TLcdVectorModel#addElement(Object,int)`; absent for examples, guides, explanations and narratives),
+`proof`, `matchedBy` (`COORDINATE`, `ALIAS`, `LEXICAL`, `VECTOR`, …; a hit without `matchedBy` matched by words and meaning),
+`citations[]` with `locator` = `{path, anchor, lines: {first, last}, section, …}` (`kind` is given only when it is not `SOURCE`), and (search hits) `summary`.
+A search hit of type `API` with a `symbol` has no `citations`: its page is the symbol's type with `.` replaced by `/` and `.html`
+added (`com/luciad/view/lightspeed/ILspView.ViewType.html` for the nested type `ILspView.ViewType`; a member is on its type's page).
+`get_record` gives the full citation with its anchor.
 
 `GUIDE` records are one section of an allowlisted guide file under `--guides`: an SDK article
-(`relativePath` plus the heading `anchor` and `section`; the preamble has no anchor) or a converted
+(`path` plus the heading `anchor` and `section`; the preamble has no anchor) or a converted
 training deck (Markdown `lines` and `section`, with original PDF/PPTX provenance in
-`locator.original`). `original.relativePath` names the original document; `original.range`
+`locator.original`). `original.path` names the original document; `original.range`
 gives inclusive page/slide numbers, according to `sourceKind`. Cite that original position.
 Markdown lines locate the frozen conversion artifact. Speaker notes are informal `NOTE` blocks
 labelled `notes`, searchable with lower weight than equivalent slide text. The section title
 is `Article > Heading`. Source extraction does not establish approval of contextual explanations.
 
-An `EXPLANATION` is reviewed derived knowledge with `knowledgeKind: "DERIVED_EXPLANATION"` (implied by the
-record type under `/5`).
-Its governance (full under `read-tools/4`; under `/5` only when not `APPROVED`) names the approving
-owner and binds the frozen package, context and evidence.
+An `EXPLANATION` is reviewed derived knowledge (`DERIVED_EXPLANATION`, implied by the record type).
+Its governance, shown only when not `APPROVED`, names the approving owner and binds the frozen
+package, context and evidence.
 The explanation section contains prose and API mention notes. Links in those blocks point
 to evidence section IDs or exact API record IDs. Evidence sections contain the cited source
-excerpts; under `read-tools/4` they include `sourceEvidence` with source ID, SHA-256 and notes coverage
-(`read-tools/5` keeps only notes coverage, when it applies).
+excerpts, with notes coverage in `sourceEvidence` when it applies.
 
 Records and relationship summaries expose `sourceKind`: `guide`, `pdf`, `slide-deck`, or null
 for non-guides. Available source kinds depend on the active build.
@@ -84,14 +85,24 @@ for non-guides. Available source kinds depend on the active build.
 - `sourceKind`: optional source filter, `guide`, `pdf`, or `slide-deck`; works in every
   mode. Omit it when the task does not require a particular source kind.
 - `data.hits[].linked`: on the first five hits, up to six records linked to the hit in the SDK or
-  in reviewed explanations, with `relation`, `direction`, `title` and citation: the samples that
-  use a class, its guide sections and explanations, the types a sample uses. Under `read-tools/5`
-  a link holds only `recordId`, `relation` and `direction`; the record's `recordType` and `title`
-  are in `data.linkedRecords` under the same ID (once per response), or it is one of the hits.
-  There is no citation: `get_record` gives it. Fetch them with `get_record` when they fit the task. `linkedTruncated: true` means more links may exist; use
+  in reviewed explanations: the samples that
+  use a class, its guide sections and explanations, the types a sample uses. `linked` is an object:
+  each key is a relation and a direction (`"CONSTRUCTS OUT"`), each value the record IDs linked that way
+  (`{"CONSTRUCTS OUT":["295191a3e60b1a91"],"CALLS OUT":["1bd096d252acde46"]}`). The record's `type` and `title`
+  are in `data.linkedRecords` under the same ID (once per response), or it is one of the hits. The title of an
+  API type is `class X`, `interface X` or `enum X` without modifiers and without `extends` or `implements`;
+  `get_record` gives the full declaration.
+  There is no citation: `get_record` gives it. Fetch them with `get_record` when they fit the task. `moreLinks: true` means more links may exist; use
   `get_relationships` to list them all. An empty list does not prove nothing is related.
-- `data.hits[]`: records with a `snippet`. Common words make `counts.relation` `LOWER_BOUND`;
+- `data.hits[]`: records with a `summary`: one sentence from the record's own first section (an API's
+  Javadoc sentence or signature, a guide's first paragraph, a sample's Javadoc sentence or first code
+  line, a configuration file's leading comment). It says what the record is, not where the words
+  matched; open the record with `get_record` for the matching passage. A hit without usable text has
+  a `snippet` instead. Common words make `counts.relation` `LOWER_BOUND`;
   ranking still covers all matches.
+- A sample file hit lists the sample card of its application in `linked` (`"APPLICATION_FILE IN"`), also for a
+  method in the file. Open the card with `get_record` to see which files of the application work together
+  (see `application` under `get_record`).
 
 ## resolve_symbol
 
@@ -113,7 +124,23 @@ for non-guides. Available source kinds depend on the active build.
 ```
 - `recordIds`: IDs from any other tool's results (batch them).
 - `includeContent`: `false` (default) returns section titles only, which is cheap for seeing what records are.
-- `sectionIds`: fetch only these sections.
+- A sample card (a `docs/samples.html` record) has `application` on its first page: `files`, in path order, each
+  `{path, recordId, role, summary}` with role `LAUNCHER` (the entry point), `OWN` (files only this application owns) or
+  `REUSED` (files of a shared launch package), and `sharedFolders`, the folders of the shared helper files the
+  application uses, each `{folder, files}` (counted, not listed). Fetch the files you need with `get_record`.
+  Under `read-tools/5` a sample file's code starts after the license comment: `firstLine` is the number of its
+  first line.
+- `sectionIds`: fetch only these sections. Under `read-tools/5` a section ID of 64 hex characters is given as
+  its first 16 characters (two sections that would share them keep their full IDs); the 16 characters
+  select the section when passed back.
+- Under `read-tools/5` a `source excerpt` paragraph that held HTML is plain text (tags removed, lists and
+  table rows on their own lines); a block link leaves out `label` when it is the locator's path,
+  `sdkVersion` when it is the response's, and `locator` when the section it names is in the same response.
+- Under `read-tools/5` a response is at most 32,768 bytes unless `limits.responseBytes` says otherwise. When a
+  record, or one section of it, does not fit, the entry carries `sectionContinuation`; send the response's
+  `continuation` with the same request to get the next sections. A section larger than a response comes in
+  pieces cut at line breaks: the same section `id`, the next lines, locator `lines` narrowed to the piece.
+  A record with status `PAYLOAD_TOO_LARGE` and "Response budget taken by earlier records" is answered by the continuation.
 - `data.records[]`: one entry per requested ID, in order, each with a `status`:
   `FOUND`, `NOT_FOUND`, `INAPPLICABLE` (with `reason`), `PAYLOAD_TOO_LARGE`.
   A `FOUND` entry has `record` and `sections[]`, each `{id, title, locator, blocks[]}`. A block is
@@ -126,7 +153,7 @@ for non-guides. Available source kinds depend on the active build.
   `implementing-classes-2`), each title giving its range (`All known implementing classes (201–400 of 1,811)`).
   For a large type such as `ILcdDataObject`, fetch `"sectionIds":["api"]` alone; use
   `get_relationships` or the list sections only when you need the implementers.
-- `members` (read-tools/4 and /5, a type's API record, first page only): its declared members, each
+- `members` (a type's API record, first page only): its declared members, each
   `{kind, signature, recordId}`, fields and constants first, then constructors, then methods,
   alphabetical within each group, at most 200. `signature` is what follows `Type#` in
   `check_symbols`. `membersTruncated: true` means the type has more (or the budget cut the list).
@@ -156,6 +183,8 @@ for non-guides. Available source kinds depend on the active build.
   - Guides: `SEE_ALSO` from a guide record ID to each catalog symbol the section names exactly
     (a Javadoc link, a fully qualified name, or a simple name only one type has). Ambiguous and
     unknown names get no edge.
+- `APPLICATION_FILE` leads OUT from a sample card to each file of its application and IN from a file to its
+  card or cards (a file can belong to several applications).
 - For `family: "CONTEXTUAL"` use `EXPLAINS_API` and `CITES_SAMPLE`. Use `direction: "IN"`
   from an API or example to find explanations, or `direction: "OUT"` from an explanation.
 - From an official sample description (`docs/samples.html`), use `direction: "OUT"` with
@@ -164,7 +193,7 @@ for non-guides. Available source kinds depend on the active build.
   for its authored Javadoc and full source.
 - `data.nodes[]`: keys reached; `data.edges[]`: `{edgeId, sourceId, targetId, type, proof}`.
   Keys are canonical keys for SDK symbols and record IDs for examples, guides and explanations.
-- `data.nodeSummaries[]`: one per node, same order: `{key, recordId, recordType, kind, signature,
+- `data.nodeSummaries[]`: one per node, same order: `{key, recordId, type, kind, signature,
   summary, locator}`. `signature` is the Javadoc signature (examples: the type/member name;
   guides: the section title), `summary` the first sentence of the description (examples: the
   sample's Javadoc; guides: the first paragraph), both capped.
@@ -185,27 +214,39 @@ for non-guides. Available source kinds depend on the active build.
 {"contractVersion":"read-tools/5","symbols":["TLcdLonLatPoint","ILcdShape#contains2D(double,double)","TLspShapeLayerBuilder#newBuilder()"]}
 ```
 - Up to 50 names per call, in the same formats as `resolve_symbol`.
-- `data.verdicts[]`: `{input, proof, selectedRecordId, candidateRecordIds, reason, qualifiedName, inheritedFrom, modifiers, toImplement, usageRules, usageRulesTruncated}`.
-- `qualifiedName` (read-tools/4 and /5, `EXACT` only): the full name with its package, e.g.
+- `data.verdicts[]`: `{input, proof, recordId, candidateRecordIds, reason, qualifiedName, inheritedFrom, modifiers, path, throws, toImplement, usageRules, usageRulesTruncated}`.
+- `path` (`EXACT` verdicts with a record): the file the name is documented in, the file of the top-level
+  type also for members and nested types. Cite `path` and the member's full name; do not build a path from
+  a class name. A path that two or more verdicts share is listed once in `data.paths`,
+  and those verdicts give a number: `"path": 0` means `data.paths[0]`.
+- `throws` (`EXACT` methods and constructors with a `throws` clause): the exception types in the clause,
+  in order, qualified when the index resolves them, otherwise as written (`E` for a type variable). A
+  checked exception must be caught or declared by the caller. Javadoc `@throws` tags outside the clause
+  are not listed.
+- `qualifiedName` (`EXACT` only): the full name with its package, e.g.
   `com.luciad.gui.swing.TLcdSWAction` for `TLcdSWAction`. Use it for the `import` line. Under `/5` it
-  is left out when it equals `input` (you already wrote the full name).
+  is left out when it equals `input` (you already wrote the full name). When an `EXACT` verdict has
+  a `qualifiedName`, `input` is left out instead: verdicts are in the order of your `symbols`, so
+  the n-th verdict answers the n-th name you sent.
 - Under `/5` an `EXACT` verdict has no `reason` unless there is a note, such as "toImplement is partial".
 - A member the type inherits (`TLspCreateController#appendController(ILspController)`) is `EXACT`;
   `inheritedFrom` names the declaring supertype and `qualifiedName` the declared member.
   Constructors are never inherited. `resolve_symbol` returns such a match with `matchedBy: INHERITED`.
 - Constructors: write `TLcdUndoManager#TLcdUndoManager()`, `TLcdUndoManager#<init>()` or
-  `new TLcdUndoManager()` (read-tools/4 and /5); all three resolve to the same record.
+  `new TLcdUndoManager()`; all three resolve to the same record.
 - A method with one overload may be written without parameters (`TLspShapeLayerBuilder#snapTarget`);
   it comes back `EXACT` with the full signature in `qualifiedName`. With several overloads write the one you mean.
-- `modifiers` (read-tools/4 and /5, `EXACT` only): e.g. `["public","abstract"]`, `["public","final"]`,
-  `["protected"]`. Interface methods include the implied `public abstract`. Do not override a
+- `modifiers` (`EXACT` only): e.g. `["public","final"]`, `["protected"]`. A method of an interface
+  has no `modifiers` when they are `public abstract`; `static` and `default` ones keep them. Do not override a
   `final` method; call a `protected` one only from a subclass; call a `static` one on the type.
-- `toImplement` (read-tools/4 and /5): for an abstract class or interface, the abstract methods a class
-  that extends or implements it must write, from it and its SDK supertypes, as declared keys
-  (`ILspSnapper#snap(TLspEditOperation,TLspEditContext)`). Methods a JDK supertype requires are
-  not listed. A reason ending "toImplement is partial" means the list was capped.
+- `toImplement`: for an abstract class or interface, the abstract methods a class
+  that extends or implements it must write, from it and its SDK supertypes, as an object: the
+  declaring type's name, then its member signatures
+  (`{"com.luciad.lucy.format.ALcyFormat": ["createGXYLayerFactory()", "isModelOfFormat(ILcdModel)"]}`).
+  Methods a JDK supertype requires are not listed. A reason ending "toImplement is partial" means
+  the list was capped.
 - Members inherited from a JDK class (`ILspView.ViewType#name()`, `TLcdSWAction#getKeys()`,
-  any `#hashCode()`) are `EXACT` with `selectedRecordId: null`, `qualifiedName` the JDK member
+  any `#hashCode()`) are `EXACT` with no `recordId`, `qualifiedName` the JDK member
   and `inheritedFrom` the JDK class. They come from the Java runtime, not the SDK index.
 - `UNKNOWN_IN_SCOPE` with a reason "No overload with these parameter types; it has …": the method
   exists, the parameter types are wrong. Use one of the listed overloads (`candidateRecordIds`).
@@ -216,13 +257,13 @@ for non-guides. Available source kinds depend on the active build.
   member with that name. The names (up to 5, from the type and its supertypes, most shared name
   parts first; unrelated names are left out, so there may be none) are suggestions, not matches; their records are in `candidateRecordIds`. Check the
   one you choose.
-- `usageRules` (read-tools/4 and /5, `EXACT` names with a record): rule sentences from the name's own
+- `usageRules` (`EXACT` names with a record): rule sentences from the name's own
   Javadoc, then from the class descriptions of the type you named, the declaring type and its
   nearest supertypes, e.g. "When you do changes to the model or one of its elements, you must take
   a write lock". Each `{text, recordId, forImplementers}`, at most 8 per name, rules for callers
   first; `usageRulesTruncated: true` means more were left out (fetch the type's record for the
   rest). Under `/5` a rule has no `recordId` when it comes from the verdict's own record
-  (`selectedRecordId`), `forImplementers` and `usageRulesTruncated` appear only when true. A sentence already returned for an earlier name in the same call is not repeated.
+  (the verdict's `recordId`), `forImplementers` and `usageRulesTruncated` appear only when true. A sentence already returned for an earlier name in the same call is not repeated.
   `forImplementers: true` applies when you implement or override the API. Notes on parameter
   values (null, ranges) are left out. Null when the request budget ran out; the reason says so.
 - Envelope `proof`: `EXACT` only if every name is exact. Otherwise it is the worst verdict.
