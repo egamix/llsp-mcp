@@ -45,6 +45,20 @@ class SqliteSymbolSourceTest {
             assertEquals(SymbolSourceException.Code.BUILD_INVALID,assertThrows(SymbolSourceException.class,()->new SqliteSymbolSource(path),sql).code());
         }
     }
+    /** Readers check the file once; later readers share the check until the file is written, then it runs again. */
+    @Test void readersShareOneCheckUntilTheFileIsWritten() throws Exception {
+        int n=0;
+        for(String sql:List.of("UPDATE contract_metadata SET runtime_fingerprint='other'","UPDATE build_metadata SET validation_reasons='[\"invalid\"]'","UPDATE records SET relative_path='../escape.html'")) {
+            Path path=catalog("readers"+(n++)+".sqlite");
+            var readers=new SqliteSymbolSource.Readers(path);
+            try(var first=readers.reader();var second=readers.reader()) {
+                assertTrue(first.canonical("test.Widget").isPresent());assertTrue(second.canonical("test.Widget").isPresent());
+                assertEquals(first.binding(),second.binding());assertEquals(first.bySimpleName("Widget",10),second.bySimpleName("Widget",10));assertTrue(second.bySimpleName("Widget",10).orElseThrow().size()==1);
+            }
+            try(var db=DriverManager.getConnection("jdbc:sqlite:"+path);var s=db.createStatement()) { s.execute(sql); }
+            assertEquals(SymbolSourceException.Code.BUILD_INVALID,assertThrows(SymbolSourceException.class,readers::reader,sql).code());
+        }
+    }
     @Test void pinnedSnapshotSurvivesConcurrentWalMutationAndEnforcesBatchBounds() throws Exception {
         Path path=catalog("snapshot.sqlite");
         try(var writer=DriverManager.getConnection("jdbc:sqlite:"+path);var s=writer.createStatement()) {

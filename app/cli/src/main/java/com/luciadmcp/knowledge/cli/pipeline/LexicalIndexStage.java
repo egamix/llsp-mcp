@@ -8,14 +8,14 @@ import java.util.function.Consumer;
 /** Build only from the admitted SQLite snapshot; completion requires a matching durable commit. */
 public final class LexicalIndexStage implements Stage {
     @Override public void execute(BuildContext context, Consumer<StageFailure> failures) {
-        try(var source=new SqliteSymbolSource(context.catalogDbPath())) {
+        try(var source=context.catalogReader()) {
             LuceneLexicalIndex.build(context.lexicalIndexPath(),source,com.luciadmcp.knowledge.domain.ParentText.from(source),
-                    ()->new SqliteSymbolSource(context.catalogDbPath()));
+                    ()->context.catalogReader());
             try(var index=new LuceneLexicalIndex(context.lexicalIndexPath(),LexicalIndex.Binding.of(source))) { index.binding(); }
         }catch(RuntimeException failure) { fail(failures,failure); }
     }
     public void validateCompleted(BuildContext context, Consumer<StageFailure> failures) {
-        try(var source=new SqliteSymbolSource(context.catalogDbPath());
+        try(var source=context.catalogReader();
             var index=new LuceneLexicalIndex(context.lexicalIndexPath(),LexicalIndex.Binding.of(source))) { index.binding(); }
         catch(RuntimeException failure) { fail(failures,failure); }
     }

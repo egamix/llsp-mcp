@@ -12,12 +12,12 @@ final class VectorIndexStage implements Stage, RevalidatedStage {
     @Override public void execute(BuildContext context, Consumer<StageFailure> failures) {
         try {
             var fingerprint = EmbeddingsStage.selected(context);
-            try (var source = new SqliteSymbolSource(context.catalogDbPath()); var cache = VectorCache.reader(context.out(), fingerprint);
+            try (var source = context.catalogReader(); var cache = VectorCache.reader(context.out(), fingerprint);
                     var pictures = fingerprint.pictures() == null ? null : VectorCache.picturesReader(context.out(), fingerprint)) {
                 // Each slice gets its own catalog reader and its own passage text; the vector files are read by position, so
                 // the threads share them.
                 LuceneVectorIndex.build(context.vectorIndexPath(), source, VectorIndex.Binding.of(source, fingerprint),
-                        () -> new SqliteSymbolSource(context.catalogDbPath()), reader -> SavedVectors.entries(reader, cache, pictures));
+                        () -> context.catalogReader(), reader -> SavedVectors.entries(reader, cache, pictures));
             }
             if (!stillValid(context)) throw new IllegalStateException("vector index did not reopen");
         } catch (RuntimeException failure) {
@@ -27,7 +27,7 @@ final class VectorIndexStage implements Stage, RevalidatedStage {
     }
 
     @Override public boolean stillValid(BuildContext context) {
-        try (var source = new SqliteSymbolSource(context.catalogDbPath());
+        try (var source = context.catalogReader();
                 var index = new LuceneVectorIndex(context.vectorIndexPath(), VectorIndex.Binding.of(source, EmbeddingsStage.selected(context)))) {
             return index.passages() > 0;
         } catch (RuntimeException stale) { return false; }

@@ -366,3 +366,10 @@ Bulk-load settings (2026-12-17): the build's batched writers set `synchronous=OF
 in-memory temp storage; the rollback journal stays, so savepoints and a killed process roll back as before, and no
 journal or WAL file is left. Sample: CATALOG 4.5 → 3.9 s, RELATIONSHIPS 2.4 → 2.2 s; same output. A profile after
 this shows about 1 s of SQLite work in CATALOG; the rest is HTML page parsing on the 8 page workers.
+
+Catalog readers checked once (2026-12-17): ingest stages get readers from `SqliteSymbolSource.Readers`. The first
+reader checks the file in full; later readers are plain read-only connections that confirm the file is unchanged
+(size, modification time, SQLite file change counter, build identity). After a write the next reader is checked in
+full again. No connection is held between readers, so writers are not blocked. Full-SDK catalog file (read only, no
+ingest): full check 16 s cold, 0.44 s warm; a shared reader 0.001 s. About 20 reader opens per chain read from the
+code. Sample: no visible change (a check there takes 0.06 s); sample chain output IDENTICAL.

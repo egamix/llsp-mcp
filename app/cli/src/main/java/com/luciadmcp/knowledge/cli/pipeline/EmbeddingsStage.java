@@ -12,7 +12,7 @@ final class EmbeddingsStage implements Stage, RevalidatedStage {
     @Override public void execute(BuildContext context, Consumer<StageFailure> failures) {
         try {
             var fingerprint = selected(context);
-            try (var source = new SqliteSymbolSource(context.catalogDbPath()); var cache = VectorCache.reader(context.out(), fingerprint)) {
+            try (var source = context.catalogReader(); var cache = VectorCache.reader(context.out(), fingerprint)) {
                 var coverage = SavedVectors.coverage(source, cache);
                 if (!coverage.missing().isEmpty())
                     throw new IllegalStateException(coverage.missing().size() + " of " + coverage.passages() + " passages have no saved vector");

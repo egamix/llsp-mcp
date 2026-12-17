@@ -20,7 +20,7 @@ final class SampleDescriptionLinks {
     static void stage(BuildContext context, List<GuideSection> descriptions, Consumer<StageFailure> failures) {
         if (descriptions.isEmpty() || context.sdkVersion().equals(IngestPipelineRunner.STUB_SDK_VERSION)) return;
         List<Link> links;
-        try (var source = new SqliteSymbolSource(context.catalogDbPath(), BuildValidator.Operation.CLI)) {
+        try (var source = context.catalogReader()) {
             var units = context.analysis().map(batch -> batch.context().context().units()).orElseGet(List::of);
             links = prepare(context.sdkVersion(), descriptions, units, source, failures);
         }
@@ -34,7 +34,7 @@ final class SampleDescriptionLinks {
     static void relinkExplanations(BuildContext context, Consumer<StageFailure> failures) {
         if (context.sdkVersion().equals(IngestPipelineRunner.STUB_SDK_VERSION)) return;
         List<Link> links;
-        try (var source = new SqliteSymbolSource(context.catalogDbPath(), BuildValidator.Operation.CLI)) {
+        try (var source = context.catalogReader()) {
             var byLauncher = describedLaunchers(source);
             if (byLauncher.isEmpty()) return;
             var units = context.analysis().map(batch -> batch.context().context().units()).orElseGet(List::of);

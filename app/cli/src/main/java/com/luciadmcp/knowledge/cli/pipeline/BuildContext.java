@@ -98,6 +98,27 @@ public record BuildContext(String buildId, String sealedInputDigest, Path stagin
         return stagingDir.resolve(sdkVersion).resolve(CATALOG_DB_FILE);
     }
 
+    /**
+     * Readers per catalog file, for {@link #catalogReader()}: the last few files only. They hold no connection, only
+     * the result of a file's check, which a write to the file makes void.
+     */
+    private static final java.util.Map<Path, com.luciadmcp.knowledge.catalog.sqlite.SqliteSymbolSource.Readers> CATALOG_READERS =
+            new java.util.LinkedHashMap<>(8, 0.75f, true) {
+                @Override protected boolean removeEldestEntry(java.util.Map.Entry<Path, com.luciadmcp.knowledge.catalog.sqlite.SqliteSymbolSource.Readers> eldest) { return size() > 4; }
+            };
+
+    /**
+     * A reader of {@link #catalogDbPath()} for one stage or thread; the caller closes it. The catalog is checked in
+     * full once and again only after it was written; other readers are plain connections that share that check.
+     */
+    public com.luciadmcp.knowledge.catalog.sqlite.SqliteSymbolSource catalogReader() {
+        com.luciadmcp.knowledge.catalog.sqlite.SqliteSymbolSource.Readers readers;
+        synchronized (CATALOG_READERS) {
+            readers = CATALOG_READERS.computeIfAbsent(catalogDbPath().toAbsolutePath().normalize(), com.luciadmcp.knowledge.catalog.sqlite.SqliteSymbolSource.Readers::new);
+        }
+        return readers.reader();
+    }
+
     /** Coordinator-owned derived lexical index, alongside the source SQLite catalog. */
     public Path lexicalIndexPath() { return stagingDir.resolve(sdkVersion).resolve("lexical-index"); }
 
