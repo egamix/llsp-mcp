@@ -14,7 +14,7 @@ Last updated 2026-12-16.
 
 | # | Task | Why it matters | State | Where | Next step |
 |---|---|---|---|---|---|
-| 1 | **Show the server beats plain file reading** | The project rule: every piece of work must show luciad-mcp beats reading the SDK files; the last comparison (2026-12-14) lost on time and design | 5.9 (smaller responses, read-tools/5 only) merged 2026-12-16, **not deployed**: the live server still runs image `41438fe` | `master`; [last comparison](../_bmad-output/implementation-artifacts/verification/rerun-2026-12-14/report.md); [server guide](server-guide.md) | Deploy 5.9 to the live container, then a comparison run on a task the server was not tuned on (owner: later) |
+| 1 | **Show the server beats plain file reading** | The project rule: every piece of work must show luciad-mcp beats reading the SDK files; the last comparison (2026-12-14) lost on time and design | 5.9 (smaller responses, read-tools/5 only) merged 2026-12-16, **not deployed**: the live server still runs image `41438fe` | `master`; [last comparison](../_bmad-output/implementation-artifacts/verification/rerun-2026-12-14/report.md); [server guide](server-guide.md) | Ingest a new build, then deploy 5.9 to the live container (checked 2026-12-17: `master` rejects the live build `b-032ba5ca` with `INCOMPATIBLE_OR_CORRUPT_BUNDLE`; image `41438fe` validates it), then a comparison run on a task the server was not tuned on (owner: later) |
 | 2 | **Multithreaded ingest** | Asked by the owner on 2026-12-03, 12-10 and 12-16 | Two changes verified, not merged: page parsing on 8 workers, CSS selectors parsed once; full ingest 302-429 s to 219-262 s, same build ID. The largest remaining cost is SQLite writes on one thread (about 60 s) | Branch `claude/ingest-speedup-c1ae31`; record `verification/ingest-speedup-2026-12-16.md` on that branch | Speed up the catalog writes (statement reuse, transaction size), measure, then owner review and merge |
 | 3 | **Ideas for the rest of the corpus (3.11)** | Approved explanations are how agents find a topic's docs, samples and pictures; 119 of 159 groups have them | 40 groups left | Sprint tracker 3.11; [idea pilot](../_bmad-output/implementation-artifacts/verification/3-9-idea-pilot.md) | Owner go-ahead for the batch run |
 
@@ -312,8 +312,10 @@ index was 2.8 times slower per query (394 vs 143 ms median) and took 6 minutes t
 container uses Docker's default network for the published port; the server itself makes no network calls.
 Rollback: `docker compose -f deploy/gpu/compose.yaml down`, then `build/hybrid-runtime/serve.cmd` (b-9ad17ae0, old runtime).
 Moving the server into the container reactivated Work Item 8.1 (serving image and compose layout), now in
-progress. Still open: a one-shot ingest service from the same image, building the image inside Docker
-(multi-stage) for OpenShift, team access on the internal network, and egress blocked by the network.
+progress. `GET /health` for container probes and one stderr line per tool call and per refused request were added
+on 2026-12-17 ([server guide](server-guide.md#4-publish-activate-and-serve)). Still open: a one-shot ingest service
+from the same image, building the image inside Docker (multi-stage) for OpenShift, team access on the internal
+network, and egress blocked by the network.
 
 **MVP only (owner, 2026-12-09).** The MVP is the product an agent uses: the six tools over the
 ingested sources, pictures, idea groups and approved explanations, checked by one real development

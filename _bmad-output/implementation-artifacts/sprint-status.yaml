@@ -41,7 +41,7 @@
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
 generated: 2026-08-24
-last_updated: 2026-12-16
+last_updated: 2026-12-17
 project: luciad-mcp
 project_key: NOKEY
 tracking_system: file-system
@@ -150,7 +150,7 @@ development_status:
 
   # Epic 8: Air-Gap Packaging & Release
   epic-8: in-progress
-  8-1-single-serving-image-and-compose-layout: in-progress  # Reactivated 2026-12-11 by the owner's switch to the GPU container (deploy/gpu): serving image + compose with non-root, read-only root, cap-drop ALL, no-new-privileges, read-only inputs, pull_policy never. Open: one-shot ingest service in the same image, multi-stage Docker build for OpenShift, team access on the internal network (allowed host names), egress blocked by the network.
+  8-1-single-serving-image-and-compose-layout: in-progress  # Reactivated 2026-12-11 by the owner's switch to the GPU container (deploy/gpu): serving image + compose with non-root, read-only root, cap-drop ALL, no-new-privileges, read-only inputs, pull_policy never. 2026-12-17: GET /health for probes and one stderr line per tool call and refused request. Open: one-shot ingest service in the same image, multi-stage Docker build for OpenShift, team access on the internal network (allowed host names), egress blocked by the network.
   8-2-air-gap-transfer-bundle: backlog
   8-3-headless-cli-with-documented-exit-codes: backlog
   # Superseded 2026-10-29 by 9.3 (docling conversion worker).
