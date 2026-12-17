@@ -4,9 +4,10 @@ How to build and contribute. To run the server and ingest an SDK, see the [serve
 
 ## Prerequisites
 
-- **JDK 21** (LTS). The build targets Java 21 and will **not** auto-download a JDK
-  (`org.gradle.java.installations.auto-download=false` in [app/gradle.properties](../app/gradle.properties)).
-  Make sure `java -version` reports 21.
+- **JDK 25** (LTS). The build compiles and tests with an installed JDK 25 through a Gradle toolchain and will
+  **not** auto-download one (`org.gradle.java.installations.auto-download=false` in
+  [app/gradle.properties](../app/gradle.properties)). Gradle itself may run on JDK 21 or newer. To run the
+  installed `cli` script, point `JAVA_HOME` at JDK 25. In IntelliJ, set the project SDK to 25.
 - **Gradle wrapper 8.10** — no system Gradle needed; use `./gradlew` (or `gradlew.bat`).
 - Git.
 

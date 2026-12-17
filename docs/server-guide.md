@@ -12,7 +12,7 @@ embedding model and makes no network calls.
 
 ## 1. Build
 
-Requires Java 21 or newer. From the repository root:
+Requires JDK 25 (see the [development guide](development-guide.md#prerequisites)). From the repository root:
 
 ```powershell
 ./app/gradlew.bat -p app :cli:installDist     # Linux/macOS: ./app/gradlew -p app :cli:installDist

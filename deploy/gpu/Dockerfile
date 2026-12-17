@@ -9,7 +9,7 @@
 FROM nvidia/cuda:12.8.1-cudnn-runtime-ubuntu24.04
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends openjdk-21-jre-headless unzip \
+ && apt-get install -y --no-install-recommends openjdk-25-jre-headless unzip \
  && rm -rf /var/lib/apt/lists/*
 
 COPY cli/ /opt/luciad-mcp/

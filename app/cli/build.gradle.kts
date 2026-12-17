@@ -19,6 +19,7 @@ dependencies {
 application {
     mainClass.set("com.luciadmcp.knowledge.cli.CliMain")
     // Lucene uses SIMD for vector math only when this module is readable; without it building the vector
-    // index and scoring vector queries fall back to plain loops.
-    applicationDefaultJvmArgs = listOf("--add-modules", "jdk.incubator.vector")
+    // index and scoring vector queries fall back to plain loops. Native access is for SQLite, ONNX Runtime, the
+    // tokenizers and Lucene; without it Java 25 prints a warning for each.
+    applicationDefaultJvmArgs = listOf("--add-modules", "jdk.incubator.vector", "--enable-native-access=ALL-UNNAMED")
 }
