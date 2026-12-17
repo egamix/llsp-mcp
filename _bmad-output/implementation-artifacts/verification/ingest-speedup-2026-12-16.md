@@ -128,7 +128,7 @@ checked: `LuceneLexicalIndex` uses Lucene's default merge policy and scheduler (
 which may merge segments that are not next to each other, at times that depend on the machine. Not fixed here.
 
 **Timing sample.** `make_sample.py --share 15` (list in [`ingest-speedup/sample-files.txt`](ingest-speedup/sample-files.txt),
-4,199 files): 256 of 1,763 Javadoc package folders, 68 of 508 sample package folders, 137 of 931 guide pages and decks
+4,200 files): 256 of 1,763 Javadoc package folders, 68 of 508 sample package folders, 137 of 931 guide pages and decks
 (plus `docs/samples.html` and the allowlist), 77 of 540 config files; all picture descriptions. The approved analysis is
 left out: on the sample it fails with `EXPLANATION_COMPILATION_FAILED: STALE_OR_MISSING_STAGED_EVIDENCE` (its cited
 sources are not all in the sample). Every run ends at the expected `VECTORS_MISSING` (exit 2).
