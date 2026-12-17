@@ -16,8 +16,10 @@ everything between the raw files and the running server**, as in the [system dia
 PDF and deck conversion (Docling), extraction of each source, the SQLite catalog and links, the keyword index,
 embedding, the vector index, validation, publish and activate.
 
-The goal is a short time from a small change to a running server with the new build: redo only the work the change
-affects, anywhere in that chain, copy the rest, with the same output as building everything again. Faster steps
+The goal: no test or change ever redoes the whole chain again. Owner, 2026-12-17: "previously for whatever reason,
+you would start ingesting everything again for some stupid test and waste all my time". Work whose inputs and code did
+not change is reused, anywhere in the chain; only the affected work is redone, with the same output as building
+everything again. Faster steps
 (catalog writes, parallel work) help too, but come second. Writing and approving AI explanations is not redone: those
 are frozen inputs.
 
@@ -131,9 +133,9 @@ output of a step it reads have changed.
 - A stage whose key matches the previous build of the same `--out` folder is copied from it. The others run, in
   today's order.
 - A copied stage plus run stages give the same output as a full ingest with the new code (part 0).
-- **One command, raw files to running server.** It converts only changed PDFs and decks, runs the changed stages,
-  embeds only the passages whose text changed, builds the indexes, validates, publishes and activates. No stop, no
-  second command, no repeat. During the work it activates on a check server only, never the live one.
+- **Every step reuses.** PDF and deck conversion converts only changed files; embedding embeds only passages whose
+  text changed; the same rule for each step through activate. During the work, builds go to a check server only,
+  never the live one.
 - **Vectors are found, not copied by hand.** A rebuild uses the saved vectors of the previous build (same `--out`
   folder, or the build named by `--reuse`) without a manual `.vectors` copy. A passage whose text did not change
   keeps its vector.
@@ -145,15 +147,14 @@ output of a step it reads have changed.
 - [ ] Map the whole chain in the note before any code: every step from Docling to activate, what each reads and
   writes, what it costs on the sample (part 1), and what it reuses today
 - [ ] Stage keys and per-stage copying
-- [ ] Conversion, embedding, validate, publish and activate inside the one command; vectors and converted files found
-  from the previous build
+- [ ] Reuse in conversion, embedding and the index steps; vectors and converted files found from the previous build
 - [ ] Tests: a change to one stage's code runs that stage and the stages that read it, and copies the rest; a changed
   input file runs the stages that read it; no previous build runs everything; a change that alters 10 passages
   embeds 10, in one `ingest` command
 
 **Acceptance**, on the sample, each case against a full sample ingest with the same code. Times include embedding.
 The sample's vectors come from the saved live vectors (same passage text), so only changed passages are embedded:
-- Change to guide extraction code: one command, raw files to the check server serving the new build; same output; only the passages whose text changed are embedded (the
+- Change to guide extraction code, rebuilt through to a check server serving it: same output; only the passages whose text changed are embedded (the
   note gives the count); rebuild time at most 40% of the full sample ingest.
 - Change to Javadoc extraction code: same output (most stages run; the note gives the time).
 - No code or input change: same output; at most 15% of the full sample ingest.
@@ -253,3 +254,5 @@ Not owner intent; choices for the build:
   build's vectors itself.
 - 2026-12-17: owner: "everything in between the raw file and the final api is called ingest". Part 2 covers the whole
   chain in the system diagram, Docling to activate.
+- 2026-12-17: owner: the point is that tests and changes never redo everything; "one command" is not asked for and
+  was removed.
