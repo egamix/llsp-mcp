@@ -133,6 +133,28 @@ class MvpConnectionTest {
     static Map<String,Object> summary(Map<String,Object> body,String key) {
         return summaries(body).stream().filter(s->s.get("key").equals(key)).findFirst().orElseThrow(()->new AssertionError(key+" not reached: "+body));
     }
+    /** AD-9: serving tool calls and health checks looks up no host name (so it downloads nothing). */
+    @Test void servingLooksUpNoHosts() throws Exception {
+        var result=ingest(temp.resolve("input"));int port;try(var socket=new java.net.ServerSocket(0)) { port=socket.getLocalPort(); }
+        var config=new ApplicationConfig(temp.resolve("index"),"synthetic",port,false);var repo=new BundleRepository(config);
+        try(var writer=BundleRepository.writer(config.indexRoot())) { repo.publish(result);repo.activate("1",result.manifest().buildId()); }
+        com.luciadmcp.knowledge.cli.testsupport.EgressGuard.assertInstalledAndTrips();
+        com.luciadmcp.knowledge.cli.testsupport.EgressGuard.arm();
+        try(var service=new BundleRepository.Serving(repo);var server=McpApplication.start(McpApplication.Settings.loopback(port),(name,input)-> { try(var lease=service.lease()) { return lease.tools().call(name,input); } })) {
+            var transport=HttpClientStreamableHttpTransport.builder("http://127.0.0.1:"+port).endpoint("/mcp").build();
+            try(var client=McpClient.sync(transport).requestTimeout(Duration.ofSeconds(10)).build()) {
+                client.initialize();
+                assertEquals(ReadTools.NAMES.size(),client.listTools().tools().size());
+                for(var tool:List.of("search_knowledge","resolve_symbol","index_status"))
+                    assertNotNull(client.callTool(new McpSchema.CallToolRequest(tool,tool.equals("search_knowledge")?Map.of("query","cache"):tool.equals("resolve_symbol")?Map.of("symbol","p.T"):Map.of())).structuredContent());
+            }
+            var health=HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+"/health")).build(),HttpResponse.BodyHandlers.ofString());
+            assertEquals(200,health.statusCode());
+        }
+        finally { com.luciadmcp.knowledge.cli.testsupport.EgressGuard.disarm(); }
+        assertEquals(List.of(),com.luciadmcp.knowledge.cli.testsupport.EgressGuard.violations());
+    }
+
     @Test void publishedImportSurvivesDeletionAndRealSdkConnection() throws Exception {
         var result=ingest(temp.resolve("input"));int port;try(var socket=new java.net.ServerSocket(0)) { port=socket.getLocalPort(); }
         var config=new ApplicationConfig(temp.resolve("index"),"synthetic",port,false);var repo=new BundleRepository(config);

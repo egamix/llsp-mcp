@@ -314,10 +314,12 @@ Rollback: `docker compose -f deploy/gpu/compose.yaml down`, then `build/hybrid-r
 Moving the server into the container reactivated Work Item 8.1 (serving image and compose layout), now in
 progress. `GET /health` for container probes and one stderr line per tool call and per refused request were added
 on 2026-12-17 ([server guide](server-guide.md#4-publish-activate-and-serve)). The same day the owner moved the
-server from hand-built Jetty to Micronaut 5 on its Jetty runtime (beans and injection; Java 25 for it; Netty left out
-for the AD-9 classpath check): HTTP now runs the SDK's
+server from hand-built Jetty to Micronaut 5 on Netty (beans and injection; Java 25 for it): HTTP now runs the SDK's
 stateless server (JSON answers, no sessions or streaming), and `stdio: true` serves stdio instead of HTTP rather
-than both. Still open: a one-shot ingest service
+than both. AD-9 means the server and ingest fetch nothing at runtime (no downloads or model pulls); web servers are
+allowed. The owner corrected the classpath check, which had banned servers such as Netty: it now bans only outbound
+clients, crawlers, browser drivers and model downloaders, and a serve test with the DNS egress guard armed checks
+that serving looks up no host. Still open: a one-shot ingest service
 from the same image, building the image inside Docker (multi-stage) for OpenShift, team access on the internal
 network, and egress blocked by the network.
 

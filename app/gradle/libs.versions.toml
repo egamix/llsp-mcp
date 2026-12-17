@@ -39,7 +39,7 @@ junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher
 micronaut-platform = { module = "io.micronaut.platform:micronaut-platform", version.ref = "micronaut" }
 micronaut-inject-java = { module = "io.micronaut:micronaut-inject-java" }
 micronaut-mcp-server = { module = "io.micronaut.mcp:micronaut-mcp-server-java-sdk" }
-micronaut-http-server-jetty = { module = "io.micronaut.servlet:micronaut-http-server-jetty" }
+micronaut-http-server-netty = { module = "io.micronaut:micronaut-http-server-netty" }
 micronaut-management = { module = "io.micronaut:micronaut-management" }
 micronaut-jackson-databind = { module = "io.micronaut:micronaut-jackson-databind" }
 logback-classic = { module = "ch.qos.logback:logback-classic" }
