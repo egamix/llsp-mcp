@@ -75,32 +75,89 @@ public final class LuceneLexicalIndex implements LexicalIndex {
      * As {@link #build(Path,DocumentationSource)}; a type whose first sentence names a direct supertype also gets that
      * supertype's first sentence as search text that is not stored ({@link ParentText}).
      */
-    public static void build(Path path, DocumentationSource source, ParentText.Source parents) {
+    public static void build(Path path, DocumentationSource source, ParentText.Source parents) { build(path,source,parents,()->source); }
+    /**
+     * As {@link #build(Path,DocumentationSource,ParentText.Source)}, reading each slice of records through its own
+     * source from {@code readers} (closed after use when it is {@link AutoCloseable}), so the reads of the slices do not
+     * wait on one connection.
+     */
+    public static void build(Path path, DocumentationSource source, ParentText.Source parents, java.util.function.Supplier<DocumentationSource> readers) {
         Objects.requireNonNull(source);Objects.requireNonNull(parents);Binding binding=Binding.of(source);
-        try(var directory=FSDirectory.open(path);var analyzer=new PerFieldAnalyzerWrapper(new StandardAnalyzer(),Map.of(TOPIC,topicAnalyzer()))) {
-            var config=AddOrder.keep(new IndexWriterConfig(analyzer).setOpenMode(IndexWriterConfig.OpenMode.CREATE).setCommitOnClose(false));
-            config.setSimilarity(new BM25Similarity());
-            var writer=new IndexWriter(directory,config);
+        var ids=new ArrayList<String>();
+        String cursor="";
+        while(true) {
+            var batch=source.documentationIdsAfter(cursor,ID_BATCH);
+            if(batch.size()>ID_BATCH)throw new IllegalStateException("SOURCE_BATCH_LIMIT");
+            for(String id:batch) { if(id.compareTo(cursor)<=0)throw new IllegalStateException("SOURCE_CURSOR_ORDER");ids.add(id);cursor=id; }
+            if(batch.size()<ID_BATCH)break;
+        }
+        // Consecutive slices of the ID order are built on their own threads, then joined in slice order, so the
+        // documents keep the ID order of a one-thread build (AddOrder).
+        int parts=Math.max(1,Math.min(WORKERS,ids.size()/MIN_PER_PART));
+        var slices=new ArrayList<Path>();
+        try {
+            for(int i=0;i<parts;i++)slices.add(Files.createTempDirectory(path.toAbsolutePath().getParent(),path.getFileName()+".slice-"));
+            var pool=java.util.concurrent.Executors.newFixedThreadPool(parts);
             try {
-                String cursor="";
-                while(true) {
-                    var ids=source.documentationIdsAfter(cursor,ID_BATCH);
-                    if(ids.size()>ID_BATCH)throw new IllegalStateException("SOURCE_BATCH_LIMIT");
-                    for(String id:ids) {
-                        if(id.compareTo(cursor)<=0)throw new IllegalStateException("SOURCE_CURSOR_ORDER");
-                        var record=source.knowledgeRecord(id).orElseThrow(()->new IllegalStateException("MISSING_METADATA"));
-                        if(!record.id().equals(id) || !record.sdkVersion().equals(binding.source().sdkVersion()))throw new IllegalStateException("FOREIGN_SOURCE_RECORD");
-                        writer.addDocument(project(record,source,parents));cursor=id;
-                    }
-                    if(ids.size()<ID_BATCH)break;
+                var done=new ArrayList<java.util.concurrent.Future<?>>();
+                for(int i=0;i<parts;i++) {
+                    var slice=ids.subList(ids.size()*i/parts,ids.size()*(i+1)/parts);Path folder=slices.get(i);
+                    done.add(pool.submit(() -> {
+                        var reader=readers.get();
+                        try { buildSlice(folder,slice,reader,parents,binding); }
+                        finally { if(reader!=source && reader instanceof AutoCloseable c)c.close(); }
+                        return null;
+                    }));
                 }
-                if(!binding.equals(Binding.of(source)))throw new IllegalStateException("SOURCE_BINDING_CHANGED");
-                writer.setLiveCommitData(metadata(binding).entrySet());writer.commit();
-            } catch(IOException | RuntimeException | Error failure) {
-                try { writer.rollback(); }catch(IOException rollback) { failure.addSuppressed(rollback); }
-                throw failure;
-            } finally { writer.close(); }
+                for(var f:done) {
+                    try { f.get(); }
+                    catch(java.util.concurrent.ExecutionException e) {
+                        if(e.getCause() instanceof RuntimeException r)throw r;
+                        if(e.getCause() instanceof Error r)throw r;
+                        throw new UncheckedIOException("LEXICAL_BUILD_FAILED",e.getCause() instanceof IOException io?io:new IOException(e.getCause()));
+                    }
+                }
+            } catch(InterruptedException e) { Thread.currentThread().interrupt();throw new IllegalStateException("LEXICAL_BUILD_INTERRUPTED",e); }
+            finally { pool.shutdownNow(); }
+            try(var directory=FSDirectory.open(path);var analyzer=analyzer()) {
+                var writer=new IndexWriter(directory,config(analyzer));
+                try {
+                    var opened=new ArrayList<Directory>();
+                    try {
+                        for(Path slice:slices)opened.add(FSDirectory.open(slice));
+                        writer.addIndexes(opened.toArray(Directory[]::new));
+                    } finally { for(var d:opened)d.close(); }
+                    if(!binding.equals(Binding.of(source)))throw new IllegalStateException("SOURCE_BINDING_CHANGED");
+                    writer.setLiveCommitData(metadata(binding).entrySet());writer.commit();
+                } catch(IOException | RuntimeException | Error failure) {
+                    try { writer.rollback(); }catch(IOException rollback) { failure.addSuppressed(rollback); }
+                    throw failure;
+                } finally { writer.close(); }
+            }
         } catch(IOException e) { throw new UncheckedIOException("LEXICAL_BUILD_FAILED",e); }
+        finally { for(Path slice:slices)deleteTree(slice); }
+    }
+    /** Threads for {@link #build}; a slice under {@link #MIN_PER_PART} records is not worth its own. */
+    private static final int WORKERS=Math.min(8,Runtime.getRuntime().availableProcessors()), MIN_PER_PART=500;
+    private static PerFieldAnalyzerWrapper analyzer() { return new PerFieldAnalyzerWrapper(new StandardAnalyzer(),Map.of(TOPIC,topicAnalyzer())); }
+    private static IndexWriterConfig config(Analyzer analyzer) {
+        var config=AddOrder.keep(new IndexWriterConfig(analyzer).setOpenMode(IndexWriterConfig.OpenMode.CREATE).setCommitOnClose(false));
+        config.setSimilarity(new BM25Similarity());
+        return config;
+    }
+    private static void buildSlice(Path folder,List<String> ids,DocumentationSource source,ParentText.Source parents,Binding binding) throws IOException {
+        try(var directory=FSDirectory.open(folder);var analyzer=analyzer();var writer=new IndexWriter(directory,config(analyzer))) {
+            for(String id:ids) {
+                var record=source.knowledgeRecord(id).orElseThrow(()->new IllegalStateException("MISSING_METADATA"));
+                if(!record.id().equals(id) || !record.sdkVersion().equals(binding.source().sdkVersion()))throw new IllegalStateException("FOREIGN_SOURCE_RECORD");
+                writer.addDocument(project(record,source,parents));
+            }
+            writer.commit();
+        }
+    }
+    private static void deleteTree(Path root) {
+        try(var paths=Files.walk(root)) { for(Path p:paths.sorted(Comparator.reverseOrder()).toList())Files.deleteIfExists(p); }
+        catch(IOException | UncheckedIOException ignored) { }
     }
     private static Document project(KnowledgeRecord r,DocumentationSource source,ParentText.Source parents) {
         var d=new Document();RecordFields.add(d,r);

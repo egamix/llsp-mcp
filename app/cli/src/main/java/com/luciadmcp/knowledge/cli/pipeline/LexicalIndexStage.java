@@ -9,7 +9,8 @@ import java.util.function.Consumer;
 public final class LexicalIndexStage implements Stage {
     @Override public void execute(BuildContext context, Consumer<StageFailure> failures) {
         try(var source=new SqliteSymbolSource(context.catalogDbPath())) {
-            LuceneLexicalIndex.build(context.lexicalIndexPath(),source,com.luciadmcp.knowledge.domain.ParentText.from(source));
+            LuceneLexicalIndex.build(context.lexicalIndexPath(),source,com.luciadmcp.knowledge.domain.ParentText.from(source),
+                    ()->new SqliteSymbolSource(context.catalogDbPath()));
             try(var index=new LuceneLexicalIndex(context.lexicalIndexPath(),LexicalIndex.Binding.of(source))) { index.binding(); }
         }catch(RuntimeException failure) { fail(failures,failure); }
     }

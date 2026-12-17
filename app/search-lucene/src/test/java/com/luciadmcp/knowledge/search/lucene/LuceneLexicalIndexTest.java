@@ -36,6 +36,22 @@ class LuceneLexicalIndexTest {
     private static LexicalIndex.Query query(String text,int page,int candidates,int work,Map<String,String> filters) {
         return new LexicalIndex.Query(text,page,candidates,work,1000,filters,Optional.of("future-sdk"));
     }
+    @Test void slicesBuiltOnSeveralThreadsKeepTheIdOrderAndTheFailures() throws Exception {
+        var source=new Source();
+        for(int i=0;i<5000;i++)source.add(String.format("r%05d",i),"p.Type"+i,"Text number "+i+" about terrain.");
+        Path path=temp.resolve("sliced");LuceneLexicalIndex.build(path,source,ParentText.Source.NONE,()->source);
+        try(var directory=org.apache.lucene.store.FSDirectory.open(path);var reader=org.apache.lucene.index.DirectoryReader.open(directory)) {
+            var ids=new ArrayList<String>();
+            for(var leaf:reader.leaves())for(int d=0;d<leaf.reader().maxDoc();d++)ids.add(leaf.reader().storedFields().document(d).get("id"));
+            assertEquals(new ArrayList<>(source.records.keySet()),ids,"one document per record, in ID order");
+        }
+        try(var index=new LuceneLexicalIndex(path,LexicalIndex.Binding.of(source))) {
+            assertEquals("r04321",index.search(new LexicalIndex.Query("p.Type4321")).hits().getFirst().recordId());
+        }
+        try(var slices=Files.list(temp)) { assertEquals(List.of(path),slices.toList(),"slice folders are removed"); }
+        source.add("b","p.B","fails");source.fail=true;
+        assertThrows(IllegalStateException.class,()->LuceneLexicalIndex.build(temp.resolve("failed"),source,ParentText.Source.NONE,()->source));
+    }
     @Test void durableProseSymbolsHighlightsAndExplicitMetadataFilters() {
         var source=new Source();source.add("a","p.FastTerrainPainter","Renders elevation contours using a height grid.");source.add("b","","Package narrative describes rasterization.");
         Path path=temp.resolve("index");LuceneLexicalIndex.build(path,source);
