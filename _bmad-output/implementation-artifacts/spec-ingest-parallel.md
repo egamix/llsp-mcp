@@ -23,7 +23,7 @@ workers). Everything happens on that branch.
 |---|---|---|
 | 0 | Output check, timing sample, check the 2 existing commits | Not done |
 | 1 | Time per stage in the ingest report | Not done |
-| 2 | Rebuild only the stages a change affects (main part) | Not done |
+| 2 | Rebuild only what a change affects, embedding included (main part) | Not done |
 | 3 | Catalog writes (SQLite) | Not done |
 | 4 | Parallel work in stages that are still slow | Not done |
 | 5 | Ollama runs several texts at once | Owner decides first |
@@ -103,13 +103,19 @@ says so. Times are not part of any digest.
 
 ---
 
-## Part 2: rebuild only the stages a change affects (main part)
+## Part 2: rebuild only what a change affects, embedding included (main part)
 
 **Problem.** `ingest --reuse <bundle>` copies records, links and report coverage from a bundle made from the same
 inputs and skips `CATALOG`, `RELATIONSHIPS` and `EXAMPLES_WORKFLOWS` (`ReusedRecords.STAGES`); the indexes are
 rebuilt. A second run in the same folder took 75 s against 241 s. But code is not part of the build ID, so after an
 extractor change `--reuse` copies records the new code would write differently, and the only safe choice today is a
 full ingest. All three record stages write into one SQLite file, so `--reuse` copies all of them or none.
+
+Embedding is part of every rebuild and today takes three manual steps: ingest stops with `VECTORS_MISSING` ("run the
+embed command for build …, then repeat ingest", `EmbeddingsStage.java:29`), then `cli embed`, then ingest again.
+`embed` reuses saved vectors by passage only inside its `--out` folder (`VectorCache`, `out/.vectors/<digest>/`), so a
+new folder embeds everything unless someone first copies the `.vectors` folder by hand (the `AGENTS.md` rule). On
+2026-12-16 that copy was skipped and all 126,381 passages were embedded.
 
 **Rule.** Prior art: build tools such as Gradle and Bazel run a step again only when its inputs, its code or the
 output of a step it reads have changed.
@@ -119,18 +125,28 @@ output of a step it reads have changed.
 - A stage whose key matches the previous build of the same `--out` folder is copied from it. The others run, in
   today's order.
 - A copied stage plus run stages give the same output as a full ingest with the new code (part 0).
-- Embedding already reuses vectors by passage hash; only passages whose text changed are embedded, as today.
+- **Embedding is in the rebuild.** One `ingest` command runs the changed stages, embeds only the passages whose text
+  changed, and builds the indexes. No stop, no second command, no repeat of ingest.
+- **Vectors are found, not copied by hand.** A rebuild uses the saved vectors of the previous build (same `--out`
+  folder, or the build named by `--reuse`) without a manual `.vectors` copy. A passage whose text did not change
+  keeps its vector.
+- The embed guards stay: `TEXT_VECTORS_LARGE_RUN` above 5,000 passages, `TEXT_VECTORS_NOT_REUSED` for another model or
+  Ollama version. A rebuild that would embed more than that stops and says how many passages changed and why.
 - When in doubt, a stage runs. A wrong copy is worse than a slow rebuild.
 
 **Tasks.**
 - [ ] Map which stage reads which stage's output and which tables and rows each stage writes; write the map in the
   note before any code
 - [ ] Stage keys and per-stage copying
+- [ ] Embedding inside the `ingest` run, and vectors found from the previous build
 - [ ] Tests: a change to one stage's code runs that stage and the stages that read it, and copies the rest; a changed
-  input file runs the stages that read it; no previous build runs everything
+  input file runs the stages that read it; no previous build runs everything; a change that alters 10 passages
+  embeds 10, in one `ingest` command
 
-**Acceptance**, on the sample, each case against a full sample ingest with the same code:
-- Change to guide extraction code: same output; rebuild time at most 40% of the full sample ingest.
+**Acceptance**, on the sample, each case against a full sample ingest with the same code. Times include embedding.
+The sample's vectors come from the saved live vectors (same passage text), so only changed passages are embedded:
+- Change to guide extraction code: one command; same output; only the passages whose text changed are embedded (the
+  note gives the count); rebuild time at most 40% of the full sample ingest.
 - Change to Javadoc extraction code: same output (most stages run; the note gives the time).
 - No code or input change: same output; at most 15% of the full sample ingest.
 
@@ -225,3 +241,5 @@ Not owner intent; choices for the build:
 - 2026-12-17: owner: the reason for the work is the long rebuild after every small ingest change, not threading as
   such. Goal changed to rebuilding only the affected stages (new part 2); catalog writes and parallel stages follow.
   No full ingest or full cycle to test anything (owner).
+- 2026-12-17: owner: the rebuild includes embedding. Part 2 now runs embedding inside `ingest` and finds the previous
+  build's vectors itself.
