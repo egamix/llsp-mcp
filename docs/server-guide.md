@@ -150,8 +150,14 @@ cli serve
   this runtime. The active pointer changes after bundle admission succeeds.
 - `serve` prints `Luciad MCP listening at http://127.0.0.1:8766/mcp` when ready. On a full SDK,
   startup takes about a minute while it validates the bundle. Logs go to stderr.
-- `GET /health` answers `200 {"status":"UP"}` while a validated build can serve tool calls and
-  `503 {"status":"DOWN"}` when it cannot. It accepts any host name, so container probes can call it on the pod
+- The server runs on Micronaut 5 with its Jetty runtime and the official MCP Java SDK (code in `app/mcp`, started by
+  `McpApplication`). Netty is not used: the no-network classpath check (AD-9) allows only Jetty's inbound server
+  parts. Over HTTP it answers each request with JSON, without sessions or streaming. With
+  `stdio: true` the tools are served over standard input and output instead of HTTP; `/health` stays on HTTP.
+- Requests to `/mcp` with a repeated field name, data after the JSON value or a request ID over 4 KB get 400;
+  bodies over 8 MB get 413.
+- `GET /health` answers 200 with status `UP` while a validated build can serve tool calls and 503 with status
+  `DOWN` when it cannot. It accepts any host name, so container probes can call it on the pod
   address; `/mcp` keeps its host check.
 - Each tool call writes one line to stderr: time, transport, tool, outcome (`OK` or the error code), milliseconds
   and response bytes, for example

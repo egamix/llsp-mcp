@@ -7,17 +7,18 @@ import java.util.*;
 import java.util.concurrent.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-class McpEndpointGuidanceTest {
+class McpStdioTest {
     @Test void optionalStdioInitializesDiscoversAndDispatchesTheSameSixTools() throws Exception {
         var originalIn=System.in;var originalOut=System.out;
         try(var input=new PipedInputStream();var requests=new PipedOutputStream(input);
             var responses=new PipedInputStream();var output=new PipedOutputStream(responses);
             var reader=new BufferedReader(new InputStreamReader(responses,StandardCharsets.UTF_8));
             var workers=Executors.newSingleThreadExecutor()) {
-            McpEndpoint endpoint;
+            McpApplication endpoint;
+            int port;try(var socket=new java.net.ServerSocket(0)) { port=socket.getLocalPort(); }
             try {
                 System.setIn(input);System.setOut(new PrintStream(output,true,StandardCharsets.UTF_8));
-                endpoint=new McpEndpoint(0,true,(name,args)-> {
+                endpoint=McpApplication.start(new McpApplication.Settings("127.0.0.1",port,true),(name,args)-> {
                     assertEquals("resolve_symbol",name);assertEquals("read-tools/5",args.get("contractVersion"));
                     return ReadTools.error(name,args,"CANCELLED");
                 });

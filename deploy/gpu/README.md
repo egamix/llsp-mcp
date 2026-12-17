@@ -91,8 +91,9 @@ with no added capabilities and a noexec `/tmp`. The index comes from the externa
   The image has no curl, so it has no Docker `HEALTHCHECK`; `docker logs luciad-mcp` shows one line per tool call
   and per refused request.
 - **Listening address (open).** `bindAddress: "0.0.0.0"` lets a Service reach the pod. The server still accepts only
-  the host names `127.0.0.1:<port>` and `localhost:<port>`, so requests through a Service or Route are refused
-  until allowed host names become a setting, or a sidecar proxy in the pod rewrites them. Authentication and TLS are
+  the host names `127.0.0.1:<port>` and `localhost:<port>` (property `luciad.allowed-hosts`, set by
+  `McpApplication`), so requests through a Service or Route are refused until allowed host names become an
+  operator setting, or a sidecar proxy in the pod rewrites them. Authentication and TLS are
   still deferred.
 - **Licence.** The base image, and so this image, is under the NVIDIA Deep Learning Container License. The image
   has a copy at `/NGC-DL-CONTAINER-LICENSE`. Review it before you push the image to an internal registry or
