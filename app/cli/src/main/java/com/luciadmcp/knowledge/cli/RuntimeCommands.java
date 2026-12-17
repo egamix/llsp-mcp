@@ -52,21 +52,41 @@ final class RuntimeCommands {
             }
             case "serve" -> {
                 if(args.length!=at)throw new IllegalArgumentException("Unexpected serving arguments");
-                try(var service=new BundleRepository.Serving(repo)) {
-                    var executor=Executors.newSingleThreadScheduledExecutor(r->{ var t=new Thread(r,"build-reload");t.setDaemon(true);return t; });
-                    // Ready while a validated build can be leased; a rejected reload keeps the current build, so it stays ready.
-                    java.util.function.BooleanSupplier ready=()-> { try(var lease=service.lease()) { return true; } };
-                    try(var endpoint=new McpEndpoint(config.bindAddress(),config.port(),config.stdio(),(tool,input)-> { try(var lease=service.lease()) { return lease.tools().call(tool,input); } },
-                            ready,System.err::println)) {
-                        var shutdown=new Thread(endpoint::close,"mcp-shutdown");Runtime.getRuntime().addShutdownHook(shutdown);
-                        executor.scheduleWithFixedDelay(()-> { if(!service.reloadIfChanged())System.err.println("Build reload rejected; current validated build retained"); },2,2,TimeUnit.SECONDS);
-                        endpoint.start();System.err.println("Luciad MCP listening at http://127.0.0.1:"+config.port()+"/mcp"
-                                +(config.bindAddress().equals("127.0.0.1")?"":" (bound to "+config.bindAddress()+")"));endpoint.join();
-                        try { Runtime.getRuntime().removeShutdownHook(shutdown); }catch(IllegalStateException ignored) { }
-                    }finally { executor.shutdownNow(); }
-                }
+                serve(config,repo);
             }
             default -> throw new IllegalArgumentException("Unknown runtime command");
+        }
+    }
+
+    /** Serves the active build until the process stops; a new activated build is picked up within two seconds. */
+    private static void serve(ApplicationConfig config,BundleRepository repo) {
+        try(var service=new BundleRepository.Serving(repo)) {
+            var reload=Executors.newSingleThreadScheduledExecutor(r-> {
+                var thread=new Thread(r,"build-reload");
+                thread.setDaemon(true);
+                return thread;
+            });
+            var dispatcher=new ToolDispatcher() {
+                @Override public Map<String,Object> call(String tool,Map<String,Object> input) {
+                    try(var lease=service.lease()) { return lease.tools().call(tool,input); }
+                }
+                // A rejected reload keeps the current build, so the server stays ready.
+                @Override public boolean ready() {
+                    try(var lease=service.lease()) { return true; }
+                }
+            };
+            var settings=new McpApplication.Settings(config.bindAddress(),config.port(),config.stdio());
+            try(var server=McpApplication.start(settings,dispatcher)) {
+                var shutdown=new Thread(server::close,"mcp-shutdown");
+                Runtime.getRuntime().addShutdownHook(shutdown);
+                reload.scheduleWithFixedDelay(()-> {
+                    if(!service.reloadIfChanged())System.err.println("Build reload rejected; current validated build retained");
+                },2,2,TimeUnit.SECONDS);
+                System.err.println("Luciad MCP listening at http://127.0.0.1:"+config.port()+"/mcp"
+                    +(config.bindAddress().equals("127.0.0.1")?"":" (bound to "+config.bindAddress()+")"));
+                server.join();
+                try { Runtime.getRuntime().removeShutdownHook(shutdown); }catch(IllegalStateException ignored) { }
+            } finally { reload.shutdownNow(); }
         }
     }
 }

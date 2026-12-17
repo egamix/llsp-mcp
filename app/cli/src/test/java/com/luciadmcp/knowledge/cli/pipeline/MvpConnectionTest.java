@@ -137,8 +137,7 @@ class MvpConnectionTest {
         var result=ingest(temp.resolve("input"));int port;try(var socket=new java.net.ServerSocket(0)) { port=socket.getLocalPort(); }
         var config=new ApplicationConfig(temp.resolve("index"),"synthetic",port,false);var repo=new BundleRepository(config);
         try(var writer=BundleRepository.writer(config.indexRoot())) { repo.publish(result);repo.activate("1",result.manifest().buildId()); }
-        try(var service=new BundleRepository.Serving(repo);var endpoint=new McpEndpoint(port,false,(name,input)-> { try(var lease=service.lease()) { return lease.tools().uncompacted(name,input); } })) {
-            endpoint.start();
+        try(var service=new BundleRepository.Serving(repo);var endpoint=McpApplication.start(McpApplication.Settings.loopback(port),(name,input)-> { try(var lease=service.lease()) { return lease.tools().uncompacted(name,input); } })) {
             var transport=HttpClientStreamableHttpTransport.builder("http://127.0.0.1:"+port).endpoint("/mcp").build();
             try(var client=McpClient.sync(transport).requestTimeout(Duration.ofSeconds(10)).build()) {
                 var initialized=client.initialize();

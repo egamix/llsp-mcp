@@ -20,8 +20,8 @@ final class RequestLogLines {
         return now()+" mcp transport="+transport+" tool="+name+" outcome="+outcome+" ms="+millisSince(startNanos)+" bytes="+responseBytes;
     }
 
-    static String refused(int status,String method,String path,String host,long millis) {
-        return now()+" http status="+status+" method="+clean(method)+" path="+clean(path)+" host="+clean(host)+" ms="+millis;
+    static String refused(int status,String method,String path,String host) {
+        return now()+" http status="+status+" method="+clean(method)+" path="+clean(path)+" host="+clean(host);
     }
 
     /** Request text is untrusted: keep printable ASCII without spaces, so one request is one line with fixed fields. */
