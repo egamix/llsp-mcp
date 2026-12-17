@@ -286,3 +286,51 @@ Estimate before any code (part 1 times, to check against measurements): a guide-
 catalog copy, EXAMPLES_WORKFLOWS, LEXICAL_INDEX, the embed checks, VECTOR_INDEX and VALIDATION, about 27 s. A full
 sample ingest with embedding in one command is about 52 s. 27 s is about 52%, more than the 40% target. Reaching
 40% needs faster index stages (part 4) or indexes that update only the changed records. Measured times decide.
+
+### Results (2026-12-17)
+
+Done (commits 31ea60e, 4bfe9c6):
+- The code is part of the build ID (`CodeIdentity`).
+- CATALOG and RELATIONSHIPS are copied from an earlier build of the same `--out` with the same Javadoc key
+  (`EarlierBuild`, `EarlierBuildTest`).
+- A stage with only recoverable failures is checkpointed with its failures, so a resume does not run it again.
+- `embed` reuses the probe result of the same model and producer, and opens the ONNX model only when needed.
+
+Not done: embedding inside `ingest`. AD-9 forbids network calls in ingest, and Ollama is "the only network client
+in the app, and only for embed". The owner decides.
+
+Script: `tools/ingest-speed/run_reuse_cases.sh <base cli> <guide-change cli> <javadoc-change cli>`. Every case
+runs in one `--out` folder (`D:/tmp/ingest-speedup/reuse`) as ingest, then embed, then ingest again when ingest stops
+for vectors. Log and times: `D:/tmp/ingest-speedup/logs/reuse.log`, `reuse.time`. The test code changes were
+built into separate CLIs and are not committed:
+- Guide code: in `HtmlGuideExtractor.admonition`, a `caution` admonition becomes `warning` (3 admonitions in the
+  sample; 0 passages changed text, so 0 were embedded).
+- Javadoc code: an unused constant in `JavadocCatalogSource` (class bytes change, output does not).
+
+| Case | Run 1 | Run 2 | Run 3 | Median s | Share of full | Target | Result |
+|---|---|---|---|---|---|---|---|
+| Full sample ingest (saved vectors and probe results) | 47.8 | 47.9 | 46.9 | 47.8 | 100% | | |
+| No change | 7.6 | 7.7 | 7.5 | 7.6 | 16% | ≤ 15% | **missed** |
+| Guide-code change | 43.2 | 40.5 | 40.1 | 40.5 | 85% | ≤ 40% | **missed** |
+| Javadoc-code change | 50.2 | 47.8 | 48.4 | 48.4 | 101% | time only | |
+
+Output: the guide-change rebuild against a full ingest with the same code in a fresh folder (`compare_builds.py`):
+**IDENTICAL**. Catalog tables, report coverage and failures, guides and Javadoc picture reports, and the keyword index
+content and document order are the same. The vector index is not compared by the script.
+
+Where the guide-change time goes (run 3): first ingest about 17 s (read inputs 1.7, copy 0.1, EXAMPLES_WORKFLOWS
+5.6, LEXICAL_INDEX 5.8, then the stop for vectors); embed 6.2 s for 0 passages (opening models 2.8, saved-vector
+checks 2.9); second ingest 17.7 s (read inputs 1.7, keyword index check 2.3, EMBEDDINGS 3.3, VECTOR_INDEX 7.6,
+VALIDATION 1.8, report 0.5). About 2 s per command is JVM start and model hashing.
+
+Where the no-change time goes: read inputs 1.7, keyword index check 2.3, VALIDATION 1.8, report 0.7, JVM start.
+
+Why the guide target is missed: copying stops at the Javadoc stages. Everything after EXAMPLES_WORKFLOWS reads the
+whole catalog, so a changed guide rebuilds both indexes in full, and three commands do read inputs, the vector checks
+and the start-up three times. What would close the gap, for the owner to choose:
+1. Embedding inside `ingest` (one command): saves one JVM start, one read of the inputs, and one of the two vector
+   checks, about 10 s. Needs an AD-9 change.
+2. Indexes updated in place: copy the earlier build's keyword and vector index and replace only the records whose
+   text changed. Saves most of 13 s. A full build adds documents in ID order, so the document order would differ;
+   search ties are broken by record ID, so results stay the same, but the part 0 check would show ORDER.
+3. Part 4 (parallel index building) first, then measure again.
