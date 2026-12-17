@@ -45,19 +45,16 @@ class SqliteSymbolSourceTest {
             assertEquals(SymbolSourceException.Code.BUILD_INVALID,assertThrows(SymbolSourceException.class,()->new SqliteSymbolSource(path),sql).code());
         }
     }
-    /** Readers check the file once; later readers share the check until the file is written, then it runs again. */
-    @Test void readersShareOneCheckUntilTheFileIsWritten() throws Exception {
-        int n=0;
-        for(String sql:List.of("UPDATE contract_metadata SET runtime_fingerprint='other'","UPDATE build_metadata SET validation_reasons='[\"invalid\"]'","UPDATE records SET relative_path='../escape.html'")) {
-            Path path=catalog("readers"+(n++)+".sqlite");
-            var readers=new SqliteSymbolSource.Readers(path);
-            try(var first=readers.reader();var second=readers.reader()) {
-                assertTrue(first.canonical("test.Widget").isPresent());assertTrue(second.canonical("test.Widget").isPresent());
-                assertEquals(first.binding(),second.binding());assertEquals(first.bySimpleName("Widget",10),second.bySimpleName("Widget",10));assertTrue(second.bySimpleName("Widget",10).orElseThrow().size()==1);
-            }
-            try(var db=DriverManager.getConnection("jdbc:sqlite:"+path);var s=db.createStatement()) { s.execute(sql); }
-            assertEquals(SymbolSourceException.Code.BUILD_INVALID,assertThrows(SymbolSourceException.class,readers::reader,sql).code());
+    /** A plain connection reads what an admitted source reads. */
+    @Test void plainConnectionReadsLikeAnAdmittedSource() throws Exception {
+        Path path=catalog("plain.sqlite");
+        try(var admitted=new SqliteSymbolSource(path);var plain=SqliteSymbolSource.connection(path)) {
+            assertEquals(admitted.binding(),plain.binding());
+            assertEquals(admitted.canonical("test.Widget"),plain.canonical("test.Widget"));
+            assertEquals(admitted.bySimpleName("Widget",10),plain.bySimpleName("Widget",10));
+            assertEquals(1,plain.bySimpleName("Widget",10).orElseThrow().size());
         }
+        assertEquals(SymbolSourceException.Code.BUILD_UNAVAILABLE,assertThrows(SymbolSourceException.class,()->SqliteSymbolSource.connection(temp.resolve("absent.sqlite"))).code());
     }
     @Test void pinnedSnapshotSurvivesConcurrentWalMutationAndEnforcesBatchBounds() throws Exception {
         Path path=catalog("snapshot.sqlite");

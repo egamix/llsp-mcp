@@ -11,18 +11,13 @@ public final class SqliteSymbolSource implements SymbolSource, DocumentationSour
     private static final String COLUMNS="record_id,sdk_version,canonical_key,kind,type_fqn,simple_name,relative_path,anchor";
     private final Connection db;
     private final SymbolSourceBinding binding;
-    private final Map<String,List<StoredCatalogRecord>> simpleNames;
-    private final Path path;
-    /** Size and modification time of the file when it was checked; see {@link #connection()}. */
-    private final String checkedStamp;
+    /** Built at admission; for a {@link #connection(Path)}, on the first lookup by simple name. */
+    private Map<String,List<StoredCatalogRecord>> simpleNames;
     private boolean closed;
 
     public SqliteSymbolSource(Path path) { this(path,BuildValidator.Operation.STARTUP); }
     public SqliteSymbolSource(Path path,BuildValidator.Operation operation) {
         if(path==null || !Files.isRegularFile(path))throw new SymbolSourceException(BUILD_UNAVAILABLE,"Existing source catalog required");
-        this.path=path;
-        // Taken before the check, so a write during it shows as a change later.
-        checkedStamp=stamp(path);
         Connection opened=null;
         try {
             opened=DriverManager.getConnection("jdbc:sqlite:"+path.toAbsolutePath().normalize().toUri()+"?mode=ro");
@@ -41,13 +36,7 @@ public final class SqliteSymbolSource implements SymbolSource, DocumentationSour
             if(!validation.valid())throw new SymbolSourceException(BUILD_INVALID,"BUILD_INVALID: "+validation.reasons());
             // Check citation eligibility at admission rather than inventing locators while resolving.
             for(var record:records) locator(record.record());
-            var names=new HashMap<String,List<StoredCatalogRecord>>();
-            for(var record:records) {
-                if(record.record().sdkVersion().equals(sdk))
-                    names.computeIfAbsent(record.record().simpleName(),ignored->new ArrayList<>()).add(record);
-            }
-            names.replaceAll((name,matches)->matches.stream().sorted(Comparator.comparing(StoredCatalogRecord::recordId)).toList());
-            simpleNames=Map.copyOf(names);
+            simpleNames=names(records,sdk);
             binding=new SymbolSourceBinding(sdk,build,capabilities);
             db=opened;
         } catch(SQLException | RuntimeException failure) {
@@ -56,41 +45,39 @@ public final class SqliteSymbolSource implements SymbolSource, DocumentationSour
             throw new SymbolSourceException(BUILD_INVALID,"Cannot admit persisted symbol source",failure);
         }
     }
-    private SqliteSymbolSource(SqliteSymbolSource checked, Connection opened) {
-        path=checked.path;checkedStamp=checked.checkedStamp;binding=checked.binding;simpleNames=checked.simpleNames;db=opened;
-    }
+    private SqliteSymbolSource(Connection opened, SymbolSourceBinding binding) { db=opened;this.binding=binding; }
 
     /**
-     * Readers of one catalog file that check it in full once, like a connection pool: later readers are new
-     * connections that only confirm it is the same file (size, modification time, build identity). After a change the
-     * next reader is checked in full again. No connection is held between readers, so writers are never blocked.
+     * A plain read-only connection, without the admission check of {@link #SqliteSymbolSource(Path)}: for a build's own
+     * stages, which read the catalog they just wrote. The finished build is checked once, by its validation stage, and
+     * again by every admission (publish, activation, server start).
      */
-    public static final class Readers {
-        private final Path path;
-        private SqliteSymbolSource checked;
-        public Readers(Path path) { this.path=path; }
-        /** A reader for one stage or thread; the caller closes it. */
-        public synchronized SqliteSymbolSource reader() {
-            if(checked!=null) { var same=checked.sameFile(); if(same!=null)return same; }
-            checked=new SqliteSymbolSource(path);
-            return checked;
-        }
-    }
-
-    /** A new connection sharing this source's check, or null when the file changed since the check. */
-    private SqliteSymbolSource sameFile() {
+    public static SqliteSymbolSource connection(Path path) {
+        if(path==null || !Files.isRegularFile(path))throw new SymbolSourceException(BUILD_UNAVAILABLE,"Existing source catalog required");
         Connection opened=null;
         try {
             opened=open(path);
-            String sdk=null,build=null,capabilities=null;
             try(var s=opened.createStatement();var r=s.executeQuery("SELECT sdk_version,build_id,capabilities FROM build_metadata LIMIT 2")) {
-                if(r.next()) { sdk=r.getString(1);build=r.getString(2);capabilities=r.getString(3);if(r.next())sdk=null; }
+                if(!r.next())throw new SymbolSourceException(BUILD_INVALID,"Missing build metadata");
+                var binding=new SymbolSourceBinding(r.getString(1),r.getString(2),r.getString(3));
+                if(r.next())throw new SymbolSourceException(BUILD_INVALID,"Multiple build identities");
+                return new SqliteSymbolSource(opened,binding);
             }
-            if(sdk!=null && stamp(path).equals(checkedStamp) && binding.equals(new SymbolSourceBinding(sdk,build,capabilities)))
-                return new SqliteSymbolSource(this,opened);
-        } catch(SQLException | RuntimeException failure) { }
-        if(opened!=null)try { opened.close(); }catch(SQLException ignored) { }
-        return null;
+        } catch(SQLException | RuntimeException failure) {
+            if(opened!=null)try { opened.close(); }catch(SQLException ignored) { }
+            if(failure instanceof SymbolSourceException typed)throw typed;
+            throw new SymbolSourceException(BUILD_UNAVAILABLE,"Cannot open source catalog",failure);
+        }
+    }
+
+    private static Map<String,List<StoredCatalogRecord>> names(List<StoredCatalogRecord> records,String sdk) {
+        var names=new HashMap<String,List<StoredCatalogRecord>>();
+        for(var record:records) {
+            if(record.record().sdkVersion().equals(sdk))
+                names.computeIfAbsent(record.record().simpleName(),ignored->new ArrayList<>()).add(record);
+        }
+        names.replaceAll((name,matches)->matches.stream().sorted(Comparator.comparing(StoredCatalogRecord::recordId)).toList());
+        return Map.copyOf(names);
     }
 
     /** A read-only connection whose first read fixes its snapshot. */
@@ -102,15 +89,6 @@ public final class SqliteSymbolSource implements SymbolSource, DocumentationSour
             try(var s=opened.createStatement();var r=s.executeQuery("SELECT 1 FROM records LIMIT 1")) { r.next(); }
             return opened;
         } catch(SQLException | RuntimeException failure) { opened.close();throw failure; }
-    }
-
-    /** Size, modification time and SQLite's file change counter (header bytes 24-27, raised by every commit). */
-    private static String stamp(Path path) {
-        try(var channel=java.nio.channels.FileChannel.open(path,StandardOpenOption.READ)) {
-            var header=java.nio.ByteBuffer.allocate(4);
-            while(header.hasRemaining() && channel.read(header,24+header.position())>0) { }
-            return Files.size(path)+"/"+Files.getLastModifiedTime(path).toInstant()+"/"+(header.hasRemaining()?-1:header.getInt(0));
-        } catch(java.io.IOException e) { return "unreadable/"+System.nanoTime(); }
     }
 
     private static SourceLocator locator(CatalogRecord r) {
@@ -136,6 +114,8 @@ public final class SqliteSymbolSource implements SymbolSource, DocumentationSour
         ExactSymbolQuery.text(name);
         if(limit<1 || limit>10000)throw new IllegalArgumentException("bounded batch required");
         if(closed)throw new SymbolSourceException(BUILD_UNAVAILABLE,"Pinned source closed");
+        if(simpleNames==null)try { simpleNames=names(SqliteCatalogStore.validationRecords(db,null),binding.sdkVersion()); }
+            catch(SQLException e) { throw new SymbolSourceException(BUILD_UNAVAILABLE,"Simple-name lookup failed",e); }
         var matches=simpleNames.getOrDefault(name,List.of());
         return Optional.of(matches.subList(0,Math.min(limit,matches.size())));
     }

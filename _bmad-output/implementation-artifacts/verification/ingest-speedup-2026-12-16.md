@@ -367,9 +367,8 @@ in-memory temp storage; the rollback journal stays, so savepoints and a killed p
 journal or WAL file is left. Sample: CATALOG 4.5 → 3.9 s, RELATIONSHIPS 2.4 → 2.2 s; same output. A profile after
 this shows about 1 s of SQLite work in CATALOG; the rest is HTML page parsing on the 8 page workers.
 
-Catalog readers checked once (2026-12-17): ingest stages get readers from `SqliteSymbolSource.Readers`. The first
-reader checks the file in full; later readers are plain read-only connections that confirm the file is unchanged
-(size, modification time, SQLite file change counter, build identity). After a write the next reader is checked in
-full again. No connection is held between readers, so writers are not blocked. Full-SDK catalog file (read only, no
-ingest): full check 16 s cold, 0.44 s warm; a shared reader 0.001 s. About 20 reader opens per chain read from the
-code. Sample: no visible change (a check there takes 0.06 s); sample chain output IDENTICAL.
+Plain catalog connections for ingest (2026-12-17): the catalog reader ran a check of the whole file on every open
+(every record row read; the content check itself remembered per process since 1bb9a0e, 2026-12-09). Ingest stages
+and their threads now get plain read-only connections (`SqliteSymbolSource.connection`). The finished build is still
+checked in full by the VALIDATION stage, and again by publish, activation and server start. Sample chain: second
+ingest 14.2 → 12.5 s (keyword index check on resume 2.6 → 0.3 s), chain 69 s; output IDENTICAL.
