@@ -33,8 +33,10 @@ not ingest.
 - `cli embed` runs without the vector-reuse rule in `AGENTS.md`: seed `--out` with the saved `.vectors` folder first.
   A run of more than a few thousand new passages, `--new-text-vectors`, a different embedding model, or a different
   Ollama minor or major version needs the owner's OK first. Measure `embed` on a sample of about 2,000 passages only.
-- A target is tuned to a few runs. Every time is the median of at least 3 full runs on the same machine, with each
-  run's time in the note.
+- No timing run uses the full inputs. Every time is measured on the timing sample (below): the median of 3 sample runs
+  on the same machine, each run's time in the note. A full ingest runs only twice in this whole spec, at the end
+  (master and the finished branch, once each).
+- A target is tuned to a few runs or to the sample's contents.
 - A missed target is written down as a risk. It stops the part until the owner decides.
 
 **Terms.** "The note" is `verification/ingest-speedup-2026-12-16.md` on the branch; every check writes there. "A full
@@ -42,6 +44,13 @@ ingest" is the live inputs as in the record (Javadoc 2024.0.07, samples, guides,
 approved analysis), into a new `--out` folder, ending at the expected `VECTORS_MISSING` (exit 2). The branch forks
 from `741c4a3` and lacks 5.9, 8.1 and later work, so `master` is merged into it first; "master" then means the
 `master` commit last merged in.
+
+**Timing sample (owner, 2026-12-17: "only collect samples for your timing").** A fixed share of each input root, about
+15%, chosen once by a hash of the relative path, not by hand: whole Javadoc package folders (so a page and its
+package's links stay together), sample source folders, guide files, config files and their picture descriptions. The
+file list is saved next to the note and used for every timing run and every output check before the end. The
+approved analysis is included only if ingest accepts it on the sample; otherwise it is left out and the note says so.
+The note gives the sample's share of each input and its ingest time on master (aim: under 90 s).
 
 ---
 
@@ -52,7 +61,8 @@ show it: the build ID is a digest of the input files, the recipe and runtime fin
 (`BuildContext.readInputs`, `app/cli/.../pipeline/BuildContext.java:159-196`), not of what ingest writes. Code that
 writes different rows gives the same build ID.
 
-**Rule.** "Same output" means, for two full ingests of the same inputs:
+**Rule.** "Same output" means, for two ingests of the same inputs (the timing sample during the work, the full
+inputs at the end):
 - **Catalog:** every table of the build's SQLite file (`records`, `documentation`, `documentation_sections`,
   `knowledge_records`, `knowledge_dependencies`, `edges`, `reference_candidates`, `reference_resolutions`,
   `build_metadata`, `contract_metadata`) has the same rows. Rows are compared sorted, so insert order does not matter.
@@ -70,7 +80,8 @@ writes different rows gives the same build ID.
 - [ ] `tools/ingest-speed/compare_builds.py <staging A> <staging B>`: catalog tables and keyword index as above; prints
   one line per table or field and exits non-zero on any difference
 - [ ] Hit lists with the existing `tools/compare-search/hit_lists.py` against two check servers
-- [ ] Run on master against the branch (both commits). The note gives the result.
+- [ ] Pick the timing sample and save its file list
+- [ ] Run on master against the branch (both commits), on the sample. The note gives the result.
 
 **Acceptance.** Master and the branch give the same output by every rule above. If they do not, the 2 commits are
 fixed before any other part starts.
@@ -90,7 +101,7 @@ digest or identity.
 
 **Tasks.**
 - [ ] Stage and step times in `IngestionReport` and `IngestPipelineRunner.writeReport`
-- [ ] 3 full ingests on the branch; the note gives the stage table (median per stage)
+- [ ] 3 sample ingests on the branch; the note gives the stage table (median per stage)
 
 **Acceptance.** The stage times of a run add up to its total time within 5%. The note lists the stages in order of
 time; parts 2 and 3 start from that list.
@@ -121,11 +132,11 @@ No write PRAGMAs are set (only `user_version`, and `query_only` on readers). Ind
 **Tasks.**
 - [ ] Statement reuse in the three stores; tests: a batched writer writes many records and rolls back one bad record
   through its savepoint, as today
-- [ ] PRAGMAs and index timing, each measured on its own (3 full ingests each)
+- [ ] PRAGMAs and index timing, each measured on its own (3 sample ingests each)
 - [ ] Part 0 check against master
 
 **Acceptance.**
-- `prepare_utf8` samples in a profile of a full ingest: at least 90% fewer than the 757 of 2026-12-16.
+- `prepare_utf8` samples in a profile of a sample ingest: at least 90% fewer than in the same profile before part 2.
 - Time of the stages that write the catalog (part 1 times): at least 30% less than before part 2.
 - Same output (part 0). The published bundle passes `cli validate` and the server serves it.
 
@@ -147,10 +158,11 @@ parsing were not profiled one by one.
 
 **Tasks.**
 - [ ] One commit per stage, each with its part 1 times before and after and the part 0 check
-- [ ] 3 full ingests after the last one
+- [ ] 3 sample ingests after the last one
 
 **Acceptance.**
-- Full ingest median at most 180 s (branch today: 219-262 s, median of the 4 runs 232 s; master: 302-429 s).
+- Sample ingest median at most 78% of the branch's sample median before part 2 (the full-ingest equivalent of 180 s
+  against today's 232 s median; master's full runs took 302-429 s).
 - Every stage changed here at least 30% faster than before.
 - Same output (part 0).
 
@@ -187,6 +199,8 @@ whether the setting is worth a full re-embed (about 45 minutes of GPU) or is dro
 ## Done when
 
 - Parts 0 to 3 pass their acceptance, written in the note. Parts 4 and 5 have the owner's decision in the note.
+- One full ingest on master and one on the finished branch: same output by every part 0 rule, and both times in the
+  note. These are the only full ingests.
 - `app/gradlew -p app test` passes (with `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=D:/tmp/jdk`).
 - `docs/roadmap.md` (Open work #2) and the sprint tracker are updated in the same merge.
 - The owner reviews and merges. The live server is not changed by this work; a new build is published only as part
@@ -209,3 +223,6 @@ whether the setting is worth a full re-embed (about 45 minutes of GPU) or is dro
 - Hit lists: `tools/compare-search/hit_lists.py`, `compare_search.py`; query sets as in spec 5.9's Code Map.
 
 ## Spec Change Log
+
+- 2026-12-17: owner: "make sure you only collect samples for your timing. dont try and spend an hour each time".
+  All timing and output checks during the work run on a fixed timing sample; two full ingests at the end only.
