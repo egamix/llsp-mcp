@@ -334,3 +334,23 @@ and the start-up three times. What would close the gap, for the owner to choose:
    text changed. Saves most of 13 s. A full build adds documents in ID order, so the document order would differ;
    search ties are broken by record ID, so results stay the same, but the part 0 check would show ORDER.
 3. Part 4 (parallel index building) first, then measure again.
+
+## Threads and SQL (2026-12-17)
+
+One sample ingest per change; `compare_builds.py` gave IDENTICAL output each time (the build ID is ignored).
+
+- Keyword index: up to 8 consecutive slices built on their own threads and catalog connections, joined in ID order.
+  5.7 → 4.4 s.
+- Catalog stores compile each SQL statement once per connection (`StatementCache`). RELATIONSHIPS 3.3 → 2.4 s,
+  CATALOG 5.0 → 4.6 s.
+- Code identity unpacks only the app's own jars. read inputs 1.8 → 0.5 s.
+- Examples: sample files parsed on several threads, stored in file order. 2.1 → 1.15 s.
+- Sample ingest in total: 22.0 → 16.8 s.
+
+Not changed:
+
+- "sample links" (1.7 s on the sample) is mostly the first catalog reader opened in the process: JVM warm-up of
+  the open check. Later opens take about 0.06 s.
+- Vector index: Lucene's multi-threaded graph merge was slower (7.5 s against 6.3 s), because each small segment
+  builds its own graph first. A build on several threads also gives a different graph each run, so nearest-neighbour
+  results of two builds of the same input can differ.
