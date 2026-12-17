@@ -150,6 +150,14 @@ cli serve
   this runtime. The active pointer changes after bundle admission succeeds.
 - `serve` prints `Luciad MCP listening at http://127.0.0.1:8766/mcp` when ready. On a full SDK,
   startup takes about a minute while it validates the bundle. Logs go to stderr.
+- `GET /health` answers `200 {"status":"UP"}` while a validated build can serve tool calls and
+  `503 {"status":"DOWN"}` when it cannot. It accepts any host name, so container probes can call it on the pod
+  address; `/mcp` keeps its host check.
+- Each tool call writes one line to stderr: time, transport, tool, outcome (`OK` or the error code), milliseconds
+  and response bytes, for example
+  `2026-12-17T10:15:02.114Z mcp transport=http tool=search_knowledge outcome=OK ms=412 bytes=9120`.
+  Request arguments are never logged. HTTP requests refused before they reach a tool (status 400 or higher, such
+  as `421` for a host name that is not allowed) get a `http status=... method=... path=... host=...` line.
 
 To update, ingest and publish a new build, then `activate` it while the server runs. The server
 notices within two seconds, validates the new build (about a minute for a full SDK) and then
