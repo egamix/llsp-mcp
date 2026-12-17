@@ -24,7 +24,6 @@ public final class ExamplesStage implements Stage {
     private final Function<BuildContext, DocumentationStore> store;
     private final Function<BuildContext, List<StoredCatalogRecord>> catalog;
     private final Function<BuildContext, RelationshipStore> relationships;
-    private final JavaExampleExtractor extractor = new JavaExampleExtractor();
     private static final Set<RelationshipType> SUPERTYPE = EnumSet.of(RelationshipType.EXTENDS_CLASS, RelationshipType.EXTENDS_INTERFACE, RelationshipType.IMPLEMENTS);
 
     private record Extracted(Path file, JavaExampleExtractor.Result result) {}
@@ -41,12 +40,22 @@ public final class ExamplesStage implements Stage {
         var files = SourceAdmission.enumerate(samples).stream()
                 .filter(p -> p.getFileName().toString().endsWith(".java")).sorted().toList();
         if (files.isEmpty()) return;
+        // Files are parsed on several threads (one parser each: a JavaParser is not thread-safe), then stored one at a
+        // time in file order, so records, failures and links come out as from one thread.
+        var parsers = ThreadLocal.withInitial(JavaExampleExtractor::new);
+        var parsed = files.parallelStream().map(file -> {
+            try { return (Object) parsers.get().extract(context.sdkVersion(), SourceAdmission.relative(samples, file), SourceAdmission.read(file)); }
+            catch (IOException | RuntimeException e) { return e; }
+        }).toList();
         var stored = new ArrayList<Extracted>();
         try (var out = store.apply(context)) {
-            for (Path file : files) {
+            for (int i = 0; i < files.size(); i++) {
+                Path file = files.get(i);
                 String relative = SourceAdmission.relative(samples, file);
                 try {
-                    var result = extractor.extract(context.sdkVersion(), relative, SourceAdmission.read(file));
+                    if (parsed.get(i) instanceof IOException e) throw e;
+                    if (parsed.get(i) instanceof RuntimeException e) throw e;
+                    var result = (JavaExampleExtractor.Result) parsed.get(i);
                     for (String issue : result.issues())
                         failures.accept(StageFailure.ofFile(PipelineStage.EXAMPLES_WORKFLOWS, FailureSeverity.RECOVERABLE, file, issue));
                     var kept = new ArrayList<JavaExampleExtractor.Example>();
