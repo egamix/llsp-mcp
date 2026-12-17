@@ -225,6 +225,7 @@ public final class IngestPipelineRunner implements IngestPipeline {
         var read = new java.util.concurrent.atomic.AtomicReference<BuildContext.Inputs>();
         times.time("read inputs", () -> read.set(BuildContext.Inputs.read(args)));
         BuildContext.Inputs inputs = read.get();
+        long prepareStart = System.nanoTime();
         BuildContext context = inputs.context(args);
         // Without a model folder the build is keyword-only, as before.
         var unsupported = new java.util.HashSet<>(this.unsupported);
@@ -239,7 +240,7 @@ public final class IngestPipelineRunner implements IngestPipeline {
 
         if (args.reuse().isPresent()) {
             IndexManifest bound = manifest;
-            times.time("copy reused records", () -> ReusedRecords.copy(args.reuse().get(), inputs, context, bound));
+            times.time("prepare: copy reused records", () -> ReusedRecords.copy(args.reuse().get(), inputs, context, bound));
         }
         var reused = ReusedRecords.restore(context);
         CheckpointStore checkpoint = new CheckpointStore(context);
@@ -253,15 +254,19 @@ public final class IngestPipelineRunner implements IngestPipeline {
             statuses.put(stage, StageStatus.NOT_RUN);
         }
 
+        times.add("prepare", (System.nanoTime() - prepareStart) / 1_000_000, null);
         for (int i = 0; i < all.length; i++) {
             PipelineStage stage = all[i];
+            // A stage's time covers its resume checks too; note says why it did not run.
+            long stageStart = System.nanoTime();
+            String[] note = {null};
+            try {
             if (unsupported.contains(stage)) {
                 statuses.put(stage, StageStatus.SKIPPED_UNSUPPORTED);
-                times.skipped(stage.name(), StageStatus.SKIPPED_UNSUPPORTED.name());
+                note[0] = StageStatus.SKIPPED_UNSUPPORTED.name();
                 continue;
             }
             if (reused.isPresent() && ReusedRecords.STAGES.contains(stage)) {
-                long reuseStart = System.nanoTime();
                 if (stage == PipelineStage.EXAMPLES_WORKFLOWS && reused.get().recompileExplanations()) {
                     var compiled = new ArrayList<StageFailure>();
                     ReusedRecords.compileExplanations(context, compiled::add);
@@ -285,7 +290,7 @@ public final class IngestPipelineRunner implements IngestPipeline {
                 collected.addAll(carried);
                 // A stage with recorded failures stays FAILED, as it was in the source build's report.
                 statuses.put(stage, carried.isEmpty() ? StageStatus.SKIPPED_ON_RESUME : StageStatus.FAILED);
-                times.add(stage.name(), (System.nanoTime() - reuseStart) / 1_000_000, "REUSED");
+                note[0] = "REUSED";
                 if (carried.isEmpty()) checkpoint.markCompleted(stage);
                 else if (policy == FailurePolicy.FAIL_FAST) return aborted(args, context, manifest, checkpoint, collected, statuses);
                 continue;
@@ -310,13 +315,12 @@ public final class IngestPipelineRunner implements IngestPipeline {
                 checkpoint.markIncomplete(stage);
             if (checkpoint.isCompleted(stage) && !(stage == PipelineStage.VALIDATION && !unsupported.isEmpty())) {
                 statuses.put(stage, StageStatus.SKIPPED_ON_RESUME);
-                times.skipped(stage.name(), StageStatus.SKIPPED_ON_RESUME.name());
+                note[0] = StageStatus.SKIPPED_ON_RESUME.name();
                 continue; // resume: already done in a prior run
             }
 
             List<StageFailure> stageFailures = new ArrayList<>();
-            Stage running = stages.get(i);
-            times.time(stage.name(), () -> running.execute(context, stageFailures::add));
+            stages.get(i).execute(context, stageFailures::add);
             collected.addAll(stageFailures);
 
             if (containsSeverity(stageFailures, FailureSeverity.BUILD_INVALIDATING)) {
@@ -342,6 +346,9 @@ public final class IngestPipelineRunner implements IngestPipeline {
                 // stage is NOT checkpointed — a resume must re-run it so its failure is reproduced
                 // rather than silently dropped from a later run's results.
                 statuses.put(stage, StageStatus.FAILED);
+            }
+            } finally {
+                times.add(stage.name(), (System.nanoTime() - stageStart) / 1_000_000, note[0]);
             }
         }
 
@@ -394,6 +401,7 @@ public final class IngestPipelineRunner implements IngestPipeline {
             List<StageFailure> collected,
             boolean activationOccurred,
             boolean aborted) {
+        long reportStart = System.nanoTime();
         // A failed derived index must not modify or invalidate the authoritative source database.
         if (aborted && collected.stream().anyMatch(f -> f.severity()==FailureSeverity.BUILD_INVALIDATING
                 && !java.util.Set.of(PipelineStage.LEXICAL_INDEX,PipelineStage.EMBEDDINGS,PipelineStage.VECTOR_INDEX).contains(f.stage()))) {
@@ -447,6 +455,7 @@ public final class IngestPipelineRunner implements IngestPipeline {
         Path reportPath = args.out().resolve(manifest.buildId()).resolve(REPORT_FILE);
         try {
             report.writeTo(reportPath);
+            times.add("write report", (System.nanoTime() - reportStart) / 1_000_000, null);
             java.nio.file.Files.writeString(reportPath.resolveSibling(TIMES_FILE), times.toJson() + "\n");
         } catch (java.io.IOException e) {
             throw new IllegalStateException("BUILD_INVALID: REQUIRED_REPORT_WRITE_FAILED", e);

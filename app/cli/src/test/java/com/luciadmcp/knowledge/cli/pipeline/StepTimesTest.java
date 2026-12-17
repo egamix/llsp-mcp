@@ -52,7 +52,6 @@ class StepTimesTest {
             assertEquals(done, step.has("skipped"), name);
             if (done) {
                 assertEquals("SKIPPED_ON_RESUME", step.get("skipped").asText());
-                assertEquals(0, step.get("millis").asLong());
             }
         }
     }

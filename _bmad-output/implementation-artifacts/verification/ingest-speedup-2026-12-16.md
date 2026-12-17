@@ -157,3 +157,76 @@ Output on the sample: `master` vs `master`, branch vs branch and `master` vs bra
 index content and document order). JDK 25 (`master` now builds with it).
 
 Part 0 acceptance: pass.
+
+## Part 1 of the spec (2026-12-17): time per step
+
+Each ingest run writes `ingestion-times.json` next to `ingestion-report.json`. It is a separate file so that equal
+inputs still give a byte-equal report. embed, publish-staged, activate and the Docling converter print `TIME` lines.
+`tools/ingest-speed/run_sample_chain.sh <cli> <name>` runs the whole chain on the timing sample into a check index
+(`D:/tmp/ingest-speedup/check-<name>`, port 8768, never the live index):
+
+1. ingest (stops at `VECTORS_MISSING`)
+2. embed, seeded from `D:/tmp/5-9-f/staging/.vectors` (same model and Ollama 0.40.22; 1 new passage)
+3. ingest again
+4. publish-staged
+5. activate
+
+Docling is not in the chain: the sample uses converted guides. The converter prints a `TIME` line per file and in total.
+
+Median of 3 runs (e1–e3, commit after 99d9503). Logs are `D:/tmp/ingest-speedup/logs/e*-chain.log`, `e*-ingest*-times.json`.
+
+| Chain step | Seconds |
+|---|---|
+| ingest 1 | 22.5 |
+| seed vectors (copy) | 0.6 |
+| embed | 28.0 |
+| ingest 2 | 26.2 |
+| publish | 4.6 |
+| activate | 3.7 |
+| **chain** | **86.3** |
+
+Ingest steps (in seconds). An empty cell means the step did not run in that ingest. Steps named "EXAMPLES_WORKFLOWS: …"
+are parts of EXAMPLES_WORKFLOWS. A resumed stage's time is its resume check.
+
+| Step | ingest 1 | ingest 2 |
+|---|---|---|
+| read inputs | 0.5 | 0.4 |
+| prepare | 0.3 | 0.3 |
+| CATALOG | 5.2 | 4.4 (runs again on resume) |
+| RELATIONSHIPS | 3.3 | 0.0 resumed |
+| EXAMPLES_WORKFLOWS | 5.6 | 5.6 (runs again on resume) |
+| · examples | 2.4 | 2.2 |
+| · config files | 0.2 | 0.2 |
+| · guides | 1.2 | 1.3 |
+| · sample links | 1.8 | 1.9 |
+| LEXICAL_INDEX | 5.8 | 1.8 resumed (check only) |
+| EMBEDDINGS | | 3.1 |
+| VECTOR_INDEX | | 7.8 |
+| VALIDATION | | 1.7 |
+| write report | 0.6 | 0.5 |
+| **total** | **21.2** | **25.5** |
+
+Embed steps (run e1; e2 and e3 are within 0.5 s):
+
+| Embed step | Seconds |
+|---|---|
+| open models (ONNX reference, catalog) | 6.2 |
+| text probe (25 texts, ONNX and Ollama) | 10.4 |
+| saved-vector check (17,321 passages) | 2.0 |
+| embed passages (1 new) | 0.1 |
+| picture probe | 7.0 |
+| saved-picture check (371 files) | 1.5 |
+| **embed total** | **27.7** |
+
+Acceptance: the top-level steps add up to 100.0% of the ingest total in all 3 runs, and to 98% for embed (27.2 of
+27.7 s). The 5% rule is met.
+
+What the times show, for parts 2–5 (facts only, not yet changed):
+
+- The resume run does CATALOG and EXAMPLES_WORKFLOWS again (10 s of 25.5 s), even though their inputs did not change.
+  This is reuse work (part 2).
+- With nothing to embed, embed takes 28 s. The probes and opening the models take 24 s of that. This is reuse work
+  (part 2), because the probe results depend only on the model and runtime.
+- VECTOR_INDEX (7.8 s) is the largest stage of the second ingest.
+- The first chain run (c1) took 222 s instead of 86 s because it started right after a Gradle build while the machine
+  was busy. It was not used.

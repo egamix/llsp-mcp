@@ -25,6 +25,7 @@ public final class EmbedService {
     public static EmbeddingFingerprint run(Path out, Path stagingDir, Path catalog, Path modelFolder, Options options, PrintStream log) {
         if (!Files.isRegularFile(catalog))
             throw new IllegalStateException("EMBED_FAILED: no staged catalog for this build; run ingest --model first");
+        long started = System.nanoTime();
         var folder = ModelFolder.open(modelFolder);
         boolean ollama = options.ollamaModel() != null;
         int cores = Runtime.getRuntime().availableProcessors();
@@ -40,6 +41,7 @@ public final class EmbedService {
                         .forEach(input -> probed.put(input, local.embedInput(input)));
                 return inputs.stream().map(probed::get).toList();
             };
+            log.printf(java.util.Locale.ROOT, "TIME open models %.1f s%n", (System.nanoTime() - started) / 1e9);
             var fingerprint = EmbeddingRun.execute(out, stagingDir, source, folder.model(), embedder, reference, options.newTextVectors(), log);
             if (options.pictureModel() == null) return fingerprint;
             var pictures = new OllamaEmbedder(options.ollamaUrl(), options.pictureModel(), folder.model().dimension(), 1);

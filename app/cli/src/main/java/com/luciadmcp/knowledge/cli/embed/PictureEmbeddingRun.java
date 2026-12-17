@@ -63,15 +63,19 @@ public final class PictureEmbeddingRun {
 
     public static EmbeddingFingerprint execute(Path out, DocumentationSource source, EmbeddingFingerprint text, PictureEmbedder pictures,
             Function<List<String>, List<float[]>> reference, Folders folders, PrintStream log) {
+        long started = System.nanoTime();
         double cosine = EmbeddingProbe.minimumCosine(reference.apply(EmbeddingProbe.INPUTS), pictures.embed(EmbeddingProbe.INPUTS));
         log.printf(Locale.ROOT, "Picture model probe: %d texts, lowest cosine %.6f%n", EmbeddingProbe.INPUTS.size(), cosine);
+        log.printf(Locale.ROOT, "TIME picture probe %.1f s%n", (System.nanoTime() - started) / 1e9);
         // Throws EMBEDDING_NOT_EQUIVALENT below the required cosine, before any vector is saved.
         var fingerprint = text.withPictures(new EmbeddingFingerprint.Pictures(pictures.producer(), Math.min(1, cosine)));
         if (VectorCache.seedPicturesFromSameProducer(out, fingerprint))
             log.println("Picture vectors of the same producer under another identity were copied; only new pictures are embedded.");
         try (var cache = VectorCache.picturesWriter(out, fingerprint)) {
+            long checked = System.nanoTime();
             var coverage = SavedVectors.pictureCoverage(source, cache);
             log.printf("Pictures: %d files in %d passages, %d to embed%n", coverage.files(), coverage.passages(), coverage.missing().size());
+            log.printf(Locale.ROOT, "TIME saved-picture check %.1f s%n", (System.nanoTime() - checked) / 1e9);
             // Key order keeps runs repeatable; every file is found before any vector is saved.
             var files = new TreeMap<String, Path>();
             var unreadable = new ArrayList<String>();
