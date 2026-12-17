@@ -65,9 +65,9 @@ final class CodeIdentity {
                     if (hashes.keySet().stream().anyMatch(n -> n.startsWith(OWN))) files.computeIfAbsent(moduleOfFolder(path), m -> new TreeMap<>()).putAll(hashes);
                     else if (!hashes.isEmpty()) libraries.add(path.getFileName() + "@" + ContentHashes.digest("folder/1", List.copyOf(lines(hashes))));
                 } else if (Files.isRegularFile(path) && entry.endsWith(".jar")) {
-                    var hashes = jar(path);
                     String name = path.getFileName().toString();
-                    if (hashes.keySet().stream().anyMatch(n -> n.startsWith(OWN))) files.computeIfAbsent(VERSION.matcher(name).replaceFirst(""), m -> new TreeMap<>()).putAll(hashes);
+                    // Only the app's own jars are unpacked; the entry names tell which they are.
+                    if (own(path)) files.computeIfAbsent(VERSION.matcher(name).replaceFirst(""), m -> new TreeMap<>()).putAll(jar(path));
                     else libraries.add(name);
                 }
             } catch (IOException e) { throw new UncheckedIOException("CODE_IDENTITY_UNREADABLE: " + path, e); }
@@ -91,6 +91,10 @@ final class CodeIdentity {
         var lines = new ArrayList<String>(hashes.size());
         hashes.forEach((name, hash) -> lines.add(name + "=" + hash));
         return lines;
+    }
+
+    private static boolean own(Path jar) throws IOException {
+        try (var file = new JarFile(jar.toFile(), false)) { return file.stream().anyMatch(e -> e.getName().startsWith(OWN)); }
     }
 
     private static TreeMap<String, String> jar(Path jar) throws IOException {
