@@ -23,7 +23,7 @@ Full ingest of the live inputs (Javadoc 2024.0.07 plus guides). Every run stops 
 | selectors parsed once | 300, 265 |
 | plus page workers | 262, 219, 222, 241 |
 
-The build ID is `b-032ba5ca…` in every run, the same as the live build, so the output is identical.
+The build ID is `b-032ba5ca…` in every run, the same as the live build. This does not show the output is identical: the build ID is a digest of the inputs (see the spec, part 0).
 
 ## Where the remaining time goes (profile `jfr/ingest1.jfr`, threaded code, 241 s run)
 
@@ -88,7 +88,9 @@ Found on the same day, outside ingest:
 
 Process:
 
-- Spec `spec-ingest-parallel.md` for items 1 to 6, with the rule that output stays identical and time targets.
+- Spec [`spec-ingest-parallel.md`](../spec-ingest-parallel.md) written 2026-12-17 (draft, for owner review). It covers
+  items 1 to 6 and adds an output check: the build ID hashes the inputs, not what ingest writes, so the same build ID
+  above does not show the output is identical. The 2 commits are checked with it first.
 - Owner review and merge of the 2 commits.
 
 ## Scratch left in `D:/tmp/ingest-speedup`
