@@ -84,6 +84,8 @@ public final class SqliteCatalogStore implements CatalogStore {
     static final int BATCH_RECORDS = 2_000;
 
     private final Connection connection;
+    /** Per-row SQL compiled once; shared with the documentation store over the same connection. */
+    private StatementCache statements;
     private final boolean batched;
     private int uncommitted;
 
@@ -136,6 +138,7 @@ public final class SqliteCatalogStore implements CatalogStore {
     }
 
     Connection connection() { return connection; }
+    synchronized StatementCache statements() { if (statements == null) statements = new StatementCache(connection); return statements; }
 
     boolean batched() { return batched; }
 
@@ -163,7 +166,7 @@ public final class SqliteCatalogStore implements CatalogStore {
     }
     @Override
     public void bindManifest(com.luciadmcp.knowledge.domain.IndexManifest m) {
-        try (PreparedStatement check = connection.prepareStatement("SELECT build_id,sdk_version,input_digest,recipe_digest,runtime_digest,profile,capabilities FROM build_metadata")) {
+        try (PreparedStatement check = statements().prepare("SELECT build_id,sdk_version,input_digest,recipe_digest,runtime_digest,profile,capabilities FROM build_metadata")) {
             try (ResultSet r = check.executeQuery()) {
                 if (r.next()) {
                     if (!m.buildId().equals(r.getString(1)) || !m.sdkVersion().equals(r.getString(2)) || !m.inputDigest().equals(r.getString(3)) || !m.recipeDigest().equals(r.getString(4)) || !m.runtimeDigest().equals(r.getString(5)) || !m.profile().equals(r.getString(6)) || !m.capabilityFingerprint().equals(r.getString(7))) throw new IllegalStateException("INCOMPATIBLE_BUILD_METADATA: rebuild required");
@@ -171,7 +174,7 @@ public final class SqliteCatalogStore implements CatalogStore {
                 }
             }
         } catch (SQLException e) { throw new IllegalStateException("could not read build metadata",e); }
-        try (PreparedStatement p = connection.prepareStatement("INSERT INTO build_metadata VALUES(?,?,?,?,?,?,?,?,?)")) {
+        try (PreparedStatement p = statements().prepare("INSERT INTO build_metadata VALUES(?,?,?,?,?,?,?,?,?)")) {
             p.setString(1,m.buildId()); p.setString(2,"LuciadLightspeed"); p.setString(3,m.sdkVersion()); p.setString(4,m.profile()); p.setString(5,m.inputDigest()); p.setString(6,m.recipeDigest()); p.setString(7,m.runtimeDigest()); p.setString(8,m.capabilityFingerprint()); p.setString(9,"[]"); p.executeUpdate();
         } catch (SQLException e) { throw new IllegalStateException("could not persist build metadata",e); }
     }
@@ -418,7 +421,7 @@ public final class SqliteCatalogStore implements CatalogStore {
         }
 
         String sql = "INSERT INTO records (" + SELECT_COLUMNS + ") VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
-        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+        try (PreparedStatement ps = statements().prepare(sql)) {
             ps.setString(1, recordId);
             ps.setString(2, record.sdkVersion());
             ps.setString(3, record.canonicalKey());
@@ -447,7 +450,7 @@ public final class SqliteCatalogStore implements CatalogStore {
         }
         String sql = "SELECT " + SELECT_COLUMNS
                 + " FROM records WHERE sdk_version = ? AND canonical_key = ?";
-        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+        try (PreparedStatement ps = statements().prepare(sql)) {
             ps.setString(1, sdkVersion);
             ps.setString(2, canonicalKey);
             try (ResultSet rs = ps.executeQuery()) {
@@ -464,7 +467,7 @@ public final class SqliteCatalogStore implements CatalogStore {
             throw new IllegalArgumentException("recordId must not be blank");
         }
         String sql = "SELECT " + SELECT_COLUMNS + " FROM records WHERE record_id = ?";
-        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+        try (PreparedStatement ps = statements().prepare(sql)) {
             ps.setString(1, recordId);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? Optional.of(read(rs)) : Optional.empty();
@@ -493,6 +496,7 @@ public final class SqliteCatalogStore implements CatalogStore {
     @Override
     public void close() {
         try {
+            if (statements != null) statements.close();
             if (batched) connection.commit();
             connection.close();
         } catch (SQLException e) {

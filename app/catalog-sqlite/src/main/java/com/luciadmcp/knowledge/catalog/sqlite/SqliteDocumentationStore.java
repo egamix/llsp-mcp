@@ -58,7 +58,7 @@ public final class SqliteDocumentationStore implements DocumentationStore {
             try {
                 var put=tuple==null?new CatalogStore.PutResult(id,CatalogStore.PutStatus.INSERTED):catalog.put(tuple);
                 if(put.status()==CatalogStore.PutStatus.IDENTITY_CLASH) { undo(savepoint);return put; }
-                try(var p=db.prepareStatement("SELECT CASE WHEN octet_length(source_hash)=64 THEN source_hash END,CASE WHEN octet_length(content_hash)=64 THEN content_hash END,CASE WHEN octet_length(metadata)<=1310724 THEN metadata END FROM documentation WHERE record_id=?")) {
+                try(var p=catalog.statements().prepare("SELECT CASE WHEN octet_length(source_hash)=64 THEN source_hash END,CASE WHEN octet_length(content_hash)=64 THEN content_hash END,CASE WHEN octet_length(metadata)<=1310724 THEN metadata END FROM documentation WHERE record_id=?")) {
                     p.setString(1,id);
                     try(var r=p.executeQuery()) {
                         if(r.next()) {
@@ -68,16 +68,16 @@ public final class SqliteDocumentationStore implements DocumentationStore {
                         }
                     }
                 }
-                try(var p=db.prepareStatement("INSERT INTO knowledge_records VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")) {
+                try(var p=catalog.statements().prepare("INSERT INTO knowledge_records VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")) {
                     p.setString(1,id);p.setString(2,record.applicability().product());p.setString(3,record.sdkVersion());p.setString(4,record.recordType().name());p.setString(5,record.knowledgeKind().name());p.setString(6,record.symbol().map(SymbolCoordinate::serialize).orElse(null));
                     var loc=record.locator();p.setString(7,loc.kind().name());p.setString(8,loc.relativePath());p.setString(9,loc.anchor().orElse(null));
                     p.setObject(10,loc.lines().map(SourceLocator.LineRange::first).orElse(null));p.setObject(11,loc.lines().map(SourceLocator.LineRange::last).orElse(null));p.setString(12,loc.section().orElse(null));p.setString(13,loc.reason());
                     p.setString(14,record.governance().approval().name());p.setString(15,record.governance().owner());p.setString(16,record.governance().provenance());p.setString(17,record.governance().approvalEvidence());p.setString(18,applicability(record));p.setString(19,record.narrativeKind().map(Enum::name).orElse(null));p.executeUpdate();
                 }
-                try(var p=db.prepareStatement("INSERT INTO documentation VALUES(?,?,?,?,?)")) {
+                try(var p=catalog.statements().prepare("INSERT INTO documentation VALUES(?,?,?,?,?)")) {
                     p.setString(1,id);p.setString(2,payload.sourceHash());p.setString(3,payload.contentHash());p.setInt(4,sections.size());p.setBytes(5,metadata);p.executeUpdate();
                 }
-                try(var p=db.prepareStatement("INSERT INTO documentation_sections VALUES(?,?,?,?)")) {
+                try(var p=catalog.statements().prepare("INSERT INTO documentation_sections VALUES(?,?,?,?)")) {
                     for(int i=0;i<sections.size();i++) { p.setString(1,id);p.setInt(2,i);p.setBytes(3,sections.get(i));p.setString(4,ContentHashes.contentHash(DocumentationPayload.canonicalFields(List.of(payload.sections().get(i)))));p.executeUpdate(); }
                 }
                 if(savepoint==null)db.commit(); else { db.releaseSavepoint(savepoint);catalog.wrote(); }

@@ -88,6 +88,9 @@ public final class SqliteRelationshipStore implements RelationshipStore {
     static final int BATCH_ROWS = 5_000;
 
     private final Connection connection;
+    /** Per-row SQL compiled once. */
+    private StatementCache statements;
+    private synchronized StatementCache statements() { if (statements == null) statements = new StatementCache(connection); return statements; }
     private final boolean batched;
     private int uncommitted;
     private BoundedRelationshipTraversal traversal;
@@ -157,7 +160,7 @@ public final class SqliteRelationshipStore implements RelationshipStore {
                     + (out ? "target_id" : "source_id") + " other FROM edges INDEXED BY " + (out ? "edges_out" : "edges_in")
                     + " WHERE sdk_version=? AND " + (out ? "source_id" : "target_id") + "=? ORDER BY edge_id LIMIT ?) e"
                     + " LEFT JOIN knowledge_records k ON k.record_id=e.other AND k.sdk_version=? ORDER BY e.edge_id";
-            try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            try (PreparedStatement ps = statements().prepare(sql)) {
                 ps.setString(1, scope); ps.setString(2, recordId); ps.setInt(3, maxEdges + 1); ps.setString(4, scope);
                 int scanned = 0;
                 try (ResultSet rs = ps.executeQuery()) {
@@ -263,7 +266,7 @@ public final class SqliteRelationshipStore implements RelationshipStore {
 
     @Override
     public int deleteRecordLinks(String sdkVersion, com.luciadmcp.knowledge.domain.RelationshipType type) {
-        try (PreparedStatement ps = connection.prepareStatement("DELETE FROM edges WHERE sdk_version=? AND type=?")) {
+        try (PreparedStatement ps = statements().prepare("DELETE FROM edges WHERE sdk_version=? AND type=?")) {
             ps.setString(1, sdkVersion); ps.setString(2, type.name());
             int removed = ps.executeUpdate();
             if (batched) { connection.commit(); uncommitted = 0; }
@@ -276,7 +279,7 @@ public final class SqliteRelationshipStore implements RelationshipStore {
             com.luciadmcp.knowledge.domain.RelationshipType type, String targetKey, String evidence) {
         if (evidence == null || evidence.isBlank() || evidence.length() > 2048) throw new IllegalArgumentException("bounded evidence required");
         String sourceType;
-        try (PreparedStatement ps = connection.prepareStatement(
+        try (PreparedStatement ps = statements().prepare(
                 "SELECT record_type FROM knowledge_records WHERE record_id=? AND sdk_version=? AND record_type IN ('EXAMPLE','GUIDE','EXPLANATION')")) {
             ps.setString(1, sourceRecordId); ps.setString(2, sdkVersion);
             try (ResultSet rs = ps.executeQuery()) {
@@ -303,7 +306,7 @@ public final class SqliteRelationshipStore implements RelationshipStore {
         };
         if (targetId == null) throw new IllegalStateException("no catalog record for target key '" + targetKey + "' (SDK version " + sdkVersion + ")");
         String edgeId = ContentHashes.relationshipHash(sdkVersion, sourceRecordId, type, targetId, evidence);
-        try (PreparedStatement ps = connection.prepareStatement(
+        try (PreparedStatement ps = statements().prepare(
                 "INSERT INTO edges (edge_id, sdk_version, source_id, type, target_id, evidence) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(edge_id) DO NOTHING")) {
             ps.setString(1, edgeId); ps.setString(2, sdkVersion); ps.setString(3, sourceRecordId);
             ps.setString(4, type.name()); ps.setString(5, targetId); ps.setString(6, evidence);
@@ -317,7 +320,7 @@ public final class SqliteRelationshipStore implements RelationshipStore {
     }
 
     private String contentTarget(String sdkVersion, String id, String... recordTypes) {
-        try (var ps = connection.prepareStatement("SELECT record_id, record_type FROM knowledge_records WHERE sdk_version=? AND record_id=?")) {
+        try (var ps = statements().prepare("SELECT record_id, record_type FROM knowledge_records WHERE sdk_version=? AND record_id=?")) {
             ps.setString(1, sdkVersion);ps.setString(2, id);
             try (var rs = ps.executeQuery()) { return rs.next() && java.util.List.of(recordTypes).contains(rs.getString(2)) ? rs.getString(1) : null; }
         } catch (SQLException e) { throw new IllegalStateException("could not read sample link target", e); }
@@ -357,7 +360,7 @@ public final class SqliteRelationshipStore implements RelationshipStore {
 
         String sql = "INSERT INTO edges (edge_id, sdk_version, source_id, type, target_id, evidence) "
                 + "VALUES (?, ?, ?, ?, ?, ?)";
-        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+        try (PreparedStatement ps = statements().prepare(sql)) {
             ps.setString(1, edgeId);
             ps.setString(2, edge.sdkVersion());
             ps.setString(3, sourceId);
@@ -383,7 +386,7 @@ public final class SqliteRelationshipStore implements RelationshipStore {
             throw new IllegalArgumentException("edgeId must not be blank");
         }
         String sql = SELECT_EDGE_JOIN + " WHERE (s.record_id IS NOT NULL OR x.record_id IS NOT NULL) AND e.edge_id = ?";
-        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+        try (PreparedStatement ps = statements().prepare(sql)) {
             ps.setString(1, edgeId);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? Optional.of(read(rs)) : Optional.empty();
@@ -412,7 +415,7 @@ public final class SqliteRelationshipStore implements RelationshipStore {
     @Override
     public List<StoredRelationshipEdge> edges(RelationshipScope scope) {
         List<StoredRelationshipEdge> result = new ArrayList<>();
-        try (PreparedStatement ps = connection.prepareStatement(SELECT_EDGE_JOIN + " WHERE (s.record_id IS NOT NULL OR x.record_id IS NOT NULL) AND e.sdk_version=? ORDER BY e.edge_id")) {
+        try (PreparedStatement ps = statements().prepare(SELECT_EDGE_JOIN + " WHERE (s.record_id IS NOT NULL OR x.record_id IS NOT NULL) AND e.sdk_version=? ORDER BY e.edge_id")) {
             ps.setString(1, scope.sdkVersion());
             try (ResultSet rs = ps.executeQuery()) { while (rs.next()) result.add(read(rs)); }
         } catch (SQLException e) { throw new IllegalStateException("could not read scoped edges", e); }
@@ -422,7 +425,7 @@ public final class SqliteRelationshipStore implements RelationshipStore {
     @Override
     public void putResolution(ReferenceResolution r) {
         validateResolution(r);
-        try (PreparedStatement ps = connection.prepareStatement(
+        try (PreparedStatement ps = statements().prepare(
                 "SELECT * FROM reference_resolutions WHERE sdk_version=? AND source_id=? AND type=? AND token=? AND locator=?")) {
             String[] identity = {r.sdkVersion(), r.sourceId(), r.relationshipType().name(), r.originalToken(), r.originalLocator()};
             for (int i = 0; i < identity.length; i++) ps.setString(i + 1, identity[i]);
@@ -439,7 +442,7 @@ public final class SqliteRelationshipStore implements RelationshipStore {
         try {
             if (batched) savepoint = connection.setSavepoint();
             else connection.setAutoCommit(false);
-            try (PreparedStatement ps = connection.prepareStatement(
+            try (PreparedStatement ps = statements().prepare(
                     "INSERT INTO reference_resolutions(sdk_version,source_id,source_path,source_anchor,type,token,locator,status,kind,reason,selected_id) VALUES(?,?,?,?,?,?,?,?,?,?,?)")) {
                 String[] values = {r.sdkVersion(), r.sourceId(), r.sourcePath(), r.sourceAnchor(),
                         r.relationshipType().name(), r.originalToken(), r.originalLocator(),
@@ -451,7 +454,7 @@ public final class SqliteRelationshipStore implements RelationshipStore {
             try (Statement st = connection.createStatement(); ResultSet rs = st.executeQuery("SELECT last_insert_rowid()")) {
                 rs.next(); id = rs.getLong(1);
             }
-            try (PreparedStatement ps = connection.prepareStatement("INSERT INTO reference_candidates VALUES(?,?)")) {
+            try (PreparedStatement ps = statements().prepare("INSERT INTO reference_candidates VALUES(?,?)")) {
                 for (String candidate : r.candidateIds()) {
                     ps.setLong(1, id); ps.setString(2, candidate); ps.executeUpdate();
                 }
@@ -478,7 +481,7 @@ public final class SqliteRelationshipStore implements RelationshipStore {
         String sql = "SELECT relative_path, anchor FROM records WHERE sdk_version=? AND record_id=?";
         // Story 3.5: a GUIDE record may also be the source; its provenance is its own citation path and anchor.
         String guide = "SELECT source_path, COALESCE(source_anchor,'') FROM knowledge_records WHERE sdk_version=? AND record_id=? AND record_type='GUIDE'";
-        try (PreparedStatement ps = connection.prepareStatement(sql); PreparedStatement gs = connection.prepareStatement(guide)) {
+        try (PreparedStatement ps = statements().prepare(sql); PreparedStatement gs = statements().prepare(guide)) {
             ps.setString(1, r.sdkVersion()); ps.setString(2, r.sourceId());
             gs.setString(1, r.sdkVersion()); gs.setString(2, r.sourceId());
             boolean valid;
@@ -504,7 +507,7 @@ public final class SqliteRelationshipStore implements RelationshipStore {
         String sql = "SELECT r.* FROM reference_resolutions r JOIN records s ON s.record_id=r.source_id "
                 + "AND s.sdk_version=r.sdk_version AND s.relative_path=r.source_path AND s.anchor=r.source_anchor "
                 + "WHERE r.sdk_version=? ORDER BY r.source_id,r.type,r.token,r.locator";
-        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+        try (PreparedStatement ps = statements().prepare(sql)) {
             ps.setString(1, scope.sdkVersion());
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -522,7 +525,7 @@ public final class SqliteRelationshipStore implements RelationshipStore {
                 + "AND s.sdk_version=r.sdk_version AND s.record_type='GUIDE' AND s.source_path=r.source_path "
                 + "AND COALESCE(s.source_anchor,'')=r.source_anchor "
                 + "WHERE r.sdk_version=? ORDER BY r.source_id,r.type,r.token,r.locator";
-        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+        try (PreparedStatement ps = statements().prepare(sql)) {
             ps.setString(1, scope.sdkVersion());
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) result.add(readResolution(rs, scope.sdkVersion()));
@@ -533,7 +536,7 @@ public final class SqliteRelationshipStore implements RelationshipStore {
 
     private ReferenceResolution readResolution(ResultSet rs, String version) throws SQLException {
         List<String> candidates = new ArrayList<>();
-        try (PreparedStatement cp = connection.prepareStatement(
+        try (PreparedStatement cp = statements().prepare(
                 "SELECT c.candidate_id,t.record_id AS verified_id FROM reference_candidates c "
                 + "LEFT JOIN records t ON t.record_id=c.candidate_id AND t.sdk_version=? "
                 + "WHERE c.resolution_id=? ORDER BY c.candidate_id")) {
@@ -558,6 +561,7 @@ public final class SqliteRelationshipStore implements RelationshipStore {
     @Override
     public void close() {
         try {
+            if (statements != null) statements.close();
             if (batched) connection.commit();
             connection.close();
         } catch (SQLException e) {
@@ -595,7 +599,7 @@ public final class SqliteRelationshipStore implements RelationshipStore {
     /** The stored {@code record_id} for a version-scoped canonical key, or {@code null} if none. */
     private String resolveRecordId(String sdkVersion, String canonicalKey) {
         String sql = "SELECT record_id FROM records WHERE sdk_version = ? AND canonical_key = ?";
-        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+        try (PreparedStatement ps = statements().prepare(sql)) {
             ps.setString(1, sdkVersion);
             ps.setString(2, canonicalKey);
             try (ResultSet rs = ps.executeQuery()) {
