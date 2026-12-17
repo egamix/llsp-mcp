@@ -11,9 +11,15 @@ context: ['{project-root}/_bmad-output/implementation-artifacts/verification/ing
 
 ## Goal
 
-Owner, 2026-12-17: every time ingest changes slightly, the agent spends a long time rebuilding. The goal is a short
-time from a small ingest code change to a new build: run only the stages the change affects, copy the rest, with the
-same output as a full ingest. Faster stages (catalog writes, parallel work) help too, but come second.
+Owner, 2026-12-17: every time ingest changes slightly, the agent spends a long time rebuilding. **Ingest here means
+everything between the raw files and the running server**, as in the [system diagram](../../docs/design/architecture.svg):
+PDF and deck conversion (Docling), extraction of each source, the SQLite catalog and links, the keyword index,
+embedding, the vector index, validation, publish and activate.
+
+The goal is a short time from a small change to a running server with the new build: redo only the work the change
+affects, anywhere in that chain, copy the rest, with the same output as building everything again. Faster steps
+(catalog writes, parallel work) help too, but come second. Writing and approving AI explanations is not redone: those
+are frozen inputs.
 
 Earlier requests for a multithreaded ingest (2026-12-03, 12-10, 12-16) are covered by parts 3 and 4. Branch
 `claude/ingest-speedup-c1ae31` already has `fab0028` (selectors parsed once) and `8ab3e38` (Javadoc pages on up to 8
@@ -125,8 +131,9 @@ output of a step it reads have changed.
 - A stage whose key matches the previous build of the same `--out` folder is copied from it. The others run, in
   today's order.
 - A copied stage plus run stages give the same output as a full ingest with the new code (part 0).
-- **Embedding is in the rebuild.** One `ingest` command runs the changed stages, embeds only the passages whose text
-  changed, and builds the indexes. No stop, no second command, no repeat of ingest.
+- **One command, raw files to running server.** It converts only changed PDFs and decks, runs the changed stages,
+  embeds only the passages whose text changed, builds the indexes, validates, publishes and activates. No stop, no
+  second command, no repeat. During the work it activates on a check server only, never the live one.
 - **Vectors are found, not copied by hand.** A rebuild uses the saved vectors of the previous build (same `--out`
   folder, or the build named by `--reuse`) without a manual `.vectors` copy. A passage whose text did not change
   keeps its vector.
@@ -135,17 +142,18 @@ output of a step it reads have changed.
 - When in doubt, a stage runs. A wrong copy is worse than a slow rebuild.
 
 **Tasks.**
-- [ ] Map which stage reads which stage's output and which tables and rows each stage writes; write the map in the
-  note before any code
+- [ ] Map the whole chain in the note before any code: every step from Docling to activate, what each reads and
+  writes, what it costs on the sample (part 1), and what it reuses today
 - [ ] Stage keys and per-stage copying
-- [ ] Embedding inside the `ingest` run, and vectors found from the previous build
+- [ ] Conversion, embedding, validate, publish and activate inside the one command; vectors and converted files found
+  from the previous build
 - [ ] Tests: a change to one stage's code runs that stage and the stages that read it, and copies the rest; a changed
   input file runs the stages that read it; no previous build runs everything; a change that alters 10 passages
   embeds 10, in one `ingest` command
 
 **Acceptance**, on the sample, each case against a full sample ingest with the same code. Times include embedding.
 The sample's vectors come from the saved live vectors (same passage text), so only changed passages are embedded:
-- Change to guide extraction code: one command; same output; only the passages whose text changed are embedded (the
+- Change to guide extraction code: one command, raw files to the check server serving the new build; same output; only the passages whose text changed are embedded (the
   note gives the count); rebuild time at most 40% of the full sample ingest.
 - Change to Javadoc extraction code: same output (most stages run; the note gives the time).
 - No code or input change: same output; at most 15% of the full sample ingest.
@@ -243,3 +251,5 @@ Not owner intent; choices for the build:
   No full ingest or full cycle to test anything (owner).
 - 2026-12-17: owner: the rebuild includes embedding. Part 2 now runs embedding inside `ingest` and finds the previous
   build's vectors itself.
+- 2026-12-17: owner: "everything in between the raw file and the final api is called ingest". Part 2 covers the whole
+  chain in the system diagram, Docling to activate.
