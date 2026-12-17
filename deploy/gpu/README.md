@@ -79,6 +79,17 @@ with no added capabilities and a noexec `/tmp`. The index comes from the externa
   works with the arbitrary UID that `restricted-v2` assigns. Set `readOnlyRootFilesystem: true` and mount an
   `emptyDir` at `/tmp`. Mount the index and models read-only, for example from a PVC.
 - **No egress.** Add a NetworkPolicy that denies egress from the pod. The server makes no network calls.
+- **Probes.** `GET /health` on the server port answers 200 while a validated build is served and 503 when not; it
+  has no host check. Startup validates the bundle for about a minute, so give the startup probe enough time:
+
+  ```yaml
+  startupProbe:   { httpGet: { path: /health, port: 8766 }, periodSeconds: 10, failureThreshold: 30 }
+  livenessProbe:  { httpGet: { path: /health, port: 8766 }, periodSeconds: 20 }
+  readinessProbe: { httpGet: { path: /health, port: 8766 }, periodSeconds: 10 }
+  ```
+
+  The image has no curl, so it has no Docker `HEALTHCHECK`; `docker logs luciad-mcp` shows one line per tool call
+  and per refused request.
 - **Listening address (open).** `bindAddress: "0.0.0.0"` lets a Service reach the pod. The server still accepts only
   the host names `127.0.0.1:<port>` and `localhost:<port>`, so requests through a Service or Route are refused
   until allowed host names become a setting, or a sidecar proxy in the pod rewrites them. Authentication and TLS are

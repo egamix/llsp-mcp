@@ -54,7 +54,10 @@ final class RuntimeCommands {
                 if(args.length!=at)throw new IllegalArgumentException("Unexpected serving arguments");
                 try(var service=new BundleRepository.Serving(repo)) {
                     var executor=Executors.newSingleThreadScheduledExecutor(r->{ var t=new Thread(r,"build-reload");t.setDaemon(true);return t; });
-                    try(var endpoint=new McpEndpoint(config.bindAddress(),config.port(),config.stdio(),(tool,input)-> { try(var lease=service.lease()) { return lease.tools().call(tool,input); } })) {
+                    // Ready while a validated build can be leased; a rejected reload keeps the current build, so it stays ready.
+                    java.util.function.BooleanSupplier ready=()-> { try(var lease=service.lease()) { return true; } };
+                    try(var endpoint=new McpEndpoint(config.bindAddress(),config.port(),config.stdio(),(tool,input)-> { try(var lease=service.lease()) { return lease.tools().call(tool,input); } },
+                            ready,System.err::println)) {
                         var shutdown=new Thread(endpoint::close,"mcp-shutdown");Runtime.getRuntime().addShutdownHook(shutdown);
                         executor.scheduleWithFixedDelay(()-> { if(!service.reloadIfChanged())System.err.println("Build reload rejected; current validated build retained"); },2,2,TimeUnit.SECONDS);
                         endpoint.start();System.err.println("Luciad MCP listening at http://127.0.0.1:"+config.port()+"/mcp"
